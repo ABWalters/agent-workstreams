@@ -1,0 +1,82 @@
+// Content for the mockups and the board: invented workstreams for a made-up hiking app.
+
+// Status hub events, newest first: 4 notes, 2 state changes, your answer.
+export const updates = [
+  { time: "14:03", ago: "2m ago", tone: "neutral", unread: true,
+    text: "Design v2 mockups started: brief home, GitHub-style comment flow, reply box at the bottom.",
+    meta: "Agent" },
+  { time: "13:58", ago: "7m ago", tone: "done", unread: true,
+    text: "v1.1 is live: Updates feed on this page, latest note on Home, filled circles on chosen answers.",
+    meta: "Agent · shipped v1.1" },
+  { time: "13:58", ago: "7m ago", tone: "neutral", kind: "state",
+    text: "Summary now: “v1.1 live: progress notes on the page; selected answers now show a filled circle.”",
+    meta: "Agent · summary changed" },
+  { time: "13:56", ago: "9m ago", tone: "neutral",
+    text: "Wake works: your answer reached the agent. Starting v1.1 (progress notes on the page).",
+    meta: "Agent" },
+  { time: "13:56", ago: "9m ago", tone: "neutral", kind: "state",
+    text: "Summary now: “v1 live; answers wake the session. Building v1.1: progress notes on the page.”",
+    meta: "Agent · was Waiting on you, now Active" },
+  { time: "13:56", ago: "9m ago", tone: "you",
+    text: "You answered: progress notes on the page first.",
+    meta: "You · woke the session" },
+  { time: "13:55", ago: "10m ago", tone: "attention",
+    text: "Status hub is live and registered. First page created; one question waiting for you.",
+    meta: "Agent · now Waiting on you" },
+]
+
+export const ws = {
+  tiles: { id: "offline-tiles", title: "Offline map tiles", state: "waiting", needs: 2,
+    summary: "Download a region for use without signal.",
+    note: "Asks which zoom level to download by default.", time: "14:10",
+    ask: { q: "Which zoom level by default?", rec: "Level 14", alt: "Level 17" } },
+  hub: { id: "status-hub", title: "Status hub", state: "waiting", needs: 1,
+    summary: "v1.1 live: progress notes on the page; selected answers now show a filled circle.",
+    note: "Design v2 mockups started: brief home, comment flow, reply box.", time: "14:03" },
+  maps: { id: "map-library", title: "Map library upgrade", state: "blocked", needs: 1,
+    summary: "The new renderer fails two snapshot tests.",
+    note: "Needs a newer graphics driver on the test runner.", time: "11:32" },
+  sync: { id: "photo-sync", title: "Photo sync", state: "active", needs: 0,
+    summary: "Upload trail photos when the phone is back on Wi-Fi.",
+    note: "Queue design agreed; adding retries.", time: "13:41" },
+  gpx: { id: "gpx-import", title: "GPX import", state: "active", needs: 0,
+    summary: "Read tracks from the common watch and phone formats.",
+    note: "12 of 31 sample files parse; none lose points so far.", time: "13:20" },
+  beta: { id: "beta-feedback", title: "Beta feedback", state: "active", needs: 0,
+    summary: "Sort the notes from the first test walks.",
+    note: "Distances: 214 match, 3 differ. Table on the page.", time: "12:52" },
+  notes: { id: "release-notes", title: "Release notes", state: "active", needs: 0,
+    summary: "Draft from the changes since the last release.",
+    note: "9 changes collected; drafting.", time: "12:15" },
+  server: { id: "tile-server", title: "Tile server check", state: "active", needs: 0,
+    summary: "Disk, memory and cache size on the tile server.",
+    note: "Old tiles: 8 GB can be removed. Report next.", time: "10:05" },
+  smoke: { id: "smoke", title: "Status hub v1 smoke", state: "finished", needs: 0,
+    summary: "Smoke done: page, Ask, ActionRequired and chat cards render.", time: "13:01" },
+  units: { id: "unit-settings", title: "Distance units setting",
+    state: "finished", needs: 0, summary: "Merged.", time: "Sun" },
+}
+
+// Cross-workstream "Today" for the Home rail (latest notes per workstream).
+export const today = [
+  { time: "14:10", tone: "attention", text: "Asks which zoom level to download by default.",
+    meta: "Offline map tiles" },
+  { time: "14:03", tone: "neutral", text: "Design v2 mockups started.", meta: "Status hub" },
+  { time: "13:41", tone: "neutral", text: "Queue design agreed; adding retries.",
+    meta: "Photo sync" },
+  { time: "13:01", tone: "done", text: "Smoke done. Finished.", meta: "Status hub v1 smoke" },
+  { time: "11:32", tone: "attention", text: "Blocked: the test runner needs a newer driver.",
+    meta: "Map library upgrade" },
+  { time: "10:05", tone: "neutral", text: "Old tiles: 8 GB can be removed.",
+    meta: "Tile server check" },
+]
+
+export const progressRows = [
+  ["Ontology, components, blocks", "done", "Agreed"],
+  ["MCP server, block store, MDX checker", "done", "Built"],
+  ["Solid components and viewer with comments", "done", "Built"],
+  ["Answers wake the owning session", "done", "Proven"],
+  ["v1.1: progress notes on the page, latest note on Home", "done", "Live · v1.1"],
+  ["Possible next: hand over ownership, project grouping", "waiting", "Your call"],
+  ["Move the Markdown status pages onto the hub", "active", "Next"],
+]

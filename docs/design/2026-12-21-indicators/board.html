@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Status hub · Activity dot and Needs-you rail</title>
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2-variations"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-italic.woff2) format("woff2-variations"); }
+@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; src: url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2-variations"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; src: url(../fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2-variations"); }
+
+/* Tokens: copied from src/ui/theme.css (light only). */
+:root {
+  --background: #ffffff; --card: #ffffff; --foreground: oklch(0.22 0.008 70);
+  --muted: #f4f4f5; --muted-foreground: #6b6e76; --border: #e4e4e7; --border-strong: #d4d4d8;
+  --primary: oklch(0.21 0.006 70); --primary-foreground: oklch(0.985 0.003 85);
+  --destructive: oklch(0.55 0.16 27);
+  --agent: oklch(0.503 0.192 272); --agent-foreground: oklch(0.99 0.004 85);
+  --agent-soft: oklch(0.945 0.022 268); --agent-ink: oklch(0.42 0.16 272);
+  --state-active: oklch(0.62 0.075 155);
+  --tone-neutral-bar: oklch(0.72 0.01 70);
+  --tone-done: oklch(0.953 0.016 160); --tone-done-bar: oklch(0.62 0.06 160);
+  --overlay: oklch(0.2 0.006 70); --overlay-foreground: oklch(0.97 0.004 85);
+  --scrim: oklch(0.2 0.01 70 / 0.18);
+  --shadow-float: 0 1px 2px oklch(0.2 0.01 70 / 0.06), 0 10px 28px oklch(0.2 0.01 70 / 0.1);
+  --shadow-card: 0 1px 2px oklch(0.2 0.01 70 / 0.04);
+  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: linear(0, 0.31 8%, 0.78 20%, 1.03 32%, 1.07 40%, 1.02 55%, 0.995 70%, 1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #fafafa; color: var(--foreground); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+.board { max-width: 1180px; margin: 0 auto; padding: 32px 15px 80px; }
+@media (min-width: 700px) { .board { padding: 48px 24px 96px; } }
+h1 { font: 600 34px/1.1 var(--serif); margin: 0 0 10px; letter-spacing: -0.01em; }
+h1 em, h2 em { color: var(--muted-foreground); font-weight: 400; }
+h2 { font: 500 26px/1.2 var(--serif); margin: 64px 0 6px; }
+h3 { font: 500 19px/1.3 var(--serif); margin: 0 0 6px; }
+p.lede { font: 400 19px/1.45 var(--serif); color: var(--muted-foreground); margin: 0 0 20px; max-width: 60ch; }
+.note { font-size: 14px; color: var(--muted-foreground); max-width: 70ch; margin: 0 0 22px; }
+.rules { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin: 24px 0 8px; }
+.rule { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; }
+.rule p { margin: 0; font-size: 14px; color: var(--muted-foreground); }
+.rule b { color: var(--foreground); font-weight: 600; }
+.grid { display: flex; flex-wrap: wrap; gap: 36px 20px; }
+.cell { width: 336px; max-width: 100%; }
+.cap { margin-top: 12px; }
+.cap b { display: block; font: 600 14px/1.35 var(--sans); }
+.cap span.tag { display: inline-flex; margin-top: 0; }
+.cap span { display: block; font-size: 13px; color: var(--muted-foreground); line-height: 1.45; margin-top: 2px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font: 500 12px/1 var(--sans); background: var(--muted); color: var(--muted-foreground); vertical-align: 2px; margin-left: 6px; }
+.tag.rec { background: var(--agent-soft); color: var(--agent-ink); }
+
+/* ---------- Phone frame ---------- */
+.phone::after { content: ""; position: absolute; inset: auto 0 0; height: 34px; background: linear-gradient(rgb(255 255 255 / 0), #fff 60%); z-index: 11; pointer-events: none; }
+.phone { position: relative; width: 336px; height: 640px; border-radius: 40px; background: #fff; overflow: hidden;
+  border: 1px solid var(--border-strong); box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 18px 40px rgb(0 0 0 / .07); isolation: isolate; }
+.phone.short { height: 470px; }
+.sb { position: absolute; inset: 0 0 auto; height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 4px 30px 0 34px; font: 600 15px/1 var(--sans); z-index: 30; background: linear-gradient(#fff 78%, rgb(255 255 255 / 0)); }
+.sb .hw { position: absolute; left: 50%; top: 11px; width: 112px; height: 33px; margin-left: -56px; background: #000; border-radius: 20px; }
+.sb svg { height: 12px; }
+.scroller { position: absolute; inset: 0; overflow: hidden; }
+.pg { padding: 50px 22px 160px; }
+.top-row { height: 52px; display: flex; align-items: center; gap: 2px; margin-left: -6px; color: var(--muted-foreground); font: 500 14px/1 var(--sans); }
+.top-row svg { width: 18px; height: 18px; }
+.title { font: 500 32px/1.12 var(--serif); letter-spacing: -0.01em; margin: 8px 0 12px; }
+.pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--muted); font: 500 13px/1 var(--sans); }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--agent); }
+.pill.ink i { background: var(--foreground); }
+.pill.out { background: #fff; border: 1.5px solid var(--agent); color: var(--agent-ink); }
+.sum { font: 400 19px/1.4 var(--serif); color: var(--muted-foreground); margin: 10px 0 0; }
+.blk { margin-top: 26px; }
+.blk h4 { font: 500 22px/1.25 var(--serif); margin: 0 0 8px; }
+.blk p { margin: 0; }
+.ask { margin-top: 26px; border: 1px solid var(--border); border-radius: 18px; padding: 18px 18px 8px; box-shadow: var(--shadow-card); position: relative; }
+.ask.focus { box-shadow: 0 0 0 4px var(--agent-soft), var(--shadow-card); border-color: color-mix(in oklch, var(--agent) 40%, var(--border)); }
+.ask .k { display: flex; align-items: center; gap: 8px; font: 500 13px/1 var(--sans); color: var(--muted-foreground); }
+.ask .k svg { width: 17px; height: 17px; }
+.ask .q { font: 400 19px/1.35 var(--serif); margin: 12px 0 10px; }
+.opt { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border); font: 500 15px/1.3 var(--sans); }
+.opt .r { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border-strong); flex: none; }
+.opt .r.on { border: 6px solid var(--primary); }
+.opt .rec { margin-left: auto; font-size: 12.5px; color: var(--agent-ink); }
+.drafted svg { width: 14px; height: 14px; }
+.drafted { display: flex; align-items: center; gap: 8px; font: 500 13px/1.3 var(--sans); color: var(--muted-foreground); padding: 10px 0 8px; border-top: 1px solid var(--border); }
+.steps { display: flex; gap: 10px; align-items: center; margin: 14px 0 4px; }
+.st { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; font: 500 13px/1 var(--sans); color: var(--muted-foreground); }
+.st.cur { background: var(--primary); color: #fff; border-color: var(--primary); }
+.st.dr { background: var(--muted); border-color: var(--muted); color: var(--foreground); }
+.st svg { width: 14px; height: 14px; }
+.st.rv { width: auto; padding: 0 12px; border-radius: 999px; }
+
+/* Bottom bar: the Composer (DESIGN.md "One bottom bar, one primary action"). */
+.bar { position: absolute; left: 10px; right: 10px; bottom: 26px; background: #fff; border: 1px solid var(--border); border-radius: 26px; box-shadow: var(--shadow-float); padding: 12px 12px 10px 18px; z-index: 12; }
+.bar .ph { color: var(--muted-foreground); font-size: 16px; padding: 2px 0 10px; }
+.bar .tools { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); }
+.bar .tools svg { width: 22px; height: 22px; margin-right: 14px; }
+.cta { margin-left: auto; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--agent); color: #fff; display: inline-flex; align-items: center; gap: 8px; font: 600 15px/1 var(--sans); }
+.cta.ink { background: var(--primary); }
+.cta .n { background: #fff; color: var(--agent-ink); border-radius: 999px; padding: 3px 8px; font-size: 13px; }
+.cta svg { width: 16px; height: 16px; }
+.homebar { position: absolute; bottom: 8px; left: 50%; width: 130px; height: 5px; margin-left: -65px; border-radius: 3px; background: #111; z-index: 40; }
+
+/* ---------- Activity ---------- */
+.act { position: absolute; top: 54px; right: 10px; width: 44px; height: 44px; display: grid; place-items: center; z-index: 20; border-radius: 50%; }
+.act .disc { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid var(--border); position: relative; }
+.act .disc::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tone-neutral-bar); }
+.act.float .disc { box-shadow: var(--shadow-float); border-color: transparent; }
+.act.unread .disc { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); font: 600 13px/1 var(--sans); font-variant-numeric: tabular-nums; }
+.act.unread .disc::after { display: none; }
+.act.unread .pulse { position: absolute; inset: 7px; border-radius: 50%; border: 2px solid var(--primary); opacity: .22; transform: scale(1.45); }
+.act.open .disc { box-shadow: 0 0 0 3px var(--muted); }
+.act .ring44 { position: absolute; inset: 0; border-radius: 50%; outline: 1px dashed oklch(0.7 0.15 25 / .7); }
+@keyframes pulse { from { transform: scale(1); opacity: .35; } to { transform: scale(1.7); opacity: 0; } }
+.live .act.unread .pulse { animation: pulse 900ms var(--ease-out) 1 both; }
+
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 24; }
+.sheet { position: absolute; top: 100px; left: 10px; right: 10px; background: #fff; border-radius: 22px; box-shadow: var(--shadow-float), 0 0 0 1px var(--border); z-index: 26; padding: 16px 0 6px; transform-origin: calc(100% - 22px) -24px; }
+.sheet::before { content: ""; position: absolute; top: -7px; right: 26px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 3px 0 0 0; box-shadow: -1px -1px 0 var(--border); }
+.sh-head { display: flex; align-items: baseline; gap: 10px; padding: 0 18px 10px; }
+.sh-head h3 { margin: 0; font: 500 22px/1.2 var(--serif); }
+.sh-head .day { font-size: 13px; color: var(--muted-foreground); }
+.sh-head .mark { margin-left: auto; height: 32px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--border-strong); font: 500 13px/1 var(--sans); white-space: nowrap; }
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed li { display: grid; grid-template-columns: 42px 14px 1fr 18px; gap: 0 8px; padding: 10px 14px 10px 18px; min-height: 56px; align-items: start; position: relative; }
+.feed li + li { border-top: 1px solid var(--border); }
+.feed .t { font: 500 12px/1.6 var(--sans); color: var(--muted-foreground); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.feed .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; background: var(--tone-neutral-bar); }
+.feed .dot.att { background: var(--agent); }
+.feed .dot.done { background: var(--tone-done-bar); }
+.feed .dot.you { background: #fff; border: 2px solid var(--tone-neutral-bar); }
+.feed .ws { font: 500 12px/1.3 var(--sans); color: var(--muted-foreground); }
+.feed .ws.here { color: var(--foreground); }
+.feed .tx { font: 500 14.5px/1.35 var(--sans); }
+.feed li.seen .tx { font-weight: 400; color: var(--muted-foreground); }
+.feed .go { color: var(--muted-foreground); margin-top: 8px; width: 16px; height: 16px; }
+.feed li.unread::before { content: ""; position: absolute; left: 6px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--primary); }
+.sh-foot { display: flex; justify-content: center; padding: 8px 0 4px; }
+.sh-foot span { height: 32px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--muted); font: 500 13px/1 var(--sans); color: var(--muted-foreground); }
+.grab { width: 36px; height: 4px; border-radius: 2px; background: var(--border-strong); margin: 8px auto 2px; }
+.empty { padding: 18px 18px 14px; }
+.empty .h { font: 500 19px/1.35 var(--serif); }
+.empty .h em { color: var(--muted-foreground); }
+
+/* ---------- Needs-you island, variant B (recommended): cobalt outline ---------- */
+.isl { position: absolute; left: 50%; top: 61px; transform: translateX(-50%); z-index: 22; background: #fff; border: 1.5px solid var(--agent); box-shadow: var(--shadow-float); color: var(--agent-ink); display: flex; flex-direction: column; align-items: center; white-space: nowrap; }
+.isl.mini { height: 30px; border-radius: 15px; padding: 0 11px; flex-direction: row; gap: 5px; }
+.isl.mini::before { content: ""; position: absolute; inset: -8px -4px; } /* 44px tall hit area */
+.isl.mini .d { width: 6px; height: 6px; }
+.isl.mini .d.cur { width: 16px; }
+.isl.mini .d.dr { display: none; }
+.isl.mini .n { font: 600 12px/1 var(--sans); margin-left: 3px; font-variant-numeric: tabular-nums; }
+.isl.big { border-radius: 24px; padding: 0 6px 10px; min-width: 228px; top: 56px; }
+.isl .row { display: flex; align-items: center; height: 44px; }
+.isl .cell { width: 34px; height: 44px; display: grid; place-items: center; position: relative; }
+.isl .cell.hit::after { content: ""; position: absolute; inset: 0 -5px; outline: 1px dashed oklch(0.7 0.15 25 / .7); border-radius: 8px; }
+.d { width: 9px; height: 9px; border-radius: 999px; background: var(--agent); transition: width 200ms var(--ease-out); }
+.d.cur { width: 24px; box-shadow: 0 0 0 3px var(--agent-soft); }
+.d.dr { background: #fff; border: 1.5px solid var(--agent); width: 13px; height: 13px; display: grid; place-items: center; opacity: .55; }
+.d.dr svg { width: 8px; height: 8px; stroke-width: 4; }
+.d.new { box-shadow: 0 0 0 4px var(--agent-soft); }
+.d.ghost { opacity: .25; transform: scale(.6); }
+.isl .join { width: 10px; height: 1.5px; background: color-mix(in oklch, var(--agent) 35%, transparent); margin: 0 -7px; }
+.isl .gap { width: 8px; }
+.isl .ct { font: 600 13px/1 var(--sans); color: var(--agent-ink); padding: 0 10px 0 8px; font-variant-numeric: tabular-nums; border-left: 1px solid var(--border); margin-left: 4px; height: 20px; display: flex; align-items: center; }
+.isl .peek { font: 400 15px/1.3 var(--serif); color: var(--foreground); max-width: 240px; overflow: hidden; text-overflow: ellipsis; padding: 0 12px; }
+.isl .peek small { display: block; font: 500 11.5px/1.4 var(--sans); color: var(--muted-foreground); letter-spacing: .01em; }
+.isl .kbd { font: 500 11.5px/1 var(--sans); color: var(--muted-foreground); margin-top: 8px; display: flex; gap: 6px; align-items: center; }
+kbd { font: 500 11px/1 var(--mono); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; padding: 3px 5px; color: var(--foreground); background: #fff; }
+.isl.clear { border-color: var(--tone-done-bar); color: oklch(0.42 0.06 160); background: var(--tone-done); flex-direction: row; gap: 8px; height: 36px; border-radius: 18px; padding: 0 14px 0 10px; font: 600 14px/1 var(--sans); }
+.isl.clear svg { width: 16px; height: 16px; stroke-width: 3; }
+.isl.leaving { opacity: .35; transform: translateX(-50%) scale(.6); }
+
+/* Variant A: ink island */
+.isl.va { background: var(--overlay); border-color: var(--overlay); color: var(--overlay-foreground); }
+.isl.va .d { background: oklch(0.82 0.08 272); }
+.isl.va .d.cur { background: #fff; box-shadow: none; }
+.isl.va .d.dr { background: transparent; border-color: oklch(0.82 0.08 272); color: oklch(0.82 0.08 272); }
+.isl.va .ct { color: var(--overlay-foreground); border-color: oklch(0.34 0.006 70); }
+.isl.va .peek { color: var(--overlay-foreground); }
+.isl.va .peek small { color: oklch(0.72 0.01 70); }
+/* Variant C: numbered strip */
+.isl.vc .num { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--agent); display: grid; place-items: center; font: 600 12px/1 var(--sans); color: var(--agent-ink); }
+.isl.vc .num.cur { background: var(--agent); color: #fff; }
+.isl.vc .num.dr { background: var(--agent-soft); border-color: var(--agent-soft); }
+.isl.vc .num svg { width: 12px; height: 12px; stroke-width: 3; }
+.isl.vc.mini .num { width: 18px; height: 18px; font-size: 10px; border-width: 1px; }
+
+.kb { position: absolute; left: 0; right: 0; bottom: 0; height: 290px; background: #d1d4d9; z-index: 35; padding: 10px 4px; display: grid; grid-template-rows: repeat(4, 1fr); gap: 10px; }
+.kb div { display: flex; gap: 6px; justify-content: center; }
+.kb i { flex: 0 0 31px; background: #fff; border-radius: 5px; box-shadow: 0 1px 0 #898a8d; }
+.kb i.w { flex-basis: 180px; }
+.kb i.m { flex-basis: 44px; background: #abb0ba; }
+
+.fin { margin-top: 18px; border: 1px solid var(--border); border-radius: 20px; padding: 22px 20px; background: linear-gradient(var(--tone-done), #fff 70%); }
+.fin .ring { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--tone-done-bar); display: grid; place-items: center; color: var(--tone-done-bar); }
+.fin .ring svg { width: 20px; height: 20px; stroke-width: 2.5; }
+.fin h4 { font: 500 30px/1.1 var(--serif); margin: 14px 0 6px; }
+.fin p { margin: 0; font: 400 17px/1.4 var(--serif); color: var(--muted-foreground); }
+.fin small { display: block; margin-top: 10px; font: 500 12px/1.3 var(--sans); color: var(--muted-foreground); }
+
+/* Strips: crops of the top of the phone for sequences. */
+.strip { display: flex; gap: 12px; flex-wrap: wrap; }
+.crop { position: relative; width: 336px; max-width: 100%; height: 190px; border-radius: 28px 28px 14px 14px; overflow: hidden; background: #fff; border: 1px solid var(--border-strong); }
+.crop .lbl { position: absolute; left: 14px; bottom: 10px; font: 500 12px/1.3 var(--sans); color: var(--muted-foreground); }
+.crop .lbl b { color: var(--foreground); font-weight: 600; }
+.mini-strip .crop { width: 174px; height: 130px; }
+.mini-strip .crop .sb { transform: scale(.85); transform-origin: top center; }
+
+/* Desktop */
+.desk-fit { width: 100%; overflow: hidden; }
+.desk { width: 1040px; height: 600px; border-radius: 14px; border: 1px solid var(--border-strong); background: #fff; position: relative; overflow: hidden; box-shadow: 0 18px 40px rgb(0 0 0 / .07); transform-origin: top left; }
+.desk .chrome { height: 38px; background: #f4f4f5; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 7px; padding: 0 14px; }
+.desk .chrome i { width: 11px; height: 11px; border-radius: 50%; background: var(--border-strong); }
+.desk .chrome .url { margin-left: 18px; height: 24px; width: 420px; border-radius: 7px; background: #fff; font: 400 12px/24px var(--sans); color: var(--muted-foreground); padding: 0 10px; }
+.desk .pg { padding: 22px 0 0; width: 640px; margin: 0 auto; }
+.desk .brand { position: absolute; left: 28px; top: 58px; display: flex; align-items: center; gap: 10px; font: 600 15px/1 var(--sans); }
+.orb { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c9d0ff, #4352cf 55%, #7a3fb8); }
+.desk .act { top: 48px; right: 22px; }
+.desk .isl { top: 52px; }
+.desk .sheet { top: 98px; left: auto; right: 16px; width: 380px; }
+.desk .bar { left: 50%; right: auto; width: 640px; margin-left: -320px; bottom: 22px; }
+.tip { position: absolute; z-index: 30; background: var(--overlay); color: var(--overlay-foreground); font: 500 12px/1 var(--sans); padding: 7px 9px; border-radius: 7px; white-space: nowrap; }
+
+/* Spec tables */
+table { border-collapse: collapse; width: 100%; font-size: 14px; background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-top: 1px solid var(--border); }
+th { font: 600 13px/1.3 var(--sans); background: var(--muted); border-top: 0; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+td code, p code, li code { font: 12.5px var(--mono); background: var(--muted); padding: 1px 5px; border-radius: 5px; }
+.tw { overflow-x: auto; margin-bottom: 18px; }
+.qs { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 8px 22px; }
+.qs li { margin: 10px 0; }
+.ctrls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; max-width: 360px; }
+.ctrls button { height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: #fff; font: 500 14px/1 var(--sans); color: var(--foreground); cursor: pointer; }
+.ctrls button:active { transform: scale(.96); }
+.placement { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+
+/* Live demo motion */
+.live .isl { transition: width 320ms var(--spring), height 320ms var(--spring), border-radius 320ms var(--spring), opacity 220ms var(--ease-out), transform 280ms var(--ease-out), top 320ms var(--spring); }
+.live .d { transition: width 200ms var(--ease-out), opacity 240ms var(--ease-out), transform 240ms var(--ease-out); }
+.live .sheet { transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); }
+.live .sheet.hide { opacity: 0; transform: scale(.94) translateY(-8px); pointer-events: none; }
+.live .scrim { transition: opacity 220ms; }
+.live .scrim.hide { opacity: 0; pointer-events: none; }
+.live .scroller .pg { transition: transform 420ms var(--ease-out); }
+@keyframes pop { 0% { transform: scale(0); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.live .d.new { animation: pop 420ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .live * { transition-duration: 120ms !important; transition-timing-function: linear !important; animation: none !important; }
+}
+
+/* ---------- Needs-you rail (right edge, vertically centred) ---------- */
+.rail { position: absolute; right: 3px; top: 306px; transform: translateY(-50%); z-index: 22; background: #fff; border: 1.5px solid var(--agent); box-shadow: var(--shadow-float); display: flex; flex-direction: column; align-items: center; }
+.rail.sl { width: 10px; border-radius: 5px; padding: 6px 0; gap: 5px; cursor: pointer; }
+.rail.sl::before { content: ""; position: absolute; top: -12px; bottom: -12px; right: -4px; width: 44px; border-radius: 10px; }
+.rail.sl.showhit::before { outline: 1px dashed oklch(0.7 0.15 25 / .8); }
+.rail.sl .d { width: 4px; height: 4px; }
+.rail.sl .d.cur { width: 4px; height: 12px; box-shadow: none; }
+.rail.sl .d.dr { display: none; }
+.rail.sl .d.new { box-shadow: 0 0 0 3px var(--agent-soft); }
+.rail.sl .gap { height: 3px; }
+.rail.ex { width: 44px; border-radius: 22px; padding: 4px 0; }
+.rail .ct { font: 600 11px/1 var(--sans); color: var(--agent-ink); height: 26px; min-width: 30px; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--border); margin-bottom: 2px; white-space: nowrap; }
+.rail .cell { width: 44px; height: 44px; display: grid; place-items: center; position: relative; cursor: pointer; }
+.rail .cell.j::before { content: ""; position: absolute; top: -9px; left: 50%; width: 1.5px; height: 18px; margin-left: -.75px; background: color-mix(in oklch, var(--agent) 40%, transparent); }
+.rail .cell.hit::after { content: ""; position: absolute; inset: 0; outline: 1px dashed oklch(0.7 0.15 25 / .8); border-radius: 8px; }
+.rail.ex .gap { height: 8px; width: 20px; border-top: 1px solid var(--border); margin-top: 4px; }
+.num { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--agent); display: grid; place-items: center; font: 600 12px/1 var(--sans); font-style: normal; color: var(--agent-ink); background: #fff; position: relative; z-index: 1; }
+.num.cur { background: var(--agent); color: #fff; box-shadow: 0 0 0 3px var(--agent-soft); }
+.num.dr { background: var(--agent-soft); border-color: var(--agent-soft); }
+.num.new { box-shadow: 0 0 0 4px var(--agent-soft); }
+.num svg { width: 12px; height: 12px; stroke-width: 3; }
+.rail .d.ghost { opacity: .25; transform: scale(.6); }
+.pk { position: absolute; z-index: 23; transform: translateY(-50%); background: #fff; border: 1px solid var(--border); box-shadow: var(--shadow-float); border-radius: 14px; padding: 8px 12px; max-width: 200px; font: 400 15px/1.3 var(--serif); color: var(--foreground); }
+.pk small { display: block; font: 500 11.5px/1.4 var(--sans); color: var(--muted-foreground); }
+.pk::after { content: ""; position: absolute; right: -6px; top: 50%; width: 10px; height: 10px; margin-top: -5px; background: #fff; transform: rotate(45deg); box-shadow: 1px -1px 0 var(--border); }
+.pk .kh { display: block; margin-top: 6px; font: 500 11.5px/1.6 var(--sans); color: var(--muted-foreground); white-space: nowrap; }
+.pk.okk { font: 600 14px/1 var(--sans); color: oklch(0.42 0.06 160); background: var(--tone-done); border-color: transparent; white-space: nowrap; padding: 9px 12px; }
+.pk.okk::after { background: var(--tone-done); box-shadow: none; }
+.rail.done { width: 30px; height: 30px; padding: 0; border-radius: 50%; border-color: var(--tone-done-bar); background: var(--tone-done); color: oklch(0.42 0.06 160); display: grid; place-items: center; }
+.rail.done svg { width: 16px; height: 16px; stroke-width: 3; }
+.rail.done.out { transform: translate(120%, -50%); opacity: .35; }
+.rail.inert { opacity: 0; pointer-events: none; }
+/* R2 tab */
+.rail.tab { border-right: 0; }
+.rail.tab.sl { width: 18px; border-radius: 10px 0 0 10px; padding: 9px 0; gap: 7px; }
+.rail.tab.sl .d { width: 6px; height: 6px; }
+.rail.tab.sl .d.cur { width: 6px; height: 16px; }
+.rail.tab.sl::before { right: 0; }
+.rail.tab.ex { width: 52px; border-radius: 24px 0 0 24px; }
+.rail.tab.ex .cell { width: 52px; }
+/* R3 minimap */
+.rail.map { background: transparent; border: 0; box-shadow: none; transform: none; width: 14px; right: 4px; display: block; }
+.rail.map::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--border); border-radius: 1px; }
+.rail.map .thumb { position: absolute; left: 50%; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--border-strong); z-index: 1; }
+.rail.map .d { position: absolute; left: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; box-shadow: 0 0 0 2px #fff; z-index: 2; }
+.rail.map .d.cur { height: 16px; margin-top: -8px; width: 8px; }
+.rail.map .d.drm { background: #fff; border: 1.5px solid var(--agent); opacity: .6; }
+.rail.map.ex { width: 44px; right: 0; }
+.rail.map .cell.abs { position: absolute; left: 0; z-index: 2; }
+/* Comment sheet, landscape, pairs */
+.csheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 22px 22px 0 0; padding: 8px 18px 34px; z-index: 26; box-shadow: var(--shadow-float); }
+.csheet .tools svg { width: 22px; height: 22px; margin-right: 14px; }
+.cbox { border: 1px solid var(--border-strong); border-radius: 14px; padding: 12px; margin: 10px 0 12px; height: 84px; font-size: 16px; }
+.fitbox { width: 100%; overflow: hidden; }
+.fitbox > * { transform-origin: top left; }
+.land { position: relative; width: 720px; height: 340px; border-radius: 46px; border: 1px solid var(--border-strong); background: #fff; overflow: hidden; box-shadow: 0 18px 40px rgb(0 0 0 / .07); }
+.land .hwv { position: absolute; right: 12px; top: 50%; width: 33px; height: 112px; margin-top: -56px; background: #000; border-radius: 20px; z-index: 40; }
+.land .pg { padding-bottom: 0; }
+.pair { display: flex; gap: 8px; }
+.phone.half { width: 164px; height: 470px; border-radius: 28px; }
+.phone.half .scroller { left: -172px; width: 336px; }
+.phone.half .sb { display: none; }
+.phone.half .pk { max-width: 100px; font-size: 13px; padding: 6px 9px; }
+.live .rail { transition: width 300ms var(--spring), border-radius 300ms var(--spring), opacity 160ms var(--ease-out), transform 220ms var(--ease-out); }
+</style>
+</head>
+<body>
+<main class="board">
+  <h1>Activity is what happened. <em>Needs you is what's left.</em></h1>
+  <p class="lede">The two indicators are now apart. The activity dot sits in the top-right corner. Needs you is a slim cobalt rail on the right edge, centred between the top row and the bottom bar. The header stays simple: "‹ Workstreams", the title and one status pill.</p>
+
+  <div class="rules">
+    <div class="rule"><h3>Activity · top right, on every screen</h3><p><b>Ink, a dot.</b> A 30 px disc in a 44 px target, on Home and on every workstream page. When nothing is new, it shows a grey dot. When something is unread, it turns into an ink count. Tap it to open what changed on <b>every</b> workstream. It replaces the header's "N updated · Mark all seen" chip.</p></div>
+    <div class="rule"><h3>Needs you · right edge, centred</h3><p><b>Cobalt, a sliver.</b> A 10 px pill that sits in the page's right margin, with one 4 px dot per open question <b>on this page</b>. Tap it to show numbered stops, then tap a number to jump. It replaces the header's "N need you" pill. It is a map, not an action: the bottom bar keeps Answer and Next.</p></div>
+    <div class="rule"><h3>Why the edge works</h3><p>Collapsed, it sits inside the 22 px reading margin, so it covers no text. Mid-right is the easiest reach for a right thumb on a 6.1-inch phone. The activity dot (top) and the bottom bar never touch it. iOS's back swipe is on the <b>left</b> edge. Taps on the right edge are safe, and a vertical drag never triggers Safari's forward swipe, which is horizontal.</p></div>
+  </div>
+
+  <!-- ============ ACTIVITY ============ -->
+  <h2>Activity <em>· the top-right dot</em></h2>
+  <p class="note">The dot floats at <code>top: env(safe-area-inset-top) + 4px</code>, <code>right: max(10px, inset-right)</code>. At the top of the page it sits flat. Once content scrolls under it, it gets a white disc with the float shadow. The dashed outline on the first frame marks the 44 px target. Home uses the same dot in the same corner.</p>
+  <div class="grid" id="activity"></div>
+
+  <!-- ============ RAIL ============ -->
+  <h2>Needs you <em>· the right-edge rail</em> <span class="tag rec">R1 Sliver · recommended</span></h2>
+  <p class="note">The rail is centred in the space between the top row and the top of the bottom bar, not on the raw screen, so the two never meet. Collapsed, it is one dot per open question; the active one is a taller capsule. An answer is a draft until Send, so a drafted question shows a check on a pale fill when expanded, and no dot when collapsed. It dissolves once the send is delivered. Tap the sliver to expand it into numbered 44 px stops with a peek of the active question beside it. Tap a number to jump. It collapses after 4 s, or as soon as you scroll.</p>
+  <div class="grid" id="island"></div>
+
+  <h3 style="margin-top:44px">A new question arrives</h3>
+  <p class="note">The rail slides open by itself. A new numbered stop pops in with a ring, and the peek names the question. After 4 s, or on scroll, it folds back to the sliver. A polite live region says "New question: …".</p>
+  <div class="grid" id="arrive"></div>
+
+  <h3 style="margin-top:44px">The last answer is sent: All clear</h3>
+  <p class="note">This replaces today's "clear" edge card. It is a brief moment, never a resting state. The dots dissolve, a done-tone check holds 1.6 s with an "All clear" label, then it slides off the right edge.</p>
+  <div class="grid" id="clear"></div>
+
+  <h3 style="margin-top:44px">Landscape, with the camera on the right</h3>
+  <p class="note">In landscape iOS gives both sides an inset of about 59 px, so the rail sits at <code>right: max(3px, env(safe-area-inset-right) + 4px)</code>. That is inside the safe area, beside the hardware island and never under it. Centring uses the same rule; with only about 170 px between the top row and the bar, the rail shows at most 4 stops when expanded, and "+2" after that.</p>
+  <div class="fitbox" data-w="722" data-h="344" id="land"></div>
+
+  <!-- ============ PLACEMENT ============ -->
+  <h2>Placement rules</h2>
+  <div class="tw"><table>
+    <tr><th>Concern</th><th>Rule</th></tr>
+    <tr><td>Edge gestures</td><td>iOS back is a left-edge swipe (Safari and, with history, the PWA). Safari's forward swipe from the right edge is horizontal. The rail reacts to taps and to vertical drags only, so it never steals either one.</td></tr>
+    <tr><td>Safe area</td><td><code>right: max(3px, env(safe-area-inset-right) + 4px)</code>. In portrait the inset is 0. In landscape it is about 59 px on both sides, whichever side the camera is on.</td></tr>
+    <tr><td>Vertical centre</td><td><code>top: calc((topRowBottom + barTop) / 2)</code>, recomputed when the bar grows (a typed reply, staged chips). With more than 6 questions, the sliver shows 5 dots and a "+N" stop.</td></tr>
+    <tr><td>Text overlap</td><td>Collapsed, the sliver is 10 px wide and 3 px from the edge, inside the 22 px phone margin, so it covers no text. Expanded (44 px), it floats over the right of the text for up to 4 s, with a white fill and the float shadow, then folds back. Its 44 px hit strip covers about 20 px of text margin for the sliver's height only.</td></tr>
+    <tr><td>Wide screens</td><td>From 760 px wide, the page column is <code>min(640px, 100vw − 2 × 72px)</code>, so a 72 px right gutter is always free for the expanded rail. It never covers text there, so on desktop it stays expanded.</td></tr>
+    <tr><td>Scrolling</td><td>The sliver stays at full strength: it sits in the margin and covers nothing. An expanded rail folds back on the first 24 px of scroll.</td></tr>
+    <tr><td>Thumb reach</td><td>Mid-right is inside a right thumb's easy arc. Left-handed use is a reach, but the bar's Answer and Next stay the one-tap path, so the rail is never the only way forward.</td></tr>
+    <tr><td>Activity card</td><td>On a phone, the card's scrim covers the rail, which is inert while the card is open. On desktop the popover would overlap it, so the rail fades out while Activity is open and returns when it closes.</td></tr>
+    <tr><td>Keyboard, comment sheet</td><td>Both hide the rail (it slides off right, 160 ms, and goes inert). The visible area is too small, and the focus is the field you are typing in. It returns 200 ms after the keyboard or sheet closes.</td></tr>
+    <tr><td>Ask groups</td><td>A group's questions are consecutive stops joined by a hairline. They are its steps in the same order, and tapping one opens the card at that step. A loose question follows after a gap. Review is not a stop.</td></tr>
+    <tr><td>Finished page</td><td>Not rendered.</td></tr>
+  </table></div>
+
+  <!-- ============ VARIANTS ============ -->
+  <h2>Three rails <em>· same behaviour, different form</em></h2>
+  <p class="note">Each frame shows the collapsed rail (left phone) and the expanded rail (right phone).</p>
+  <div class="grid" id="variants"></div>
+
+  <!-- ============ DESKTOP ============ -->
+  <h2>Desktop <em>· right edge, always open</em></h2>
+  <p class="note">The rail sits 16 px from the viewport's right edge, centred, in the free gutter, numbered all the time. Hovering a stop shows the question as a tooltip, with its shortcut. <kbd>n</kbd> goes to the next open question and <kbd>⇧</kbd><kbd>n</kbd> to the previous one; <kbd>j</kbd>/<kbd>k</kbd> still work. <kbd>t</kbd> opens Activity. While the Activity popover is open, the rail fades out.</p>
+  <div class="fitbox" data-w="1040" data-h="600" id="deskfit"><div class="desk" id="desk"></div></div>
+
+  <!-- ============ LIVE ============ -->
+  <h2>Try it <em>· live, R1 Sliver</em></h2>
+  <p class="note">Tap the sliver, its numbers, the activity dot and the buttons below. It follows Reduce Motion in iOS Settings.</p>
+  <div class="placement">
+    <div>
+      <div class="phone live" id="live"></div>
+      <div class="ctrls">
+        <button data-a="answer">Answer current</button>
+        <button data-a="send">Send drafts</button>
+        <button data-a="new">New question</button>
+        <button data-a="scroll">Scroll</button>
+        <button data-a="kb">Keyboard</button>
+        <button data-a="ping">New update</button>
+        <button data-a="reset">Reset</button>
+      </div>
+    </div>
+    <div>
+      <h3>Motion</h3>
+      <div class="tw"><table>
+        <tr><th>Moment</th><th>Motion</th><th>Reduced motion</th></tr>
+        <tr><td>Rail expand</td><td>Width 10 → 44 px, growing leftwards from the edge, on a spring: about 300 ms, stiffness 400, damping 32, slight overshoot. The numbers fade in with a 20 ms stagger, and the peek slides 8 px left plus a fade over 180 ms.</td><td>Crossfade 120 ms</td></tr>
+        <tr><td>Rail collapse</td><td>220 ms <code>cubic-bezier(.2,.8,.2,1)</code>, no overshoot. It collapses after 4 s idle, or on the first 24 px of scroll. The peek leaves first, in 120 ms.</td><td>Crossfade 120 ms</td></tr>
+        <tr><td>Active dot</td><td>Height 4 → 12 px, 200 ms ease-out</td><td>Instant</td></tr>
+        <tr><td>New stop</td><td>Scale 0 → 1.3 → 1 over 420 ms, with a 4 px agent-soft ring for 1.2 s. The rail re-centres with the same spring.</td><td>Appears; the ring stays 1.2 s</td></tr>
+        <tr><td>Dissolve</td><td>When the send is delivered: opacity and scale to .6 over 240 ms, then the rail shortens and re-centres in 200 ms.</td><td>Fade 120 ms</td></tr>
+        <tr><td>All clear</td><td>It morphs to a 30 px done circle (spring), the check is drawn in 240 ms, and the label fades in. It holds 1.6 s, then slides right off-screen, 280 ms ease-in.</td><td>Shows for 1.6 s, then fades out over 120 ms</td></tr>
+        <tr><td>Hide / return</td><td>Keyboard, comment sheet or Activity open: it slides right 16 px plus a fade, 160 ms. It returns with the spring, 200 ms after they close.</td><td>Fade 120 ms</td></tr>
+        <tr><td>Jump</td><td>Smooth scroll so the question sits 96 px below the top. The card gets the focus ring for 1.2 s.</td><td>Instant scroll</td></tr>
+        <tr><td>Activity</td><td>The count changes in place, with one 900 ms ink pulse that never loops. The card scales .94 → 1 plus a fade, 220 ms.</td><td>No pulse; fade 120 ms</td></tr>
+      </table></div>
+    </div>
+  </div>
+
+  <h2>Accessibility</h2>
+  <div class="tw"><table>
+    <tr><th>Part</th><th>Rule</th></tr>
+    <tr><td>Rail, collapsed</td><td><code>&lt;nav aria-label="Needs you"&gt;</code> placed right after the page heading in the DOM, so Tab reaches it early, whatever its visual place. Collapsed, it is one button, "3 questions need you. Show." The hit strip is 44 px wide and at least 44 px tall.</td></tr>
+    <tr><td>Rail, expanded</td><td><code>role="toolbar" aria-orientation="vertical"</code>. Each stop is a 44 × 44 button labelled "Question 2 of 3, How should the client retry?". The current one has <code>aria-current="step"</code>, and a drafted one adds "drafted". Up and Down arrows move, Enter jumps and Esc collapses. Focusing inside it pauses the 4 s collapse.</td></tr>
+    <tr><td>Desktop tooltips</td><td>They appear on hover and on keyboard focus (not hover only). They repeat the button's label, so they add no hidden content. They are dismissed with Esc.</td></tr>
+    <tr><td>Live region</td><td>One <code>aria-live="polite"</code> node outside the rail: "New question: …", "2 questions left" after a send, "All clear. Nothing needs you here." It is never assertive, and it does not speak per draft.</td></tr>
+    <tr><td>Not colour alone</td><td>The active stop is taller (collapsed) or filled (expanded), a drafted one has a check, and the count is in words. The cobalt text uses <code>--agent-ink</code> (AA on white).</td></tr>
+    <tr><td>Hidden states</td><td>With the keyboard, a sheet or Activity open, the rail is <code>inert</code>. On a finished page it is not rendered. A finished All clear is <code>aria-hidden</code> as soon as its message has been spoken.</td></tr>
+    <tr><td>Activity</td><td><code>aria-haspopup="dialog"</code>, label "Activity, 3 unseen". The card is a dialog: focus moves to its heading, Esc closes it and focus returns to the dot.</td></tr>
+  </table></div>
+
+  <h2>Open questions</h2>
+  <ol class="qs">
+    <li><b>Form:</b> I recommend R1 Sliver: it is the smallest and covers no text. R2 Tab is easier to find and grab, but heavier, and close to the old edge cards. R3 Minimap is the most informative (where each question is on the page), but busier, and its dots move as you scroll.</li>
+    <li><b>Tap on the sliver:</b> should one tap only expand it (then tap a number), or expand it and jump to the next open question at once? I'd keep expand-only, because Answer and Next in the bar are already the one-tap jump.</li>
+    <li><b>Scrub:</b> add a vertical drag along the expanded rail that jumps as you pass each stop? It is safe from the edge gestures. I'd leave it for a later pass.</li>
+  </ol>
+
+  <!-- ============ SUPERSEDED ============ -->
+  <h2 style="margin-top:96px">Superseded <em>· the top-centre island (22 Dec)</em></h2>
+  <p class="note">Kept for reference only. You chose the right edge instead. B was the recommended top variant.</p>
+  <div class="grid" id="old"></div>
+</main>
+
+<script>
+const I = {
+  chevL: '<path d="m15 18-6-6 6-6"/>', chevR: '<path d="m9 18 6-6-6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+  img: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  ask: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+}
+const ic = (n, c = "") => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`
+const sb = `<div class="sb"><span>9:41</span><i class="hw"></i><svg viewBox="0 0 70 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/><path d="M30 3.5a9 9 0 0 1 12 0M32.5 6.5a5 5 0 0 1 7 0M35 9.5a1.5 1.5 0 0 1 2 0" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="47" y="1" width="20" height="10" rx="3" stroke="currentColor" fill="none" opacity=".4"/><rect x="49" y="3" width="15" height="6" rx="1.5" fill="currentColor"/></svg></div>`
+
+// --- Activity pieces
+const act = ({ n = 0, float = false, open = false, hit = false, still = false } = {}) =>
+  `<div class="act ${n ? "unread" : ""} ${float ? "float" : ""} ${open ? "open" : ""}" role="button" aria-label="${n ? `Activity, ${n} unseen` : "Activity, nothing new"}">${hit ? '<i class="ring44"></i>' : ""}${n && !still ? '<i class="pulse"></i>' : ""}<span class="disc">${n || ""}</span></div>`
+const FEED = [
+  { t: "21:42", k: "att", ws: "This page", here: 1, tx: "New question: How should the client retry?", u: 1 },
+  { t: "21:35", k: "done", ws: "Trail card pass", tx: "Finished. Header shipped in 2 h 14 min.", u: 1 },
+  { t: "21:20", k: "", ws: "This page", here: 1, tx: "New block: Rollback window", u: 1 },
+  { t: "20:58", k: "", ws: "App icons", tx: "Agent replied to your comment on “Maskable set”" },
+  { t: "20:31", k: "you", ws: "Map style", tx: "You sent 2 answers and a comment" },
+]
+const feed = (items) => `<ul class="feed">${items.map((f) => `<li class="${f.u ? "unread" : "seen"}"><span class="t">${f.t}</span><i class="dot ${f.k === "att" ? "att" : f.k}"></i><span><span class="ws ${f.here ? "here" : ""}">${f.ws}</span><span class="tx" style="display:block">${f.tx}</span></span>${ic("chevR", "go")}</li>`).join("")}</ul>`
+const sheet = (items, empty) => `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Activity">
+  <div class="sh-head"><h3>Activity</h3><span class="day">Today</span>${empty ? "" : '<span class="mark">Mark all seen</span>'}</div>
+  ${empty ? '<div class="empty"><div class="h">Nothing new. <em>Updates from every workstream land here.</em></div></div><div style="border-top:1px solid var(--border)">' + feed(FEED.slice(3)) + "</div>" : feed(items) + '<div class="sh-foot"><span>Show 6 earlier</span></div>'}
+  <div class="grab"></div></div>`
+
+// --- Island pieces (variant b default)
+// dots: o open, a active, d drafted, n new, g ghost (dissolving); "-" joins a group, "|" gaps groups
+const dotEl = (c, v) => {
+  if (v === "vc") return null
+  return { o: '<i class="d"></i>', a: '<i class="d cur"></i>', d: `<i class="d dr">${ic("check")}</i>`, n: '<i class="d new"></i>', g: '<i class="d ghost"></i>' }[c]
+}
+const numEl = (c, i) => ({ o: `<i class="num">${i}</i>`, a: `<i class="num cur">${i}</i>`, d: `<i class="num dr">${ic("check")}</i>`, n: `<i class="num new">${i}</i>`, g: `<i class="num" style="opacity:.25;transform:scale(.6)">${i}</i>` }[c])
+function island({ dots = "aod", mode = "mini", count = "", peek = "", small = "", v = "", kbd = false, hit = false, style = "" } = {}) {
+  if (mode === "clear") return `<div class="isl clear ${v}" style="${style}">${ic("check")}All clear</div>`
+  let n = 0
+  const parts = [...dots].map((c) => {
+    if (c === "-") return mode === "big" ? '<i class="join"></i>' : ""
+    if (c === "|") return mode === "big" ? '<i class="gap"></i>' : ""
+    n++
+    const inner = v === "vc" ? numEl(c, n) : dotEl(c, v)
+    return mode === "big" ? `<span class="cell ${hit && n === 1 ? "hit" : ""}">${inner}</span>` : inner
+  })
+  if (mode === "mini") {
+    const open = [...dots].filter((c) => "oan".includes(c)).length
+    return `<div class="isl mini ${v} ${style.includes("leaving") ? "leaving" : ""}" style="${style}" aria-label="${open} need you">${parts.join("")}${v === "vc" ? "" : ""}</div>`
+  }
+  return `<div class="isl big ${v}" style="${style}"><div class="row">${parts.join("")}<span class="ct">${count}</span></div>${peek ? `<div class="peek"><small>${small}</small>${peek}</div>` : ""}${kbd ? '<div class="kbd"><kbd>n</kbd> next <kbd>⇧</kbd><kbd>n</kbd> previous</div>' : ""}</div>`
+}
+
+// --- Page content
+const bar = (cta = '<span class="cta">Answer <span class="n">3</span>' + ic("down") + "</span>") =>
+  `<div class="bar"><div class="ph">Reply to the agent…</div><div class="tools">${ic("img")}${ic("mic")}${cta}</div></div><i class="homebar"></i>`
+const head = ({ title = "Rollout plan", status = "Waiting on you", needs = 3, sum = "Waiting on the retry policy" } = {}) =>
+  `<div class="top-row">${ic("chevL")}Workstreams</div><div class="title">${title}</div><div class="pills"><span class="pill"><i></i>${status}</span></div>${sum ? `<p class="sum">${sum}</p>` : ""}`
+const askCard = ({ q = "How should the client retry?", k = "Question for you", opts = ["Only with an idempotency key", "Never retry", "Exponential, three tries"], focus = false, picked = -1, drafted = false } = {}) =>
+  `<div class="ask ${focus ? "focus" : ""}"><div class="k">${ic("ask")}${k}</div><div class="q">${q}</div>${opts.map((o, i) => `<div class="opt"><i class="r ${i === picked ? "on" : ""}"></i>${o}${i === 0 ? '<span class="rec">Recommended</span>' : ""}</div>`).join("")}${drafted ? `<div class="drafted">${ic("check")} Drafted · goes with Send</div>` : ""}</div>`
+const body1 = (o = {}) => head(o) + `<div class="blk"><h4>Rollout</h4><p>The rollout starts Friday. The old table stays for a week, then the backup job drops it.</p></div>` +
+  askCard({ q: "Which table name do we keep?", opts: ["events_v2", "events"], picked: 0, drafted: true }) + askCard(o.ask || {}) +
+  askCard({ q: "How long is the rollback window?", opts: ["24 hours", "One week"] })
+function phone({ content = body1(), scroll = 0, isl = "", actO = {}, extra = "", barH = bar(), cls = "", kb = false } = {}) {
+  return `<div class="phone ${cls}">${sb}<div class="scroller"><div class="pg" style="transform:translateY(${-scroll}px)">${content}</div></div>${kb ? "" : act(actO)}${kb ? "" : isl}${extra}${barH}${kb ? '<div class="kb">' + [10, 9, 7, 3].map((n, r) => "<div>" + (r === 3 ? '<i class="m"></i><i class="w"></i><i class="m"></i>' : (r === 2 ? '<i class="m"></i>' : "") + "<i></i>".repeat(n) + (r === 2 ? '<i class="m"></i>' : "")) + "</div>").join("") + "</div>" : ""}</div>`
+}
+const cell = (html, title, sub) => `<div class="cell">${html}<div class="cap"><b>${title}</b><span>${sub}</span></div></div>`
+
+// ===== Rail (needs you, right edge)
+// dots: o open, a active, d drafted, n new, g dissolving; "-" joins a group, "|" separates groups
+const railTop = (short) => (short ? 271 : 306)
+function rail(o = {}) {
+  const { dots = "dao", mode = "sl", v = "", peek = "", small = "", count = "", hit = false, short = false, kbd = false, cls = "" } = o
+  const T = o.top ?? railTop(short)
+  const R = o.right ?? (v === "tab" ? 0 : 3)
+  const W = v === "tab" ? 52 : 44
+  const pos = `top:${T}px;right:${R}px`
+  if (mode === "done")
+    return `<div class="rail done ${cls}" style="${pos};right:${R + 3}px">${ic("check")}</div>` +
+      (peek ? `<div class="pk okk ${cls}" style="top:${T}px;right:${R + 44}px">All clear</div>` : "")
+  let n = 0, join = false
+  const items = []
+  for (const c of dots) {
+    if (c === "-") { join = true; continue }
+    if (c === "|") { items.push({ gap: 1 }); continue }
+    n++; items.push({ c, n, join }); join = false
+  }
+  const live = items.filter((i) => !i.gap)
+  const open = live.filter((i) => "oan".includes(i.c)).length
+  if (v === "map") {
+    const top = 102, h = (short ? 440 : 500) - top, P = o.pos || live.map((_, i) => 0.15 + i * 0.3)
+    const th = o.thumb || [0.05, 0.4]
+    const body = live.map((it, i) => mode === "sl"
+      ? `<i class="d ${it.c === "a" ? "cur" : it.c === "d" ? "drm" : it.c === "n" ? "new" : ""}" style="top:${P[i] * h}px"></i>`
+      : `<span class="cell abs" style="top:${P[i] * h - 22}px">${numEl(it.c, it.n).replace("num ", "num ").replace('class="num', 'class="num')}</span>`).join("")
+    const ai = live.findIndex((i) => i.c === "a" || i.c === "n")
+    const pk = peek && ai >= 0 ? `<div class="pk" style="top:${top + P[ai] * h}px;right:${mode === "sl" ? 26 : 56}px"><small>${small}</small>${peek}</div>` : ""
+    return `<div class="rail map ${mode} ${cls}" style="top:${top}px;height:${h}px" aria-label="${open} need you"><i class="thumb" style="top:${th[0] * h}px;height:${(th[1] - th[0]) * h}px"></i>${body}</div>${pk}`
+  }
+  if (mode === "sl") {
+    const html = items.map((it) => (it.gap ? '<i class="gap"></i>' : dotEl(it.c))).join("")
+    return `<div class="rail sl ${v} ${hit ? "showhit" : ""} ${cls}" style="${pos}" role="button" aria-label="${open} questions need you. Show.">${html}</div>`
+  }
+  const cells = items.map((it) => (it.gap ? '<i class="gap"></i>' : `<span class="cell ${it.join ? "j" : ""} ${hit && it.n === 1 ? "hit" : ""}" data-i="${it.n - 1}">${numEl(it.c, it.n)}</span>`)).join("")
+  const gaps = items.filter((i) => i.gap).length
+  const H = 8 + 28 + n * 44 + gaps * 8
+  let pk = ""
+  const ai = o.peekAt ?? items.filter((i) => !i.gap).findIndex((i) => i.c === "a" || i.c === "n")
+  if (peek && ai >= 0) {
+    let y = T - H / 2 + 4 + 28, seen = 0
+    for (const it of items) { if (it.gap) { y += 8; continue } if (seen === ai) break; y += 44; seen++ }
+    y += 22
+    pk = `<div class="pk" style="top:${y}px;right:${R + W + 10}px"><small>${small}</small>${peek}${kbd ? '<span class="kh"><kbd>n</kbd> next · <kbd>⇧</kbd><kbd>n</kbd> previous</span>' : ""}</div>`
+  }
+  return `<div class="rail ex ${v} ${cls}" style="${pos}" role="toolbar" aria-orientation="vertical" aria-label="Needs you"><span class="ct">${count}</span>${cells}</div>${pk}`
+}
+
+// ===== Activity states
+const r0 = rail({ dots: "dao", short: true })
+document.getElementById("activity").innerHTML = [
+  cell(phone({ cls: "short", isl: r0, actO: { hit: true }, barH: "" }), "Quiet", "Nothing unseen: a grey 8 px dot in a hairline disc. It is still a 44 px target (dashed), but it asks for nothing."),
+  cell(phone({ cls: "short", isl: r0, actO: { n: 3, float: true }, scroll: 120, barH: "" }), "3 unseen, scrolled", "The disc fills with ink and shows the count. One ink ring pulses on arrival and never loops. Ink, not cobalt: activity is news, not a request."),
+  cell(phone({ isl: rail({ dots: "dao" }), actO: { n: 3, open: true, still: true }, extra: sheet(FEED) }), "Open · 5 items", "A card drops from the dot. The rows use the U1 rail: time, a tone dot (cobalt = asks you, green = finished, ring = you), the workstream and the text. Unseen rows are bold with an ink mark, and each row is a link. The scrim covers the needs-you rail, which is inert until the card closes."),
+  cell(phone({ isl: rail({ dots: "dao" }), actO: { open: true }, extra: sheet([], true) }), "Open · nothing new", "Serif empty line, then the last seen items, muted. Dismiss: tap outside, swipe up, or Esc."),
+  cell(phone({ cls: "short", isl: r0, actO: { n: 4, still: true }, barH: "" }), "Reduced motion", "No pulse and no scale-in (a 120 ms fade). The state still shows without motion: the ink fill and the number."),
+].join("")
+
+// ===== Rail states
+const P2 = { small: "Question 2 of 3", peek: "How should the client retry?" }
+const csheet = `<div class="scrim"></div><div class="csheet"><div class="grab" style="margin:2px auto 12px"></div><div style="font:600 14px var(--sans)">Comment on “Rollout”</div><div class="cbox">Does Friday include the EU shard?</div><div class="tools" style="display:flex;align-items:center;color:var(--muted-foreground)">${ic("img")}${ic("mic")}<span class="cta">Add comment</span></div></div>`
+document.getElementById("island").innerHTML = [
+  cell(phone({ scroll: 260, isl: rail({ dots: "dao", hit: true }), actO: { float: true } }), "Collapsed · reading", "A 10 px sliver, 3 px from the edge, inside the text margin. One 4 px dot per open question; the active one is a 12 px capsule, and a drafted one is not drawn. The dashed area is its 44 px hit strip."),
+  cell(phone({ scroll: 140, isl: rail({ dots: "dao", mode: "ex", count: "2/3", ...P2, hit: true }), actO: { float: true } }), "Expanded · 3 questions", "After a tap: 44 px numbered stops (the first is outlined). 1 is drafted (check on a pale fill), 2 is active (filled), 3 is open. The peek names the active question; tap a number to jump. It floats over the text for at most 4 s."),
+  cell(phone({ scroll: 330, isl: rail({ dots: "dda", mode: "ex", count: "1 left", small: "Question 3 of 3", peek: "How long is the rollback window?" }), actO: { float: true }, barH: bar('<span class="cta">Next' + ic("chevR") + "</span>") }), "One left", "The count says \"1 left\". Collapsed, the sliver would hold a single capsule. The bar shows Next and Send as today; the rail repeats neither."),
+  cell(phone({ scroll: 0, isl: rail({ dots: "d-a-o-o|o", mode: "ex", count: "2/5", small: "Release · step 2 of 4", peek: "Who signs off the release?" }),
+    content: `<div class="top-row">${ic("chevL")}Workstreams</div><div class="title">Trail card pass</div><div class="pills"><span class="pill"><i></i>Waiting on you</span></div><div class="ask focus"><div class="k">${ic("ask")}Release · 1 of 4 drafted</div><div class="steps"><span class="st dr">${ic("check")}</span><span class="st cur">2</span><span class="st">3</span><span class="st">4</span><span class="st rv">Review</span></div><div class="q">Who signs off the release?</div><div class="opt"><i class="r"></i>You<span class="rec">Recommended</span></div><div class="opt"><i class="r"></i>The agent, after tests pass</div></div>`,
+    barH: bar('<span class="cta">Answer <span class="n">4</span>' + ic("down") + "</span>") }), "Ask group: the stops are its steps", "Stops 1 to 4 are the Release group, joined by a hairline, in step order. Tapping 3 opens the card at step 3. Stop 5 is a loose question after a gap. Review is not a stop."),
+  cell(phone({ scroll: 300, kb: true, content: body1({ ask: { focus: true } }), barH: `<div class="bar" style="bottom:300px"><div class="ph" style="color:var(--foreground)">Exponential, but cap it at three|</div><div class="tools">${ic("img")}${ic("mic")}<span class="cta ink">Add answer</span></div></div>` }), "Keyboard open", "The rail slides off right and is inert, and so is the activity dot. It returns 200 ms after the keyboard closes."),
+  cell(phone({ scroll: 120, isl: "", extra: csheet, actO: { float: true } }), "Comment sheet open", "Same rule as the keyboard: hidden while the sheet is up. The sheet and its scrim take the screen."),
+  cell(phone({ isl: "", actO: { n: 2, still: true },
+    content: `<div class="top-row">${ic("chevL")}Workstreams</div><div class="title">Trail card pass</div><div class="fin"><div class="ring">${ic("check")}</div><h4>Finished.</h4><p>The card ships with the new mark and the 4 choices you made.</p><small>22:59 · took 2 h 14 min</small></div>`,
+    barH: '<div class="bar" style="display:flex;justify-content:flex-end"><span class="cta" style="white-space:nowrap">Next: Rollout plan <span class="n">3</span>' + ic("chevR") + '</span></div><i class="homebar"></i>' }), "Finished page", "No rail. The activity dot stays, because other workstreams still change."),
+].join("")
+
+document.getElementById("arrive").innerHTML = [
+  cell(phone({ cls: "short", barH: "", scroll: 200, isl: rail({ dots: "dao", short: true }), actO: { float: true } }), "0 ms · reading", "The sliver with 3 dots."),
+  cell(phone({ cls: "short", barH: "", scroll: 200, isl: rail({ dots: "daon", short: true, mode: "ex", count: "New", small: "New question · 4 of 4", peek: "Should old clients get a warning?" }), actO: { float: true } }), "0–300 ms · slides open", "Stop 4 pops in with a ring, and the peek names it. Polite announcement."),
+  cell(phone({ cls: "short", barH: "", scroll: 200, isl: rail({ dots: "daoo", short: true }), actO: { float: true } }), "+4 s or on scroll · folds back", "Four dots now. The ring is gone."),
+].join("")
+document.getElementById("clear").innerHTML = [
+  cell(phone({ cls: "short", barH: "", scroll: 200, isl: rail({ dots: "ggg", short: true, mode: "ex", count: "" }), actO: { float: true } }), "Delivered · dots dissolve", "240 ms, after the send's undo hold ends."),
+  cell(phone({ cls: "short", barH: "", scroll: 200, isl: rail({ mode: "done", short: true, peek: true }), actO: { float: true } }), "+240 ms · All clear", "A done-tone check with a label, held 1.6 s. Polite: \"All clear. Nothing needs you here.\""),
+  cell(phone({ cls: "short", barH: "", scroll: 200, isl: rail({ mode: "done", short: true, cls: "out" }), actO: { float: true } }), "+1.9 s · slides off right", "280 ms ease-in, then not rendered."),
+].join("")
+
+// ===== Landscape
+document.getElementById("land").innerHTML = `<div class="land"><i class="hwv"></i><div class="pg" style="padding:16px 130px 0 78px">${head({ sum: "" })}${askCard({ focus: true })}</div>${act({ float: true }).replace('class="act', 'style="top:6px;right:63px" class="act')}${rail({ dots: "dao", mode: "ex", count: "2/3", ...P2, top: 150, right: 63 })}${bar().replace('class="bar"', 'class="bar" style="left:69px;right:69px;bottom:12px"').replace('<i class="homebar"></i>', '<i class="homebar" style="bottom:5px"></i>')}</div>`
+
+// ===== Variants
+const vpair = (v, name, rec, why, extra = {}) => cell(`<div class="pair"><div class="phone short half">${sb}<div class="scroller"><div class="pg" style="transform:translateY(-180px)">${body1()}</div></div>${rail({ dots: "dao", short: true, v, ...extra })}</div><div class="phone short half">${sb}<div class="scroller"><div class="pg" style="transform:translateY(-180px)">${body1()}</div></div>${rail({ dots: "dao", short: true, v, mode: "ex", count: "2/3", ...P2, ...extra })}</div></div>`, name + (rec ? ' <span class="tag rec">Recommended</span>' : ""), why)
+document.getElementById("variants").innerHTML = [
+  vpair("", "R1 · Sliver", 1, "A 10 px pill with a cobalt outline, 3 px off the edge. It is the smallest and sits in the margin, so it covers no text. It is the old \"N need you\" pill turned on its side. Its risk is that it is hard to notice the first time, so it slides open on arrival."),
+  vpair("tab", "R2 · Edge tab", 0, "Flush with the edge, rounded on the left only, 18 px wide with 6 px dots. It is easier to find and to hit. But it reads as a handle to pull, it is heavier, and it is close to the edge cards you disliked."),
+  vpair("map", "R3 · Minimap", 0, "A hairline track down the right edge with a grey viewport thumb. Each question's dot sits where it is on the page. It is the most informative (\"one is just below\"). But it is busier, it spans most of the height, and the dots move as the page grows.", { pos: [0.18, 0.5, 0.82], thumb: [0.3, 0.6] }),
+].join("")
+
+// ===== Desktop
+const dpg = `<div class="pg"><div style="color:var(--muted-foreground);font:500 14px var(--sans);display:flex;align-items:center;gap:4px">${ic("chevL").replace("<svg", '<svg width="16" height="16"')}Workstreams</div><div class="title" style="margin-top:14px">Rollout plan</div><div class="pills"><span class="pill"><i></i>Waiting on you</span></div><p class="sum">Waiting on the retry policy</p>${askCard({ focus: true })}</div>`
+document.getElementById("desk").innerHTML = `<div class="chrome"><i></i><i></i><i></i><span class="url">hub.example.net/w/rollout-plan</span></div><div class="brand"><span class="orb"></span>Workstreams</div>${dpg}${rail({ dots: "dao", mode: "ex", count: "2/3", small: "Question 2 of 3 · hover", peek: "How should the client retry?", kbd: true, top: 330, right: 16 })}${act({ n: 3, still: true })}<span class="tip" style="right:68px;top:60px">Activity (t)</span>${bar().replace('<i class="homebar"></i>', "")}`
+
+function fit() {
+  document.querySelectorAll(".fitbox").forEach((b) => {
+    const w = +b.dataset.w, h = +b.dataset.h, s = Math.min(1, b.clientWidth / w)
+    b.firstElementChild.style.transform = `scale(${s})`
+    b.style.height = h * s + "px"
+  })
+}
+addEventListener("resize", fit); fit()
+
+// ===== Superseded: top-centre island
+const crop = (isl, lbl, a = {}) => `<div class="crop">${sb}${act(a)}${isl}<div class="lbl">${lbl}</div></div>`
+const vrow = (v, name, why) => cell(`<div class="crop" style="height:210px">${sb}${act({})}${island({ dots: "dao", mode: "big", count: "2 of 3", ...P2, v })}${island({ dots: "dao", mode: "mini", v, style: "top:170px" })}<div class="lbl" style="bottom:auto;top:146px">collapsed ↓</div></div>`, name, why)
+document.getElementById("old").innerHTML = [
+  vrow("", "Top B · Cobalt outline", "Was recommended for the top."),
+  vrow("va", "Top A · Ink island", "Stacked under the hardware island like a second notch."),
+  vrow("vc", "Top C · Numbered", "Repeated the Ask step strip."),
+].join("")
+
+// ===== Live demo
+const L = document.getElementById("live")
+let S, tm
+const QS = ["Which table name do we keep?", "How should the client retry?", "How long is the rollback window?", "Should old clients get a warning?"]
+function reset() { S = { qs: [{ s: "d" }, { s: "o" }, { s: "o" }], act: 1, big: true, scroll: 0, kb: false, unread: 3, sheet: false, clear: false, gone: false }; render(); idle() }
+function idle() { clearTimeout(tm); tm = setTimeout(() => { S.big = false; render() }, 4000) }
+function render() {
+  const dots = S.qs.map((q, i) => (q.s === "d" ? "d" : i === S.act ? "a" : "o")).join("")
+  const open = S.qs.filter((q) => q.s !== "d").length
+  let r = ""
+  if (S.clear) r = S.gone ? "" : rail({ mode: "done", peek: true })
+  else if (S.qs.length) r = S.big ? rail({ dots, mode: "ex", count: open === 1 ? "1 left" : `${S.act + 1}/${S.qs.length}`, small: S.isNew ? `New question · ${S.act + 1} of ${S.qs.length}` : `Question ${S.act + 1} of ${S.qs.length}`, peek: QS[S.act] }) : rail({ dots })
+  const content = head() + S.qs.map((q, i) => askCard({ q: QS[i], focus: i === S.act, drafted: q.s === "d", picked: q.s === "d" ? 0 : -1 })).join("")
+  L.innerHTML = phone({ content, scroll: S.scroll, isl: S.sheet ? r.replace('class="rail', 'class="rail inert') : r, actO: { n: S.unread, float: S.scroll > 0 }, kb: S.kb,
+    extra: sheet(FEED.map((f, i) => ({ ...f, u: i < S.unread }))).replace('class="scrim"', `class="scrim ${S.sheet ? "" : "hide"}"`).replace('class="sheet"', `class="sheet ${S.sheet ? "" : "hide"}"`),
+    barH: S.kb ? `<div class="bar" style="bottom:300px"><div class="ph">Type your own answer…</div><div class="tools">${ic("img")}${ic("mic")}<span class="cta ink">Add answer</span></div></div>` : bar(open ? `<span class="cta">${S.qs.some((q) => q.s === "d") ? "Next" + ic("chevR") : "Answer <span class=n>" + open + "</span>"}</span>` : S.qs.length ? '<span class="cta ink">Send ' + S.qs.length + " answers" + ic("up") + "</span>" : '<span class="cta ink">All clear · Home</span>') })
+  L.querySelectorAll(".rail.ex .cell").forEach((c) => c.addEventListener("click", (e) => { e.stopPropagation(); jump(+c.dataset.i) }))
+  L.querySelector(".rail.sl")?.addEventListener("click", () => { S.big = true; render(); idle() })
+  L.querySelector(".act")?.addEventListener("click", () => { S.sheet = !S.sheet; render() })
+  L.querySelector(".scrim")?.addEventListener("click", () => { S.sheet = false; render() })
+  L.querySelector(".mark")?.addEventListener("click", () => { S.unread = 0; render() })
+}
+function jump(i) { S.act = i; S.isNew = false; S.scroll = Math.max(0, 150 + i * 250 - 120); S.big = true; render(); idle() }
+const act$ = {
+  answer() { const q = S.qs[S.act]; if (!q || q.s === "d") return; q.s = "d"; const n = S.qs.findIndex((x) => x.s !== "d"); if (n >= 0) S.act = n; S.isNew = false; S.big = true; render(); idle() },
+  send() { S.qs = S.qs.filter((q) => q.s !== "d"); S.act = 0; if (!S.qs.length) { S.clear = true; S.gone = false; render(); setTimeout(() => { S.gone = true; render() }, 1600) } else render() },
+  new() { if (S.qs.length >= 4) return; S.clear = false; S.qs.push({ s: "o" }); S.act = S.qs.length - 1; S.isNew = true; S.big = true; render(); idle() },
+  scroll() { S.scroll = S.scroll ? 0 : 320; S.big = false; render() },
+  kb() { S.kb = !S.kb; render() },
+  ping() { S.unread = Math.min(5, S.unread + 1); render() },
+  reset,
+}
+document.querySelectorAll(".ctrls button").forEach((b) => b.addEventListener("click", () => act$[b.dataset.a]()))
+reset()
+</script>
+</body>
+</html>

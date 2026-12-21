@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Status hub · Asks group, one question at a time (3 directions)</title>
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2-variations"); }
+@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; src: url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2-variations"); }
+
+/* Tokens copied from src/ui/theme.css (light only). */
+:root {
+  --background: #ffffff; --card: #ffffff; --foreground: oklch(0.22 0.008 70);
+  --muted: #f4f4f5; --muted-foreground: #6b6e76; --border: #e4e4e7; --border-strong: #d4d4d8;
+  --primary: oklch(0.21 0.006 70); --primary-foreground: oklch(0.985 0.003 85);
+  --ring: oklch(0.503 0.192 272); --destructive: oklch(0.55 0.16 27);
+  --agent: oklch(0.503 0.192 272); --agent-foreground: oklch(0.99 0.004 85);
+  --agent-soft: oklch(0.945 0.022 268); --agent-ink: oklch(0.42 0.16 272);
+  --tone-done-bar: oklch(0.62 0.06 160);
+  --overlay: oklch(0.2 0.006 70); --overlay-foreground: oklch(0.97 0.004 85);
+  --serif: "Newsreader", Georgia, serif; --sans: "Hanken Grotesk", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--muted); color: var(--foreground); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, h4, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+svg.s14 { width: 14px; height: 14px; } svg.s12 { width: 12px; height: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.muted { color: var(--muted-foreground); }
+
+/* ---------- board chrome ---------- */
+.board { width: 1780px; padding: 40px 40px 72px; }
+.head { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 28px; align-items: start; }
+.head h1 { font-family: var(--serif); font-size: 40px; line-height: 1.08; font-weight: 500; letter-spacing: -0.01em; }
+.head h1 span { color: var(--muted-foreground); }
+.head .lede { font-family: var(--serif); font-size: 18px; color: var(--muted-foreground); margin-top: 12px; max-width: 560px; }
+.note { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; font-size: 13px; line-height: 1.5; }
+.note h4 { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 6px; }
+.note li { padding-left: 14px; position: relative; margin-top: 3px; }
+.note li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--border-strong); }
+.note b { font-weight: 600; }
+.controls { margin-top: 22px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.controls .lbl { color: var(--muted-foreground); margin-right: 4px; }
+.cbtn { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.cbtn.on { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.kbd { font: 500 11px/1 var(--sans); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; padding: 2px 5px; background: var(--card); }
+
+.grid { display: grid; grid-template-columns: 150px repeat(3, 420px) 1fr; column-gap: 28px; margin-top: 30px; }
+.colhead { padding: 0 0 14px; }
+.colhead .tag { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); }
+.colhead h2 { font-family: var(--serif); font-size: 24px; font-weight: 500; line-height: 1.2; margin-top: 2px; }
+.colhead h2 .rec { font: 600 11px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--agent-ink); background: var(--agent-soft); border-radius: 999px; padding: 4px 8px; vertical-align: middle; margin-left: 6px; }
+.colhead p { font-size: 13px; color: var(--muted-foreground); margin-top: 6px; }
+.rowlbl { font-size: 12px; font-weight: 600; color: var(--muted-foreground); padding-top: 10px; line-height: 1.35; }
+.rowlbl span { display: block; font-weight: 400; margin-top: 4px; }
+.cell { padding-bottom: 28px; }
+.tradeoff { font-size: 13px; line-height: 1.5; }
+.tradeoff h4 { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); margin: 0 0 4px; }
+.tradeoff .plus::before { content: "+ "; color: var(--tone-done-bar); font-weight: 700; }
+.tradeoff .minus::before { content: "– "; color: var(--destructive); font-weight: 700; }
+.tradeoff p { margin-top: 3px; }
+
+.more { display: grid; grid-template-columns: repeat(4, 390px); gap: 28px; margin-top: 10px; }
+.more .cap { font-size: 12px; font-weight: 600; color: var(--muted-foreground); margin-bottom: 8px; }
+.more .cap span { font-weight: 400; display: block; margin-top: 2px; }
+.sechead { margin-top: 26px; display: flex; align-items: baseline; gap: 14px; border-top: 1px solid var(--border-strong); padding-top: 22px; }
+.sechead h2 { font-family: var(--serif); font-size: 26px; font-weight: 500; }
+
+/* ---------- phone frame (390pt) ---------- */
+.phone { width: 390px; background: var(--background); border: 1px solid var(--border-strong); border-radius: 30px; padding: 14px 16px 22px; position: relative; }
+.phone .bar { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; padding: 0 10px 10px; }
+.phone .ptitle { font-family: var(--serif); font-size: 21px; font-weight: 500; padding: 2px 2px 12px; display: flex; align-items: center; gap: 8px; }
+.phone .ptitle .pill { font: 500 12px/1 var(--sans); display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 5px 9px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--agent); display: inline-block; }
+.prose { font-size: 14px; color: var(--muted-foreground); padding: 0 2px 12px; }
+.edgetab { position: absolute; right: -1px; top: 120px; background: var(--primary); color: var(--primary-foreground); border-radius: 10px 0 0 10px; padding: 10px 7px; font-size: 11px; font-weight: 600; writing-mode: vertical-rl; display: flex; align-items: center; gap: 6px; }
+.edgetab .n { writing-mode: horizontal-tb; background: var(--agent); border-radius: 999px; width: 18px; height: 18px; display: grid; place-items: center; font-size: 11px; }
+.composer { margin-top: 12px; border: 1px solid var(--border-strong); border-radius: 999px; height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; font-size: 14px; color: var(--muted-foreground); }
+.composer .chip { font-size: 12px; color: var(--foreground); background: var(--muted); border-radius: 999px; padding: 4px 9px; }
+.composer .send { margin-left: auto; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--agent); color: var(--agent-foreground); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; }
+.composer.hot { outline: 2px solid var(--agent); outline-offset: 2px; }
+
+/* ---------- the ask card ---------- */
+.ask { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px 16px 14px; position: relative; overflow: hidden; }
+.ask:focus { outline: none; }
+.ask.glow { animation: glow 1.6s ease-out; }
+@keyframes glow { 0% { box-shadow: 0 0 0 4px var(--agent-soft), 0 0 0 5px var(--agent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.ahead { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+.ahead .count { font-variant-numeric: tabular-nums; }
+.ahead .grow { flex: 1; }
+
+/* A · numbered steps */
+.steps { display: flex; align-items: center; gap: 2px; margin: 12px -4px 0; position: relative; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.steps::-webkit-scrollbar { display: none; }
+.step { width: 36px; height: 40px; display: grid; place-items: center; flex-shrink: 0; position: relative; scroll-snap-align: center; }
+.step .c { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted-foreground); background: var(--card); transition: background .15s, border-color .15s, color .15s; }
+.step[data-s="draft"] .c { background: var(--muted); border-color: var(--muted); color: var(--foreground); }
+.step[data-s="sent"] .c { background: var(--card); border-color: var(--border); color: var(--foreground); }
+.step[data-s="changed"] .c { border-color: var(--agent); color: var(--agent-ink); }
+.step[data-s="changed"]::after { content: ""; position: absolute; top: 5px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--agent); border: 2px solid var(--card); }
+.step[aria-selected="true"] .c { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.step[aria-selected="true"]::before { content: ""; position: absolute; bottom: 1px; left: 50%; width: 14px; height: 2px; border-radius: 2px; translate: -50% 0; background: var(--primary); }
+.step.rv { width: auto; padding: 0 6px; }
+.step.rv .c { width: auto; padding: 0 10px; border-radius: 999px; font-weight: 500; font-size: 12px; gap: 4px; display: inline-flex; align-items: center; }
+.steps .sep { width: 10px; height: 1px; background: var(--border-strong); flex-shrink: 0; }
+.steps.many { mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); }
+
+.viewport { position: relative; touch-action: pan-y; }
+.panel { padding-top: 10px; }
+.qcap { font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.q { font-family: var(--serif); font-size: 20px; line-height: 1.3; font-weight: 450; margin-top: 2px; }
+.q:focus { outline: none; }
+.changed { margin-top: 8px; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted-foreground); }
+.changed .pill { flex-shrink: 0; display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; color: var(--agent-ink); border: 1px solid var(--agent-soft); background: var(--agent-soft); border-radius: 999px; padding: 2px 8px; }
+.changed s { text-decoration-color: var(--border-strong); }
+.opts { margin-top: 10px; display: flex; flex-direction: column; }
+.opt { display: flex; align-items: center; gap: 12px; width: 100%; border-top: 1px solid var(--border); padding: 11px 0; text-align: left; font-size: 15px; font-weight: 500; min-height: 46px; }
+.opt:last-child { border-bottom: 1px solid var(--border); }
+.opt .lab { flex: 1; min-width: 0; }
+.opt .rec { font-size: 12px; font-weight: 500; color: var(--agent-ink); }
+.opt .num { font-size: 11px; color: var(--muted-foreground); font-weight: 500; width: 14px; text-align: right; opacity: 0; }
+.ask:focus-within .opt .num { opacity: 1; }
+.opt.own .lab { color: var(--muted-foreground); }
+.opt.own input { flex: 1; min-width: 0; border: 0; outline: none; font: 500 15px var(--sans); background: transparent; color: var(--foreground); }
+.opt[aria-disabled="true"] { cursor: default; }
+.opt[aria-disabled="true"]:not([aria-checked="true"]) .lab { color: var(--muted-foreground); }
+.radio { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; flex-shrink: 0; background: var(--card); }
+.radio.sq { border-radius: 5px; }
+[aria-checked="true"] > .radio { background: var(--primary); border-color: var(--primary); }
+[aria-checked="true"] > .radio::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--primary-foreground); }
+.foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; min-height: 36px; }
+.foot .grow { flex: 1; }
+.chip-draft { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--border-strong); background: var(--muted); font-size: 12px; color: var(--muted-foreground); white-space: nowrap; }
+.pbtn { height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pbtn.ghost { color: var(--muted-foreground); padding: 0 10px 0 6px; }
+.pbtn.ghost:disabled { opacity: .35; }
+.pbtn.out { border: 1px solid var(--border-strong); }
+.pbtn.ink { background: var(--primary); color: var(--primary-foreground); }
+.pbtn.ink:disabled { opacity: .35; }
+.pbtn.agent { background: var(--agent); color: var(--agent-foreground); }
+.hint { font-size: 12px; color: var(--muted-foreground); margin-top: 8px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* review list (A), summary rows (all) */
+.rlist { margin-top: 10px; display: flex; flex-direction: column; }
+.rrow { display: flex; align-items: flex-start; gap: 10px; border-top: 1px solid var(--border); padding: 10px 0; text-align: left; width: 100%; }
+.rrow:last-child { border-bottom: 1px solid var(--border); }
+.rrow .n { width: 22px; height: 22px; border-radius: 50%; background: var(--muted); font-size: 11px; font-weight: 600; display: grid; place-items: center; flex-shrink: 0; margin-top: 1px; }
+.rrow .n.open { background: var(--card); border: 1.5px solid var(--border-strong); color: var(--muted-foreground); }
+.rrow .t { flex: 1; min-width: 0; }
+.rrow .qq { font-size: 13px; color: var(--muted-foreground); }
+.rrow .aa { font-size: 15px; font-weight: 600; margin-top: 1px; }
+.rrow .aa.none { font-weight: 500; color: var(--agent-ink); }
+.rrow .edit { font-size: 12px; color: var(--muted-foreground); align-self: center; display: inline-flex; gap: 2px; align-items: center; }
+.rnote { margin-top: 12px; font-size: 13px; color: var(--muted-foreground); }
+.rnote b { color: var(--foreground); font-weight: 600; }
+
+/* B · dash pills */
+.dashes { display: flex; align-items: center; gap: 2px; }
+.dash { width: 22px; height: 30px; display: grid; place-items: center; position: relative; }
+.dash::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--border-strong); transition: width .12s; }
+.dash[data-s="draft"]::before, .dash[data-s="sent"]::before { background: var(--muted-foreground); }
+.dash[data-s="changed"]::before { background: var(--agent); }
+.dash[aria-current="step"]::before { width: 22px; background: var(--primary); }
+.dash.many::before { width: 8px; }
+.ibtn { width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; color: var(--muted-foreground); }
+.ibtn:disabled { opacity: .3; }
+.bsum { margin-top: 10px; font-size: 13px; color: var(--muted-foreground); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.bsum b { color: var(--foreground); font-weight: 600; }
+
+/* C · ledger */
+.lrow { border-top: 1px solid var(--border); }
+.lrow:last-child { border-bottom: 1px solid var(--border); }
+.lhead { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 0; min-height: 46px; }
+.lhead .n { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-strong); font-size: 11px; font-weight: 600; display: grid; place-items: center; flex-shrink: 0; color: var(--muted-foreground); }
+.lhead .n.draft { background: var(--muted); border-color: var(--muted); color: var(--foreground); }
+.lhead .n.changed { border-color: var(--agent); color: var(--agent-ink); }
+.lhead .qq { flex: 1; min-width: 0; font-size: 14px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lhead .aa { font-size: 14px; font-weight: 600; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbody { padding: 0 0 12px 32px; }
+.lbody .q { font-size: 19px; margin-top: 0; }
+.lrow.open > .lhead { display: none; }
+.lrow.open { padding-top: 12px; }
+.lrow.open .lbody { padding-left: 0; }
+.lrow.open .lnum { font-size: 12px; color: var(--muted-foreground); }
+
+/* chat card + Sent card */
+.chat { background: #f7f7f8; border-radius: 20px; padding: 12px; }
+.chat .who { font-size: 12px; color: var(--muted-foreground); margin: 0 4px 8px; }
+.toast { margin-top: 10px; background: var(--overlay); color: var(--overlay-foreground); border-radius: 999px; padding: 8px 14px; font-size: 13px; display: inline-flex; gap: 10px; }
+.toast u { text-decoration: none; font-weight: 600; }
+.sent { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 12px; }
+.sent h3 { font-family: var(--serif); font-size: 26px; font-weight: 500; line-height: 1.1; }
+.sent h3 span { font-size: 17px; color: var(--muted-foreground); font-weight: 400; margin-left: 6px; }
+.sent ul { margin-top: 10px; font-size: 13px; }
+.sent li { display: flex; gap: 8px; padding: 3px 0; }
+.sent li .qq { color: var(--muted-foreground); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sent li b { font-weight: 600; white-space: nowrap; max-width: 48%; overflow: hidden; text-overflow: ellipsis; }
+.sent .foot2 { margin-top: 8px; font-size: 12px; color: var(--muted-foreground); display: flex; gap: 6px; align-items: center; }
+.collapsed .rrow .n { background: var(--card); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+</svg>
+
+<div class="board">
+  <div class="head">
+    <div>
+      <h1>Asks group, one question at a time. <span>Three ways to step through it.</span></h1>
+      <p class="lede">Today an Asks group lists every question at once. Each direction below shows one question, a selector with answered state, and a way to review before the page's one Send. Every frame is live: click, swipe, or use the keys.</p>
+      <div class="controls">
+        <span class="lbl">Try on every live frame:</span>
+        <button class="cbtn" id="c-reduce" aria-pressed="false">Reduced motion</button>
+        <button class="cbtn" id="c-change">Agent changes question 3</button>
+        <button class="cbtn" id="c-jump">Needs-you tab: next question</button>
+        <button class="cbtn" id="c-reset">Reset</button>
+      </div>
+      <div class="controls"><span class="lbl">Keys, with focus in a card:</span>
+        <span><span class="kbd">←</span> <span class="kbd">→</span> or <span class="kbd">J</span> <span class="kbd">K</span> question</span>
+        <span><span class="kbd">1</span>–<span class="kbd">9</span> pick</span>
+        <span><span class="kbd">Enter</span> next open</span>
+        <span><span class="kbd">Esc</span> leave the text field</span>
+      </div>
+    </div>
+    <div class="note">
+      <h4>Recommendation: A, numbered steps</h4>
+      <ul>
+        <li><b>Numbered steps + Review</b>. Numbers match the Needs-you list and the Sent card ("question 3"), and the step fill shows answered state without colour alone.</li>
+        <li><b>Auto-advance on the first pick of a single-choice question</b>, after 400 ms, so the filled radio is seen. Never when you change an earlier pick, for multi-choice, or for a typed answer. Back undoes it in one tap.</li>
+        <li><b>Review is the last step</b> and the answered summary. It never has its own Send: it points to the composer ("Your Send below posts 3 answers").</li>
+        <li><b>Chat card</b>: same steps, no Review. Each question has its own "Send answer"; after sending, the card moves to the next unsent question.</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h4>Rules for every direction</h4>
+      <ul>
+        <li><b>The selected question is tracked by id, not by index.</b> If the agent adds, removes or reorders questions, the view stays on what you were reading.</li>
+        <li><b>A changed question never moves the view.</b> If you are on it, it changes in place, with a "Changed" pill and the old wording struck out. Your old pick is cleared; that is today's <code>dropStale</code> behaviour, now shown in place.</li>
+        <li><b>Slide</b>: 28 px plus a fade, 220 ms, in the direction of travel. Under reduced motion it swaps with no movement.</li>
+        <li><b>Swipe</b>: a horizontal drag over 48 px (and 1.5× more across than down) on the question. <code>touch-action: pan-y</code> keeps vertical scroll.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid" id="grid">
+    <div></div>
+    <div class="colhead"><div class="tag">Direction A</div><h2>Numbered steps<span class="rec">Recommended</span></h2><p>Numbered step circles plus a Review step. Back and Next in the foot. Steps are tabs.</p></div>
+    <div class="colhead"><div class="tag">Direction B</div><h2>Dash pills</h2><p>"2 of 4" and dashes, small arrows, no Review step. A drafted line under the question.</p></div>
+    <div class="colhead"><div class="tag">Direction C</div><h2>Ledger</h2><p>One question open, the rest as one-line rows with their answers. Picking closes the row and opens the next one.</p></div>
+    <div></div>
+
+    <div class="rowlbl">Live, question 2<span>One draft already made. Click, swipe or use the keys.</span></div>
+    <div class="cell"><div class="phone" data-live data-v="A" data-preset="q2"></div></div>
+    <div class="cell"><div class="phone" data-live data-v="B" data-preset="q2"></div></div>
+    <div class="cell"><div class="phone" data-live data-v="C" data-preset="q2"></div></div>
+    <div></div>
+
+    <div class="rowlbl">Answered summary before Send<span>Three drafted, one open.</span></div>
+    <div class="cell"><div class="phone" data-live data-v="A" data-preset="review"></div></div>
+    <div class="cell"><div class="phone" data-live data-v="B" data-preset="review"></div></div>
+    <div class="cell"><div class="phone" data-live data-v="C" data-preset="review"></div></div>
+    <div></div>
+
+    <div class="rowlbl">Question changes on screen<span>The agent rewrites question 3 while you read it.</span></div>
+    <div class="cell"><div class="phone" data-live data-v="A" data-preset="changed"></div></div>
+    <div class="cell"><div class="phone" data-live data-v="B" data-preset="changed"></div></div>
+    <div class="cell"><div class="phone" data-live data-v="C" data-preset="changed"></div></div>
+    <div></div>
+
+    <div class="rowlbl">Trade-offs</div>
+    <div class="cell tradeoff">
+      <p class="plus">Answered state is clear per question: open ring, drafted fill, current ink, changed cobalt dot.</p>
+      <p class="plus">Review fits the One Send rule and gives the summary for free.</p>
+      <p class="plus">Same parts serve the chat card (no Review) and the after-send summary.</p>
+      <p class="minus">Tallest of the three (+48 px for steps and foot). More than 8 questions scroll the strip at 390 px.</p>
+    </div>
+    <div class="cell tradeoff">
+      <p class="plus">Compact. Smallest: the selector shares the header line.</p>
+      <p class="minus">Dashes are small to tap on iPhone (hit area 22×30 px). Drafted and sent dashes look alike.</p>
+      <p class="minus">No review step. The summary is one line that cuts off on a phone.</p>
+      <p class="minus">Not numbered, so "question 3" in Needs-you does not match anything on screen.</p>
+    </div>
+    <div class="cell tradeoff">
+      <p class="plus">Summary is always visible, with no extra step. Good for 2–3 questions.</p>
+      <p class="plus">Uses rows the page already has (AnswerRow).</p>
+      <p class="minus">Not really "one at a time": the page still grows with each question, and long groups are long again.</p>
+      <p class="minus">No sideways swipe or slide. Opening a row moves the layout up and down.</p>
+    </div>
+    <div></div>
+  </div>
+
+  <div class="sechead"><h2>Direction A, more states</h2><span class="muted">Chat card, after Send, a long group at 390 px, and arriving from Needs-you.</span></div>
+  <div class="more">
+    <div><div class="cap">Chat card<span>Each question is sent on its own. After sending, the card moves on to the next one.</span></div><div class="phone" data-live data-v="A" data-mode="card" data-preset="card"></div></div>
+    <div><div class="cap">After the page Send<span>The Sent card lists the answers. The block becomes the summary, read-only.</span></div><div class="phone" data-live data-v="A" data-preset="sent"></div></div>
+    <div><div class="cap">12 questions at 390 px<span>The strip scrolls and keeps the current step centred. "5 of 12" in the header.</span></div><div class="phone" data-live data-v="A" data-preset="many"></div></div>
+    <div><div class="cap">From the Needs-you tab<span>The block scrolls in and glows. The stack opens on the first open question, and focus goes to its first option.</span></div><div class="phone" data-live data-v="A" data-preset="jumped"></div></div>
+  </div>
+</div>
+
+<script>
+const BASE = [
+  { id: "header", q: "Which trail card header?", opts: [["row", "Plain list row with a done mark", 1], ["band", "Group band"], ["mono", "Small label over the trail name"], ["card", "Card header"]] },
+  { id: "toggle", q: "Which Map / List toggle?", opts: [["seg", "Segmented, icon and word", 1], ["words", "Segmented, words only"], ["under", "Underline tabs"], ["flip", "One button that flips"]] },
+  { id: "palette", q: "Which palette?", opts: [["blue", "Ink with one blue", 1], ["ink", "Ink only"], ["warm", "Warm paper"]] },
+  { id: "type", q: "How should a trail show its difficulty?", opts: [["icon", "Icon and word, no colour", 1], ["mono", "Capital word"], ["line", "Solid or dashed left line"]] },
+]
+const CHANGED_Q3 = { id: "palette", q: "Which palette, now that dark mode ships too?", opts: [["blue", "Ink with one blue, both themes", 1], ["ink", "Ink only"], ["split", "Warm paper light, ink dark"]] }
+const MANY = Array.from({ length: 12 }, (_, i) => ({ id: "m" + i, q: ["Which card header?", "Which toggle?", "Which palette?", "Difficulty label?", "Row density?", "Empty state copy?", "Which icon set?", "Date format?", "Sort order?", "Badge style?", "Chart colours?", "Keyboard hints?"][i] + "", opts: [["a", "Option one", 1], ["b", "Option two"], ["c", "Option three"]] }))
+const icon = (n, c = "") => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+let REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches
+const instances = []
+
+function preset(name, v, mode) {
+  const s = { v, mode, qs: structuredClone(BASE), sel: "header", drafts: {}, sent: {}, changed: {}, typing: null, dir: 0, sentPage: false, uid: Math.random().toString(36).slice(2, 7) }
+  if (name === "q2") { s.drafts.header = { choice: ["card"], text: "" }; s.sel = "toggle" }
+  if (name === "review") { s.drafts = { header: { choice: ["card"], text: "" }, toggle: { choice: ["seg"], text: "" }, type: { choice: [], text: "A small word, no icon" } }; s.sel = v === "A" ? "review" : v === "B" ? "type" : "palette"; if (v === "C") s.sel = "palette" }
+  if (name === "changed") { s.drafts = { header: { choice: ["card"], text: "" }, toggle: { choice: ["seg"], text: "" } }; s.sel = "palette"; applyChange(s) }
+  if (name === "card") { s.sent = { header: true }; s.drafts.header = { choice: ["card"], text: "" }; s.sel = "toggle"; s.cardPick = { toggle: { choice: ["seg"], text: "" } } }
+  if (name === "sent") { s.drafts = { header: { choice: ["card"], text: "" }, toggle: { choice: ["seg"], text: "" }, palette: { choice: ["blue"], text: "" }, type: { choice: [], text: "A small word, no icon" } }; s.sentPage = true }
+  if (name === "many") { s.qs = structuredClone(MANY); for (const i of [0, 1, 2, 5, 6]) s.drafts["m" + i] = { choice: ["a"], text: "" }; s.sel = "m4" }
+  if (name === "jumped") { s.drafts = { header: { choice: ["card"], text: "" }, toggle: { choice: ["seg"], text: "" } }; s.sel = "palette"; s.glow = true }
+  return s
+}
+function applyChange(s) {
+  const i = s.qs.findIndex((q) => q.id === "palette")
+  if (i < 0) return
+  s.changed.palette = s.qs[i].q
+  s.qs[i] = structuredClone(CHANGED_Q3)
+  delete s.drafts.palette
+}
+
+const draftOf = (s, id) => (s.mode === "card" ? s.cardPick?.[id] : s.drafts[id])
+const has = (d) => d && (d.choice.length > 0 || d.text.trim() !== "")
+function status(s, id) {
+  if (s.sent[id] || s.sentPage) return "sent"
+  if (s.changed[id]) return "changed"
+  return has(draftOf(s, id)) ? "draft" : "open"
+}
+const ready = (s) => s.qs.filter((q) => status(s, q.id) === "draft" || status(s, q.id) === "sent").length
+const idx = (s) => s.qs.findIndex((q) => q.id === s.sel)
+function nextOpen(s, from = idx(s)) {
+  const n = s.qs.length
+  for (let k = 1; k <= n; k++) { const q = s.qs[(from + k) % n]; const st = status(s, q.id); if (st === "open" || st === "changed") return q.id }
+  return null
+}
+function answerText(q, d) {
+  if (!d) return ""
+  const labels = q.opts.filter((o) => d.choice.includes(o[0])).map((o) => o[1])
+  return labels.length ? labels.join(", ") : d.text
+}
+
+/* ---------- rendering ---------- */
+function frame(s, inner) {
+  const open = s.qs.length - ready(s)
+  const sentCard = s.sentPage ? `<div class="sent"><h3>Sent.<span>With the agent for 2 min.</span></h3><ul>${s.qs.map((q) => `<li><span class="qq">${esc(q.q)}</span><b>${esc(answerText(q, s.drafts[q.id]))}</b></li>`).join("")}</ul><p class="foot2">${icon("check", "s12")} Delivered to the session</p></div>` : ""
+  if (s.mode === "card") return `<div class="bar"><span>9:41</span><span>Chat</span></div><div class="chat"><p class="who">workstreams · ask_user</p>${inner}${s.toast ? `<div class="toast">✓ Sent to the agent <u>Undo</u></div>` : ""}</div>`
+  return `<div class="bar"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="ptitle">Trail card pass <span class="pill"><span class="dot"></span>Needs you</span></div>
+    ${sentCard}
+    <p class="prose">${s.sentPage ? "" : "Four choices before I build the card. Defaults are marked."}</p>
+    ${inner}
+    ${s.sentPage ? "" : `<div class="composer${s.hotComposer ? " hot" : ""}">+ <span class="chip">${ready(s)} answer${ready(s) === 1 ? "" : "s"}</span><span>Reply…</span><span class="send">Send</span></div>`}
+    ${!s.sentPage && open > 0 ? `<div class="edgetab"><span class="n">${open}</span>Needs you</div>` : ""}`
+}
+
+function optionsHtml(s, q) {
+  const d = draftOf(s, q.id) ?? { choice: [], text: "" }
+  const locked = status(s, q.id) === "sent"
+  const typing = s.typing === q.id || d.text !== ""
+  const multi = !!q.multi
+  const role = multi ? "checkbox" : "radio"
+  const rows = q.opts.map(([id, label, rec], i) => {
+    const on = d.choice.includes(id)
+    return `<button type="button" class="opt" role="${role}" aria-checked="${on}" ${locked ? 'aria-disabled="true"' : ""} tabindex="${on || (i === 0 && !d.choice.length && !typing) ? 0 : -1}" data-pick="${id}"><span class="radio${multi ? " sq" : ""}"></span><span class="lab">${esc(label)}</span>${rec ? '<span class="rec">Recommended</span>' : ""}<span class="num" aria-hidden="true">${i + 1}</span></button>`
+  }).join("")
+  const own = typing
+    ? `<div class="opt own" role="${role}" aria-checked="true"><span class="radio"></span><input data-own aria-label="Your own answer" placeholder="Type your own answer…" value="${esc(d.text)}" ${locked ? "disabled" : ""}/></div>`
+    : `<button type="button" class="opt own" role="${role}" aria-checked="false" tabindex="-1" data-ownopen ${locked ? 'aria-disabled="true"' : ""}><span class="radio"></span><span class="lab">Type your own answer…</span><span class="num" aria-hidden="true">${q.opts.length + 1}</span></button>`
+  return `<div class="opts" role="${multi ? "group" : "radiogroup"}" aria-labelledby="q-${s.uid}">${rows}${own}</div>`
+}
+function changedHtml(s, q) {
+  return s.changed[q.id] ? `<p class="changed"><span class="pill"><span class="dot"></span>Changed</span><span>was <s>${esc(s.changed[q.id])}</s>. Your pick was cleared.</span></p>` : ""
+}
+
+function renderA(s) {
+  const n = s.qs.length, i = idx(s), many = n > 8
+  if (s.sentPage) return summaryCard(s, true)
+  if (s.mode === "card" && s.qs.every((q) => s.sent[q.id])) return summaryCard(s, true)
+  const steps = s.qs.map((q, k) => {
+    const st = status(s, q.id), sel = q.id === s.sel
+    const label = `Question ${k + 1} of ${n}: ${q.q}, ${{ open: "not answered", draft: "drafted", sent: "sent", changed: "changed" }[st]}`
+    return `<button type="button" role="tab" class="step" id="t-${s.uid}-${q.id}" aria-controls="p-${s.uid}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}" aria-label="${esc(label)}" data-s="${st}" data-go="${q.id}"><span class="c">${st === "sent" || st === "draft" ? icon("check", "s12") : k + 1}</span></button>`
+  }).join("")
+  const reviewStep = s.mode === "card" ? "" : `<span class="sep" aria-hidden="true"></span><button type="button" role="tab" class="step rv" aria-selected="${s.sel === "review"}" tabindex="${s.sel === "review" ? 0 : -1}" aria-controls="p-${s.uid}" data-go="review"><span class="c">${icon("list", "s12")}Review</span></button>`
+  const counter = s.mode === "card" ? `${s.qs.filter((q) => s.sent[q.id]).length} of ${n} sent` : `${ready(s)} of ${n} ready`
+  let panel
+  if (s.sel === "review") {
+    const open = n - ready(s)
+    panel = `<p class="qcap">Review</p><h3 class="q" id="q-${s.uid}" tabindex="-1">Your answers</h3>
+      <div class="rlist">${s.qs.map((q, k) => { const d = s.drafts[q.id], st = status(s, q.id); return `<button type="button" class="rrow" data-go="${q.id}"><span class="n ${st === "draft" ? "" : "open"}">${k + 1}</span><span class="t"><span class="qq">${esc(q.q)}</span><br/><span class="aa ${has(d) ? "" : "none"}">${has(d) ? esc(answerText(q, d)) : "Not answered · Answer"}</span></span><span class="edit">${has(d) ? "Edit" : ""}${icon("r", "s14")}</span></button>` }).join("")}</div>
+      <p class="rnote">Your Send below posts <b>${ready(s)} answers</b>${open ? `. ${open === 1 ? "The open question stays" : `${open} open questions stay`} for later.` : "."}</p>
+      <div class="foot"><button type="button" class="pbtn ghost" data-step="-1">${icon("l")}Back</button><span class="grow"></span><button type="button" class="pbtn out" data-tosend>Go to Send ${icon("down", "s14")}</button></div>`
+  } else {
+    const q = s.qs[i]
+    const st = status(s, q.id)
+    const last = i === n - 1
+    const cardSend = s.mode === "card"
+      ? (st === "sent" ? `<span class="chip-draft" style="border-style:solid;background:var(--card)">${icon("check", "s12")}&nbsp;Sent</span>` : `<button type="button" class="pbtn ink" data-cardsend ${has(draftOf(s, q.id)) ? "" : "disabled"}>Send answer</button>`)
+      : ""
+    panel = `<p class="qcap">Question ${i + 1} of ${n}</p><h3 class="q" id="q-${s.uid}" tabindex="-1">${esc(q.q)}</h3>${changedHtml(s, q)}${optionsHtml(s, q)}
+      <div class="foot"><button type="button" class="pbtn ghost" data-step="-1" ${i === 0 ? "disabled" : ""}>${icon("l")}Back</button><span class="grow">${s.mode === "page" && st === "draft" ? '<span class="chip-draft">Draft · sends with your Send</span>' : ""}</span>
+      ${s.mode === "card" ? `${cardSend}<button type="button" class="ibtn" data-step="1" aria-label="Next question" ${last ? "disabled" : ""}>${icon("r")}</button>` : `<button type="button" class="pbtn out" data-step="1">${last ? "Review" : "Next"}${icon("r", "s14")}</button>`}</div>`
+  }
+  return `<section class="ask" tabindex="-1" aria-label="Questions for you" data-root>
+    <div class="ahead">${icon("q", "s14")}<span>Questions for you</span><span class="count">· ${counter}</span></div>
+    <div class="steps${many ? " many" : ""}" role="tablist" aria-label="Questions">${steps}${reviewStep}</div>
+    <div class="viewport" data-swipe><div class="panel" role="tabpanel" id="p-${s.uid}" aria-labelledby="${s.sel === "review" ? "" : `t-${s.uid}-${s.sel}`}" data-panel>${panel}</div></div>
+    <p class="sr" aria-live="polite" data-live-region></p>
+  </section>`
+}
+
+function summaryCard(s, collapsed) {
+  const n = s.qs.length
+  const src = s.mode === "card" ? (id) => s.cardPick?.[id] ?? s.drafts[id] : (id) => s.drafts[id]
+  return `<section class="ask collapsed" aria-label="Questions, answered"><div class="ahead">${icon("check", "s14")}<span>Questions for you</span><span class="count">· ${n} of ${n} answered</span></div>
+    <div class="rlist">${s.qs.map((q, k) => `<div class="rrow"><span class="n">${icon("check", "s12")}</span><span class="t"><span class="qq">${esc(q.q)}</span><br/><span class="aa">${esc(answerText(q, src(q.id)))}</span></span></div>`).join("")}</div></section>`
+}
+
+function renderB(s) {
+  const n = s.qs.length, i = Math.max(0, idx(s)), q = s.qs[i]
+  if (s.sentPage) return summaryCard(s, true)
+  const dashes = s.qs.map((x, k) => `<button type="button" class="dash" aria-label="${esc(`Question ${k + 1}: ${x.q}`)}" aria-current="${x.id === q.id ? "step" : "false"}" data-s="${status(s, x.id)}" data-go="${x.id}"></button>`).join("")
+  const others = s.qs.filter((x) => x.id !== q.id && has(s.drafts[x.id]))
+  return `<section class="ask" tabindex="-1" aria-label="Questions for you" data-root>
+    <div class="ahead"><span class="count grow">${i + 1} of ${n} questions</span><button type="button" class="ibtn" data-step="-1" aria-label="Previous question" ${i === 0 ? "disabled" : ""}>${icon("l", "s14")}</button><nav class="dashes" aria-label="Questions">${dashes}</nav><button type="button" class="ibtn" data-step="1" aria-label="Next question" ${i === n - 1 ? "disabled" : ""}>${icon("r", "s14")}</button></div>
+    <div class="viewport" data-swipe><div class="panel" data-panel><h3 class="q" id="q-${s.uid}" tabindex="-1">${esc(q.q)}</h3>${changedHtml(s, q)}${optionsHtml(s, q)}
+      ${status(s, q.id) === "draft" ? '<div class="foot"><span class="chip-draft">Draft · sends with your Send</span></div>' : ""}</div></div>
+    ${others.length ? `<p class="bsum">${icon("check", "s14")} Drafted: ${others.map((x) => `<b>${esc(answerText(x, s.drafts[x.id]))}</b>`).join(" · ")}</p>` : ""}
+    <p class="sr" aria-live="polite" data-live-region></p></section>`
+}
+
+function renderC(s) {
+  const n = s.qs.length
+  if (s.sentPage) return summaryCard(s, true)
+  const rows = s.qs.map((q, k) => {
+    const open = q.id === s.sel, st = status(s, q.id), d = s.drafts[q.id]
+    return `<li class="lrow${open ? " open" : ""}">
+      <button type="button" class="lhead" data-go="${q.id}" aria-expanded="${open}"><span class="n ${st}">${st === "draft" ? icon("check", "s12") : k + 1}</span><span class="qq">${esc(q.q)}</span><span class="aa">${has(d) ? esc(answerText(q, d)) : ""}</span>${icon("r", "s14")}</button>
+      ${open ? `<div class="lbody" data-panel><p class="lnum">${k + 1} of ${n}</p><h3 class="q" id="q-${s.uid}" tabindex="-1">${esc(q.q)}</h3>${changedHtml(s, q)}${optionsHtml(s, q)}</div>` : ""}</li>`
+  }).join("")
+  return `<section class="ask" tabindex="-1" aria-label="Questions for you" data-root>
+    <div class="ahead">${icon("q", "s14")}<span>Questions for you</span><span class="count">· ${ready(s)} of ${n} ready</span></div>
+    <ol style="margin-top:8px">${rows}</ol>
+    ${ready(s) ? `<div class="foot"><span class="chip-draft">${ready(s)} drafted · send with your Send</span></div>` : ""}
+    <p class="sr" aria-live="polite" data-live-region></p></section>`
+}
+
+/* ---------- behaviour ---------- */
+function mount(el) {
+  const s = preset(el.dataset.preset, el.dataset.v, el.dataset.mode || "page")
+  const inst = { el, s, init: structuredClone(s) }
+  instances.push(inst)
+  draw(inst)
+  if (s.glow) setTimeout(() => { const r = el.querySelector("[data-root]"); r?.classList.add("glow") }, 300)
+  el.addEventListener("click", (e) => onClick(inst, e))
+  el.addEventListener("keydown", (e) => onKey(inst, e))
+  el.addEventListener("input", (e) => { if (e.target.matches("[data-own]")) { setDraft(inst, s.sel, { choice: [], text: e.target.value }, false) } })
+  let start = null
+  el.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-swipe]") && !e.target.closest("input")) start = { x: e.clientX, y: e.clientY } })
+  el.addEventListener("pointerup", (e) => {
+    if (!start) return
+    const dx = e.clientX - start.x, dy = e.clientY - start.y; start = null
+    if (Math.abs(dx) > 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) { inst.swiped = true; step(inst, dx < 0 ? 1 : -1, false) }
+  })
+}
+
+function draw(inst, opts = {}) {
+  const { el, s } = inst
+  const r = { A: renderA, B: renderB, C: renderC }[s.v]
+  el.innerHTML = frame(s, r(s))
+  const panel = el.querySelector("[data-panel]")
+  if (panel && s.dir && !REDUCE) {
+    const from = s.v === "C" ? "translateY(-6px)" : `translateX(${s.dir * 28}px)`
+    panel.animate([{ transform: from, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" })
+  }
+  const strip = el.querySelector(".steps")
+  const cur = el.querySelector('.step[aria-selected="true"]')
+  if (strip && cur) strip.scrollLeft = cur.offsetLeft - strip.clientWidth / 2 + cur.clientWidth / 2
+  if (s.dir) {
+    const live = el.querySelector("[data-live-region]")
+    const i = idx(s)
+    if (live) live.textContent = s.sel === "review" ? "Review your answers" : `Question ${i + 1} of ${s.qs.length}: ${s.qs[i].q}`
+  }
+  s.dir = 0
+  if (opts.focus === "option") (el.querySelector('.opt[tabindex="0"]') || el.querySelector(".rrow"))?.focus({ preventScroll: true })
+  if (opts.focus === "tab") el.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true })
+  if (opts.focus === "own") { const inp = el.querySelector("[data-own]"); inp?.focus(); inp?.setSelectionRange(inp.value.length, inp.value.length) }
+  if (opts.focus === "root") el.querySelector("[data-root]")?.focus({ preventScroll: true })
+}
+
+function go(inst, id, focus) {
+  const s = inst.s
+  if (id === s.sel) return
+  const order = (x) => (x === "review" ? s.qs.length : s.qs.findIndex((q) => q.id === x))
+  s.dir = order(id) > order(s.sel) ? 1 : -1
+  s.sel = id; s.typing = null
+  clearTimeout(inst.adv)
+  draw(inst, { focus })
+}
+function step(inst, by, keyboard) {
+  const s = inst.s
+  const list = s.qs.map((q) => q.id).concat(s.v === "A" && s.mode === "page" ? ["review"] : [])
+  const k = list.indexOf(s.sel) + by
+  if (k < 0 || k >= list.length) return
+  go(inst, list[k], keyboard ? "option" : undefined)
+}
+function setDraft(inst, id, d, redraw = true) {
+  const s = inst.s
+  if (s.mode === "card") { s.cardPick = { ...(s.cardPick || {}), [id]: d } } else { s.drafts[id] = d }
+  delete s.changed[id]
+  if (redraw) draw(inst)
+  else { // typing: update chrome without stealing the caret
+    const caret = inst.el.querySelector("[data-own]")?.selectionStart
+    draw(inst, { focus: "own" })
+    const inp = inst.el.querySelector("[data-own]"); if (inp && caret != null) inp.setSelectionRange(caret, caret)
+  }
+}
+function pick(inst, optId, keyboard) {
+  const s = inst.s
+  const q = s.qs.find((x) => x.id === s.sel); if (!q || status(s, q.id) === "sent") return
+  const before = draftOf(s, q.id)
+  const first = !has(before)
+  s.typing = null
+  setDraft(inst, q.id, { choice: [optId], text: "" })
+  if (keyboard) draw(inst, { focus: "option" })
+  // Auto-advance (A, page only): first pick of a single-choice question, after 400 ms.
+  if (s.v === "A" && s.mode === "page" && first && !q.multi) {
+    clearTimeout(inst.adv)
+    inst.adv = setTimeout(() => {
+      if (s.sel !== q.id) return
+      go(inst, nextOpen(s) ?? "review", keyboard ? "option" : undefined)
+    }, 400)
+  }
+  // Ledger auto-closes the row and opens the next open question.
+  if (s.v === "C" && first) { clearTimeout(inst.adv); inst.adv = setTimeout(() => { const nx = nextOpen(s); if (s.sel === q.id && nx) go(inst, nx) }, 400) }
+}
+
+function onClick(inst, e) {
+  const s = inst.s, t = e.target
+  if (inst.swiped) { inst.swiped = false; if (t.closest("[data-swipe]")) return }
+  const g = t.closest("[data-go]"); if (g) return go(inst, g.dataset.go, g.matches(".rrow") ? "option" : undefined)
+  const st = t.closest("[data-step]"); if (st && !st.disabled) return step(inst, Number(st.dataset.step), false)
+  const p = t.closest("[data-pick]"); if (p && p.getAttribute("aria-disabled") !== "true") return pick(inst, p.dataset.pick, false)
+  if (t.closest("[data-ownopen]")) { if (status(s, s.sel) === "sent") return; s.typing = s.sel; const d = draftOf(s, s.sel); setDraft(inst, s.sel, { choice: [], text: d?.text ?? "" }, false); return }
+  if (t.closest("[data-tosend]")) { s.hotComposer = true; draw(inst); setTimeout(() => { s.hotComposer = false; draw(inst) }, 1400); return }
+  if (t.closest("[data-cardsend]")) {
+    s.sent[s.sel] = true; s.toast = true; draw(inst)
+    setTimeout(() => { s.toast = false; const nx = s.qs.find((q) => !s.sent[q.id]); if (nx) go(inst, nx.id); else draw(inst) }, 600)
+  }
+}
+
+function onKey(inst, e) {
+  const s = inst.s, t = e.target
+  if (!t.closest("[data-root]") || s.sentPage) return
+  if (t.matches("[data-own]")) {
+    if (e.key === "Escape") { e.preventDefault(); draw(inst, { focus: "root" }) }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); const nx = nextOpen(s); go(inst, nx ?? (s.v === "A" && s.mode === "page" ? "review" : s.sel), "option") }
+    return
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  const inTabs = t.closest('[role="tablist"]')
+  if (["ArrowLeft", "ArrowRight"].includes(e.key) || /^[jk]$/i.test(e.key)) {
+    e.preventDefault()
+    const by = e.key === "ArrowRight" || e.key.toLowerCase() === "j" ? 1 : -1
+    if (s.v === "C") return step(inst, by, true)
+    step(inst, by, false)
+    draw(inst, { focus: inTabs ? "tab" : "option" })
+    return
+  }
+  if (["ArrowUp", "ArrowDown"].includes(e.key) && t.closest(".opts")) {
+    e.preventDefault()
+    const opts = [...inst.el.querySelectorAll(".opts > .opt")]
+    const k = opts.indexOf(t.closest(".opt")) + (e.key === "ArrowDown" ? 1 : -1)
+    opts[Math.max(0, Math.min(opts.length - 1, k))]?.focus()
+    return
+  }
+  if (/^[1-9]$/.test(e.key) && s.sel !== "review") {
+    const q = s.qs.find((x) => x.id === s.sel); const n = Number(e.key)
+    if (n <= q.opts.length) { e.preventDefault(); pick(inst, q.opts[n - 1][0], true) }
+    else if (n === q.opts.length + 1) { e.preventDefault(); s.typing = q.id; setDraft(inst, q.id, { choice: [], text: draftOf(s, q.id)?.text ?? "" }, false) }
+    return
+  }
+  // Enter on an option row or the card itself is "next open question"; on any other
+  // button it stays that button's own.
+  if (e.key === "Enter" && (!t.closest("button") || t.closest(".opt"))) {
+    e.preventDefault(); const nx = nextOpen(s); go(inst, nx ?? (s.v === "A" && s.mode === "page" ? "review" : s.sel), "option")
+  }
+}
+
+document.querySelectorAll("[data-live]").forEach(mount)
+const reduceBtn = document.getElementById("c-reduce")
+const syncReduce = () => { reduceBtn.classList.toggle("on", REDUCE); reduceBtn.setAttribute("aria-pressed", String(REDUCE)) }
+syncReduce()
+reduceBtn.onclick = () => { REDUCE = !REDUCE; syncReduce() }
+document.getElementById("c-change").onclick = () => instances.forEach((i) => { if (i.s.qs.some((q) => q.id === "palette") && !i.s.sentPage && !i.s.changed.palette) { applyChange(i.s); draw(i) } })
+document.getElementById("c-jump").onclick = () => instances.forEach((i) => {
+  const s = i.s; if (s.sentPage || s.mode === "card") return
+  const first = s.qs.find((q) => ["open", "changed"].includes(status(s, q.id)))
+  if (!first) return
+  if (first.id !== s.sel) go(i, first.id, "option"); else draw(i, { focus: "option" })
+  const r = i.el.querySelector("[data-root]"); r.classList.remove("glow"); void r.offsetWidth; r.classList.add("glow")
+})
+document.getElementById("c-reset").onclick = () => instances.forEach((i) => { i.s = structuredClone(i.init); i.s.dir = 0; draw(i) })
+</script>
+</body>
+</html>

@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Status hub · Workstreams: start one, and dictate</title>
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2-variations"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-italic.woff2) format("woff2-variations"); }
+@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; src: url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2-variations"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; src: url(../fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2-variations"); }
+
+/* Tokens: copied from src/ui/theme.css (light only). */
+:root {
+  --background: #ffffff; --card: #ffffff; --foreground: oklch(0.22 0.008 70);
+  --muted: #f4f4f5; --muted-foreground: #6b6e76; --border: #e4e4e7; --border-strong: #d4d4d8;
+  --primary: oklch(0.21 0.006 70); --primary-foreground: oklch(0.985 0.003 85);
+  --destructive: oklch(0.55 0.16 27);
+  --agent: oklch(0.503 0.192 272); --agent-foreground: oklch(0.99 0.004 85);
+  --agent-soft: oklch(0.945 0.022 268); --agent-ink: oklch(0.42 0.16 272);
+  --state-active: oklch(0.62 0.075 155); --state-finished: oklch(0.66 0.01 70);
+  --tone-done-bar: oklch(0.62 0.06 160); --tone-neutral-bar: oklch(0.72 0.01 70);
+  --overlay: oklch(0.2 0.006 70); --overlay-foreground: oklch(0.97 0.004 85); --overlay-muted: oklch(0.34 0.006 70);
+  --serif: "Newsreader", Georgia, serif; --sans: "Hanken Grotesk", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  --r-sm: 6px; --r-md: 12px; --r-lg: 18px;
+  --shadow-card: 0 1px 2px oklch(0.2 0.01 70 / 0.04);
+  --shadow-float: 0 1px 2px oklch(0.2 0.01 70 / 0.06), 0 10px 28px oklch(0.2 0.01 70 / 0.1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--muted); color: var(--foreground); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, h4, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.serif { font-family: var(--serif); }
+.muted { color: var(--muted-foreground); }
+.caption { font-size: 12px; line-height: 1.3; }
+.small { font-size: 13px; line-height: 1.4; }
+.tnum { font-variant-numeric: tabular-nums; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+svg.i.s14 { width: 14px; height: 14px; } svg.i.s16 { width: 16px; height: 16px; } svg.i.s20 { width: 20px; height: 20px; }
+
+/* ---------- board chrome (stacks on a phone) ---------- */
+.board { max-width: 1720px; margin: 0 auto; padding: 28px 20px 80px; }
+.intro h1 { font-family: var(--serif); font-size: clamp(30px, 6vw, 42px); line-height: 1.08; font-weight: 600; letter-spacing: -0.01em; }
+.intro h1 span { color: var(--muted-foreground); font-weight: 500; }
+.intro p.lede { font-family: var(--serif); font-size: 19px; color: var(--muted-foreground); margin-top: 8px; max-width: 760px; }
+.jump { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; margin: 18px 0 8px; position: sticky; top: 0; z-index: 5; padding: 10px 0; background: var(--muted); }
+.jump a { font-size: 13px; font-weight: 500; text-decoration: none; color: var(--foreground); background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
+.jump a.rec { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+section.dir { margin-top: 36px; scroll-margin-top: 60px; }
+.dir-head { max-width: 980px; }
+.dir-head .tag { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+.dir-head h2 { font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.15; margin-top: 2px; }
+.dir-head h2 .pill-rec { font-family: var(--sans); font-size: 11px; font-weight: 600; vertical-align: middle; margin-left: 8px; padding: 3px 9px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); letter-spacing: .03em; }
+.dir-head > p { font-size: 14px; margin-top: 6px; color: var(--muted-foreground); }
+.tradeoff { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; font-size: 13px; line-height: 1.45; }
+.tradeoff div, .note { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 12px; }
+.tradeoff b, .note h4 { display: block; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 3px; }
+.note { font-size: 13px; line-height: 1.5; }
+.note ul li { padding-left: 14px; position: relative; margin-top: 3px; }
+.note ul li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--border-strong); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 16px; }
+.shots { display: flex; flex-wrap: wrap; gap: 28px 24px; margin-top: 18px; align-items: flex-start; }
+.shot { width: min(390px, 100%); }
+.shot > .label { font-size: 13px; font-weight: 600; margin-bottom: 8px; display: flex; gap: 8px; align-items: baseline; }
+.shot > .label .n { font-family: var(--mono); font-size: 11px; color: var(--muted-foreground); font-weight: 500; }
+.shot > .why { font-size: 12.5px; color: var(--muted-foreground); margin-top: 8px; line-height: 1.45; }
+.shot.wide { width: min(560px, 100%); }
+
+/* ---------- phone frame: 390 wide, a crop of the real app ---------- */
+.phone { width: 100%; background: var(--background); border: 1px solid var(--border-strong); border-radius: 30px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.phone.tall { height: 780px; } .phone.mid { height: 600px; } .phone.short { height: auto; }
+.phone.crop { border-radius: var(--r-lg); }
+.sbar { height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; }
+.sbar .dots { display: flex; gap: 5px; align-items: center; }
+.sbar .dots i { width: 16px; height: 10px; border-radius: 2px; background: var(--foreground); display: block; }
+.sbar .dots i:first-child { width: 14px; height: 9px; background: none; border: 2px solid var(--foreground); border-radius: 3px; }
+.scr { flex: 1; overflow: hidden; position: relative; padding: 0 20px; }
+.brand { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; padding: 6px 0 0; }
+.orb { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #dfe8ff 0 12%, #5db3f2 30%, #4352cf 62%, #262c8a 100%); flex-shrink: 0; }
+.orb.l { width: 30px; height: 30px; }
+.orb.still { background: radial-gradient(circle at 35% 30%, #fff 0 10%, #d4d4d8 40%, #a1a1aa 100%); }
+.brief { font-family: var(--serif); font-size: 32px; line-height: 1.08; font-weight: 600; letter-spacing: -0.01em; margin-top: 22px; }
+.brief span { color: var(--muted-foreground); font-weight: 500; }
+.tabs { display: inline-flex; background: var(--muted); border-radius: 999px; padding: 4px; margin-top: 18px; }
+.tabs span { font-size: 13px; font-weight: 500; padding: 5px 11px; border-radius: 999px; color: var(--muted-foreground); }
+.tabs span.on { background: var(--card); color: var(--foreground); box-shadow: var(--shadow-card); }
+.tabs span em { font-style: normal; margin-left: 5px; color: var(--muted-foreground); }
+
+.wcard { border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 14px; margin-top: 10px; background: var(--card); box-shadow: var(--shadow-card); }
+.wcard .r1 { display: flex; gap: 10px; align-items: center; }
+.wcard .t { font-weight: 600; font-size: 15px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wcard .r2 { font-size: 13px; color: var(--muted-foreground); margin-top: 4px; padding-left: 26px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 2px 9px; border-radius: 999px; background: var(--muted); white-space: nowrap; }
+.pill .d { width: 7px; height: 7px; border-radius: 50%; background: var(--foreground); }
+.pill.needs { background: none; border: 1px solid var(--agent); color: var(--agent-ink); } .pill.needs .d { background: var(--agent); }
+.pill.new { background: var(--agent-soft); color: var(--agent-ink); } .pill.new .d { background: var(--agent); }
+.d-on { width: 8px; height: 8px; border-radius: 50%; background: var(--state-active); display: inline-block; flex-shrink: 0; }
+.d-off { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--state-finished); display: inline-block; flex-shrink: 0; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.btn.ink { background: var(--primary); color: var(--primary-foreground); }
+.btn.agent { background: var(--agent); color: var(--agent-foreground); }
+.btn.agent.faded { opacity: .45; }
+.btn.out { border: 1px solid var(--border-strong); background: var(--card); }
+.btn.ghost { color: var(--muted-foreground); padding: 0 10px; }
+.btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.iconbtn { width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--muted-foreground); flex-shrink: 0; }
+.iconbtn.on { background: var(--muted); color: var(--foreground); }
+
+/* the floating compose pill on Home (A) */
+.fab { position: absolute; right: 18px; bottom: 26px; box-shadow: var(--shadow-float); height: 48px; padding: 0 18px 0 16px; font-size: 15px; }
+.fab .draft { font-weight: 500; opacity: .7; margin-left: 2px; }
+
+/* sheet */
+.dim { position: absolute; inset: 0; background: oklch(0.2 0.006 70 / .28); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 54px; background: var(--background); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; box-shadow: var(--shadow-float); }
+.sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--border-strong); margin: 7px auto 0; }
+.sheet .bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 10px 8px; }
+.sheet .bar h3 { font-size: 15px; font-weight: 600; }
+.field { display: flex; gap: 10px; align-items: center; min-height: 46px; padding: 6px 18px; border-bottom: 1px solid var(--border); font-size: 15px; }
+.field > .k { color: var(--muted-foreground); width: 54px; flex-shrink: 0; font-size: 14px; }
+.field .ph { color: var(--muted-foreground); opacity: .8; }
+.chip { display: inline-flex; align-items: center; gap: 7px; background: var(--agent-soft); color: var(--agent-ink); border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 14px; font-weight: 500; max-width: 100%; }
+.chip .x { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.caret { display: inline-block; width: 2px; height: 19px; background: var(--agent); vertical-align: -4px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.body { padding: 14px 18px; font-size: 16px; line-height: 1.5; flex: 1; overflow: hidden; }
+.thumbs { display: flex; gap: 8px; padding: 0 18px 10px; }
+.thumb { width: 64px; height: 64px; border-radius: 10px; position: relative; background: linear-gradient(135deg, #e4e4e7, #f4f4f5); border: 1px solid var(--border); overflow: hidden; }
+.thumb::after { content: ""; position: absolute; left: 8px; right: 8px; top: 12px; height: 6px; border-radius: 3px; background: var(--border-strong); box-shadow: 0 12px 0 var(--border-strong), 0 24px 0 var(--border); }
+.thumb .x { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--overlay); color: var(--overlay-foreground); display: flex; align-items: center; justify-content: center; z-index: 1; }
+.toolbar { display: flex; align-items: center; gap: 2px; padding: 6px 10px; border-top: 1px solid var(--border); }
+.toolbar .grow { flex: 1; }
+.kbd { height: 230px; flex-shrink: 0; background: #d1d3d9; display: grid; grid-template-rows: repeat(4, 1fr); gap: 9px; padding: 10px 4px 34px; }
+.kbd div { display: flex; gap: 5px; justify-content: center; }
+.kbd i { display: block; width: 32px; border-radius: 5px; background: #fff; box-shadow: 0 1px 0 #8e9096; }
+.kbd div.last i { width: 44px; background: #adb0b8; } .kbd div.last i.sp { width: 190px; background: #fff; }
+
+/* the To picker list */
+.plist { overflow: hidden; flex: 1; }
+.plist h5 { font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); padding: 14px 18px 4px; display: flex; justify-content: space-between; }
+.prow { display: flex; gap: 12px; align-items: center; padding: 9px 18px; }
+.prow .av { width: 34px; height: 34px; border-radius: 10px; background: var(--muted); display: flex; align-items: center; justify-content: center; color: var(--muted-foreground); flex-shrink: 0; position: relative; }
+.prow .av .d-on, .prow .av .d-off { position: absolute; right: -2px; bottom: -2px; border: 2px solid var(--background); width: 12px; height: 12px; }
+.prow .av .d-off { background: var(--background); box-shadow: inset 0 0 0 1.5px var(--state-finished); border: 2px solid var(--background); }
+.prow .tt { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prow .mm { font-size: 12.5px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prow > div:nth-child(2) { min-width: 0; flex: 1; }
+.prow.sel { background: var(--muted); }
+.prow.gone { opacity: .55; }
+.prow mark { background: none; color: var(--agent-ink); font-weight: 600; }
+.chips-row { display: flex; gap: 6px; padding: 10px 18px 2px; overflow: hidden; }
+.chips-row span { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong); white-space: nowrap; }
+.chips-row span.on { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+
+/* Sent-like waiting card on Home */
+.sent { border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px 16px 12px; margin-top: 18px; background: var(--card); box-shadow: var(--shadow-card); }
+.sent .hd { display: flex; align-items: baseline; gap: 10px; }
+.sent .word { font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.1; }
+.sent .wait { font-family: var(--serif); font-size: 17px; color: var(--muted-foreground); line-height: 1.35; margin-top: 4px; }
+.sent .wait b { color: var(--foreground); font-weight: 500; }
+.sent .what { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 9px; font-size: 13.5px; }
+.sent .what .s { font-weight: 600; }
+.sent .what .b { color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sent .ft { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; color: var(--muted-foreground); }
+.stamp { display: inline-flex; align-items: center; gap: 5px; color: var(--agent); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border: 1.5px solid var(--agent); border-radius: 5px; padding: 1px 6px; transform: rotate(-4deg); }
+.ring { width: 26px; height: 26px; position: relative; flex-shrink: 0; }
+.ring svg { width: 26px; height: 26px; transform: rotate(-90deg); }
+.ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+.sent.bad { border-color: var(--destructive); }
+.sent.bad .word { color: var(--destructive); }
+.alert { display: flex; gap: 8px; align-items: flex-start; color: var(--destructive); font-size: 13.5px; }
+.dots3 { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: 4px; }
+.dots3 i { width: 4px; height: 4px; border-radius: 50%; background: var(--agent); animation: dot 1.4s infinite; }
+.dots3 i:nth-child(2) { animation-delay: .2s; } .dots3 i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+/* reply composer (page) */
+.rcomp { border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow-float); background: var(--card); }
+.rcomp .in { padding: 12px 16px 4px; font-size: 15px; min-height: 48px; }
+.rcomp .tb { display: flex; align-items: center; gap: 2px; padding: 4px 6px 6px; }
+.rcomp .tb .grow { flex: 1; }
+.rpill { display: flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow-float); background: var(--card); padding: 5px 5px 5px 6px; }
+.rpill .ph { flex: 1; color: var(--muted-foreground); font-size: 15px; padding-left: 4px; }
+
+/* voice */
+.rec { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; }
+.rec .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--destructive); animation: pulse 1.2s ease-in-out infinite; flex-shrink: 0; }
+@keyframes pulse { 50% { opacity: .35; } }
+.rec .time { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; width: 40px; }
+.wave { flex: 1; height: 30px; display: flex; align-items: center; gap: 2px; overflow: hidden; }
+.wave i { display: block; width: 3px; border-radius: 2px; background: var(--foreground); min-height: 3px; flex-shrink: 0; }
+.wave.flat i { background: var(--border-strong); }
+.stop { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stop i { width: 13px; height: 13px; border-radius: 3px; background: var(--primary-foreground); display: block; }
+.mic-big { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--foreground); }
+.limit { font-size: 12px; color: var(--muted-foreground); padding: 0 14px 8px; display: flex; justify-content: space-between; }
+.limit.warn { color: var(--destructive); }
+.track { height: 3px; background: var(--muted); border-radius: 2px; margin: 0 14px 10px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--foreground); border-radius: 2px; }
+.shimmer { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--muted) 0%, var(--border) 50%, var(--muted) 100%); background-size: 200% 100%; animation: sh 1.4s linear infinite; margin-top: 8px; }
+@keyframes sh { to { background-position: -200% 0; } }
+.dictated { background: var(--muted); border-radius: 4px; box-shadow: 0 0 0 2px var(--muted); }
+.hint { display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted-foreground); }
+.perm { margin: 10px; border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 14px; }
+.perm h4 { font-size: 14px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.perm p { font-size: 13px; color: var(--muted-foreground); margin-top: 4px; }
+.perm .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.clip { display: flex; align-items: center; gap: 10px; margin: 10px 10px 0; padding: 8px 10px; border-radius: var(--r-md); background: var(--muted); }
+.clip .play { width: 30px; height: 30px; border-radius: 50%; background: var(--card); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+pre.prompt { font-family: var(--mono); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px 16px; margin: 0; }
+.ctx { padding: 14px 18px 0; }
+.ctx h1 { font-family: var(--serif); font-size: 26px; font-weight: 600; line-height: 1.12; }
+.ctxblk { border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 14px; margin-top: 12px; font-size: 14px; color: var(--muted-foreground); }
+@media (prefers-reduced-motion: reduce) { .caret, .dots3 i, .rec .dot, .shimmer { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2.1 2.1 0 1 1 3 3L12 15l-4 1 1-4Z"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></symbol>
+  <symbol id="micoff" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M18.9 13.4A7 7 0 0 0 19 11v-1"/><path d="M5 10v1a7 7 0 0 0 12 5"/><path d="M15 9.3V5a3 3 0 0 0-5.7-1.3"/><path d="M9 9v2a3 3 0 0 0 5.1 2.1"/><path d="M12 18v4"/></symbol>
+  <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3 20 12 6 21Z"/></symbol>
+  <symbol id="wifioff" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M22 8.8a15 15 0 0 0-11.3-3.7M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.3-1.7M2 2l20 20"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+</svg>
+
+<main class="board">
+  <header class="intro">
+    <h1>Start a workstream from Home. <span>And talk instead of type.</span></h1>
+    <p class="lede">Three directions for the new-workstream composer, one voice treatment shared by every composer. 390 px phone first; the desktop note is at the end of each direction.</p>
+  </header>
+  <nav class="jump">
+    <a href="#a" class="rec">A · Mail sheet</a><a href="#b">B · Pick the session first</a><a href="#c">C · Home pill</a><a href="#after">After Send</a><a href="#voice">Voice</a><a href="#prompt">Agent prompt</a>
+  </nav>
+
+  <!-- ===================================================== A -->
+  <section class="dir" id="a">
+    <div class="dir-head">
+      <div class="tag">Direction A</div>
+      <h2>Mail sheet <span class="pill-rec">Recommended</span></h2>
+      <p>A "New" pill floats bottom right on Home, in thumb reach. It opens a sheet like a new mail: To, Subject (optional), message. To opens a picker of the sessions the hub knows. Send is cobalt: it wakes a session.</p>
+      <div class="tradeoff">
+        <div><b>For</b>Everyone knows the shape. To is visible and changeable to the end. Room for a long message, images and dictation. Swipe down keeps the draft.</div>
+        <div><b>Against</b>One more surface beside the reply composer. Three fields on a small screen; the subject line is easy to skip, so the agent names the workstream.</div>
+      </div>
+    </div>
+    <div class="shots">
+      <!-- A0 Home entry -->
+      <div class="shot">
+        <div class="label"><span class="n">A0</span>Home: the entry point</div>
+        <div class="phone tall">
+          <div class="sbar"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+          <div class="scr">
+            <div class="brand"><span class="orb"></span>Status hub</div>
+            <h1 class="brief">1 thing needs you. <span>3 with agent.</span></h1>
+            <div class="tabs"><span class="on">Needs you<em>1</em></span><span>With agent<em>3</em></span><span>Idle<em>4</em></span></div>
+            <div class="wcard"><div class="r1"><span class="orb"></span><span class="t">Database migration</span><span class="pill needs"><span class="d"></span>1</span></div><div class="r2">Plan agreed; rollout pending · 12 min</div></div>
+            <p class="small muted" style="margin-top:18px">Nothing else needs you. <span style="color:var(--foreground)">3 with the agent ›</span></p>
+            <button class="btn ink fab"><svg class="i"><use href="#pen"/></svg>New</button>
+          </div>
+        </div>
+        <p class="why">Ink, not cobalt: opening the sheet commits nothing. The pill hides while you scroll down and comes back on scroll up. Desktop: the same pill sits beside the tabs.</p>
+      </div>
+      <!-- A0b draft kept + empty state -->
+      <div class="shot">
+        <div class="label"><span class="n">A0·b</span>Empty Home, with a draft kept</div>
+        <div class="phone tall">
+          <div class="sbar"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+          <div class="scr">
+            <div class="brand"><span class="orb"></span>Status hub</div>
+            <h1 class="brief">No workstreams yet. <span>Ask an agent to start one.</span></h1>
+            <p class="small muted" style="margin-top:14px;max-width:300px">Write what you want done and pick a session. It replies by creating the workstream here.</p>
+            <div style="margin-top:18px;display:flex;gap:8px"><button class="btn ink"><svg class="i s16"><use href="#pen"/></svg>New workstream</button></div>
+            <button class="btn ink fab" style="max-width:310px"><svg class="i"><use href="#pen"/></svg>Draft<span class="draft">· Offline maps</span></button>
+          </div>
+        </div>
+        <p class="why">A kept draft renames the pill: "Draft · &lt;session&gt;". Tapping reopens it as left. Drafts live in localStorage, like page drafts (one draft; a second "New" asks to keep or discard it).</p>
+      </div>
+      <!-- A1 To picker -->
+      <div class="shot">
+        <div class="label"><span class="n">A1</span>To: recent sessions</div>
+        <div class="phone tall">
+          <div class="sbar"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+          <div class="scr" style="padding:0"><div class="dim"></div>
+            <div class="sheet"><div class="grab"></div>
+              <div class="bar"><button class="btn ghost">Cancel</button><h3>New workstream</h3><button class="btn agent sm faded">Send</button></div>
+              <div class="field"><span class="k">To</span><span><span class="caret"></span><span class="ph">Session or project</span></span></div>
+              <div class="plist">
+                <h5><span>Recent</span><span style="text-transform:none;letter-spacing:0;font-weight:500">Projects ›</span></h5>
+                <div class="prow sel"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-on"></span></div><div><div class="tt">Offline map tiles</div><div class="mm">trail-notes · online · 2 workstreams</div></div></div>
+                <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-on"></span></div><div><div class="tt">Trail list tabs</div><div class="mm">trail-notes · online · 5 workstreams</div></div></div>
+                <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-off"></span></div><div><div class="tt">Pricing research</div><div class="mm">notes-site · seen 3 h ago · wakes on send</div></div></div>
+                <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-off"></span></div><div><div class="tt">Icon tidy</div><div class="mm">sandbox · seen yesterday</div></div></div>
+                <div class="prow gone"><div class="av"><svg class="i s16"><use href="#term"/></svg></div><div><div class="tt">Old: photo import</div><div class="mm">laptop · ended 2 d ago · can't receive</div></div><span class="caption muted">Gone</span></div>
+              </div>
+              <div class="kbd"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="last"><i></i><i class="sp"></i><i></i></div></div>
+            </div>
+          </div>
+        </div>
+        <p class="why">Sessions that own or created workstreams, newest first. Online = connected to the hub now (green dot, also the word). Offline sessions still accept: the hub wakes them on send. A gone session shows greyed with the reason and can't be picked.</p>
+      </div>
+      <!-- A2 search + project -->
+      <div class="shot">
+        <div class="label"><span class="n">A2</span>To: search, grouped by project</div>
+        <div class="phone tall">
+          <div class="sbar"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+          <div class="scr" style="padding:0"><div class="dim"></div>
+            <div class="sheet"><div class="grab"></div>
+              <div class="bar"><button class="btn ghost">Cancel</button><h3>New workstream</h3><button class="btn agent sm faded">Send</button></div>
+              <div class="field"><span class="k">To</span><span>trail<span class="caret"></span></span></div>
+              <div class="plist">
+                <h5><span><svg class="i s14" style="vertical-align:-2px"><use href="#folder"/></svg> trail-web</span><span style="text-transform:none;letter-spacing:0;font-weight:500">3</span></h5>
+                <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-on"></span></div><div><div class="tt"><mark>Trail</mark> list tabs</div><div class="mm">online · 5 workstreams</div></div></div>
+                <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-off"></span></div><div><div class="tt">Install prompt fixes</div><div class="mm">seen 40 min ago · 1 workstream</div></div></div>
+                <div class="prow gone"><div class="av"><svg class="i s16"><use href="#term"/></svg></div><div><div class="tt">Elevation chart</div><div class="mm">ended today · can't receive</div></div><span class="caption muted">Gone</span></div>
+                <h5><span><svg class="i s14" style="vertical-align:-2px"><use href="#folder"/></svg> trail-notes</span><span style="text-transform:none;letter-spacing:0;font-weight:500">1</span></h5>
+                <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-on"></span></div><div><div class="tt"><mark>Trail</mark>head parking data</div><div class="mm">online · 1 workstream</div></div></div>
+              </div>
+              <div class="kbd"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="last"><i></i><i class="sp"></i><i></i></div></div>
+            </div>
+          </div>
+        </div>
+        <p class="why">Search matches session title and project folder. Results group by project, so "the trail-notes one" is one glance. If every session in a project is gone, the project row offers "Pick a session in trail-notes that is online".</p>
+      </div>
+      <!-- A3 composing -->
+      <div class="shot">
+        <div class="label"><span class="n">A3</span>Writing, with images</div>
+        <div class="phone tall">
+          <div class="sbar"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+          <div class="scr" style="padding:0"><div class="dim"></div>
+            <div class="sheet"><div class="grab"></div>
+              <div class="bar"><button class="btn ghost">Cancel</button><h3>New workstream</h3><button class="btn agent sm"><svg class="i s16"><use href="#up"/></svg>Send</button></div>
+              <div class="field"><span class="k">To</span><span class="chip"><span class="d-on"></span>Offline map tiles<span class="x"><svg class="i s14"><use href="#x"/></svg></span></span></div>
+              <div class="field"><span class="k">Subject</span><span>Elevation chart</span></div>
+              <div class="body">Can you add a chart of the climb along each trail? The two screenshots are what I see now; the totals look wrong for loop trails.<span class="caret"></span></div>
+              <div class="thumbs"><div class="thumb"><span class="x"><svg class="i s14" style="width:11px;height:11px"><use href="#x"/></svg></span></div><div class="thumb"><span class="x"><svg class="i s14" style="width:11px;height:11px"><use href="#x"/></svg></span></div></div>
+              <div class="toolbar"><span class="iconbtn"><svg class="i"><use href="#img"/></svg></span><span class="iconbtn"><svg class="i"><use href="#mic"/></svg></span><span class="grow"></span><span class="caption muted">Draft saved</span></div>
+              <div class="kbd"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="last"><i></i><i class="sp"></i><i></i></div></div>
+            </div>
+          </div>
+        </div>
+        <p class="why">Subject is optional; empty, the agent names the workstream. Images: photo picker or paste, up to 4, uploaded to the hub when you tap Send and sent to the agent as hub links. The toolbar rides the keyboard; mic is the voice treatment below.</p>
+      </div>
+    </div>
+    <div class="notes">
+      <div class="note"><h4>Close and draft</h4><ul><li>Swipe down or Cancel with text: the draft is kept, no prompt. The pill says "Draft · &lt;session&gt;".</li><li>Long-press Cancel (or the sheet's ⋯ on desktop) for "Discard draft".</li><li>Send needs a To and a message; an image alone is enough with a subject.</li></ul></div>
+      <div class="note"><h4>Desktop</h4><ul><li>The sheet is a 560 px dialog under the top bar; the picker is a dropdown under To.</li><li>⌘↵ sends, Esc closes and keeps the draft, ↑↓ moves in the picker.</li></ul></div>
+      <div class="note"><h4>Who is in To</h4><ul><li>Sessions that own or created a workstream, plus any session connected now.</li><li>Title and directory come from the local agent server; the hub's last-seen time adds the dot.</li><li>Gone = the Agent session no longer exists. Kept for 7 days so you recognise it, then dropped.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== B -->
+  <section class="dir" id="b">
+    <div class="dir-head">
+      <div class="tag">Direction B</div>
+      <h2>Pick the session first</h2>
+      <p>"New" opens a full screen: "Who should start it?" Pick a session, then a plain message screen addressed to it. Like starting a chat from a contact list.</p>
+      <div class="tradeoff">
+        <div><b>For</b>The recipient gets the whole screen: online state, projects and workstream counts are easy to read. The writing screen is calm, one field.</div>
+        <div><b>Against</b>Two steps every time, even for the usual session. Changing To later means going back. No subject: the first line is the title.</div>
+      </div>
+    </div>
+    <div class="shots">
+      <div class="shot">
+        <div class="label"><span class="n">B1</span>Who should start it?</div>
+        <div class="phone tall">
+          <div class="sbar"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+          <div class="scr" style="padding:0">
+            <div style="padding:6px 12px 0;display:flex;justify-content:space-between"><button class="btn ghost"><svg class="i s16"><use href="#back"/></svg>Home</button></div>
+            <h1 class="brief" style="padding:0 20px;margin-top:6px;font-size:28px">Who should start it? <span>Pick a session.</span></h1>
+            <div style="margin:14px 18px 0;display:flex;gap:8px;align-items:center;background:var(--muted);border-radius:12px;padding:9px 12px;color:var(--muted-foreground)"><svg class="i s16"><use href="#search"/></svg>Search sessions and projects</div>
+            <div class="chips-row" style="padding-top:12px"><span class="on">All</span><span>trail-web</span><span>trail-notes</span><span>notes-site</span><span>sandbox</span></div>
+            <div class="plist">
+              <h5>Online now</h5>
+              <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-on"></span></div><div><div class="tt">Offline map tiles</div><div class="mm">trail-notes · 2 workstreams</div></div><svg class="i s16 muted"><use href="#chev"/></svg></div>
+              <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-on"></span></div><div><div class="tt">Trail list tabs</div><div class="mm">trail-notes · 5 workstreams</div></div><svg class="i s16 muted"><use href="#chev"/></svg></div>
+              <h5>Recent</h5>
+              <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-off"></span></div><div><div class="tt">Pricing research</div><div class="mm">notes-site · seen 3 h ago</div></div><svg class="i s16 muted"><use href="#chev"/></svg></div>
+              <div class="prow"><div class="av"><svg class="i s16"><use href="#term"/></svg><span class="d-off"></span></div><div><div class="tt">Icon tidy</div><div class="mm">sandbox · seen yesterday</div></div><svg class="i s16 muted"><use href="#chev"/></svg></div>
+              <div class="prow gone"><div class="av"><svg class="i s16"><use href="#term"/></svg></div><div><div class="tt">Old: photo import</div><div class="mm">laptop · ended 2 d ago</div></div><span class="caption muted">Gone</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">B2</span>Message to that session</div>
+        <div class="phone tall">
+          <div class="sbar"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+          <div class="scr" style="padding:0;display:flex;flex-direction:column">
+            <div style="padding:6px 12px 0;display:flex;justify-content:space-between;align-items:center"><button class="btn ghost"><svg class="i s16"><use href="#back"/></svg>Sessions</button><button class="btn agent sm"><svg class="i s16"><use href="#up"/></svg>Send</button></div>
+            <div style="padding:8px 20px 0"><p class="caption muted">To</p><p class="serif" style="font-size:22px;font-weight:600;line-height:1.2">Offline map tiles</p><p class="small muted"><span class="d-on"></span> online · trail-notes</p></div>
+            <div class="body" style="border-top:1px solid var(--border);margin-top:12px"><b>Elevation chart</b><br>Can you add a chart of the climb along each trail? The totals look wrong for loop trails.<span class="caret"></span></div>
+            <div class="toolbar"><span class="iconbtn"><svg class="i"><use href="#img"/></svg></span><span class="iconbtn"><svg class="i"><use href="#mic"/></svg></span><span class="grow"></span><span class="caption muted">First line becomes the title</span></div>
+            <div class="kbd"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="last"><i></i><i class="sp"></i><i></i></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== C -->
+  <section class="dir" id="c">
+    <div class="dir-head">
+      <div class="tag">Direction C</div>
+      <h2>Home pill</h2>
+      <p>Home gets the same floating pill as a workstream page: "Start a workstream…". It grows into a card with a To chip, filled with the last session you used.</p>
+      <div class="tradeoff">
+        <div><b>For</b>One composer in the whole app. Fastest when you always talk to the same session: tap, ramble, send.</div>
+        <div><b>Against</b>The pill sits over the Next bar and cards on a phone. Choosing To is a small chip, easy to miss; a wrong default sends work to the wrong agent.</div>
+      </div>
+    </div>
+    <div class="shots">
+      <div class="shot">
+        <div class="label"><span class="n">C1</span>Home with the pill</div>
+        <div class="phone mid">
+          <div class="sbar"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+          <div class="scr">
+            <div class="brand"><span class="orb"></span>Status hub</div>
+            <h1 class="brief">1 thing needs you. <span>3 with agent.</span></h1>
+            <div class="tabs"><span class="on">Needs you<em>1</em></span><span>With agent<em>3</em></span><span>Idle<em>4</em></span></div>
+            <div class="wcard"><div class="r1"><span class="orb"></span><span class="t">Database migration</span><span class="pill needs"><span class="d"></span>1</span></div><div class="r2">Plan agreed; rollout pending · 12 min</div></div>
+            <div class="rpill" style="position:absolute;left:16px;right:16px;bottom:24px"><span class="iconbtn"><svg class="i"><use href="#plus"/></svg></span><span class="ph">Start a workstream…</span><span class="iconbtn"><svg class="i"><use href="#mic"/></svg></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">C2</span>Grown, To defaulted</div>
+        <div class="phone mid">
+          <div class="sbar"><span>9:41</span><span class="dots"><i></i><i></i></span></div>
+          <div class="scr" style="padding:0"><div class="dim"></div>
+            <div class="rcomp" style="position:absolute;left:12px;right:12px;bottom:244px">
+              <div style="padding:10px 12px 0"><span class="chip"><span class="d-on"></span>Offline map tiles<svg class="i s14"><use href="#chevd"/></svg></span></div>
+              <div class="in">Add a climb chart for each trail; loop totals look wrong.<span class="caret"></span></div>
+              <div class="tb"><span class="iconbtn"><svg class="i"><use href="#img"/></svg></span><span class="iconbtn"><svg class="i"><use href="#mic"/></svg></span><span class="grow"></span><button class="btn agent sm"><svg class="i s16"><use href="#up"/></svg>Start</button></div>
+            </div>
+            <div class="kbd" style="position:absolute;left:0;right:0;bottom:0"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="last"><i></i><i class="sp"></i><i></i></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== After send (shared, drawn for A) -->
+  <section class="dir" id="after">
+    <div class="dir-head">
+      <div class="tag">All directions</div>
+      <h2>After Send: on Home, until the workstream exists</h2>
+      <p>The sheet closes. A Sent-card sibling takes the top of Home, above the tabs, with the 5 s undo ring. When the agent creates the workstream, the card becomes that workstream's card for one visit, then a plain card in its tab.</p>
+    </div>
+    <div class="shots">
+      <div class="shot">
+        <div class="label"><span class="n">S1</span>Hold: undo for 5 s</div>
+        <div class="phone crop short"><div class="scr" style="padding:14px 20px 20px">
+          <h1 class="brief" style="margin-top:0;font-size:28px">1 thing needs you. <span>3 with agent.</span></h1>
+          <div class="sent">
+            <div class="hd"><span class="word">Sending…</span></div>
+            <p class="wait">To <b>Offline map tiles</b>. Undo for 4 s.</p>
+            <div class="what"><p class="s">Elevation chart</p><p class="b">Can you add a chart of the climb along each trail…</p><p class="caption muted" style="margin-top:2px">2 images</p></div>
+            <div class="ft"><span style="display:flex;gap:8px;align-items:center"><span class="ring"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" fill="none" stroke="var(--muted)" stroke-width="2.5"/><circle cx="13" cy="13" r="11" fill="none" stroke="var(--agent)" stroke-width="2.5" stroke-dasharray="69" stroke-dashoffset="14"/></svg><b>4</b></span>Not sent yet</span><button class="btn out sm">Undo</button></div>
+          </div>
+        </div></div>
+        <p class="why">Undo reopens the sheet with everything as it was.</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">S2</span>Waiting for the agent</div>
+        <div class="phone crop short"><div class="scr" style="padding:14px 20px 20px">
+          <h1 class="brief" style="margin-top:0;font-size:28px">1 thing needs you. <span>3 with agent.</span></h1>
+          <div class="sent">
+            <div class="hd"><span class="word">Sent.</span><span class="stamp">Delivered</span></div>
+            <p class="wait">Waiting for <b>Offline map tiles</b> to start the workstream<span class="dots3"><i></i><i></i><i></i></span></p>
+            <div class="what"><p class="s">Elevation chart</p><p class="b">Can you add a chart of the climb along each trail…</p></div>
+            <div class="ft"><span>Delivered to the session · 2 min ago</span><span>View message</span></div>
+          </div>
+        </div></div>
+        <p class="why">Wording: "Waiting for &lt;session&gt; to start the workstream". After 15 min with no workstream: "Still waiting. The session may be busy." plus "Send again" and "Send to another session".</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">S3</span>It became the workstream</div>
+        <div class="phone crop short"><div class="scr" style="padding:14px 20px 20px">
+          <h1 class="brief" style="margin-top:0;font-size:28px">1 thing needs you. <span>4 with agent.</span></h1>
+          <div class="wcard" style="margin-top:18px;border-color:var(--agent)"><div class="r1"><span class="orb"></span><span class="t">Elevation chart</span><span class="pill new"><span class="d"></span>New</span></div><div class="r2">With agent · started 1 min ago</div><div class="r2" style="color:var(--foreground)">Reading the GPX files; first chart in ~10 min.</div></div>
+          <p class="caption muted" style="margin-top:8px;padding-left:4px"><svg class="i s14" style="vertical-align:-2px"><use href="#check"/></svg> From your message to Offline map tiles</p>
+        </div></div>
+        <p class="why">The hub links the new workstream to the request id, so the card swaps in place (no jump). "New" clears once you open it; then it lives in With agent or Needs you like any other.</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">S4</span>Not delivered</div>
+        <div class="phone crop short"><div class="scr" style="padding:14px 20px 20px">
+          <h1 class="brief" style="margin-top:0;font-size:28px">1 thing needs you. <span>3 with agent.</span></h1>
+          <div class="sent bad">
+            <div class="hd"><span class="word">Not delivered.</span></div>
+            <p class="alert" style="margin-top:6px"><svg class="i s16"><use href="#alert"/></svg><span>Offline map tiles could not be woken. Your message is kept.</span></p>
+            <div class="what"><p class="s">Elevation chart</p><p class="b">Can you add a chart of the climb along each trail…</p></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ink sm"><svg class="i s16"><use href="#retry"/></svg>Try again</button><button class="btn out sm">Send to another session</button><button class="btn ghost sm">Edit</button></div>
+          </div>
+        </div></div>
+        <p class="why">If the session is gone, the line says "Offline map tiles has ended." and Try again is replaced by "Send to another session", which opens the sheet with To cleared and the message kept.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== Voice -->
+  <section class="dir" id="voice">
+    <div class="dir-head">
+      <div class="tag">One treatment, every composer</div>
+      <h2>Voice: tap the mic, ramble, edit, send</h2>
+      <p>The mic sits in every composer toolbar: the new-workstream sheet, the reply composer and the comment sheet. Tap starts, tap the ink stop ends. The transcript lands at the cursor, marked, for you to edit. It never sends by itself.</p>
+      <div class="tradeoff">
+        <div><b>Tap toggle (chosen)</b>Rambles run 30 s to minutes; holding a thumb down that long is tiring and lets go by accident. Tap also leaves the screen free to scroll the page you are answering.</div>
+        <div><b>Hold to talk (not chosen)</b>Good for 5-second replies, like voice notes. It fights iOS long-press and text selection. Could come later as "hold = quick, release inserts".</div>
+        <div><b>iOS keyboard mic (free)</b>Always there, live text, no server. But it stops on pauses, punctuation is weak and it does not survive a page change. The hub's mic is for long, messy talk; the hint says so once.</div>
+      </div>
+    </div>
+    <div class="shots">
+      <div class="shot">
+        <div class="label"><span class="n">V·live</span>Try it (tap the mic)</div>
+        <div class="phone crop short" id="live"><div class="scr" style="padding:16px 14px 16px">
+          <p class="caption muted" style="padding:0 4px 8px">Reply composer, Database migration</p>
+          <div class="rcomp" id="lc"></div>
+        </div></div>
+        <p class="why">Fake audio. Tap mic → recording with live wave and timer → stop → transcribing → transcript to edit. "Fail next" shows the failure path.</p>
+        <p style="margin-top:6px"><label class="small"><input type="checkbox" id="failnext"> Fail next transcription</label></p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">V1</span>Reply pill, at rest</div>
+        <div class="phone crop short"><div class="scr" style="padding:16px 14px">
+          <div class="rpill"><span class="iconbtn"><svg class="i"><use href="#plus"/></svg></span><span class="ph">Reply to the agent…</span><span class="iconbtn"><svg class="i"><use href="#mic"/></svg></span><button class="btn agent sm faded"><svg class="i s16"><use href="#up"/></svg></button></div>
+        </div></div>
+        <p class="why">The mic takes the "dictate" slot DESIGN.md already reserves. Tapping it from the pill grows the composer and starts recording in one tap.</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">V2</span>Microphone not allowed yet</div>
+        <div class="phone crop short"><div class="scr" style="padding:16px 14px">
+          <div class="rcomp"><div class="perm"><h4><svg class="i s16"><use href="#micoff"/></svg>Allow the microphone</h4><p>iOS asks once for the status hub. Audio goes only to your hub to be turned into text.</p><div class="acts"><button class="btn ink sm">Allow</button><button class="btn ghost sm">Not now</button></div></div>
+          <div class="hint"><svg class="i s14"><use href="#mic"/></svg>Blocked before? Settings › Safari › Microphone. Or use the keyboard's mic.</div></div>
+        </div></div>
+        <p class="why">Shown before the system prompt, so a "Don't allow" is rare. When blocked, only the hint line shows with the settings path.</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">V3</span>Recording</div>
+        <div class="phone crop short"><div class="scr" style="padding:16px 14px">
+          <div class="rcomp"><div class="in" style="color:var(--muted-foreground);min-height:0;padding-bottom:0">Roll out Friday, but…</div>
+            <div class="rec"><span class="dot"></span><span class="time">0:42</span><div class="wave" data-wave="42"></div><span class="iconbtn"><svg class="i"><use href="#trash"/></svg></span><button class="stop" aria-label="Stop and transcribe"><i></i></button></div>
+            <div class="limit"><span>Recording · tap ■ to finish</span><span class="tnum">up to 10:00</span></div></div>
+        </div></div>
+        <p class="why">Typed text stays above; the transcript is inserted at the cursor. Red dot plus the word "Recording" (colour is never the only cue). Bin discards. The screen stays awake while recording.</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">V4</span>Transcribing</div>
+        <div class="phone crop short"><div class="scr" style="padding:16px 14px">
+          <div class="rcomp"><div class="in" style="min-height:0">Roll out Friday, but…<div class="shimmer" style="width:92%"></div><div class="shimmer" style="width:64%"></div></div>
+            <div class="hint" style="border:0"><svg class="i s14"><use href="#clock"/></svg>Turning 1:12 of audio into text…<span style="flex:1"></span><button class="btn ghost sm" style="height:24px">Cancel</button></div></div>
+        </div></div>
+        <p class="why">Send is disabled until the text is in. Usually a few seconds; you can keep typing above it.</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">V5</span>Transcript in, ready to edit</div>
+        <div class="phone crop short"><div class="scr" style="padding:16px 14px">
+          <div class="rcomp"><div class="in">Roll out Friday, but <span class="dictated">only after the backup job has run twice clean, and keep the old table around for a week in case we need to roll back.</span><span class="caret"></span></div>
+            <div class="tb"><span class="iconbtn"><svg class="i"><use href="#plus"/></svg></span><span class="iconbtn"><svg class="i"><use href="#mic"/></svg></span><span class="caption muted" style="padding-left:4px">Dictated · <u>Undo</u></span><span class="grow"></span><button class="btn agent sm"><svg class="i s16"><use href="#up"/></svg>Send</button></div></div>
+        </div></div>
+        <p class="why">The new text has a grey mark until you type or tap elsewhere. "Undo" removes just that insertion (the audio is kept for retry). Tap the mic again to add more.</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">V6</span>Transcription failed</div>
+        <div class="phone crop short"><div class="scr" style="padding:16px 14px">
+          <div class="rcomp"><div class="in" style="min-height:0">Roll out Friday, but…</div>
+            <div class="clip"><span class="play"><svg class="i s14"><use href="#play"/></svg></span><div class="wave flat" data-wave="30" style="height:22px"></div><span class="mono muted">1:12</span></div>
+            <p class="alert" style="padding:8px 14px 0"><svg class="i s16"><use href="#alert"/></svg><span>Couldn't turn this into text. The recording is kept.</span></p>
+            <div style="display:flex;gap:8px;padding:10px 12px 12px"><button class="btn ink sm"><svg class="i s16"><use href="#retry"/></svg>Try again</button><button class="btn ghost sm">Discard</button></div></div>
+        </div></div>
+        <p class="why">Audio is kept in the browser (IndexedDB) with the draft, so a reload or app switch does not lose it. You can play it back to type it yourself.</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">V7</span>Long recording</div>
+        <div class="phone crop short"><div class="scr" style="padding:16px 14px">
+          <div class="rcomp"><div class="rec"><span class="dot"></span><span class="time">9:31</span><div class="wave" data-wave="70"></div><span class="iconbtn"><svg class="i"><use href="#trash"/></svg></span><button class="stop"><i></i></button></div>
+            <div class="track"><i style="width:95%"></i></div>
+            <div class="limit warn"><span>29 s left. It stops at 10:00 and transcribes.</span></div></div>
+        </div></div>
+        <p class="why">Limit 10 min per take (a few MB). From 9:00 a bar and a countdown show; at 10:00 it stops and transcribes like a tap on stop. Several takes are fine.</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">V8</span>Offline: record now, text later</div>
+        <div class="phone crop short"><div class="scr" style="padding:16px 14px">
+          <div class="rcomp"><div class="in" style="min-height:0">Roll out Friday, but…</div>
+            <div class="clip"><span class="play"><svg class="i s14"><use href="#play"/></svg></span><div class="wave flat" data-wave="30" style="height:22px"></div><span class="mono muted">0:48</span></div>
+            <p class="small muted" style="padding:8px 14px 12px;display:flex;gap:8px;align-items:center"><svg class="i s16"><use href="#wifioff"/></svg>Can't reach the hub. This turns into text when you're back.</p></div>
+        </div></div>
+        <p class="why">Off the private network the mic still records. The clip waits with the draft and transcribes on reconnect; Send stays off for it (Send is offline anyway).</p>
+      </div>
+      <div class="shot">
+        <div class="label"><span class="n">V9</span>In the comment sheet</div>
+        <div class="phone crop short"><div class="scr" style="padding:16px 14px">
+          <div class="rcomp" style="border-radius:var(--r-lg)"><p class="caption muted" style="padding:12px 16px 0">Comment on "Rollout plan"</p><div class="in">Step 3 needs a dry run first.</div>
+            <div class="tb"><span class="iconbtn"><svg class="i"><use href="#mic"/></svg></span><span class="grow"></span><button class="btn ghost sm">Send now</button><button class="btn ink sm">Add comment</button></div></div>
+        </div></div>
+        <p class="why">Same mic, same states, in the comment sheet. Not on Ask "type your own answer" rows: they are one line; the keyboard mic serves them.</p>
+      </div>
+    </div>
+    <div class="notes">
+      <div class="note"><h4>One-time hint</h4><p>After the first transcript: "Short answer? The keyboard's mic is instant. Use this one for longer talk." Then never again.</p></div>
+      <div class="note"><h4>Never auto-send</h4><ul><li>Stop only inserts text. Send is always a separate tap.</li><li>Recording in the new-workstream sheet keeps the sheet's draft and To.</li><li>Leaving the page while recording stops and keeps the clip.</li></ul></div>
+      <div class="note"><h4>Desktop</h4><p>Same control. Space does not toggle (it types); ⌘⇧. toggles recording.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== prompt -->
+  <section class="dir" id="prompt">
+    <div class="dir-head">
+      <div class="tag">What the agent receives</div>
+      <h2>Agent prompt</h2>
+      <p>Delivered like a reply wake, after the 5 s hold. The request id lets the hub swap the waiting card for the new workstream.</p>
+    </div>
+    <div class="shots"><div class="shot wide">
+<pre class="prompt">Please start a workstream based on this message.
+
+From: the user, via the status hub (21 Dec, 22:41)
+Request: req_7f3a
+Subject: Elevation chart
+Images: 2 (https://…/a/req_7f3a/1.png, …/2.png)
+
+Can you add a chart of the climb along each trail?
+The two screenshots are what I see now; the totals
+look wrong for loop trails.
+
+Create the workstream with create_workstream and pass
+request: "req_7f3a". Use the subject as the title if
+it fits, else name it. If this belongs to another
+project or you can't take it on, still create it and
+say why in its first block, so the user gets an
+answer on Home.</pre>
+    </div></div>
+  </section>
+</main>
+
+<script>
+// Static waveforms: deterministic bars.
+function bars(el, n) {
+  const flat = el.classList.contains("flat")
+  let s = Number(el.dataset.wave) || 7
+  const h = el.clientHeight || 30
+  for (let i = 0; i < n; i++) {
+    s = (s * 9301 + 49297) % 233280
+    const r = s / 233280
+    const b = document.createElement("i")
+    b.style.height = Math.max(3, Math.round((flat ? 0.25 + r * 0.6 : 0.15 + r * 0.85) * h)) + "px"
+    el.appendChild(b)
+  }
+}
+document.querySelectorAll(".wave[data-wave]").forEach((el) => bars(el, 60))
+
+// Live voice demo in the reply composer.
+const lc = document.getElementById("lc")
+const ICON = (id, cls = "") => `<svg class="i ${cls}"><use href="#${id}"/></svg>`
+let state = "idle", t = 0, timer = null, text = "Roll out Friday, but "
+const SAID = "only after the backup job has run twice clean, and keep the old table for a week in case we need to roll back."
+function render() {
+  if (timer) { clearInterval(timer); timer = null }
+  if (state === "idle" || state === "done") {
+    const body = state === "done" ? `${text}<span class="dictated">${SAID}</span>` : text
+    lc.innerHTML = `<div class="in" contenteditable="true">${body}</div>
+      <div class="tb"><span class="iconbtn">${ICON("plus")}</span><button class="iconbtn" id="m" aria-label="Dictate">${ICON("mic")}</button>
+      ${state === "done" ? '<span class="caption muted" style="padding-left:4px">Dictated · <u id="un" style="cursor:pointer">Undo</u></span>' : ""}
+      <span class="grow"></span><button class="btn agent sm${state === "done" ? "" : " faded"}">${ICON("up", "s16")}Send</button></div>`
+    lc.querySelector("#m").onclick = () => { state = "rec"; t = 0; render() }
+    const un = lc.querySelector("#un"); if (un) un.onclick = () => { state = "idle"; render() }
+  } else if (state === "rec") {
+    lc.innerHTML = `<div class="in" style="color:var(--muted-foreground);min-height:0;padding-bottom:0">${text}…</div>
+      <div class="rec"><span class="dot"></span><span class="time" id="tm">0:00</span><div class="wave" id="wv"></div>
+      <button class="iconbtn" id="bin" aria-label="Discard">${ICON("trash")}</button><button class="stop" id="st" aria-label="Stop and transcribe"><i></i></button></div>
+      <div class="limit"><span>Recording · tap ■ to finish</span><span class="tnum">up to 10:00</span></div>`
+    const wv = lc.querySelector("#wv"), tm = lc.querySelector("#tm")
+    timer = setInterval(() => {
+      t += 0.1
+      tm.textContent = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`
+      const b = document.createElement("i")
+      const speak = Math.sin(t * 2.3) + Math.sin(t * 5.1) > -0.6
+      b.style.height = Math.max(3, Math.round((speak ? 0.2 + Math.random() * 0.8 : 0.08) * 30)) + "px"
+      wv.appendChild(b)
+      while (wv.children.length > 64) wv.firstChild.remove()
+    }, 100)
+    lc.querySelector("#st").onclick = () => { state = "busy"; render() }
+    lc.querySelector("#bin").onclick = () => { state = "idle"; render() }
+  } else if (state === "busy") {
+    const secs = Math.max(1, Math.round(t))
+    lc.innerHTML = `<div class="in" style="min-height:0">${text}<div class="shimmer" style="width:92%"></div><div class="shimmer" style="width:60%"></div></div>
+      <div class="hint" style="border:0">${ICON("clock", "s14")}Turning 0:${String(secs).padStart(2, "0")} of audio into text…</div>`
+    let k = 0
+    timer = setInterval(() => {
+      if (++k < 18) return
+      state = document.getElementById("failnext").checked ? "fail" : "done"
+      document.getElementById("failnext").checked = false
+      render()
+    }, 100)
+  } else if (state === "fail") {
+    lc.innerHTML = `<div class="in" style="min-height:0">${text}…</div>
+      <div class="clip"><span class="play">${ICON("play", "s14")}</span><div class="wave flat" data-wave="30" style="height:22px"></div><span class="mono muted">0:${String(Math.max(1, Math.round(t))).padStart(2, "0")}</span></div>
+      <p class="alert" style="padding:8px 14px 0">${ICON("alert", "s16")}<span>Couldn't turn this into text. The recording is kept.</span></p>
+      <div style="display:flex;gap:8px;padding:10px 12px 12px"><button class="btn ink sm" id="rt">${ICON("retry", "s16")}Try again</button><button class="btn ghost sm" id="dc">Discard</button></div>`
+    bars(lc.querySelector(".wave"), 50)
+    lc.querySelector("#rt").onclick = () => { state = "busy"; render() }
+    lc.querySelector("#dc").onclick = () => { state = "idle"; render() }
+  }
+}
+render()
+</script>
+</body>
+</html>

@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Status hub · Commenting on a phone (3 directions)</title>
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2-variations"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-italic.woff2) format("woff2-variations"); }
+@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; src: url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2-variations"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; src: url(../fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2-variations"); }
+
+/* Tokens: copied from src/ui/theme.css (light only). Keyboard / iOS chrome greys are mock-only. */
+:root {
+  --background: #ffffff; --card: #ffffff; --foreground: oklch(0.22 0.008 70);
+  --muted: #f4f4f5; --muted-foreground: #6b6e76; --border: #e4e4e7; --border-strong: #d4d4d8;
+  --primary: oklch(0.21 0.006 70); --primary-foreground: oklch(0.985 0.003 85);
+  --destructive: oklch(0.55 0.16 27);
+  --agent: oklch(0.503 0.192 272); --agent-foreground: oklch(0.99 0.004 85);
+  --agent-soft: oklch(0.945 0.022 268); --agent-ink: oklch(0.42 0.16 272);
+  --state-active: oklch(0.62 0.075 155); --tone-done-bar: oklch(0.62 0.06 160);
+  --overlay: oklch(0.2 0.006 70); --overlay-foreground: oklch(0.97 0.004 85);
+  --serif: "Newsreader", Georgia, serif; --sans: "Hanken Grotesk", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --r-sm: 6px; --r-md: 12px; --r-lg: 18px;
+  --shadow-float: 0 1px 2px oklch(0.2 0.01 70 / 0.06), 0 10px 28px oklch(0.2 0.01 70 / 0.1);
+  --kb-h: 336px; /* iPhone 390 keyboard with the suggestion row, incl. home indicator */
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--muted); color: var(--foreground); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, h4, ul, figure, blockquote { margin: 0; }
+ul { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+.serif { font-family: var(--serif); }
+.muted { color: var(--muted-foreground); }
+.caption { font-size: 12px; line-height: 1.3; }
+.small { font-size: 13px; line-height: 1.4; }
+
+/* Board chrome */
+.board { max-width: 1680px; margin: 0 auto; padding: 40px 32px 80px; }
+.board > header h1 { font: 500 40px/1.08 var(--serif); letter-spacing: -0.01em; }
+.board > header h1 em { color: var(--muted-foreground); font-style: italic; }
+.board > header p { max-width: 760px; margin-top: 12px; color: var(--muted-foreground); }
+.dir { margin-top: 56px; }
+.dir-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.dir-head h2 { font: 500 28px/1.15 var(--serif); }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--card); border: 1px solid var(--border-strong); }
+.tag.rec { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.tag .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.dir-lede { max-width: 880px; margin-top: 8px; color: var(--muted-foreground); }
+.tradeoffs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; max-width: 880px; margin-top: 14px; font-size: 13px; line-height: 1.45; }
+.tradeoffs h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-foreground); font-weight: 600; margin-bottom: 4px; }
+.tradeoffs li { padding-left: 14px; position: relative; margin-top: 3px; }
+.tradeoffs li::before { content: "–"; position: absolute; left: 0; color: var(--muted-foreground); }
+.frames { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 24px; }
+.frame { width: 390px; }
+.frame figcaption { margin-top: 10px; font-size: 13px; line-height: 1.45; }
+.frame figcaption b { display: block; font-size: 14px; }
+.frame figcaption .warn { color: var(--destructive); }
+
+/* The phone screen */
+.screen { position: relative; width: 390px; height: 760px; overflow: hidden; background: var(--background); border-radius: 36px; box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-float); }
+.sb { height: 47px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 6px 34px; font-weight: 600; font-size: 15px; }
+.sb i { font-style: normal; font-size: 12px; letter-spacing: 1px; }
+.top { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.top .back { width: 28px; height: 28px; display: grid; place-items: center; }
+.top .t { font-weight: 600; font-size: 14px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--muted); font-size: 12px; white-space: nowrap; }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--agent); }
+
+.content { position: absolute; top: 95px; left: 0; right: 0; bottom: 0; padding: 18px 56px 140px 18px; overflow: hidden; }
+.content.gutter-pad { padding-left: 50px; }
+.title { font: 500 26px/1.15 var(--serif); letter-spacing: -0.005em; }
+.blk { position: relative; margin-top: 22px; }
+.blk h3 { font: 500 19px/1.25 var(--serif); margin-bottom: 4px; }
+.blk p { font-size: 15px; line-height: 1.55; }
+.blk.sel::before { content: ""; position: absolute; inset: -8px -10px; border-radius: var(--r-md); box-shadow: 0 0 0 2px var(--agent); pointer-events: none; }
+.blk.target::before { content: ""; position: absolute; inset: -8px -10px; border-radius: var(--r-md); border: 1.5px dashed var(--border-strong); pointer-events: none; }
+mark.q { background: var(--agent-soft); color: inherit; box-shadow: 0 0 0 1px var(--agent-soft); border-radius: 2px; }
+mark.sys { background: oklch(0.82 0.08 250 / 0.55); color: inherit; position: relative; }
+mark.sys::before, mark.sys::after { content: ""; position: absolute; width: 2px; background: oklch(0.6 0.17 255); top: -3px; bottom: -1px; }
+mark.sys::before { left: -1px; } mark.sys::after { right: -1px; }
+
+.gutter { position: absolute; left: -38px; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; opacity: 0.55; font-size: 16px; line-height: 1; }
+.gutter.hit::after { content: ""; position: absolute; inset: -8px; border: 1px dashed var(--destructive); border-radius: 50%; }
+
+/* Diff / code block */
+.code { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; font: 12px/1.0 var(--mono); }
+.code .fh { display: flex; justify-content: space-between; align-items: center; padding: 0 10px; height: 34px; background: var(--card); border-bottom: 1px solid var(--border); font-family: var(--sans); font-size: 12px; }
+.code .fh b { font-family: var(--mono); font-weight: 500; }
+.ln { display: flex; align-items: center; height: 24px; white-space: pre; position: relative; }
+.ln .n { width: 30px; flex: none; text-align: right; padding-right: 6px; color: var(--muted-foreground); }
+.ln .s { width: 14px; flex: none; text-align: center; color: var(--muted-foreground); }
+.ln.add { background: oklch(0.96 0.03 155); }
+.ln.del { background: oklch(0.96 0.025 27); }
+.ln .c { overflow: hidden; text-overflow: ellipsis; }
+.ln.on { box-shadow: inset 3px 0 0 var(--agent); background: var(--agent-soft); }
+.ln.on .n { color: var(--agent-ink); font-weight: 700; }
+.ln.has::after { content: ""; position: absolute; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--agent); }
+.ln.tgt .n { text-decoration: underline dashed var(--border-strong); text-underline-offset: 3px; }
+
+/* Image block */
+.img { position: relative; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--muted); height: 168px; }
+.img .ph { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: 112px; height: 168px; background: var(--card); border-radius: 18px; box-shadow: 0 0 0 1px var(--border-strong); padding: 26px 10px 0; }
+.img .ph i { display: block; height: 8px; border-radius: 4px; background: var(--muted); margin-top: 8px; }
+.img .ph i.k { height: 22px; border-radius: 11px; background: var(--primary); margin-top: 16px; }
+.img figcaption { font-size: 12px; margin-top: 6px; color: var(--muted-foreground); }
+.pin { position: absolute; width: 26px; height: 26px; border-radius: 50% 50% 50% 4px; background: var(--agent); color: var(--agent-foreground); display: grid; place-items: center; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 3px var(--card), var(--shadow-float); transform: translate(-4px, -22px); }
+.cross { position: absolute; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--agent); box-shadow: 0 0 0 4px oklch(0.503 0.192 272 / 0.15); }
+.cross::before, .cross::after { content: ""; position: absolute; background: var(--agent); }
+.cross::before { left: 50%; top: 10px; bottom: 10px; width: 2px; margin-left: -1px; }
+.cross::after { top: 50%; left: 10px; right: 10px; height: 2px; margin-top: -1px; }
+
+/* Comment marks under a block */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border-strong); background: var(--card); max-width: 100%; position: relative; }
+.chip::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.chip.pending { border-style: dashed; background: var(--muted); }
+.chip .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; }
+.chip svg { flex: none; }
+
+.thread { margin-top: 10px; border: 1px solid var(--border); border-radius: var(--r-md); }
+.thread .it { padding: 9px 12px; }
+.thread .it + .it { border-top: 1px solid var(--border); }
+.thread .meta { font-size: 12px; display: flex; gap: 8px; }
+.thread .meta b { font-weight: 600; }
+.thread p { font-size: 14px; line-height: 1.45; margin-top: 2px; }
+.thread .foot { border-top: 1px solid var(--border); padding: 7px 12px; font-size: 12px; color: var(--muted-foreground); }
+blockquote.qt { border-left: 2px solid var(--agent); padding-left: 9px; font: italic 15px/1.45 var(--serif); color: var(--muted-foreground); margin-top: 4px; }
+
+/* Inline compose box (direction A, today's ComposeBox) */
+.cbox { margin-top: 10px; border: 1px solid var(--border-strong); border-radius: var(--r-md); padding: 10px 12px; box-shadow: var(--shadow-float); background: var(--card); }
+.cbox .ta { min-height: 44px; font-size: 16px; color: var(--foreground); }
+.cbox .ta .caret { display: inline-block; width: 2px; height: 19px; background: var(--agent); vertical-align: -3px; }
+.cbox .row { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; position: relative; }
+.btn::after { content: ""; position: absolute; left: 50%; top: 50%; min-width: 100%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.btn.lg { height: 44px; padding: 0 18px; font-size: 15px; }
+.btn.pri { background: var(--primary); color: var(--primary-foreground); }
+.btn.agent { background: var(--agent); color: var(--agent-foreground); }
+.btn.sec { border: 1px solid var(--border-strong); background: var(--card); }
+.btn.ghost { color: var(--muted-foreground); }
+.btn.dis { opacity: 0.4; }
+.ib { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex: none; }
+.ib.sm { width: 36px; height: 36px; }
+
+/* The page's dock (Composer pill) */
+.dock { position: absolute; left: 12px; right: 12px; bottom: 30px; }
+.composer { height: 56px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); box-shadow: var(--shadow-float); }
+.composer .in { flex: 1; color: var(--muted-foreground); font-size: 15px; padding-left: 4px; white-space: nowrap; overflow: hidden; }
+.composer .send { width: 40px; height: 40px; border-radius: 50%; background: var(--muted); display: grid; place-items: center; color: var(--muted-foreground); }
+.composer .send.on { background: var(--agent); color: var(--agent-foreground); width: auto; padding: 0 14px; border-radius: 999px; font-weight: 600; font-size: 14px; gap: 6px; display: inline-flex; align-items: center; }
+.pend { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 1px dashed var(--border-strong); background: var(--muted); border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.home-ind { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--foreground); }
+
+/* Edge tabs: the right 56 px stay clear for them on a phone. */
+.edge { position: absolute; right: 0; top: 150px; display: flex; flex-direction: column; gap: 8px; }
+.edge span { width: 30px; height: 52px; border-radius: 10px 0 0 10px; background: var(--card); box-shadow: 0 0 0 1px var(--border), var(--shadow-float); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.edge span.need { background: var(--agent); color: var(--agent-foreground); box-shadow: var(--shadow-float); }
+
+/* Bottom action bar (direction B) */
+.abar { position: absolute; left: 10px; right: 10px; bottom: 26px; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 1px var(--border), 0 14px 40px oklch(0.2 0.01 70 / 0.16); padding: 10px 10px 10px 14px; }
+.abar .lbl { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted-foreground); padding-right: 2px; }
+.abar .lbl b { color: var(--foreground); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.abar .lbl .x { margin-left: auto; }
+.abar .acts { display: flex; gap: 8px; margin-top: 6px; align-items: center; }
+.abar .acts .btn { flex: none; }
+.abar .acts .grow { flex: 1; }
+
+/* Bottom sheet composer: sits on the visual viewport's bottom, above the keyboard. */
+.scrim { position: absolute; inset: 0; background: oklch(0.2 0.01 70 / 0.18); }
+.sheet { position: absolute; left: 0; right: 0; background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -1px 0 var(--border), 0 -12px 40px oklch(0.2 0.01 70 / 0.14); padding: 6px 16px 12px; }
+.sheet.kb { bottom: var(--kb-h); }
+.sheet.nokb { bottom: 0; padding-bottom: 34px; }
+.grab { width: 36px; height: 5px; border-radius: 3px; background: var(--border-strong); margin: 0 auto 8px; }
+.sheet .hd { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.sheet .hd .on { font-size: 12px; color: var(--muted-foreground); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet .hd .on b { color: var(--foreground); font-weight: 600; }
+.sheet .ta { font-size: 16px; line-height: 1.45; min-height: 48px; margin-top: 8px; }
+.sheet .ta .caret { display: inline-block; width: 2px; height: 20px; background: var(--agent); vertical-align: -4px; }
+.sheet .ft { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.sheet .ft .note { font-size: 12px; color: var(--muted-foreground); flex: 1; }
+.sheet h4 { font: 500 19px/1.25 var(--serif); }
+.sheet .sec-t { font-size: 12px; font-weight: 600; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.06em; margin: 14px 0 6px; }
+.sheet .row-c { padding: 10px 0; border-top: 1px solid var(--border); }
+.sheet .row-c .meta { font-size: 12px; display: flex; gap: 8px; align-items: center; }
+.sheet .row-c p { font-size: 14px; line-height: 1.45; margin-top: 3px; }
+.sheet .row-c.pending { border: 1px dashed var(--border-strong); border-radius: var(--r-md); padding: 10px 12px; }
+.sheet .row-c .tools { display: flex; gap: 8px; margin-top: 8px; }
+.closed { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--border); font-size: 13px; }
+.closed b { font-weight: 600; }
+.closed .chev { margin-left: auto; color: var(--muted-foreground); }
+
+/* iOS keyboard and native selection callout (mock) */
+.kbd { position: absolute; left: 0; right: 0; bottom: 0; height: var(--kb-h); background: #d4d6dc; padding: 8px 4px 0; }
+.kbd .sug { height: 38px; display: flex; justify-content: space-around; align-items: center; font-size: 15px; color: #222; }
+.kbd .r { display: flex; justify-content: center; gap: 6px; margin-top: 11px; }
+.kbd .r i { width: 33px; height: 42px; border-radius: 5px; background: #fff; box-shadow: 0 1px 0 #888; }
+.kbd .r i.w { width: 180px; }
+.kbd .r i.m { width: 44px; background: #adb1ba; }
+.callout { position: absolute; display: flex; border-radius: 12px; overflow: hidden; background: oklch(0.98 0 0 / 0.92); box-shadow: 0 0 0 0.5px #aaa, 0 8px 24px oklch(0 0 0 / 0.2); font-size: 14px; z-index: 3; }
+.callout span { padding: 0 12px; height: 40px; display: flex; align-items: center; }
+.callout span + span { border-left: 0.5px solid #ccc; }
+.callout.dark { background: #2b2b2e; color: #fff; }
+.callout.dark span + span { border-color: #555; }
+
+/* Floating selection pill (today's toolbar) */
+.selpill { position: absolute; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); box-shadow: var(--shadow-float); z-index: 2; font-size: 12px; font-weight: 500; }
+.selpill span { height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; }
+
+/* Sent card and fold (B7) */
+.sent { border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; }
+.sent h3 { font: 500 24px/1.1 var(--serif); }
+.sent li { font-size: 13px; padding: 5px 0; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+.fold { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.fold::before { content: ""; flex: 1; height: 1px; background: var(--border); }
+.fold::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.fold span { height: 32px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 12px; white-space: nowrap; }
+
+/* Review mode banner (C) */
+.mode { position: absolute; top: 95px; left: 0; right: 0; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px; background: var(--agent); color: var(--agent-foreground); font-size: 13px; z-index: 2; }
+.mode b { font-weight: 600; }
+.mode .btn { height: 32px; background: var(--card); color: var(--foreground); margin-left: auto; }
+.tgt-plus { position: absolute; right: -6px; top: -14px; width: 28px; height: 28px; border-radius: 50%; background: var(--agent); color: var(--agent-foreground); display: grid; place-items: center; font-size: 16px; box-shadow: 0 0 0 3px var(--card); }
+
+/* Annotations */
+.ann { position: absolute; z-index: 5; max-width: 190px; padding: 6px 9px; border-radius: 8px; background: var(--overlay); color: var(--overlay-foreground); font-size: 11.5px; line-height: 1.35; }
+.ann::before { content: attr(data-n); display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--agent); color: var(--agent-foreground); font-size: 10px; font-weight: 700; margin-right: 6px; vertical-align: 1px; }
+.ann.bad::before { background: var(--destructive); content: "!"; }
+.reach { position: absolute; left: 0; right: 0; bottom: 0; height: 290px; background: linear-gradient(to top, oklch(0.62 0.075 155 / 0.10), transparent); pointer-events: none; }
+.reach span { position: absolute; left: 16px; top: 8px; font-size: 11px; color: var(--state-active); font-weight: 600; }
+
+/* Plan section on the board */
+.plan { margin-top: 64px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.plan > div { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 16px; font-size: 13px; line-height: 1.5; }
+.plan h4 { font: 500 18px/1.25 var(--serif); margin-bottom: 6px; }
+.plan li { margin-top: 4px; padding-left: 12px; position: relative; }
+.plan li::before { content: "·"; position: absolute; left: 2px; font-weight: 700; }
+
+@media (max-width: 480px) {
+  .board { padding: 24px 0 60px; }
+  .board > header, .dir-head, .dir-lede, .tradeoffs, .plan { padding: 0 16px; }
+  .board > header h1 { font-size: 30px; }
+  .tradeoffs { grid-template-columns: 1fr; }
+  .frames { gap: 36px; }
+  .frame figcaption { padding: 0 16px; }
+  .screen { border-radius: 0; }
+}
+</style>
+</head>
+<body>
+<main class="board" id="board"></main>
+<script>
+/* Small helpers: every frame is the same workstream page with variations. */
+const I = {
+  back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>',
+  x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+  mic: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  cmt: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  quote: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h4v4c0 3-1.5 5-4 6l-.7-1.3C7.8 14.8 8.6 13.6 8.7 12H7zM14 7h4v4c0 3-1.5 5-4 6l-.7-1.3c1.5-.9 2.3-2.1 2.4-3.7H14z"/></svg>',
+  edit: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  chev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>',
+  pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/></svg>',
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>',
+};
+
+const statusBar = '<div class="sb"><span>9:41</span><i>●●● ◔ ▮</i></div>';
+const topBar = (pill = '<span class="pill"><span class="dot"></span>Needs you</span>') =>
+  `<div class="top"><span class="back">${I.back}</span><span class="t">Passkey sign-in</span>${pill}</div>`;
+const edge = '<div class="edge"><span class="need">1</span><span>≡</span></div>';
+const composer = (extra = "") => `<div class="dock"><div class="composer"><span class="ib sm">${I.plus}</span>${extra}<span class="in">Reply to the agent…</span><span class="ib sm muted">${I.mic}</span><span class="send">${I.up}</span></div></div>`;
+const kbd = `<div class="kbd"><div class="sug"><span>I</span><span>the</span><span>it</span></div>
+  <div class="r">${"<i></i>".repeat(10)}</div><div class="r">${"<i></i>".repeat(9)}</div>
+  <div class="r"><i class="m"></i>${"<i></i>".repeat(7)}<i class="m"></i></div>
+  <div class="r"><i class="m"></i><i class="m"></i><i class="w"></i><i class="m"></i></div></div>`;
+const ann = (n, text, style, bad = false) => `<div class="ann${bad ? " bad" : ""}" data-n="${n}" style="${style}">${text}</div>`;
+
+const prose = (o = {}) => `<div class="blk${o.cls ? " " + o.cls : ""}">${o.gutter ? `<span class="gutter${o.gutter === "hit" ? " hit" : ""}">+</span>` : ""}${o.tplus ? '<span class="tgt-plus">+</span>' : ""}
+  <h3>Where it stands</h3>
+  <p>Passkeys work on Safari and Chrome. Firefox falls back to the email code. ${o.sel ? `<mark class="${o.sel}">I kept the old session cookie for one release</mark>` : "I kept the old session cookie for one release"} so nobody is signed out mid-week.</p>
+  ${o.after ?? ""}</div>`;
+
+const diff = (o = {}) => {
+  const on = o.on ?? [];
+  const L = (n, s, c, k = "") => `<div class="ln ${k}${on.includes(n + s) ? " on" : ""}${(o.has ?? []).includes(n + s) ? " has" : ""}${o.tgt ? " tgt" : ""}"><span class="n">${n}</span><span class="s">${s.trim()}</span><span class="c">${c}</span></div>`;
+  return `<div class="blk${o.cls ? " " + o.cls : ""}">${o.gutter ? '<span class="gutter">+</span>' : ""}${o.tplus ? '<span class="tgt-plus">+</span>' : ""}
+  <div class="code"><div class="fh"><b>src/auth/session.ts</b><span class="muted">+2 −1</span></div>
+  ${L(40, " ", "export function start(u: User) {")}
+  ${L(41, "-", "  const ttl = 7 * DAY", "del")}
+  ${L(41, "+", "  const ttl = u.passkey ? 30*DAY : 7*DAY", "add")}
+  ${L(42, "+", "  // old cookie kept until 15 Jan", "add")}
+  ${L(43, " ", "  return issue(u, ttl)")}
+  </div>${o.after ?? ""}</div>`;
+};
+
+const image = (o = {}) => `<div class="blk${o.cls ? " " + o.cls : ""}">${o.gutter ? '<span class="gutter">+</span>' : ""}${o.tplus ? '<span class="tgt-plus">+</span>' : ""}
+  <div class="img"><div class="ph"><i></i><i style="width:70%"></i><i class="k"></i><i style="width:55%;margin:8px auto 0"></i></div>${o.inner ?? ""}</div>
+  <figcaption class="caption muted" style="margin-top:6px">New sign-in sheet, iPhone</figcaption>${o.after ?? ""}</div>`;
+
+const screen = (inner, o = {}) => `<div class="screen">${statusBar}${topBar(o.pill)}
+  <div class="content${o.gutterPad ? " gutter-pad" : ""}" style="${o.cstyle ?? ""}">
+    ${o.head ?? '<h1 class="title">Passkey sign-in</h1>'}
+    ${inner}
+  </div>${o.noEdge ? "" : edge}${o.over ?? ""}<div class="home-ind"></div></div>`;
+
+const frame = (title, body, cap) => `<figure class="frame">${body}<figcaption><b>${title}</b>${cap}</figcaption></figure>`;
+
+/* ---------- Direction A: today's gutter "+" and inline box, made touch-safe ---------- */
+const A = [
+  frame("A1 · Browse", screen(prose({ gutter: "hit" }) + diff({ gutter: 1 }) + image({ gutter: 1 }),
+    { gutterPad: 1, over: composer() + ann(1, "The “+” stays on every block (dimmed). Its hit area is 44 px, so the left 50 px is a gutter on every block.", "left:150px;top:600px") }),
+    "Today's model. A “+” on every block; the text column loses 32 px to the gutter on top of the 56 px edge-tab reserve (≈ 284 px of 390)."),
+  frame("A2 · Compose inline, keyboard up", screen(
+    prose({ gutter: 1, after: `<div class="cbox"><div class="ta">Should 30 days be a setting?<span class="caret"></span></div><div class="row"><span class="caption muted" style="flex:1">Held until you send</span><span class="btn ghost">Cancel</span><span class="btn pri">Add comment</span></div></div>` }),
+    { gutterPad: 1, cstyle: "top:95px", over: kbd + ann("!", "Safari scrolls the field into view, not the buttons: “Add comment” can sit under the keyboard, and the box shifts when the keyboard animates.", "left:150px;top:96px", true) }),
+    "Today's ComposeBox under the block. Works, but the box is in the middle of a scrolling page and fights the keyboard."),
+  frame("A3 · Select text", screen(
+    prose({ gutter: 1, sel: "sys" }) + diff({ gutter: 1 }),
+    { gutterPad: 1, over: `<div class="callout" style="left:60px;top:164px"><span>Copy</span><span>Look Up</span><span>Translate</span><span>›</span></div>
+      <div class="selpill" style="left:110px;top:262px"><span style="background:var(--muted)">${I.quote}&nbsp;Comment</span><span class="muted">Quote in reply</span></div>`
+      + composer()
+      + ann("!", "The native menu owns the space by the selection. Ours lands under it, opens on mouseup (unreliable on iOS) and moves when the handles drag.", "left:150px;top:420px", true) }),
+    "Keeping a floating menu means two menus fighting by the selection."),
+];
+
+/* ---------- Direction B: tap a block, act from the bottom (recommended) ---------- */
+const bar = (label, acts) => `<div class="abar"><div class="lbl">${label}<span class="ib sm x" style="margin:-8px -6px -8px auto">${I.x}</span></div><div class="acts">${acts}</div></div>`;
+const B = [
+  frame("B1 · Tap a block", screen(
+    prose({ cls: "sel", after: `<div class="chips"><span class="chip">${I.cmt}<span>2 comments</span></span></div>` }) + diff() + image(),
+    { over: `<div class="reach"></div>` + bar(`<span>On</span><b>Where it stands</b>`, `<span class="btn agent lg grow">${I.cmt} Comment</span><span class="btn sec lg">${I.quote} Quote</span>`)
+      + ann(1, "A tap on prose (not a link or control) selects the block: 2 px cobalt ring. No gutter, full-width text.", "left:150px;top:104px")
+      + ann(2, "The action bar takes the composer's place, in the thumb zone. Tap elsewhere, ×, or scroll 80 px away to dismiss.", "left:160px;top:520px") }),
+    "No gutter. One tap targets a block; actions live at the bottom where the thumb is. 44 px buttons."),
+  frame("B2 · Select text (native menu untouched)", screen(
+    prose({ sel: "sys" }) + diff() + image(),
+    { over: `<div class="callout" style="left:60px;top:164px"><span>Copy</span><span>Look Up</span><span>Translate</span><span>›</span></div>`
+      + bar(`<span class="muted">${I.quote}</span><b>“I kept the old session cookie for one…”</b>`, `<span class="btn agent lg grow">${I.cmt} Comment</span><span class="btn sec lg">Quote in reply</span>`)
+      + ann(1, "We never fight iOS's callout. On selectionchange (debounced 250 ms) inside a block, the bar shows the quote. Works with handles dragged.", "left:16px;top:430px") }),
+    "Selection drives the same bar, quoting the text. Copy / Look Up keep working."),
+  frame("B3 · Composer sheet above the keyboard", screen(
+    prose({ sel: "q" }) + diff(),
+    { cstyle: "top:95px", over: `<div class="scrim" style="bottom:var(--kb-h)"></div><div class="sheet kb"><div class="grab"></div>
+      <div class="hd"><span class="on">Comment on <b>Where it stands</b></span><span class="ib sm muted">${I.x}</span></div>
+      <blockquote class="qt">I kept the old session cookie for one release</blockquote>
+      <div class="ta">Should 30 days be a setting?<span class="caret"></span></div>
+      <div class="ft"><span class="note">Held until you send</span><span class="btn agent lg">Add comment</span></div></div>` + kbd
+      + ann(1, "Pinned to visualViewport: bottom = keyboard height. The quote stays highlighted in the page above.", "left:150px;top:150px") }),
+    "One composer for every target (block, quote, line, image spot). “Add comment” is always visible, right above the keys."),
+  frame("B4 · A line in a diff", screen(
+    prose() + diff({ on: ["41+"], has: ["42+"], tgt: 1 }) + image(),
+    { over: bar(`<span>Line</span><b>41 · session.ts</b><span class="muted">(+ added)</span>`, `<span class="btn agent lg grow">${I.cmt} Comment</span><span class="btn sec lg">+1 line</span><span class="btn sec lg" style="padding:0 12px">Block</span>`)
+      + ann(1, "Tap a line number (the 30 px number column, row 24 px; hit area widened to 44 × 24 by the row). Tap a second number to extend to a range.", "left:150px;top:180px")
+      + ann(2, "A dot marks a line that already has comments.", "left:150px;top:500px") }),
+    "Lines are the target inside code and diffs; the block itself stays one tap away (Block)."),
+  frame("B5 · A spot on an image", screen(
+    prose() + image({ cls: "sel", inner: `<span class="cross" style="left:168px;top:92px"></span><span class="pin" style="left:118px;top:52px">1</span>` }),
+    { over: bar(`<span>${I.pin}</span><b>Spot on image</b><span class="muted">drag to move</span>`, `<span class="btn agent lg grow">${I.cmt} Comment here</span><span class="btn sec lg">Whole image</span>`)
+      + ann(1, "Tap the image once to select it, again to drop a 44 px crosshair (stored as x,y in 0–1). Pins of earlier comments show numbered.", "left:150px;top:150px") }),
+    "Images: whole image or a spot. Pinch-zoom stays native (no long-press hijack)."),
+  frame("B6 · Your pending comment and the thread", screen(
+    prose({ after: `<div class="chips"><span class="chip pending">${I.edit}<span class="ell">You: Should 30 days be a…</span></span><span class="chip">${I.cmt}2 · 1 outdated</span></div>` }) + diff(),
+    { over: `<div class="scrim"></div><div class="sheet nokb" style="top:250px"><div class="grab"></div>
+      <div class="hd"><h4 style="flex:1">Where it stands</h4><span class="ib sm muted">${I.x}</span></div>
+      <div class="sec-t">Pending · held until you send</div>
+      <div class="row-c pending"><blockquote class="qt" style="margin-top:0">I kept the old session cookie for one release</blockquote><p>Should 30 days be a setting?</p>
+        <div class="tools"><span class="btn sec">${I.edit} Edit</span><span class="btn ghost" style="color:var(--destructive)">${I.trash} Delete</span></div></div>
+      <div class="sec-t">Sent</div>
+      <div class="row-c"><div class="meta"><b>You</b><span class="muted">10:02</span></div><p>Do we need the email fallback at all?</p></div>
+      <div class="row-c"><div class="meta"><b style="color:var(--agent-ink)">Agent</b><span class="muted">10:05</span></div><p>Yes, for Firefox until it ships passkeys on Linux.</p></div>
+      <div class="closed"><b>Outdated</b><span class="muted">· 1 comment from 9:14</span><span class="chev">${I.chev}</span></div>
+      <div class="btn agent lg" style="width:100%;margin-top:8px">${I.cmt} Add a comment</div></div>` }),
+    "Under the block only compact chips (30 px, 44 px hit). The full thread opens in a sheet: pending first with Edit / Delete, outdated and resolved folded."),
+  frame("B7 · After Add, and after Send", screen(
+    `<div class="sent"><h3>Sent.</h3><p class="small muted">With the agent for 2 min.</p><ul style="margin-top:8px">
+      <li>${I.cmt}<span>Comment on line 41 · session.ts</span></li><li>${I.cmt}<span>Comment on “I kept the old session…”</span></li></ul>
+      <p class="caption muted" style="margin-top:6px">Delivered to the session</p></div>
+      <div class="fold"><span>Show the page as you sent it · 3 blocks</span></div>
+      <p class="caption muted" style="margin-top:14px">Folded blocks are inert: no tap-to-select until the fold is open.</p>`,
+    { head: "", pill: '<span class="pill"><span class="dot" style="background:var(--foreground)"></span>With agent</span>',
+      over: `<div class="dock"><div class="composer"><span class="ib sm">${I.plus}</span><span class="pend">${I.cmt} 1 pending</span><span class="in">Reply…</span><span class="send on">Send 1 comment</span></div></div>`
+      + ann(1, "Adding more while the page is folded? Open the fold; the new drafts ride the next Send, counted in the dock chip. Tapping the chip opens a sheet listing all pending comments.", "left:16px;top:470px") }),
+    "The dock composer is unchanged: “N pending” chip + one cobalt Send. The Sent card lists comments by their target."),
+];
+
+/* ---------- Direction C: review mode ---------- */
+const C = [
+  frame("C1 · Turn on commenting", screen(
+    prose({ cls: "target", tplus: 1 }) + diff({ cls: "target", tplus: 1, tgt: 1 }) + image({ cls: "target", tplus: 1 }),
+    { cstyle: "top:139px", over: `<div class="mode"><b>Commenting</b><span>Tap a block, line or image</span><span class="btn">Done</span></div>`
+      + `<div class="dock"><div class="composer"><span class="pend">${I.cmt} 1 pending</span><span class="in">Reply…</span><span class="send on">Send 1 comment</span></div></div>`
+      + ann(1, "A Comment toggle in the composer's toolbar enters the mode: every target shows dashed, links and controls go inert.", "left:150px;top:600px") }),
+    "Explicit mode, like PDF markup. Nothing is accidentally selected; costs one extra tap and a mode to leave."),
+  frame("C2 · Tap a target → same sheet", screen(
+    prose() + diff({ on: ["41+"], tgt: 1 }),
+    { cstyle: "top:139px", over: `<div class="mode"><b>Commenting</b><span>Line 41</span><span class="btn">Done</span></div><div class="scrim" style="bottom:var(--kb-h)"></div><div class="sheet kb"><div class="grab"></div>
+      <div class="hd"><span class="on">Comment on <b>line 41 · session.ts</b></span><span class="ib sm muted">${I.x}</span></div>
+      <div class="ta">Make 30 days a config value<span class="caret"></span></div>
+      <div class="ft"><span class="note">Held until you send</span><span class="btn agent lg">Add comment</span></div></div>` + kbd }),
+    "Same composer sheet as B3. Text selection stays native and does not comment in this mode, so quoting is weaker."),
+];
+
+document.getElementById("board").innerHTML = `
+<header>
+  <h1>Commenting on a phone. <em>Three ways to pick what you mean.</em></h1>
+  <p>390 px, iPhone Safari and the installed app. Same tokens as the hub (white, ink, cobalt for you ↔ agent). Every comment is still a draft that rides the page's one Send. Numbered notes are design notes; red ones are problems.</p>
+</header>
+<section class="dir"><div class="dir-head"><h2>A · Gutter “+” and inline box</h2><span class="tag">Today, hardened</span></div>
+  <p class="dir-lede">Keep the desktop model: a “+” beside every block and the ComposeBox under the block. Text selection keeps a floating menu.</p>
+  <div class="tradeoffs"><div><h4>For</h4><ul><li>Almost no new code; same as desktop.</li><li>Comment affordance is always visible.</li></ul></div>
+  <div><h4>Against</h4><ul><li>Costs 32 px of a ≈ 316 px column, on every block.</li><li>Inline box fights the keyboard; buttons can hide.</li><li>Our selection menu collides with iOS's callout.</li><li>No answer for lines or image spots.</li></ul></div></div>
+  <div class="frames">${A.join("")}</div></section>
+<section class="dir"><div class="dir-head"><h2>B · Tap a block, act from the bottom</h2><span class="tag rec"><span class="dot"></span>Recommended</span></div>
+  <p class="dir-lede">A tap selects a block, a diff line or an image spot; text selection selects a quote. Either way one action bar appears where the composer sits, and “Comment” opens one bottom sheet that rides above the keyboard. Threads open in a sheet too.</p>
+  <div class="tradeoffs"><div><h4>For</h4><ul><li>Full-width text; no per-block chrome.</li><li>Never fights the native selection callout.</li><li>Every action in the thumb zone, 44 px.</li><li>One target model scales to lines and images.</li></ul></div>
+  <div><h4>Against</h4><ul><li>The affordance is hidden until you tap (needs a one-time hint).</li><li>A stray tap selects a block (cheap to dismiss).</li><li>New pieces: target state, sheet, viewport hook.</li></ul></div></div>
+  <div class="frames">${B.join("")}</div></section>
+<section class="dir"><div class="dir-head"><h2>C · Review mode</h2><span class="tag">Alternative</span></div>
+  <p class="dir-lede">A Comment toggle turns the page into markup mode: everything targetable shows, taps comment instead of acting. Same sheet as B.</p>
+  <div class="tradeoffs"><div><h4>For</h4><ul><li>Zero accidental targets; very clear.</li><li>Good for heavy review of long diffs.</li></ul></div>
+  <div><h4>Against</h4><ul><li>A mode to enter and leave; easy to forget you're in it.</li><li>Links and Ask controls go inert while in it.</li><li>Quoting selected text doesn't fit the mode.</li></ul></div></div>
+  <div class="frames">${C.join("")}</div></section>
+<section class="plan">
+  <div><h4>Why B</h4><ul><li>It removes the gutter and the menu collision, the two phone problems today.</li><li>It needs no mode, yet covers blocks, quotes, lines and spots with one bar and one sheet.</li><li>C's review mode can be added later as a toggle on top of B's targets if long diffs need it.</li></ul></div>
+  <div><h4>Desktop</h4><ul><li>Unchanged: hover “+”, mouseup menu, inline box. B is the <code>(pointer: coarse)</code> path.</li><li>Diff line numbers and image spots are shared targets for both.</li></ul></div>
+  <div><h4>Plan</h4><ul><li>See <code>plan.md</code> beside this board for sizes and steps.</li></ul></div>
+</section>`;
+</script>
+</body>
+</html>

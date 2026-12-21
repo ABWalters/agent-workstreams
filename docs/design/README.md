@@ -1,0 +1,29 @@
+# Design archive
+
+Every design exploration board for the status hub, kept as historic inspiration. Each folder is
+named `YYYY-MM-DD-<slug>` and holds the board (`board.html`, self-contained apart from the shared
+`fonts/`), its plan, key images and a README with the options and the chosen direction. Screenshot
+sets that verified a built feature live in each folder's `shots/`.
+
+All content is invented sample data. Boards are
+snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
+
+| Date | Topic | Chosen direction |
+| --- | --- | --- |
+| 2026-12-21 | [Sent card](2026-12-21-sent-card/README.md) | A, the Sent card (a sibling of the Finished card, in the page flow above the reply box). |
+| 2026-12-21 | [Ask groups, one question at a time](2026-12-21-ask-groups/README.md) | A, numbered steps. |
+| 2026-12-21 | [Workstreams app icon](2026-12-21-app-icon/README.md) | A, Orbit (the board recommended iterating on Orbit and Lanes; Orbit shipped). |
+| 2026-12-21 | [Commenting on a phone](2026-12-21-mobile-comments/README.md) | B, tap a block and act from the bottom. |
+| 2026-12-21 | [Start a workstream from Home, and dictate](2026-12-21-compose-voice/README.md) | A, the composer from a Home pill with a session picker; tap-to-toggle dictation. |
+| 2026-12-21 | [Activity dot and the Needs-you rail](2026-12-21-indicators/README.md) | R1 Sliver on the right edge (recommended; the rail is centred between the top row and the bottom bar). |
+| 2026-12-21 | [Code blocks, diffs and line comments](2026-12-21-code-diff/README.md) | Built directly from the plan. |
+| 2026-12-21 | [One shared composer with voice and image input](2026-12-21-shared-composer/README.md) | One composer for every surface, with image attach and dictation. |
+| 2026-12-21 | [Finished pages open on a Finished card](2026-12-21-finished-card/README.md) | A Finished card at the top of a finished page, with the page folded behind it. |
+| 2026-12-21 | [GFM Markdown in blocks](2026-12-21-gfm-markdown/README.md) | Render GitHub-flavoured Markdown in the viewer. |
+| 2026-12-21 | [Home opens on Needs you](2026-12-21-home-needs-you/README.md) | Home opens on the Needs you tab. |
+
+## Adding a board
+
+Every design board produced for a feature goes in `docs/design/<date>-<slug>/` in the PR that
+builds it. Copy `board.html` (fix the font path to `../fonts/`), `plan.md`, key images
+(WebP or optimised PNG, same width) and a short README. Use invented sample data only.

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Status hub v2 — component board</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="sh">
+<div class="doc">
+  <header>
+    <h1>Status hub v2 · component board</h1>
+    <p>One numbered frame per component, with its few meaningful states side by side. Comment on a frame by its number (“C6: …”).
+      These are the same functions the <a href="mockups.html">screen mockups</a> use (<code>components.js</code>), so a change lands in both.</p>
+    <nav class="top"><a href="mockups.html">Screens</a><a class="on" href="board.html">Component board</a><a href="#updates">Updates variants U0–U4</a><a href="DESIGN.md">DESIGN.md</a></nav>
+  </header>
+  <div class="board" id="board"></div>
+  <section class="screen" id="updates"><h2 class="sec"><span class="id">U</span>Updates list: variants</h2>
+    <p class="purpose">Same seven sample events from the status hub’s own workstream in every variant: four agent notes, two state changes and your answer. Collapsed shows the latest 3 plus “Show 4 earlier”.</p>
+    <div class="board" id="ubo"></div>
+  </section>
+</div>
+<script type="module">
+  import * as C from "./components.js"
+  import { updates, ws, progressRows } from "./data.js"
+
+  const st = (label, html, flag = "") =>
+    `<div class="st"><div class="sl">${flag ? `<b>${flag}</b>` : ""}${label}</div>${html}</div>`
+  const frame = (id, title, note, states, { wide = false, col = false, after = "" } = {}) =>
+    `<div class="frame ${wide ? "wide" : ""}"><div class="fh"><span class="id">${id}</span><h3>${title}</h3><span class="note">${note}</span></div>
+      <div class="states ${col ? "col" : ""}">${states.join("")}</div>${after}</div>`
+  const sw = (name, v) => `<div class="swatch"><i style="background:var(${v})"></i>${name}<span>${v}</span></div>`
+  const center = (h) => `<div style="display:flex;justify-content:center;padding:10px 0">${h}</div>`
+
+  const tokens = frame("T", "Tokens", "tokens.css · light only", [
+    st("Surfaces & ink", `<div style="display:flex;gap:10px;flex-wrap:wrap">${[
+      ["background", "--background"], ["card", "--card"], ["muted", "--muted"], ["border", "--border"],
+      ["border-strong", "--border-strong"], ["muted-fg", "--muted-foreground"], ["primary (ink)", "--primary"]].map(([a, b]) => sw(a, b)).join("")}</div>`),
+    st("Agent & states", `<div style="display:flex;gap:10px;flex-wrap:wrap">${[
+      ["agent", "--agent"], ["agent-soft", "--agent-soft"], ["agent-ink", "--agent-ink"], ["active", "--state-active"],
+      ["blocked", "--state-blocked"], ["finished", "--state-finished"]].map(([a, b]) => sw(a, b)).join("")}</div>`),
+    st("Tones (surface / bar)", `<div style="display:flex;gap:10px;flex-wrap:wrap">${[
+      ["neutral", "--tone-neutral"], ["neutral-bar", "--tone-neutral-bar"], ["attention", "--tone-attention"],
+      ["attention-bar", "--tone-attention-bar"], ["done", "--tone-done"], ["done-bar", "--tone-done-bar"], ["overlay", "--overlay"]].map(([a, b]) => sw(a, b)).join("")}</div>`),
+  ], { wide: true, col: true, after: `<div class="states" style="align-items:flex-end;gap:28px">
+    <div><div style="font:var(--text-display)">Display 40</div><div class="muted" style="font:var(--text-caption)">Newsreader 600 · brief</div></div>
+    <div><div style="font:var(--text-title)">Title 32</div><div class="muted" style="font:var(--text-caption)">Newsreader 500 · page</div></div>
+    <div><div style="font:var(--text-heading)">Heading 22</div><div class="muted" style="font:var(--text-caption)">block h2, “Today”</div></div>
+    <div><div style="font:var(--text-lede)">Lede 19 — questions</div><div class="muted" style="font:var(--text-caption)">Newsreader 400</div></div>
+    <div><div style="font:var(--text-body)">Body 15 Hanken</div><div style="font:var(--text-ui)">UI 14 medium</div><div style="font:var(--text-small)" class="muted">Small 13 · Caption 12</div></div>
+    <div style="display:flex;gap:10px;align-items:flex-end">${["--radius-sm", "--radius", "--radius-lg", "--radius-pill"].map((r) =>
+      `<div style="text-align:center;font:var(--text-caption)"><div style="width:56px;height:40px;border:1.5px solid var(--border-strong);border-radius:var(${r});background:var(--card)"></div><span class="muted" style="font:10px var(--font-mono)">${r.slice(9) || "md"}</span></div>`).join("")}</div>
+  </div>` })
+
+  const frames = [
+    tokens,
+    frame("C1", "Agent mark", "Our own: one hub, three spokes. Ember only.", [
+      st("Sizes", `<div style="display:flex;gap:14px;align-items:center">${C.mark(12)}${C.mark(14)}${C.mark(20)}${C.mark(32)}</div>`),
+      st("In a label", `<div class="card-label">${C.mark(14)} Agent's draft</div>`),
+      st("In a pill", C.needs(2)),
+    ]),
+    frame("C2", "Status pill · needs-you pill", "Dot + word; colour never alone", [
+      st("States", `<div style="display:flex;gap:6px;flex-wrap:wrap">${C.status("active")}${C.status("waiting")}${C.status("blocked")}${C.status("finished")}</div>`),
+      st("Needs you", `<div style="display:flex;gap:6px">${C.needs(1)}${C.needs(3)}</div>`),
+    ]),
+    frame("C3", "Brief headline", "Serif; second half muted", [
+      st("Default", C.brief()),
+      st("Nothing waiting", C.brief({ need: 0, moving: 5, sub: "Last answer 13:56 · 2 finished today" })),
+    ], { wide: true }),
+    frame("C4", "Workstream row", "Inbox-list anatomy: tile · title + pill · summary · latest note · time", [
+      st("Needs you, with inline Ask", C.row(ws.tiles, { ask: true }), "1"),
+      st("Hover", C.row(ws.hub, { hover: true }), "2"),
+      st("Blocked", C.row(ws.maps), "3"),
+      st("Moving", C.row(ws.sync), "4"),
+      st("Finished (quiet)", C.row(ws.smoke, { quiet: true }), "5"),
+      st("Group divider", `${C.groupLabel("Needs you", 3, true)}${C.groupLabel("Finished this week", 4)}`, "6"),
+    ], { wide: true, col: true }),
+    frame("C6", "Ask decision card", "Question in serif; options as rows; the black pill names the outcome", [
+      st("Unanswered", C.ask("open")), st("Selected", C.ask("selected")), st("Answered", C.ask("answered")),
+    ], { wide: true }),
+    frame("C7", "Proposed next steps", "From suggested-tasks: owner · when; one primary that names the outcome", [
+      st("Proposed, all ticked", C.steps("proposed")), st("One left out", C.steps("unticked")),
+      st("Approved → toast", `${C.steps("approved")}${center(C.toast("approved"))}`),
+    ], { wide: true }),
+    frame("C8", "ActionRequired", "Step-row anatomy on an attention tint", [
+      st("Open", C.action("open")), st("Done", C.action("done")),
+    ], { col: true }),
+    frame("C9", "Finished", "Replaces the bare badge block", [st("Finished", C.finished())]),
+    frame("C10", "Prose & table", "Serif headings, sans body, state pills in tables", [
+      st("Prose", C.overview()), st("Table", C.table(progressRows.slice(3))),
+    ], { wide: true }),
+    frame("C11", "Gutter “+” and comment box", "GitHub placement: hover → “+”, click/select → box under the block", [
+      st("Hover", `<div style="padding-left:48px">${C.block(`<div class="prose"><p>Pages are made of MDX blocks, chat cards arrive through MCP UI, and your answers go back to the agent.</p></div>`, { state: "hover" })}</div>`),
+      st("Open, with selected text", `<div style="padding-left:48px">${C.block(`<div class="prose"><p>Pages are made of MDX blocks, <span class="sel">chat cards arrive through MCP UI</span>, and your answers go back to the agent.</p></div>`, { below: C.commentBox({ quote: "chat cards arrive through MCP UI", text: "Do chat cards get the new tokens too" }) })}</div>`),
+    ], { wide: true }),
+    frame("C12", "Pending comment", "Dashed = not sent yet; edit or delete", [
+      st("Block comment", C.pendingComment({ text: "Collapse the done rows by default." })),
+      st("On selected text", C.pendingComment({ quote: "serif text for what matters", text: "Serif only for headings and questions." })),
+    ], { col: true }),
+    frame("C13", "Sent thread", "Inline under the block; the agent replies in place", [
+      st("Delivered, agent replied", C.thread([{ text: "Collapse the done rows by default.", time: "14:08" }, { agent: true, time: "14:09", text: "Done: done rows fold into one line." }])),
+      st("Saved, not delivered", C.thread([{ text: "Collapse the done rows by default.", time: "14:08" }], { woke: false })),
+    ], { col: true }),
+    frame("C14", "Reply composer", "Pill at rest; card when writing. Pending comments merge into the one Send.", [
+      st("At rest", C.composer("collapsed"), "1"),
+      st("2 pending, nothing typed", C.composer("pending"), "2"),
+      st("2 pending + typed reply", C.composer("pending-text"), "3"),
+      st("Expanded (focus) with toolbar", C.composer("expanded", { text: "Looks right. Ship the tokens first" }), "4"),
+      st("Expanded with pending listed", C.composer("expanded-pending"), "5"),
+    ], { wide: true, col: true }),
+    frame("C15", "Agent draft", "The agent proposes the reply; you edit and send. Also the composer prefilled.", [
+      st("Draft shown", C.draft("shown")), st("Being edited", C.draft("editing")),
+      st("Sent → toast", center(C.toast("sent"))),
+    ], { wide: true }),
+    frame("C16", "Toast", "Dark pill, bottom centre, 5 s; Undo holds the wake", [
+      st("Sent", C.toast("sent")), st("Reply + comments", C.toast("comments")),
+      st("Steps approved", C.toast("approved")), st("Not delivered", C.toast("failed")),
+    ], { col: true }),
+    frame("C17", "Chat cards", "Same components, smaller; no comments in chat", [
+      st("Ask", C.chatAsk()), st("Notification", C.chatNote()),
+    ], { col: true }),
+  ]
+  document.getElementById("board").innerHTML = frames.join("")
+
+  const pair = (fn, opts) => [st("Collapsed", fn(updates, false, opts)), st("Expanded", fn(updates, true, opts))]
+  const verdict = (t) => `<div class="verdict">${t}</div>`
+  document.getElementById("ubo").innerHTML = [
+    frame("U0", "Baseline: today's v1", "Plain card, absolute timestamps, no fold until 5", [st("As live now", C.updatesBaseline())], { wide: true,
+      after: verdict("Reads as a log. Timestamp column eats 120px, every line weighs the same, nothing says what changed state.") }),
+    frame("U1", "Rail: line + tone dots", "Dot colour = tone (neutral / attention / done / you = ring)", pair(C.updatesRail), { wide: true,
+      after: verdict("<b>Recommended for the page rail.</b> Dense, calm, scannable in a 340px column; the dot carries the meaning without tinting every row; state changes ride in the meta line.") }),
+    frame("U2", "Tinted day cards", "timeline.png: soft card, left bar, serif day heading", pair(C.updatesCards), { wide: true,
+      after: verdict("Warmest and most legible, but every note becomes a card: heavy past ~6 a day and it competes with the blocks for attention. Good for Home “Today”.") }),
+    frame("U3", "Compact, unread dot", "New since your last visit; relative time; one line each", pair(C.updatesCompact), { wide: true,
+      after: verdict("Best for catching up (what's new since I looked), weakest for reading: truncation hides the point of a note. Needs read-state tracking.") }),
+    frame("U4", "Latest line", "One line; expands into the list", pair(C.updatesLatest), { wide: true,
+      after: verdict("Cheapest in space. Right for Home rows, chat cards and phone; on the desktop page it hides the story.") }),
+  ].join("")
+</script>
+</body>
+</html>

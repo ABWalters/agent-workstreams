@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Status hub v2 — screen mockups</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="sh">
+<div class="doc">
+  <header>
+    <h1>Status hub v2 · screen mockups</h1>
+    <p>Style: warm paper, serif for meaning, sans for UI, pill controls, our node mark for the agent. Light, desktop 1280.
+      Content: the status hub’s own notes, answers and Progress table, plus illustrative workstreams.
+      Every piece is a shared component; the <a href="board.html">component board</a> shows each one on its own.</p>
+    <nav class="top"><a class="on" href="mockups.html">Screens</a><a href="board.html">Component board</a><a href="DESIGN.md">DESIGN.md</a><a href="tokens.css">tokens.css</a></nav>
+    <table class="index">
+      <tr><th>Screen</th><th>Purpose</th><th>States shown</th></tr>
+      <tr><td>S1 Home</td><td>See in one glance what needs me and what is moving</td><td>populated, row hover, inline Ask on the top item</td></tr>
+      <tr><td>S2 Workstream page</td><td>Read a workstream, decide, comment, reply</td><td>read, gutter hover, comment box open, 2 pending, sent thread + toast, reply + pending merged</td></tr>
+      <tr><td>S3 Finished page</td><td>Close-out of a workstream</td><td>finished, action done</td></tr>
+      <tr><td>S4 Phone 390</td><td>The merged composer at small width</td><td>2 pending</td></tr>
+    </table>
+  </header>
+
+  <section class="screen"><h2 class="sec"><span class="id">S1</span>Home</h2>
+    <p class="purpose">Brief headline, then rows grouped Needs you → Moving → Finished; a “Today” rail across all workstreams. The top item carries its question inline so it can be answered from Home.</p>
+    <div class="window"><div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8780/</span></div><div id="home"></div></div>
+  </section>
+
+  <section class="screen"><h2 class="sec"><span class="id">S2</span>Workstream page</h2>
+    <p class="purpose">Blocks in one reading column with a comment gutter on the left; Updates and “Waiting on you” in the right rail; one floating composer that also carries pending comments.</p>
+    <div class="switch" id="sw">
+      <button data-s="read">Read</button><button data-s="hover">Hover a block</button><button data-s="open">Comment box open</button>
+      <button data-s="pending" class="on">2 pending</button><button data-s="reply">Reply + pending</button><button data-s="thread">Sent → thread</button>
+    </div>
+    <div class="window"><div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8780/w/status-hub</span></div><div class="viewport" id="page"></div></div>
+  </section>
+
+  <section class="screen" style="display:grid;grid-template-columns:1280px;gap:0">
+    <h2 class="sec"><span class="id">S3</span>Finished page</h2>
+    <p class="purpose">A sage “Finished.” card with a muted second half replaces the bare badge; the composer stays, so a reply reopens it.</p>
+    <div class="window"><div class="chrome"><i></i><i></i><i></i><span class="url">localhost:8780/w/smoke</span></div><div class="viewport" id="fin" style="height:760px"></div></div>
+  </section>
+
+  <section class="screen"><h2 class="sec"><span class="id">S4</span>Phone · 390</h2>
+    <p class="purpose">Only the key detail: Updates collapse to one latest line, and the composer keeps the pending count and one Send.</p>
+    <div class="phone" id="phone"></div>
+  </section>
+
+  <footer>
+    <div><h3>Questions for you</h3><ol>
+      <li>Merged send: pending comments ride in the reply box and go with one Send (one wake). Or do you want “Send now” per comment to stay prominent?</li>
+      <li>Answer from Home: is the inline Ask on the top “needs you” row welcome, or should Home only link?</li>
+      <li>Undo on the toast needs a short hold (about 5 s) before the session is woken. Worth the delay?</li>
+      <li>The node mark: right feel for “the agent”, or try another?</li>
+    </ol></div>
+    <div><h3>Left out on purpose</h3><ul>
+      <li>Dark theme, empty/error matrices, mobile layouts beyond S4.</li>
+      <li>Tabs, people avatars, calendar and voice features.</li>
+      <li>Workstreams other than “status-hub” and “smoke” are illustrative content.</li>
+    </ul></div>
+  </footer>
+</div>
+<script type="module">
+  import * as S from "./screens.js"
+  document.getElementById("home").innerHTML = S.home()
+  document.getElementById("fin").innerHTML = S.finishedPage()
+  document.getElementById("phone").innerHTML = S.phone()
+  const show = (s) => {
+    document.getElementById("page").innerHTML = S.page(s)
+    for (const b of document.querySelectorAll("#sw button")) b.classList.toggle("on", b.dataset.s === s)
+    history.replaceState(null, "", `#${s}`)
+    const v2 = document.querySelector("#page .blocks > .block:nth-child(2)")
+    document.getElementById("page").scrollTop = s === "read" ? 0 : v2.offsetTop - 64
+  }
+  for (const b of document.querySelectorAll("#sw button")) b.onclick = () => show(b.dataset.s)
+  show(location.hash.slice(1) || "pending")
+</script>
+</body>
+</html>

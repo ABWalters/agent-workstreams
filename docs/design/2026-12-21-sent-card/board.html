@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Status hub · Sent — waiting on the agent (4 directions)</title>
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2-variations"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-italic.woff2) format("woff2-variations"); }
+@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; src: url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2-variations"); }
+
+/* Tokens: copied from src/ui/theme.css (light only). */
+:root {
+  --background: #ffffff; --card: #ffffff; --foreground: oklch(0.22 0.008 70);
+  --muted: #f4f4f5; --muted-foreground: #6b6e76; --border: #e4e4e7; --border-strong: #d4d4d8;
+  --primary: oklch(0.21 0.006 70); --primary-foreground: oklch(0.985 0.003 85);
+  --destructive: oklch(0.55 0.16 27);
+  --agent: oklch(0.503 0.192 272); --agent-foreground: oklch(0.99 0.004 85);
+  --agent-soft: oklch(0.945 0.022 268); --agent-ink: oklch(0.42 0.16 272);
+  --state-active: oklch(0.62 0.075 155); --tone-done-bar: oklch(0.62 0.06 160);
+  --tone-neutral-bar: oklch(0.72 0.01 70);
+  --overlay: oklch(0.2 0.006 70); --overlay-foreground: oklch(0.97 0.004 85); --overlay-muted: oklch(0.34 0.006 70);
+  --orb-cobalt: #4352cf; --orb-indigo: #262c8a; --orb-sky: #5db3f2; --orb-violet: #8b6cf0;
+  --orb-ice: #dfe8ff; --orb-teal: #33c2ae; --orb-coral: #ff8a6b; --orb-ink: #1f2330;
+  --serif: "Newsreader", Georgia, serif; --sans: "Hanken Grotesk", system-ui, sans-serif;
+  --r-sm: 6px; --r-md: 12px; --r-lg: 18px;
+  --shadow-card: 0 1px 2px oklch(0.2 0.01 70 / 0.04);
+  --shadow-float: 0 1px 2px oklch(0.2 0.01 70 / 0.06), 0 10px 28px oklch(0.2 0.01 70 / 0.1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--muted); color: var(--foreground); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, h4, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+.serif { font-family: var(--serif); }
+.muted { color: var(--muted-foreground); }
+.caption { font-size: 12px; line-height: 1.3; }
+.small { font-size: 13px; line-height: 1.4; }
+.ui { font-size: 14px; line-height: 1.35; }
+.heading { font-family: var(--serif); font-size: 22px; line-height: 1.25; font-weight: 500; }
+.lede { font-family: var(--serif); font-size: 19px; line-height: 1.4; color: var(--muted-foreground); }
+.tnum { font-variant-numeric: tabular-nums; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+svg.i.s14 { width: 14px; height: 14px; } svg.i.s18 { width: 18px; height: 18px; }
+
+/* ---------- board chrome ---------- */
+.board { padding: 40px 40px 64px; width: 2620px; }
+.board-head { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 32px; margin-bottom: 32px; align-items: start; }
+.board-head h1 { font-family: var(--serif); font-size: 40px; line-height: 1.08; font-weight: 500; letter-spacing: -0.01em; }
+.board-head h1 span { color: var(--muted-foreground); }
+.note { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 16px 18px; font-size: 13px; line-height: 1.5; }
+.note h4 { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 6px; }
+.note ul li { padding-left: 14px; position: relative; margin-top: 3px; }
+.note ul li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--border-strong); }
+.note b { font-weight: 600; }
+.toggle { margin-top: 12px; display: inline-flex; gap: 8px; align-items: center; font-size: 13px; }
+.lifecycle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; }
+.lifecycle span.st { padding: 3px 9px; border-radius: 999px; background: var(--muted); }
+.lifecycle span.st.bad { color: var(--destructive); }
+
+.grid { display: grid; grid-template-columns: 140px repeat(4, 600px); column-gap: 28px; row-gap: 0; }
+.dir-head { padding: 0 0 18px; }
+.dir-head .tag { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--agent-ink); }
+.dir-head h2 { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.15; margin-top: 4px; }
+.dir-head p { font-size: 13px; margin-top: 6px; color: var(--muted-foreground); }
+.dir-head .tradeoff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; font-size: 12.5px; line-height: 1.45; }
+.dir-head .tradeoff div { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px; }
+.dir-head .tradeoff b { display: block; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 2px; }
+.dir-head.rec h2::after { content: "Recommended"; font-family: var(--sans); font-size: 11px; font-weight: 600; vertical-align: middle; margin-left: 10px; padding: 3px 8px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); letter-spacing: .03em; }
+.row-label { border-top: 1px solid var(--border-strong); padding: 16px 0 28px; font-size: 13px; }
+.row-label b { display: block; font-size: 15px; font-weight: 600; }
+.cell { border-top: 1px solid var(--border-strong); padding: 16px 0 28px; }
+.cell .why { font-size: 12px; color: var(--muted-foreground); margin-top: 8px; line-height: 1.45; }
+
+/* a frame = a crop of the real page, white, at its real size */
+.frame { background: var(--background); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; position: relative; }
+.frame .pad { padding: 20px 28px 22px; }
+.frame.phone { width: 360px; border-radius: 28px; border-width: 6px; border-color: var(--overlay); margin-inline: auto; }
+.frame.phone .pad { padding: 16px 16px 18px; }
+.topbar { display: flex; align-items: center; gap: 8px; padding: 12px 28px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+.crop-label { position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--muted-foreground); }
+
+/* ---------- product pieces (mirror the real components) ---------- */
+.back { display: inline-flex; gap: 4px; align-items: center; font-size: 14px; font-weight: 500; color: var(--muted-foreground); }
+.title { font-family: var(--serif); font-size: 32px; line-height: 1.12; font-weight: 500; letter-spacing: -0.01em; margin-top: 12px; }
+.status { display: inline-flex; height: 24px; align-items: center; gap: 8px; white-space: nowrap; border-radius: 999px; background: var(--muted); padding: 0 10px; font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+.dot.ink { background: var(--foreground); } .dot.agent { background: var(--agent); } .dot.done { background: var(--tone-done-bar); } .dot.bad { background: var(--destructive); }
+.meta-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.body p + p { margin-top: 8px; }
+.block-gap > * + * { margin-top: 22px; }
+.answered { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 18px; }
+.answered .q { font-family: var(--serif); font-size: 17px; font-weight: 500; }
+.answered .a { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 14px; }
+.radio-on { width: 14px; height: 14px; border-radius: 50%; border: 4px solid var(--foreground); }
+.composer { display: flex; height: 56px; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); box-shadow: var(--shadow-float); padding: 0 8px 0 18px; }
+.composer .ph { flex: 1; color: var(--muted-foreground); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; border-radius: 999px; border: 1px solid transparent; font: 600 14px/1 var(--sans); height: 40px; padding: 0 18px; cursor: pointer; }
+.btn.sm { height: 32px; padding: 0 14px; font-size: 13px; }
+.btn.agent { background: var(--agent); color: var(--agent-foreground); }
+.btn.agent.off { opacity: .45; }
+.btn.primary { background: var(--primary); color: var(--primary-foreground); }
+.btn.secondary { background: var(--card); border-color: var(--border-strong); color: var(--foreground); }
+.btn.ghost { background: transparent; color: var(--muted-foreground); padding: 0 8px; }
+.link { color: var(--foreground); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.next { display: flex; justify-content: flex-end; margin-top: 8px; font-size: 12px; color: var(--muted-foreground); }
+.flash { box-shadow: 0 0 0 4px var(--agent-soft); border-radius: 8px; }
+.updated { display: inline-flex; gap: 6px; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--agent); color: var(--agent-ink); font-size: 12px; }
+
+/* Finished, for reference: the family */
+.fin { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--card); padding: 20px; }
+.slot { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; }
+.slot svg.i { width: 18px; height: 18px; }
+.head-line { display: flex; align-items: center; gap: 12px; }
+
+/* sent list (what you sent) */
+.sent-list { margin-top: 12px; border-top: 1px solid var(--border); }
+.sent-list li { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.4; }
+.sent-list li .k { font-size: 12px; color: var(--muted-foreground); }
+.foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--muted-foreground); flex-wrap: wrap; }
+.foot .grow { flex: 1; }
+
+/* Countdown ring for the 5 s undo hold (loops on the board; once in product). */
+.ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 2; }
+.ring .track { stroke: var(--agent-soft); }
+.ring .run { stroke: var(--agent); stroke-dasharray: 107; stroke-dashoffset: 0; animation: deplete 6s linear infinite; }
+@keyframes deplete { 0% { stroke-dashoffset: 0; } 83%, 100% { stroke-dashoffset: 107; } }
+.bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--agent); width: 100%; transform-origin: left; animation: bar 6s linear infinite; }
+@keyframes bar { 0% { transform: scaleX(1); } 83%, 100% { transform: scaleX(0); } }
+.rise { animation: rise 2.4s ease-out infinite; }
+@keyframes rise { 0% { transform: translateY(5px); opacity: 0; } 20%, 100% { transform: none; opacity: 1; } }
+.check-draw path { stroke-dasharray: 24; animation: draw 600ms ease-out both; }
+@keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.breath { animation: breath 3.4s ease-in-out infinite; transform-origin: 50% 50%; transform-box: fill-box; }
+@keyframes breath { 0%, 100% { transform: scale(.9); } 50% { transform: scale(1); } }
+.orb-spin, .orb-drift, .orb-breathe { transform-box: view-box; transform-origin: 50% 50%; }
+.orb-spin { animation: spin 16s linear infinite; } .orb-drift { animation: spin 26s linear infinite reverse; }
+.orb-breathe { animation: breath 3.4s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .anim, .anim * { animation: none !important; } }
+.rm .anim, .rm .anim * { animation: none !important; }
+.rm .ring .run { stroke-dashoffset: 21; }
+
+/* ---------- direction-specific ---------- */
+/* B: handoff dock */
+.dock-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--shadow-float); padding: 12px 12px 12px 14px; min-height: 64px; }
+.dock-card .txt { flex: 1; min-width: 0; }
+.dock-card .t { font-family: var(--serif); font-size: 19px; font-weight: 500; line-height: 1.25; }
+.dock-card.bad { border-color: var(--destructive); }
+.dock-card .items { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--muted); font-size: 12px; white-space: nowrap; }
+
+/* C: receipt + trail */
+.receipt { margin-left: auto; max-width: 88%; border: 1px solid var(--border); border-left: 3px solid var(--agent); border-radius: var(--r-md); padding: 12px 16px; background: var(--card); }
+.receipt .who { font-size: 12px; color: var(--muted-foreground); display: flex; gap: 6px; }
+.receipt ul li { font-size: 13px; margin-top: 4px; line-height: 1.4; }
+.receipt ul li span { color: var(--muted-foreground); }
+.trail { display: flex; align-items: flex-start; margin: 12px 0 0 auto; max-width: 88%; }
+.trail .step { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; position: relative; padding-top: 2px; }
+.trail .step .n { display: flex; align-items: center; }
+.trail .node { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.trail .node.done { background: var(--agent); color: var(--agent-foreground); }
+.trail .node.done svg { width: 10px; height: 10px; stroke-width: 3; }
+.trail .node.now { border: 2px solid var(--agent); background: var(--card); }
+.trail .node.off { border: 2px solid var(--border-strong); background: var(--card); }
+.trail .node.bad { background: var(--destructive); color: #fff; }
+.trail .node.bad svg { width: 10px; height: 10px; stroke-width: 3; }
+.trail .line { flex: 1; height: 2px; background: var(--border); margin: 0 6px; }
+.trail .line.on { background: var(--agent); }
+.trail .lab b { font-weight: 600; display: block; }
+.trail .lab { color: var(--muted-foreground); padding-right: 10px; line-height: 1.35; }
+.trail.vert { flex-direction: column; gap: 10px; max-width: 100%; }
+.trail.vert .step { flex-direction: row; gap: 10px; align-items: flex-start; }
+.trail.vert .lab b { display: inline; }
+
+/* D: headline handoff */
+.handoff { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; }
+.handoff .h { font-family: var(--serif); font-size: 26px; line-height: 1.2; font-weight: 500; letter-spacing: -0.005em; }
+.handoff .h span { color: var(--muted-foreground); }
+.handoff .sub { margin-top: 4px; font-size: 13px; color: var(--muted-foreground); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.handoff .slot { margin-top: 2px; }
+
+/* Home card */
+.home-card { display: flex; gap: 14px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--shadow-card); padding: 16px; }
+.home-card .t { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.home-card .s { font-size: 15px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-card .r2 { display: flex; align-items: baseline; gap: 12px; margin-top: 4px; }
+.home-card time { font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.tabs span { padding: 4px 12px; border-radius: 999px; } .tabs span.on { background: var(--card); box-shadow: var(--shadow-card); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+
+<script>
+// ---------- icons (Lucide paths) ----------
+const P = {
+  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+};
+const ic = (n, cls = "", style = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" style="${style}" aria-hidden="true">${P[n]}</svg>`;
+
+// ---------- the grain orb (port of src/ui/orb.ts + Orb.tsx) ----------
+const PALETTE = ["cobalt","indigo","sky","violet","ice","teal","coral","ink"];
+const BLUES = ["cobalt","sky","violet","indigo"], ACCENTS = ["teal","coral"];
+const AGENT_MIX = { core: "cobalt", sweep: "sky", glint: "violet", angle: 0 };
+function hash(s){ let h = 0x811c9dc5; for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0; h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0; return (h ^ (h >>> 16)) >>> 0; }
+function mixFor(id){ const h = hash(id); const core = BLUES[h % 4]; let sweep = BLUES[(h >>> 2) % 4];
+  if (sweep === core) sweep = BLUES[(BLUES.indexOf(core) + 2) % 4];
+  const glint = (h >>> 4) & 1 ? ACCENTS[(h >>> 5) & 1] : BLUES[(BLUES.indexOf(core) + 1) % 4];
+  return { core, sweep, glint, angle: (h >>> 8) % 360 }; }
+function grainMatrix(size){ const a = {32:.2,24:.13,16:.06}; const step = [32,24,16].find(s => size >= s) ?? 16;
+  const k = a[step] / a[32]; return `${Array(15).fill("0").join(" ")} 0 0 0 ${(-1.4*k).toFixed(3)} ${(1.1*k).toFixed(3)}`; }
+let uidN = 0;
+function orb(size, id, motion = "still"){
+  const u = "o" + (uidN++), m = id ? mixFor(id) : AGENT_MIX, c = n => `var(--orb-${n})`;
+  const grads = PALETTE.map(n => `<radialGradient id="${u}-b-${n}"><stop offset="0" style="stop-color:${c(n)};stop-opacity:1"/><stop offset=".55" style="stop-color:${c(n)};stop-opacity:.75"/><stop offset="1" style="stop-color:${c(n)};stop-opacity:0"/></radialGradient>`).join("");
+  const spin = motion === "swirl";
+  const body = `<g clip-path="url(#${u}-clip)"><circle cx="24" cy="24" r="23" fill="${c(m.core)}"/>
+    <g transform="rotate(${m.angle} 24 24)"><g class="${spin ? "orb-spin" : ""}"><circle cx="12" cy="14" r="25" fill="url(#${u}-b-${m.sweep})"/><circle cx="38" cy="34" r="21" fill="url(#${u}-b-${m.glint})"/></g>
+    <g class="${spin ? "orb-drift" : ""}"><circle cx="31" cy="8" r="15" fill="url(#${u}-b-ice)" opacity=".55"/></g></g>
+    <circle cx="24" cy="24" r="23" fill="url(#${u}-shade)"/><rect width="48" height="48" fill="var(--card)" filter="url(#${u}-grain)" opacity=".2"/></g>`;
+  return `<svg class="anim" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" style="flex-shrink:0"><defs><clipPath id="${u}-clip"><circle cx="24" cy="24" r="23"/></clipPath>${grads}
+    <linearGradient id="${u}-shade" x1=".15" y1=".1" x2=".85" y2=".95"><stop offset="0" style="stop-color:var(--card);stop-opacity:.22"/><stop offset=".5" style="stop-color:var(--card);stop-opacity:0"/><stop offset="1" style="stop-color:var(--orb-ink);stop-opacity:.38"/></linearGradient>
+    <filter id="${u}-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix values="${grainMatrix(size)}"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>
+    ${motion === "breathe" ? `<g class="orb-breathe">${body}</g>` : body}</svg>`;
+}
+
+// ---------- shared content ----------
+const SENT = [
+  ["Answer", "Which map style? → <b>Topographic</b>"],
+  ["Answer", "Units → <b>Kilometres and miles</b>"],
+  ["Comment", "On “Trail card”: show the climb by default"],
+  ["Reply", "Looks good. Ship it after the map work."],
+];
+const sentList = (n = 4) => `<ul class="sent-list">${SENT.slice(0, n).map(([k, t]) => `<li><span class="k">${k}</span><span>${t}</span></li>`).join("")}</ul>`;
+const status = (txt, dot = "ink") => `<span class="status"><span class="dot ${dot}"></span>${txt}</span>`;
+const composer = (ph = "Reply to the agent…", label = "Send", on = false) =>
+  `<div class="composer"><span class="ph">${ph}</span><span class="btn ghost" style="height:40px">${ic("mic")}</span><span class="btn agent ${on ? "" : "off"}">${label} ${ic("up", "s14")}</span></div>`;
+const topbar = () => `<div class="topbar">${orb(20)}<span>Status hub</span></div>`;
+const header = ({ pill = status("With agent · since 08:56 PM"), lede = true, extra = "" } = {}) => `
+  <span class="back">${ic("back", "s14")} All workstreams</span>
+  <h1 class="title">trail-notes</h1>
+  ${pill ? `<div class="meta-row">${pill}</div>` : ""}
+  ${extra}
+  ${lede ? `<p class="lede" style="margin-top:10px">Merging your feedback on the trail card</p>` : ""}`;
+const blocks = () => `
+  <div class="body small" style="font-size:15px;line-height:1.55"><p>The agent is building one trail card from the parts you liked, starting from the topographic style.</p></div>
+  <div class="answered"><p class="q">Which map style should the card use?</p><p class="a"><span class="radio-on"></span>Topographic <span class="muted small">· you chose, 08:56 PM</span></p></div>`;
+const page = ({ head = {}, after = "", dock = composer("Add to what you sent…", "Send"), next = true, top = true } = {}) => `
+  <div class="frame">${top ? topbar() : ""}<div class="pad">
+    ${header(head)}
+    <div class="block-gap" style="margin-top:24px">${blocks()}${after}</div>
+    <div style="margin-top:28px">${dock}</div>
+    ${next ? `<div class="next">All clear · back to Home</div>` : ""}
+  </div></div>`;
+const crop = (inner, label = "") => `<div class="frame"><div class="pad">${label ? `<span class="crop-label">${label}</span>` : ""}${inner}</div></div>`;
+const phone = inner => `<div class="frame phone"><div class="pad">${inner}</div></div>`;
+const ringSlot = (n = "") => `<span class="slot anim" style="color:var(--agent)"><svg class="ring" viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="17"/><circle class="run" cx="18" cy="18" r="17"/></svg><span class="tnum" style="font-size:12px;font-weight:600">${n}</span></span>`;
+const homeTabs = () => `<div class="tabs"><span>Needs you</span><span class="on">With agent · 3</span><span>Idle</span></div>`;
+const homeCard = second => `<div class="home-card">${orb(32, "trail-notes", "swirl")}<div style="min-width:0;flex:1"><div class="t">trail-notes</div>${second}</div></div>`;
+
+// ---------- Direction A: the Sent card (Finished's sibling) ----------
+const A = {
+  key: "A", rec: true, name: "Sent card", where: "A card at the end of the page, right above the reply box. Same anatomy as Finished.",
+  pro: "Reads as Finished’s sibling (round slot, serif “Sent.” + muted half). It sits where you pressed Send and lists what you sent. Lowest cost, no rule breaks.",
+  con: "In the page flow, so on a long page it can be below the fold. Fix: the header pill becomes a “Sent ↓” jump link.",
+  card: ({ slot, h, list = true, foot }) => `<section class="fin">
+     <div class="head-line">${slot}<h3 class="heading">${h}</h3></div>${list ? sentList() : ""}<div class="foot">${foot}</div></section>`,
+  states() {
+    const c = this.card;
+    const sentSlot = `<span class="slot" style="color:var(--agent)">${ic("up", "anim rise")}</span>`;
+    return {
+      hold: crop(c({ slot: ringSlot("4"), h: `Sending… <span class="muted">Undo for 4 s.</span>`,
+        foot: `<span class="grow">4 items. Nothing goes to the agent until the ring runs out.</span><span class="btn secondary sm">${ic("undo", "s14")} Undo</span>` })
+        + `<div style="margin-top:16px">${composer("Reply to the agent…", "Send")}</div>`, "the 5 s hold"),
+      holdWhy: "The card owns Undo; the dark toast is dropped on the page (keep it in chat cards). Ring depletes over 5 s; reduced motion shows the number only.",
+      wait: page({ head: { pill: `${status("With agent · since 08:56 PM")}<span class="updated" style="border-color:var(--border-strong);color:var(--foreground)">${ic("down", "s14")} Sent 4 items</span>` },
+        after: c({ slot: sentSlot, h: `Sent. <span class="muted">With the agent for 12 min.</span>`,
+          foot: `<span class="dot agent"></span>Delivered to the session at 08:56 PM · no reply yet` }) }),
+      waitWhy: "“Delivered” means only that the session took the prompt. Nothing moves except the minute counter, so the card never suggests the agent is working. You can still add more: a second Send queues behind the first.",
+      long: crop(c({ slot: `<span class="slot" style="color:var(--agent)">${ic("up")}</span>`, h: `Sent yesterday. <span class="muted">No reply in 14 h.</span>`, list: false,
+        foot: `<span class="grow">4 items, delivered to the session at 08:56 PM. The hub sees replies, not work in progress.</span><span class="link">Wake the session again</span>` }), "14 hours later"),
+      longWhy: "After about 1 h the time reads as a date. The list folds to a count. “Wake again” is an open question (risk: duplicate prompts).",
+      fail: crop(c({ slot: `<span class="slot" style="color:var(--destructive)">${ic("alert")}</span>`, h: `Not delivered. <span class="muted">No session to wake.</span>`, list: true,
+        foot: `<span class="grow">Your 4 items are kept on this page. The turn is back with you.</span><span class="btn secondary sm">Edit</span><span class="btn agent sm">Try again</span>` }), "wake failed"),
+      exit: crop(`<div class="body flash" style="padding:8px 10px;margin:-8px -10px"><p class="heading" style="font-size:19px">Trail card, topographic</p><p class="small muted" style="margin-top:4px">New block from the agent · 09:12 PM</p></div>
+        <p class="caption muted" style="margin-top:18px;display:flex;gap:6px;align-items:center">${ic("check", "s14 check-draw anim", "color:var(--tone-done-bar)")}You sent 4 items at 08:56 PM · the agent replied at 09:12 PM</p>
+        <div style="margin-top:14px">${composer()}</div>`, "the agent wrote"),
+      exitWhy: "On the agent’s first write after the send, the card shrinks (200 ms) to this one-line receipt and the new block flashes. Reduced motion: it simply swaps.",
+      narrow: phone(`${header({ lede: false })}<div style="margin-top:18px">${c({ slot: sentSlot, h: `Sent. <span class="muted">12 min.</span>`, list: false,
+        foot: `<span class="dot agent"></span>4 items · delivered 08:56 PM · <span class="link">Show</span>` })}</div><div style="margin-top:16px">${composer("Add more…", "Send")}</div>`),
+      home: homeTabs() + homeCard(`<div class="r2"><span class="s" style="color:var(--agent-ink);display:inline-flex;gap:6px;align-items:center">${ic("up", "s14")} Sent 4 items · with the agent 12 min</span><time>08:56 PM</time></div>`),
+      homeWhy: "The summary line switches to the sent line until the agent writes.",
+    };
+  },
+};
+
+// ---------- Direction B: the handoff dock ----------
+const B = {
+  key: "B", name: "Handoff dock", where: "The reply box itself turns into the waiting state. It is sticky, so it stays on screen at any scroll position.",
+  pro: "Always visible, and it sits exactly where you pressed Send. One place holds Undo, waiting, failure and “add more”. The agent’s cobalt orb says “it’s with them” at a glance.",
+  con: "Adding more costs a click. It puts the orb outside Home and the brand mark, which DESIGN.md rules out (an exception for the agent’s own mark). A bottom bar is easy to tune out.",
+  dock: (inner, cls = "") => `<div class="dock-card ${cls}">${inner}</div>`,
+  states() {
+    const d = this.dock;
+    return {
+      hold: crop(`<div style="height:24px"></div>` + d(`<span class="slot" style="background:var(--agent-soft);color:var(--agent)">${ic("up", "anim rise")}</span>
+        <div class="txt"><div class="t">Sending 4 items…</div><div class="caption muted">Undo for 4 s</div></div><span class="btn secondary sm">${ic("undo", "s14")} Undo</span><span class="bar anim"></span>`), "the 5 s hold"),
+      holdWhy: "The reply box morphs in place (no toast). A cobalt bar along the bottom edge runs down over 5 s.",
+      wait: page({ dock: d(`${orb(36, null, "breathe")}<div class="txt"><div class="t">With the agent.</div>
+        <div class="caption muted tnum">You sent 4 items at 08:56 PM · 12 min ago · delivered to the session · <span class="link">Show</span></div></div>
+        <span class="btn secondary sm">${ic("plus", "s14")} Add more</span>`) }),
+      waitWhy: "The agent’s orb breathes (the existing “waiting” motion), never swirls: the hub can’t claim the agent is working. “Add more” opens the composer above the dock, with the note “Queued after what you sent”.",
+      long: crop(`<div style="height:8px"></div>` + d(`${orb(36, null, "still")}<div class="txt"><div class="t">With the agent since yesterday.</div>
+        <div class="caption muted">Sent 4 items at 08:56 PM · no reply in 14 h · <span class="link">Wake again</span></div></div><span class="btn secondary sm">${ic("plus", "s14")} Add more</span>`), "14 hours later"),
+      longWhy: "After an hour the orb stops breathing, so a long wait looks still and honest, not busy.",
+      fail: crop(`<div style="height:8px"></div>` + d(`<span class="slot" style="color:var(--destructive)">${ic("alert")}</span><div class="txt"><div class="t">Not delivered.</div>
+        <div class="caption muted">No session to wake. Your 4 items are kept.</div></div><span class="btn secondary sm">Edit</span><span class="btn agent sm">Try again</span>`, "bad"), "wake failed"),
+      exit: crop(`<div class="body flash" style="padding:8px 10px;margin:-8px -10px"><p class="heading" style="font-size:19px">Trail card, topographic</p><p class="small muted" style="margin-top:4px">New block from the agent · 09:12 PM</p></div>
+        <div style="margin-top:22px;display:flex;justify-content:center"><span class="updated">${ic("reply", "s14")} The agent replied · 09:12 PM ↑</span></div>
+        <div style="margin-top:10px">${composer()}</div>`, "the agent wrote"),
+      exitWhy: "The dock folds back into the empty reply box. A cobalt chip above it points up to what changed and goes once seen.",
+      narrow: phone(`${header({ lede: false })}<div class="block-gap" style="margin-top:18px"><div class="answered"><p class="q">Which map style?</p><p class="a"><span class="radio-on"></span>Topographic</p></div></div>
+        <div style="margin-top:22px">${d(`${orb(28, null, "breathe")}<div class="txt"><div class="t" style="font-size:16px">With the agent</div><div class="caption muted">4 items · 12 min</div></div><span class="btn secondary sm" style="padding:0 10px">${ic("plus", "s14")}</span>`)}</div>`),
+      home: homeTabs() + homeCard(`<div class="r2"><span class="s">You sent 4 items · with the agent 12 min</span><time>08:56 PM</time></div>`),
+      homeWhy: "Home stays as it is; the Home orb already carries motion. Open question: “With agent” swirls today, which suggests work.",
+    };
+  },
+};
+
+// ---------- Direction C: the receipt with an honest trail ----------
+const C = {
+  key: "C", name: "Receipt and trail", where: "What you sent becomes a message receipt at the end of the page, with a three-step trail: Sent → Delivered → Reply.",
+  pro: "The most honest: each step is something the hub really knows, and failure shows at the exact step it happened. Your words stay quoted, ready for the agent’s reply to thread under.",
+  con: "The most UI, and it reads like chat or parcel tracking. “Delivered” can sound like “read”. Not the Finished family; that is a cobalt tone bar, not a slot.",
+  trail: (steps, cls = "") => `<div class="trail ${cls}">${steps.map((s, i) => `<div class="step"><div class="n"><span class="node ${s[0]}">${s[0] === "done" ? ic("check") : s[0] === "bad" ? ic("x") : ""}</span>${i < steps.length - 1 && !cls ? `<span class="line ${s[0] === "done" ? "on" : ""}"></span>` : ""}</div><div class="lab"><b style="color:${s[0] === "bad" ? "var(--destructive)" : s[0] === "off" ? "var(--muted-foreground)" : "var(--foreground)"}">${s[1]}</b>${s[2] ?? ""}</div></div>`).join("")}</div>`,
+  receipt: (n = 4) => `<div class="receipt"><div class="who">You · 08:56 PM · ${n} items</div><ul>${SENT.slice(0, n).map(([k, t]) => `<li><span>${k}:</span> ${t}</li>`).join("")}</ul></div>`,
+  states() {
+    const t = this.trail.bind(this), r = this.receipt;
+    return {
+      hold: crop(r(2) + t([["now anim breath", "Sending in 4 s", `<span class="link">Undo</span>`], ["off", "Delivered"], ["off", "Agent reply"]]), "the 5 s hold"),
+      holdWhy: "The first node holds for 5 s with Undo beside it, and the toast goes. The receipt is shortened here for space.",
+      wait: page({ after: r() + t([["done", "Sent", "08:56 PM"], ["done", "Delivered to the session", "08:56 PM"], ["now anim breath", "Waiting for a reply", `<span class="tnum">12 min</span>`]]) }),
+      waitWhy: "The only moving thing is the hollow “now” node. Its words say “waiting for a reply”, never “working”.",
+      long: crop(t([["done", "Sent", "yesterday 08:56 PM"], ["done", "Delivered"], ["now", "No reply yet", `14 h · <span class="link">Wake again</span>`]])
+        + `<p class="caption muted" style="margin-top:10px;text-align:right">The hub sees replies, not work in progress.</p>`, "14 hours later"),
+      longWhy: "After an hour the node stops breathing. The receipt above it is unchanged.",
+      fail: crop(r(2) + t([["done", "Sent", "08:56 PM"], ["bad", "Not delivered", `No session to wake. Items kept.<br><span class="btn agent sm" style="margin-top:6px">Try again</span>`], ["off", "Agent reply"]]), "wake failed"),
+      exit: crop(r(1).replace("4 items", "4 items · <span class='link'>show all</span>") + t([["done", "Sent"], ["done", "Delivered"], ["done", "Agent replied", "09:12 PM ↓"]])
+        + `<div style="margin-top:14px;padding-left:14px;border-left:2px solid var(--border)"><p class="small"><b>Agent</b> <span class="muted">· 09:12 PM</span></p><p class="small" style="margin-top:2px">Card updated; the climb now shows by default.</p></div>`, "the agent wrote"),
+      exitWhy: "The last node fills, then the receipt folds to one line and the agent’s reply threads under it, like inline comment threads do today.",
+      narrow: phone(`${header({ lede: false })}<div style="margin-top:18px">${r(2)}</div><div style="margin-top:12px">${t([["done", "Sent", " · 08:56"], ["done", "Delivered"], ["now anim breath", "Waiting for a reply", " · 12 min"]], "vert")}</div>`),
+      home: homeTabs() + homeCard(`<div class="r2"><span class="s" style="display:inline-flex;gap:6px;align-items:center"><span class="dot agent"></span><span class="dot agent"></span><span class="dot" style="border:2px solid var(--agent);width:9px;height:9px"></span>&nbsp;Delivered · waiting for a reply, 12 min</span><time>08:56 PM</time></div>`),
+      homeWhy: "A mini trail (three dots) on the card. It is compact, but it is one more mark to learn.",
+    };
+  },
+};
+
+// ---------- Direction D: the headline handoff ----------
+const D = {
+  key: "D", name: "Headline handoff", where: "The page header itself says whose turn it is, in the headline voice: “Sent. With the agent for 12 min.” It replaces the small pill.",
+  pro: "The strongest statement, and the first thing you see when you come back from Home. It uses the existing headline pattern (“Finished. Offline maps done in 6 minutes.”). Home cards can echo the same sentence.",
+  con: "It is far from the reply box where you pressed Send, so sending has to scroll you to the top, which can disorient. It takes header space for hours. What you sent stays hidden behind a disclosure.",
+  line: (slot, h, sub) => `<div class="handoff">${slot}<div><p class="h">${h}</p><div class="sub">${sub}</div></div></div>`,
+  states() {
+    const l = this.line;
+    const slot = `<span class="slot" style="color:var(--agent);border:1px solid var(--border)">${ic("up", "anim rise")}</span>`;
+    return {
+      hold: crop(`<span class="back">${ic("back", "s14")} All workstreams</span><h1 class="title">trail-notes</h1>`
+        + l(ringSlot("4"), `Sending… <span>Undo for 4 s.</span>`, `4 items <span class="btn secondary sm" style="margin-left:6px">${ic("undo", "s14")} Undo</span>`), "the 5 s hold · page scrolled to top"),
+      holdWhy: "On Send the page scrolls to the top (smoothly; under reduced motion it jumps). The header holds Undo.",
+      wait: page({ head: { pill: "", lede: true, extra: l(slot, `Sent. <span>With the agent for 12 min.</span>`, `<span class="dot agent"></span>4 items · delivered to the session at 08:56 PM · <span class="link">What you sent ${ic("chev", "s14", "vertical-align:-2px")}</span>`) } }),
+      waitWhy: "The pill’s job moves into the headline. The lede stays below it. The composer stays open for more (“Add to what you sent…”).",
+      long: crop(`<h1 class="title" style="margin-top:0">trail-notes</h1>` + l(`<span class="slot" style="color:var(--agent);border:1px solid var(--border)">${ic("up")}</span>`, `Sent yesterday. <span>No reply in 14 h.</span>`, `4 items, delivered 08:56 PM · the hub sees replies, not work · <span class="link">Wake again</span>`), "14 hours later"),
+      longWhy: "The time phrase turns into a date after an hour. The muted half carries the honest part.",
+      fail: crop(`<h1 class="title" style="margin-top:0">trail-notes</h1>` + l(`<span class="slot" style="color:var(--destructive);border:1px solid var(--border)">${ic("alert")}</span>`, `Not delivered. <span>Your 4 items are kept.</span>`, `No session to wake. <span class="btn agent sm" style="margin-left:6px">Try again</span>`), "wake failed"),
+      exit: crop(`<h1 class="title" style="margin-top:0">trail-notes</h1><div class="meta-row">${status("With agent · since 08:56 PM")}<span class="updated"><span class="dot agent"></span>1 updated · Mark all seen</span></div>
+        <p class="lede" style="margin-top:10px">Trail card ready</p><p class="caption muted" style="margin-top:8px">${ic("check", "s14 check-draw anim", "color:var(--tone-done-bar);vertical-align:-3px")} You sent 4 items at 08:56 PM · the agent replied at 09:12 PM</p>`, "the agent wrote"),
+      exitWhy: "The headline steps back to the normal pill and lede, and a one-line receipt stays under them until the next send.",
+      narrow: phone(`<span class="back">${ic("back", "s14")} All workstreams</span><h1 class="title" style="font-size:28px">trail-notes</h1>`
+        + l(`<span class="slot" style="color:var(--agent);border:1px solid var(--border);width:30px;height:30px">${ic("up", "anim rise")}</span>`, `<span style="font-size:22px">Sent. <span>12 min with the agent.</span></span>`, `4 items · <span class="link">What you sent</span>`)
+        + `<p class="lede" style="margin-top:12px;font-size:17px">Merging your feedback</p>`),
+      home: homeTabs() + homeCard(`<div class="r2"><span class="s"><span class="serif" style="color:var(--foreground);font-size:16px">Sent.</span> <span class="serif" style="font-size:16px">With the agent 12 min.</span></span><time>08:56 PM</time></div>`),
+      homeWhy: "The card’s second line speaks the same sentence as the page header.",
+    };
+  },
+};
+
+// ---------- board ----------
+const DIRS = [A, B, C, D];
+const ROWS = [
+  ["hold", "Moment of sending", "The ~5 s undo hold. Nothing has reached the agent yet."],
+  ["wait", "Waiting, in context", "Full page, 12 min after the send. The reply box is still usable."],
+  ["long", "Long wait", "Hours later. The hub knows nothing new."],
+  ["fail", "Not delivered", "The wake failed (no session). The turn is back with you."],
+  ["exit", "Agent responds", "The agent’s first write after the send."],
+  ["narrow", "Narrow (360 px)", "Phone, waiting state."],
+  ["home", "Home card", "The “With agent” tab."],
+];
+const S = DIRS.map(d => d.states());
+document.getElementById("board").innerHTML = `
+  <div class="board-head">
+    <div>
+      <h1>Sent. <span>Waiting on the agent, until it answers.</span></h1>
+      <p class="muted" style="margin-top:12px;max-width:620px">Four directions for a “Sent” graphic that stays from Send until the agent writes back. Each column is one direction; each row is the same moment. Tokens, fonts, orb and motion come from <code>src/ui/theme.css</code>.</p>
+      <label class="toggle"><input type="checkbox" onchange="document.body.classList.toggle('rm', this.checked)"> Preview reduced motion</label>
+      <div style="margin-top:18px;max-width:600px">${crop(`<div class="fin"><div class="head-line"><span class="slot">${ic("check", "check-draw anim", "color:var(--tone-done-bar)")}</span><h3 class="heading">Finished.</h3></div><p class="small muted" style="margin-top:8px">Offline maps done in 6 minutes.</p></div>`, "the family: Finished, as shipped")}</div>
+    </div>
+    <div class="note">
+      <h4>What the hub can know</h4>
+      <ul>
+        <li><b>The hold:</b> batch <code>held</code> until <code>holdUntil</code> (~5 s). Undo cancels it.</li>
+        <li><b>The wake:</b> <code>sent</code> with <code>wake.delivered</code>, or <code>undelivered</code> plus a reason. “Delivered” only means the session queued the prompt (<code>delivery: "queue"</code>), not that it was read.</li>
+        <li><b>The next agent write:</b> a page revision, a note or a state change after <code>sentAt</code>.</li>
+        <li><b>Not knowable:</b> whether the agent is working, reading, stuck or gone.</li>
+      </ul>
+      <div class="lifecycle"><span class="st">Held 5 s</span>→<span class="st">Sent · delivered</span>→<span class="st">Waiting (min → h → days)</span>→<span class="st">Agent writes</span>→<span class="st">Receipt</span>&nbsp; or &nbsp;<span class="st bad">Not delivered</span></div>
+    </div>
+    <div class="note">
+      <h4>Rules all four follow</h4>
+      <ul>
+        <li><b>No spinner, no swirl:</b> nothing that implies work. The elapsed time is the only thing that changes, once a minute. After 1 h it reads as a date (“since yesterday, 08:56 PM”).</li>
+        <li><b>Cobalt</b> for the hand-off (it is the agent’s colour and Send’s), <b>destructive</b> only for “Not delivered”.</li>
+        <li><b>You can still add:</b> a second Send queues behind the first and updates the same graphic.</li>
+        <li><b>Reduced motion:</b> the ring, bar, rise and breathe all stop, and every state still reads from its words.</li>
+        <li><b>It leaves</b> on the agent’s first write after the send, not only when the turn comes back (see open question 1).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="grid">
+    <div></div>
+    ${DIRS.map(d => `<div class="dir-head ${d.rec ? "rec" : ""}"><span class="tag">Direction ${d.key}</span><h2>${d.name}</h2><p>${d.where}</p>
+      <div class="tradeoff"><div><b>For</b>${d.pro}</div><div><b>Against</b>${d.con}</div></div></div>`).join("")}
+    ${ROWS.map(([k, label, desc]) => `<div class="row-label"><b>${label}</b><span class="muted">${desc}</span></div>
+      ${S.map(s => `<div class="cell">${s[k]}${s[k + "Why"] ? `<p class="why">${s[k + "Why"]}</p>` : ""}</div>`).join("")}`).join("")}
+  </div>`;
+</script>
+</body>
+</html>

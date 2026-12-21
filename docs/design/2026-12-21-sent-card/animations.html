@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Status hub · Sent card: the moment of sending, and the folded page</title>
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 200 800; src: url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2-variations"); }
+@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; src: url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2-variations"); }
+/* Tokens copied from src/ui/theme.css (light only). */
+:root {
+  --background: #fff; --card: #fff; --foreground: oklch(0.22 0.008 70);
+  --muted: #f4f4f5; --muted-foreground: #6b6e76; --border: #e4e4e7; --border-strong: #d4d4d8;
+  --primary: oklch(0.21 0.006 70); --primary-foreground: oklch(0.985 0.003 85);
+  --destructive: oklch(0.55 0.16 27);
+  --agent: oklch(0.503 0.192 272); --agent-foreground: oklch(0.99 0.004 85);
+  --agent-soft: oklch(0.945 0.022 268); --agent-ink: oklch(0.42 0.16 272);
+  --tone-done-bar: oklch(0.62 0.06 160);
+  --serif: "Newsreader", Georgia, serif; --sans: "Hanken Grotesk", system-ui, sans-serif;
+  --r-sm: 6px; --r-md: 12px; --r-lg: 18px;
+  --shadow-card: 0 1px 2px oklch(0.2 0.01 70 / 0.04);
+  --shadow-float: 0 1px 2px oklch(0.2 0.01 70 / 0.06), 0 10px 28px oklch(0.2 0.01 70 / 0.1);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--muted); color: var(--foreground); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, h4, ul { margin: 0; } ul { padding: 0; list-style: none; }
+button { font: inherit; }
+.muted { color: var(--muted-foreground); }
+.serif { font-family: var(--serif); }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; overflow: visible; }
+svg.i.s14 { width: 14px; height: 14px; }
+
+/* ---------- page chrome ---------- */
+.wrap { width: 1720px; padding: 40px 40px 64px; }
+.head { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: start; }
+.head h1 { font-family: var(--serif); font-size: 40px; line-height: 1.08; font-weight: 500; letter-spacing: -0.01em; }
+.head h1 span { color: var(--muted-foreground); }
+.intro { margin-top: 10px; color: var(--muted-foreground); max-width: 760px; }
+.note { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px 18px; font-size: 13px; line-height: 1.5; }
+.note h4 { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 4px; }
+.note li { margin-top: 3px; padding-left: 14px; position: relative; }
+.note li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--border-strong); }
+.controls { display: flex; gap: 14px; align-items: center; margin-top: 14px; font-size: 13px; flex-wrap: wrap; }
+.sec-title { font-family: var(--serif); font-size: 28px; font-weight: 500; margin: 44px 0 4px; }
+.sec-sub { color: var(--muted-foreground); font-size: 14px; max-width: 980px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 18px; }
+.demo { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; display: flex; flex-direction: column; }
+.demo-head { display: flex; align-items: baseline; gap: 10px; padding: 14px 18px 0; }
+.demo-head .n { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--agent-ink); }
+.demo-head h3 { font-family: var(--serif); font-size: 21px; font-weight: 500; flex: 1; }
+.demo-head.rec h3::after { content: "Recommended"; font: 600 11px var(--sans); margin-left: 10px; padding: 3px 8px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); vertical-align: 3px; }
+.demo .desc { padding: 4px 18px 0; font-size: 13px; color: var(--muted-foreground); min-height: 58px; }
+.stage { margin: 14px 18px 0; padding: 22px 22px 18px; background: var(--background); border: 1px solid var(--border); border-radius: var(--r-md); }
+.demo .meta { padding: 10px 18px 16px; font-size: 12px; color: var(--muted-foreground); line-height: 1.45; }
+.demo .meta b { color: var(--foreground); font-weight: 600; }
+
+/* ---------- product pieces ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; border-radius: 999px; border: 1px solid transparent; font: 600 14px/1 var(--sans); height: 40px; padding: 0 18px; cursor: pointer; }
+.btn.sm { height: 32px; padding: 0 14px; font-size: 13px; }
+.btn.agent { background: var(--agent); color: var(--agent-foreground); }
+.btn.agent.off { opacity: .45; cursor: default; }
+.btn.secondary { background: var(--card); border-color: var(--border-strong); color: var(--foreground); }
+.btn.ghost { background: transparent; color: var(--muted-foreground); padding: 0 8px; }
+.more { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card); font-size: 12px; color: var(--foreground); cursor: pointer; }
+.more svg { transition: transform 200ms var(--ease); }
+.more.open svg { transform: rotate(180deg); }
+.composer { display: flex; height: 56px; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); box-shadow: var(--shadow-float); padding: 0 8px 0 18px; }
+.composer .ph { flex: 1; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { display: inline-flex; height: 24px; align-items: center; gap: 8px; white-space: nowrap; border-radius: 999px; background: var(--muted); padding: 0 10px; font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.dot.ink { background: var(--foreground); } .dot.agent { background: var(--agent); }
+.updated { display: inline-flex; gap: 6px; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--agent); color: var(--agent-ink); font-size: 12px; }
+
+/* The Sent card: Finished's anatomy (rounded-lg border bg-card p-5, size-9 slot, serif heading). */
+.sent { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--card); padding: 20px; }
+.head-line { display: flex; align-items: center; gap: 12px; }
+.slot { width: 36px; height: 36px; border-radius: 50%; position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--agent); }
+.slot > * { position: absolute; }
+.heading { font-family: var(--serif); font-size: 22px; line-height: 1.25; font-weight: 500; position: relative; }
+.heading .m { color: var(--muted-foreground); }
+.sent-list { margin-top: 12px; border-top: 1px solid var(--border); }
+.sent-list li { display: grid; grid-template-columns: 70px 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.4; }
+.sent-list li .k { font-size: 12px; color: var(--muted-foreground); }
+.foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--muted-foreground); min-height: 32px; }
+.foot .grow { flex: 1; }
+.fade-swap { animation: swap 220ms var(--ease) both; }
+@keyframes swap { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* The hold ring: depletes over 5 s (JS sets the transition). r=17 → 106.8 */
+.ring { width: 36px; height: 36px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 2; }
+.ring .track { stroke: var(--agent-soft); transition: opacity 200ms; }
+.ring .run { stroke: var(--agent); stroke-dasharray: 106.8; stroke-dashoffset: 0; }
+.count { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--agent); }
+
+/* Stroke draw, the Finished check's language. */
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 600ms ease-out both; animation-delay: var(--d, 0ms); }
+
+/* V1 draw-in */
+.v1 .arrow path { --len: 20; }
+/* V2 lift-off */
+@keyframes fly { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-22px); opacity: 0; } }
+@keyframes land { 0% { transform: translateY(14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.v2 .go { animation: fly 320ms cubic-bezier(.5, 0, .9, .4) both; }
+.v2 .land { animation: land 420ms var(--ease) 260ms both; }
+.v2 .slot { overflow: hidden; border-radius: 50%; }
+/* V3 sealed ring + waiting breath */
+.v3 .seal { stroke-dasharray: 106.8; stroke-dashoffset: 106.8; animation: draw 520ms ease-out both; }
+@keyframes breath { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.v3 .seal.wait { stroke-dashoffset: 0; animation: breath 3.4s ease-in-out infinite; }
+/* V4 handoff line */
+.handoff { width: 58px; height: 36px; }
+.v4 .slot.wide { width: 58px; border-radius: 0; }
+@keyframes pop { from { transform: scale(.4); } to { transform: scale(1); } }
+.v4 .agentdot { transform-box: fill-box; transform-origin: center; animation: pop 260ms var(--ease) 520ms both; }
+/* V5 underline stamp */
+.v5 .ul { position: absolute; left: -2px; bottom: -6px; width: 52px; height: 10px; overflow: visible; }
+.v5 .ul path { --len: 60; stroke: var(--agent); stroke-width: 2; fill: none; stroke-linecap: round; }
+
+/* Reduced motion: every animation and transition stops; states still read from their words. */
+@media (prefers-reduced-motion: reduce) { .anim, .anim * { animation: none !important; transition: none !important; stroke-dashoffset: 0 !important; } }
+.rm .anim, .rm .anim * { animation: none !important; transition: none !important; }
+.rm .anim .draw, .rm .anim .seal { stroke-dashoffset: 0 !important; }
+.rm .anim .go { display: none; }
+
+/* ---------- part 2: the folded page ---------- */
+.pframe { background: var(--background); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.pframe .topbar { display: flex; align-items: center; gap: 8px; padding: 11px 24px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+.pframe .mark { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #5db3f2, #4352cf 60%, #262c8a); }
+.pframe .pad { padding: 18px 24px 20px; }
+.back { display: inline-flex; gap: 4px; align-items: center; font-size: 14px; font-weight: 500; color: var(--muted-foreground); }
+.title { font-family: var(--serif); font-size: 32px; line-height: 1.12; font-weight: 500; letter-spacing: -0.01em; margin-top: 10px; }
+.meta-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.lede { font-family: var(--serif); font-size: 19px; line-height: 1.4; color: var(--muted-foreground); margin-top: 10px; }
+.content { margin-top: 22px; }
+.blocks > * + * { margin-top: 18px; }
+.answered { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 16px; }
+.answered .q { font-family: var(--serif); font-size: 17px; font-weight: 500; }
+.answered .a { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 14px; }
+.radio-on { width: 14px; height: 14px; border-radius: 50%; border: 4px solid var(--foreground); }
+.thread { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--border); font-size: 13px; }
+/* The fold: the page as you sent it, under the card. Same pill as the rail's "Show N earlier". */
+.fold { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.fold::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.fold .when { font-size: 12px; color: var(--muted-foreground); white-space: nowrap; }
+.folded { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--ease); }
+.folded.open { grid-template-rows: 1fr; }
+.folded > div { overflow: hidden; }
+.folded .blocks { padding-top: 16px; }
+.receipt { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted-foreground); }
+.collapse-out { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 220ms var(--ease), opacity 160ms; }
+.collapse-out.gone { grid-template-rows: 0fr; opacity: 0; }
+.collapse-out > div { overflow: hidden; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.enter { animation: enter 200ms ease-out both; animation-delay: var(--d, 0ms); }
+@keyframes flash { from { box-shadow: 0 0 0 4px var(--agent-soft); } to { box-shadow: 0 0 0 4px transparent; } }
+.flash { animation: flash 1200ms ease-out; border-radius: 8px; }
+.pcap { font-size: 12px; color: var(--muted-foreground); margin-top: 10px; line-height: 1.45; }
+.pcap b { color: var(--foreground); font-weight: 600; }
+.ptitle { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.ptitle h3 { font-family: var(--serif); font-size: 21px; font-weight: 500; flex: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Sent. <span>The moment after the hold, and the folded page.</span></h1>
+      <p class="intro">Direction A, the Sent card. Part 1 shows five live animations for the moment the 5-second undo hold runs out, and what each settles into while you wait. Part 2 shows how the page you answered folds under the card, and how it unfolds when the agent writes. Each demo is live: press Replay. Undo works during the hold.</p>
+      <div class="controls">
+        <label><input type="checkbox" id="rm"> Preview reduced motion</label>
+        <button class="btn secondary sm" id="all">Replay all</button>
+        <button class="btn secondary sm" id="later">Skip ahead 2 h</button>
+      </div>
+    </div>
+    <div class="note">
+      <h4>Rules every animation keeps</h4>
+      <ul>
+        <li>One motion at the hand-off (≤ 600 ms, ease-out, like the Finished check), then still. No spinner, no loop that could read as “working”. Only V3 has a slow breath; it is the existing “waiting” motion, not a “working” one.</li>
+        <li>The hold counts down into the transition: the ring runs out, then the moment plays.</li>
+        <li>The words carry the state: “Sending… Undo for 4 s” → “Sent. With the agent, just now” → “for 12 min” → “since yesterday”. The time changes once a minute, never by the second.</li>
+        <li>Reduced motion: the number still counts down as text, and the card swaps to its settled state at once.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="sec-title">1 · After the hold</h2>
+  <p class="sec-sub">The same card and the same 5-second hold in every demo. Only the hand-off moment and the settled slot differ.</p>
+  <div class="grid" id="demos"></div>
+
+  <h2 class="sec-title">2 · The page folds under the Sent card</h2>
+  <p class="sec-sub">On send, the card goes to the top of the content, and the blocks you answered fold under it into one line. The pill and caption reuse the rail’s “Show N earlier” fold. When the agent writes, the card shrinks into a one-line receipt, the blocks unfold, and the agent’s new or changed block flashes, like any page update. <b>Note:</b> no version of <code>Page.tsx</code> collapses anything for Finished today. It appends <code>&lt;Finished&gt;</code> after the full block list. Mockup S3 puts Finished first, with the blocks below it. This fold is new, and Finished could adopt it too.</p>
+  <div class="grid" id="pages"></div>
+</div>
+
+<script>
+const P = {
+  up: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+  replay: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+};
+const ic = (n, cls = "", attrs = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" ${attrs} aria-hidden="true">${P[n]}</svg>`;
+// The arrow drawn stroke by stroke: shaft first, then the head (the Finished check's draw-in).
+const drawnArrow = (d0 = 0) => `<svg class="i arrow" viewBox="0 0 24 24" style="width:18px;height:18px"><path class="draw" style="--len:14;--d:${d0}ms" d="M12 19V5"/><path class="draw" style="--len:20;--d:${d0 + 220}ms" d="m5 12 7-7 7 7"/></svg>`;
+const rm = () => document.body.classList.contains("rm") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const SENT = [["Answer", "Which map style? → <b>Topographic</b>"], ["Answer", "Units → <b>Kilometres and miles</b>"],
+  ["Comment", "On “Trail card”: show the climb by default"], ["Reply", "Looks good. Ship it after the map work."]];
+const list = () => `<ul class="sent-list">${SENT.map(([k, t]) => `<li><span class="k">${k}</span><span>${t}</span></li>`).join("")}</ul>`;
+const composer = (ph) => `<div class="composer"><span class="ph">${ph}</span><span class="btn ghost">${ic("mic")}</span><span class="btn agent off">Send ${ic("up", "s14")}</span></div>`;
+const ringSvg = `<svg class="ring" viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="17"/><circle class="run" cx="18" cy="18" r="17"/></svg>`;
+
+let elapsed = "just now";
+const waitText = () => elapsed === "just now" ? `With the agent, just now.` : elapsed.startsWith("since") ? `With the agent ${elapsed}.` : `With the agent for ${elapsed}.`;
+
+// Each variant: what the slot becomes at the hand-off, and its settled form (same markup, animations done).
+const VARIANTS = [
+  { key: "v1", name: "Draw-in", rec: true,
+    desc: "The ring runs out and fades. The arrow draws itself, shaft then head, exactly like the Finished check. Then nothing moves.",
+    meta: "<b>For:</b> the closest sibling to Finished; still and honest. <b>Against:</b> the quietest moment of the five; you need to be looking.",
+    slot: () => drawnArrow(80) },
+  { key: "v2", name: "Lift-off",
+    desc: "At zero the arrow shoots up out of the slot, gone to the agent, and a fresh arrow settles back in from below.",
+    meta: "<b>For:</b> it says “it left” better than any other. <b>Against:</b> playful, and a bit more motion than the Finished family uses.",
+    slot: () => `<svg class="i go" viewBox="0 0 24 24" style="width:18px;height:18px">${P.up}</svg><svg class="i land" viewBox="0 0 24 24" style="width:18px;height:18px">${P.up}</svg>` },
+  { key: "v3", name: "Sealed ring",
+    desc: "The countdown ring redraws to a full circle, sealing the hand-off, with the arrow inside. While you wait, the ring breathes slowly (the orb’s waiting tempo, 3.4 s). It stops after an hour.",
+    meta: "<b>For:</b> it is visibly “still waiting” at a glance. <b>Against:</b> the only one with ambient motion; it risks reading as “working”.",
+    slot: () => `<svg class="ring" viewBox="0 0 36 36" style="transform:rotate(-90deg)"><circle class="seal" cx="18" cy="18" r="17" fill="none" stroke="var(--agent)" stroke-width="1.5"/></svg>${drawnArrow(300)}`,
+    settle: (el) => setTimeout(() => el.querySelector(".seal")?.classList.add("wait"), rm() ? 0 : 900) },
+  { key: "v4", name: "Hand-off line",
+    desc: "The slot widens into you → agent: a line draws from your ink dot to the agent’s dot, which pops to solid cobalt. It stays as the card’s mark.",
+    meta: "<b>For:</b> it draws the idea itself: it is with the agent now. <b>Against:</b> a new glyph to learn; the slot no longer matches Finished’s circle.",
+    slot: (slotEl) => { slotEl.classList.add("wide"); return `<svg class="handoff" viewBox="0 0 58 36"><circle cx="6" cy="18" r="4" fill="var(--foreground)"/><path class="draw" style="--len:40" d="M12 18h34" stroke="var(--border-strong)" stroke-width="1.75" stroke-dasharray="40" fill="none" stroke-linecap="round"/><circle class="agentdot" cx="52" cy="18" r="5" fill="var(--agent)"/></svg>`; } },
+  { key: "v5", name: "Underline stamp",
+    desc: "The arrow appears, and a hand-drawn cobalt stroke underlines “Sent.”, like signing it off. The mark stays; nothing else moves.",
+    meta: "<b>For:</b> a typographic, editorial moment that suits the serif. <b>Against:</b> the underline could read as a link; it is cobalt decoration on a word.",
+    slot: () => `<svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px">${P.up}</svg>`,
+    heading: `<span style="position:relative">Sent.<svg class="ul" viewBox="0 0 52 10"><path class="draw" style="--d:120ms" d="M2 6c10-3 22-4 34-2 5 .8 9 1.4 14 0"/></svg></span>` },
+];
+
+function demo(v) {
+  const el = document.createElement("section");
+  el.className = `demo ${v.key}`;
+  el.innerHTML = `<div class="demo-head ${v.rec ? "rec" : ""}"><span class="n">${v.key.toUpperCase()}</span><h3>${v.name}</h3>
+    <button class="btn secondary sm replay">${ic("replay", "s14")} Replay</button></div>
+    <p class="desc">${v.desc}</p>
+    <div class="stage anim"><section class="sent"><div class="head-line"><span class="slot"></span><h3 class="heading"></h3></div>${list()}<div class="foot"></div></section>
+      <div style="margin-top:16px">${composer("Add to what you sent…")}</div></div>
+    <p class="meta">${v.meta}</p>`;
+  const slot = el.querySelector(".slot"), h = el.querySelector(".heading"), foot = el.querySelector(".foot");
+  let timers = [];
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+  function hold() {
+    clear(); slot.className = "slot"; slot.innerHTML = ringSvg + `<span class="count">5</span>`;
+    h.innerHTML = `Sending… <span class="m">Undo for <span class="s">5</span> s.</span>`;
+    foot.innerHTML = `<span class="grow">4 items. Nothing goes to the agent until the ring runs out.</span><button class="btn secondary sm undo">${ic("undo", "s14")} Undo</button>`;
+    foot.querySelector(".undo").onclick = undo;
+    const run = slot.querySelector(".run");
+    run.style.transition = "none"; run.style.strokeDashoffset = 0;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!rm()) { run.style.transition = "stroke-dashoffset 5s linear"; run.style.strokeDashoffset = 106.8; }
+    }));
+    for (let s = 4; s >= 1; s--) at((5 - s) * 1000, () => { slot.querySelector(".count").textContent = s; h.querySelector(".s").textContent = s; });
+    at(5000, sent);
+  }
+  function sent() {
+    slot.querySelector(".track")?.setAttribute("style", "opacity:0");
+    slot.innerHTML = v.slot(slot);
+    h.innerHTML = `${v.heading ?? "Sent."} <span class="m wait">${waitText()}</span>`;
+    h.classList.remove("fade-swap"); void h.offsetWidth; h.classList.add("fade-swap");
+    foot.innerHTML = `<span class="dot agent"></span><span class="grow">Delivered to the session at 08:56 PM · no reply yet</span>`;
+    foot.classList.remove("fade-swap"); void foot.offsetWidth; foot.classList.add("fade-swap");
+    v.settle?.(el);
+  }
+  function undo() {
+    clear(); slot.className = "slot"; slot.innerHTML = `<svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--muted-foreground)">${P.undo}</svg>`;
+    h.innerHTML = `Undone. <span class="m">Your 4 items are back in your drafts.</span>`;
+    foot.innerHTML = `<span class="grow">Nothing reached the agent.</span>`;
+  }
+  el.querySelector(".replay").onclick = hold;
+  el.replay = hold;
+  el.refreshTime = () => { const w = el.querySelector(".wait"); if (w) w.textContent = waitText(); };
+  return el;
+}
+
+const demos = VARIANTS.map(demo);
+const grid = document.getElementById("demos");
+demos.forEach(d => grid.appendChild(d));
+demos.forEach(d => d.replay());
+document.getElementById("all").onclick = () => { elapsed = "just now"; demos.forEach(d => d.replay()); };
+document.getElementById("later").onclick = () => { elapsed = elapsed === "2 h 4 min" ? "since yesterday, 08:56 PM" : "2 h 4 min"; demos.forEach(d => d.refreshTime()); };
+document.getElementById("rm").onchange = (e) => { document.body.classList.toggle("rm", e.target.checked); demos.forEach(d => d.replay()); };
+
+// ---------- part 2: the folded page ----------
+const BLOCKS = `
+  <div class="body" style="font-size:15px"><p>The agent is building one trail card from the parts you liked, starting from the topographic style.</p></div>
+  <div class="answered"><p class="q">Which map style should the card use?</p><p class="a"><span class="radio-on"></span>Topographic <span class="muted" style="font-size:13px">· you chose, 08:56 PM</span></p></div>
+  <div class="answered"><p class="q">Which units?</p><p class="a"><span class="radio-on"></span>Kilometres and miles <span class="muted" style="font-size:13px">· you chose, 08:56 PM</span></p></div>
+  <div><p style="font-size:15px;font-weight:600">Trail card</p><p class="muted" style="font-size:14px">Distance, climb and time show first.</p>
+    <div class="thread"><b>You</b> <span class="muted">· 08:56 PM</span><br>Show the climb by default.</div></div>`;
+const sentCard = () => `<section class="sent"><div class="head-line"><span class="slot">${drawnArrow(0)}</span><h3 class="heading">Sent. <span class="m">With the agent for 12 min.</span></h3></div>${list()}
+  <div class="foot"><span class="dot agent"></span><span class="grow">Delivered to the session at 08:56 PM · no reply yet</span></div></section>`;
+const foldRow = (open) => `<div class="fold"><button class="more ${open ? "open" : ""}">${open ? "Hide the page as you sent it" : "Show the page as you sent it · 4 blocks"} ${ic("chev", "s14")}</button><span class="when">08:56 PM</span></div>`;
+
+function pageFrame({ title, cap, open = false, restore = false }) {
+  const el = document.createElement("div");
+  el.innerHTML = `<div class="ptitle"><h3>${title}</h3>${restore ? `<button class="btn secondary sm play">${ic("replay", "s14")} Agent writes</button>` : ""}</div>
+    <div class="pframe anim"><div class="topbar"><span class="mark"></span>Status hub</div><div class="pad">
+      <span class="back">${ic("back", "s14")} All workstreams</span><h1 class="title">trail-notes</h1>
+      <div class="meta-row"><span class="status"><span class="dot ink"></span>With agent · since 08:56 PM</span><span class="extra"></span></div>
+      <p class="lede">Merging your feedback on the trail card</p>
+      <div class="content"></div>
+      <div style="margin-top:22px">${composer("Add to what you sent…")}</div>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px;font-size:12px" class="muted">All clear · back to Home</div>
+    </div></div><p class="pcap">${cap}</p>`;
+  const content = el.querySelector(".content");
+  function waiting(isOpen) {
+    content.innerHTML = `<div class="collapse-out card"><div>${sentCard()}</div></div>${foldRow(isOpen)}
+      <div class="folded ${isOpen ? "open" : ""}"><div><div class="blocks">${BLOCKS}</div></div></div>`;
+    el.querySelector(".extra").innerHTML = "";
+    el.querySelector(".lede").textContent = "Merging your feedback on the trail card";
+    el.querySelector(".composer .ph").textContent = "Add to what you sent…";
+    const btn = content.querySelector(".more"), fold = content.querySelector(".folded");
+    btn.onclick = () => {
+      const o = !fold.classList.contains("open");
+      fold.classList.toggle("open", o); btn.classList.toggle("open", o);
+      btn.firstChild.textContent = o ? "Hide the page as you sent it " : "Show the page as you sent it · 4 blocks ";
+    };
+  }
+  function agentWrites() {
+    const card = content.querySelector(".collapse-out"), foldEl = content.querySelector(".fold"), folded = content.querySelector(".folded");
+    const fast = rm();
+    card.classList.add("gone"); foldEl.style.display = "none";
+    setTimeout(() => {
+      content.innerHTML = `<p class="receipt ${fast ? "" : "enter"}"><svg class="i s14" viewBox="0 0 24 24" style="color:var(--tone-done-bar)"><path class="draw" style="--len:24" d="M20 6 9 17l-5-5"/></svg>You sent 4 items at 08:56 PM · the agent replied at 09:12 PM</p>
+        <div class="blocks" style="margin-top:16px">
+          <div class="${fast ? "" : "enter flash"}" style="padding:6px 8px;margin:-6px -8px"><p class="serif" style="font-size:22px;font-weight:500">Trail card, topographic</p><p class="muted" style="font-size:14px">Topographic style with both units. The climb shows by default. <span style="color:var(--agent-ink)">Open the design ›</span></p></div>
+          ${BLOCKS.split("\n  <").filter(Boolean).map((b, i) => `<div class="${fast ? "" : "enter"}" style="--d:${80 + i * 40}ms">${b.startsWith("<") ? b : "<" + b}</div>`).join("")}
+        </div>`;
+      el.querySelector(".extra").innerHTML = `<span class="updated"><span class="dot agent"></span>1 updated · Mark all seen</span>`;
+      el.querySelector(".lede").textContent = "Trail card ready";
+      el.querySelector(".composer .ph").textContent = "Reply to the agent…";
+    }, fast ? 0 : 240);
+  }
+  if (restore) {
+    waiting(false);
+    let done = false;
+    el.querySelector(".play").onclick = () => {
+      if (done) { waiting(false); done = false; el.querySelector(".play").lastChild.textContent = " Agent writes"; return; }
+      agentWrites(); done = true; el.querySelector(".play").lastChild.textContent = " Reset";
+    };
+  } else waiting(open);
+  return el;
+}
+
+const pages = document.getElementById("pages");
+pages.append(
+  pageFrame({ title: "Collapsed (default)", cap: "<b>Waiting.</b> The card is the first thing under the header. The 4 blocks you answered fold into one line under it, so the page reads as “sent, waiting” and nothing above competes. The pill and lede keep their places." }),
+  pageFrame({ title: "Expanded", open: true, cap: "<b>Show the page as you sent it</b> opens the blocks in place (260 ms height ease; instant under reduced motion). They are read-only history, with your answers and comment threads as you left them. Hide folds them back." }),
+  pageFrame({ title: "Agent writes → restored", restore: true, cap: "<b>Press “Agent writes”.</b> On the agent’s first write after the send, the card shrinks away (220 ms), and a one-line receipt with the Finished check draws in. The blocks unfold with the usual block-enter, and the agent’s new block flashes. The pill gains “1 updated”." }),
+);
+// #restored opens the board with the agent's write already played (for screenshots).
+if (location.hash === "#restored") setTimeout(() => document.querySelector("#pages .play").click(), 6000);
+</script>
+</body>
+</html>
