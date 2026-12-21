@@ -132,6 +132,7 @@ function Row(props: { row: ActivityRow }) {
       <a
         href={props.row.href}
         data-unread={props.row.unread}
+        data-kind={props.row.kind}
         class="activity-row relative flex min-h-14 items-start gap-2.5 py-2.5 pl-4.5 pr-3.5 text-foreground no-underline hover:bg-muted"
       >
         <Show when={props.row.unread}>

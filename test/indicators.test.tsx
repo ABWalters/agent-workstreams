@@ -305,6 +305,55 @@ describe("the sliver's stops", () => {
   })
 })
 
+describe("nudges in the Activity card", () => {
+  const nudgeOf = (state: string, at: string) => ({ id: "n1", at, state, idleMinutes: 90 })
+  async function openCard(nudge: unknown) {
+    const real = globalThis.fetch
+    globalThis.fetch = mock(async (url: string, init?: RequestInit) =>
+      String(url) === "/api/home"
+        ? Response.json({ home: [{ ...billing(2), nudge }], sessions: [] })
+        : real(url, init),
+    ) as unknown as typeof fetch
+    const dispose = await mountPage()
+    click(q("[data-activity]"))
+    await tick()
+    return dispose
+  }
+
+  test("a recent nudge is a calm row with its time and result, and is not unread", async () => {
+    const now = new Date().toISOString()
+    const dispose = await openCard(nudgeOf("no_listener", now))
+    const row = q('[data-activity-card] [data-kind="nudge"]')
+    expect(row?.textContent).toContain("Billing")
+    expect(row?.textContent).toContain("You nudged · no agent listening")
+    expect(row?.getAttribute("data-unread")).toBe("false")
+    expect(row?.querySelector("time")?.textContent).toMatch(/\d\d:\d\d/)
+    // Only the changed workstream counts as unread.
+    expect(q("[data-activity]")?.getAttribute("aria-label")).toBe("Activity, 1 unread")
+    dispose()
+  })
+
+  test("delivered and failed read plainly; an old nudge is gone", async () => {
+    const { activityRows, NUDGE_WINDOW_MS } = await import("../src/ui/activity.ts")
+    const entry = (state: string, at: string) =>
+      ({
+        ...billing(1),
+        latestNote: null,
+        workstream: { ...billing(1).workstream, summary: "" },
+        nudge: nudgeOf(state, at),
+      }) as never
+    const at = "2026-12-22T09:00:00Z"
+    const now = Date.parse(at) + 60_000
+    const none = () => []
+    const text = (state: string) => activityRows([entry(state, at)], none, now).map((r) => r.text)
+    expect(text("delivered")).toEqual(["You nudged · delivered"])
+    expect(text("failed")).toEqual(["You nudged · failed"])
+    expect(
+      activityRows([entry("delivered", at)], none, Date.parse(at) + NUDGE_WINDOW_MS + 1),
+    ).toEqual([])
+  })
+})
+
 describe("activity rows", () => {
   test("every unread workstream counts, though the card lists only the newest eight", async () => {
     const { activityRows, ACTIVITY_LIMIT } = await import("../src/ui/activity.ts")

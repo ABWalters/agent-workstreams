@@ -20,7 +20,18 @@ export type ActivityRow = {
   unread: boolean
   href: string
   blocks: { id: string; version: number }[]
+  // "nudge": the user's own nudge. It is never unread and has no page changes.
+  kind: "update" | "nudge"
 }
+
+// A nudge stays in the card this long.
+export const NUDGE_WINDOW_MS = 12 * 60 * 60_000
+
+const NUDGE_RESULT = {
+  delivered: "delivered",
+  no_listener: "no agent listening",
+  failed: "failed",
+} as const
 
 // How many rows the card shows. The unread count and Mark all seen cover every row.
 export const ACTIVITY_LIMIT = 8
@@ -28,8 +39,9 @@ export const ACTIVITY_LIMIT = 8
 export function activityRows(
   entries: HomeEntry[],
   unseenOf: (entry: HomeEntry) => Unseen[] = (e) => seenFor(e.workstream.id).unseen(e.blocks),
+  now: number = Date.now(),
 ): ActivityRow[] {
-  return entries
+  const updates = entries
     .map((entry): ActivityRow => {
       const ws = entry.workstream
       const unseen = unseenOf(entry)
@@ -54,10 +66,33 @@ export function activityRows(
         unread: unseen.length > 0,
         href: `/w/${encodeURIComponent(ws.id)}`,
         blocks: entry.blocks,
+        kind: "update",
       }
     })
     .filter((row) => row.text !== "" || row.unread)
-    .sort((a, b) => b.at.localeCompare(a.at))
+  return [...updates, ...nudgeRows(entries, now)].sort((a, b) => b.at.localeCompare(a.at))
+}
+
+// The user's latest nudge of each workstream, with what became of it. Their own act, so never unread.
+function nudgeRows(entries: HomeEntry[], now: number): ActivityRow[] {
+  return entries.flatMap((entry) => {
+    const n = entry.nudge
+    if (!n || now - Date.parse(n.at) > NUDGE_WINDOW_MS) return []
+    return [
+      {
+        id: `${entry.workstream.id}:nudge:${n.id}`,
+        title: entry.workstream.title,
+        text: `You nudged · ${NUDGE_RESULT[n.state]}`,
+        changes: "",
+        at: n.at,
+        tone: "neutral" as const,
+        unread: false,
+        href: `/w/${encodeURIComponent(entry.workstream.id)}`,
+        blocks: [],
+        kind: "nudge" as const,
+      },
+    ]
+  })
 }
 
 export function markAllSeen(rows: ActivityRow[]): void {
