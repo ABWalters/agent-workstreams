@@ -1,0 +1,395 @@
+// Wire types shared by the server, the viewer and the chat cards. Keep this file free of
+// server-only imports: the UI bundles it.
+import { displayStatus } from "../hub/turn.ts"
+
+export const STATES = ["active", "waiting", "blocked", "finished"] as const
+export type WorkstreamState = (typeof STATES)[number]
+
+export type Workstream = {
+  id: string
+  title: string
+  state: WorkstreamState
+  summary: string
+  // The root session (the main chat) that answers go to; `createdBy` is the session that made it.
+  owner: string | null
+  createdBy: string | null
+  createdAt: string
+  updatedAt: string
+  // Set while the workstream is shelved: hidden from Home, page and history kept (hub/lifecycle.ts).
+  archived?: { at: string; reason: string }
+  // The id of the request that started it ("Start a workstream" on Home), when there was one.
+  request?: string
+}
+
+// The session currently working on a workstream. Every hub call that names the workstream renews
+// it; while `until` is in the future, responses route to this session, not to the owner.
+export type Holder = { session: string; until: string }
+
+// `since` is when this block was put on the page; responses before it belong to an earlier block
+// that had the same id. `changed` is the last time its content changed.
+// `version` rises on every content change (epoch milliseconds, strictly increasing per block); the
+// viewer compares it with the version it last saw. `createdAt` and `updatedAt` are its timestamps.
+export type BlockRef = {
+  id: string
+  kind: string
+  since?: string
+  changed?: string
+  createdAt: string
+  updatedAt: string
+  version: number
+}
+
+export type Notification = { type: "notification"; id: string; at: string; text: string }
+
+// Resolves the comment threads on one block, or on every block when `block` is null.
+export type Resolution = { type: "resolve"; id: string; at: string; block: string | null }
+
+// One item of a batch, as the viewer sends it. Each kind is validated against the page.
+export type BatchItem =
+  // `fingerprint` is the version of the Ask the user answered, as the page showed it. The hub rejects
+  // the item when the Ask has changed since (see hub/batch.ts).
+  | {
+      kind: "answer"
+      block: string
+      question?: string
+      choice: string[]
+      text?: string
+      // Hub asset names of pictures sent with the answer (see shared/images.ts).
+      images?: string[]
+      fingerprint?: string
+    }
+  | { kind: "done"; block: string; fingerprint?: string }
+  // A proposed step left out of the plan. Including it again is only a draft being dropped.
+  | { kind: "leave"; block: string; step: string }
+  | {
+      kind: "comment"
+      block: string
+      quote?: string
+      anchor?: string
+      text?: string
+      images?: string[]
+    }
+  | { kind: "reply"; text?: string; images?: string[] }
+
+// A stored item. Every item of one submission carries the same batch id.
+export type Response = {
+  type: "response"
+  id: string
+  at: string
+  workstream: string
+  batch: string
+  block: string | null
+  kind: BatchItem["kind"]
+  question?: string
+  // The step id of a "leave" item.
+  step?: string
+  choice?: string[]
+  text?: string
+  // Pictures the user attached, as asset names in this workstream: read one with get_asset.
+  images?: string[]
+  quote?: string
+  // Where in the block the comment sits: a code or diff line (see shared/anchor.ts).
+  anchor?: string
+  // For an answer or done: the fingerprint of the Ask (or ActionRequired) it answered. An answer
+  // counts only while the Ask still has this fingerprint (see hub/fingerprint.ts).
+  fingerprint?: string
+}
+
+// "undelivered": the owning session could not be woken; the items are stored and shown as such.
+export type BatchState = "held" | "sent" | "undelivered" | "undone"
+
+// A submitted batch. Items land at once; the owning session is woken once, after the hold.
+// `responses` is the batch's events, written here before they reach the event log, so a crash
+// between the two is repaired on the next start.
+export type Batch = {
+  id: string
+  workstream: string
+  // The batch number within its workstream, from 1. It is the cursor of the `answers` event.
+  seq: number
+  at: string
+  holdUntil: string
+  state: BatchState
+  items: number
+  prompt: string
+  wake: { delivered: boolean; reason?: string; via?: "event" | "wake" | "pickup" } | null
+  responses: Response[]
+  // When the session was woken; the turn passes to the agent from here.
+  sentAt?: string
+  // When the agent first wrote to the page after the wake. Set once, on a sent batch only.
+  ackedAt?: string
+  // The subscription the batch was routed to: a session id, or "" for a subscription with none.
+  // Set once, when the hold ends and a listener is found; it stays until the batch is picked up.
+  listener?: string
+  // When the agent read the batch with get_responses.
+  pickedAt?: string
+  // A hash of the items as the viewer sent them. A repeat POST with the same id must match it.
+  digest?: string
+  // Set on a nudge: a record of the user asking the agent for an update, not a send. It has no
+  // items, never counts as a send or hands over the turn, and rides the same routing and wake.
+  nudge?: { idleMinutes: number }
+}
+
+// A workstream that has gone quiet while the agent owns the turn: `since` is when the agent last
+// wrote (or when it was handed the user's send), `minutes` how long ago that was when read.
+export type Stale = { since: string; minutes: number }
+
+// The user's last nudge of a workstream, and what became of it. `retryAt` is when the user may
+// nudge again; null after a failed one, which may be retried at once.
+export type NudgeState = "delivered" | "no_listener" | "failed"
+export type NudgeView = {
+  id: string
+  at: string
+  state: NudgeState
+  idleMinutes: number
+  reason: string | null
+  retryAt: string | null
+}
+
+// Whose turn a workstream is. Derived by the hub (see hub/turn.ts); `since` is when it moved.
+export type Turn = { turn: "you" | "agent"; since: string | null }
+
+export type StateChange = {
+  type: "state"
+  id: string
+  at: string
+  state: WorkstreamState
+  summary?: string
+}
+
+export type HubEvent = Notification | Response | StateChange | Resolution
+
+// A parsed MDX/Markdown node, serialised without positions. Only the fields the viewer reads.
+export type TreeNode = {
+  type: string
+  value?: string
+  name?: string | null
+  attributes?: { name: string; value: string | null }[]
+  children?: TreeNode[]
+  [key: string]: unknown
+}
+
+export type Option = { id: string; label: string; recommended: boolean }
+
+export type AskSpec = {
+  question: string
+  multi: boolean
+  // Deprecated no-op: every Ask takes a typed answer. Kept so existing MDX still parses.
+  allowText: boolean
+  options: Option[]
+}
+
+// One Ask inside an Asks group; `id` is the question id, unique within its block.
+export type GroupedAsk = AskSpec & { id: string }
+
+export type Interactive =
+  | ({ type: "ask" } & AskSpec)
+  | { type: "asks"; title: string; asks: GroupedAsk[] }
+  | { type: "action"; label: string; body: string }
+
+// One line of a <Steps> plan. `id` comes from the line's content, so it survives reordering.
+export type StepSpec = { id: string; text: string; owner?: string; when?: string }
+
+// The answered state of one question in an Asks group.
+// `fingerprint` is the Ask's current fingerprint: the version a card or draft answers.
+export type QuestionState = {
+  id: string
+  answered: boolean
+  chosen: string[]
+  text?: string
+  fingerprint: string
+}
+
+// The key an answer is filed under in the viewer's drafts: a block's single Ask, or one question.
+export function answerKey(block: string, question?: string | null): string {
+  return question ? `${block}/${question}` : block
+}
+
+// The key a stored answer is filed under: its block, its question (if any) and the fingerprint of
+// the Ask it answered. A changed Ask has a new fingerprint, so its old answer no longer matches and
+// the question is open again.
+export function storedAnswerKey(block: string, question: string | null | undefined, fp: string) {
+  return `${answerKey(block, question)}#${fp}`
+}
+
+// A comment thread on a block: current, outdated (the block changed after it) or resolved.
+export type ThreadStatus = "current" | "outdated" | "resolved"
+export type Thread = {
+  id: string
+  at: string
+  text: string
+  images?: string[]
+  quote?: string
+  anchor?: string
+  status: ThreadStatus
+}
+
+export type BlockView = {
+  id: string
+  kind: string
+  tree: TreeNode
+  interactive: Interactive | null
+  answered: boolean
+  chosen: string[]
+  // The free text the user wrote with the last answer, when they wrote any.
+  text?: string
+  questions?: QuestionState[]
+  // The current fingerprint of the block's Ask or ActionRequired (a group has one per question).
+  fingerprint?: string
+  // The steps of a <Steps> block; `out` is set once the user has left the step out.
+  steps?: (StepSpec & { out: boolean })[]
+  changed: string | null
+  threads: Thread[]
+  version: number
+  createdAt: string
+  updatedAt: string
+  // The MDX before the last content change; absent for a block that was never changed.
+  previous?: string
+  // The current MDX, sent with `previous` so the viewer can show a word diff.
+  source?: string
+}
+
+// An earlier version of the page, kept read-only. A reset archives every block; a removal archives
+// the one block. Comments go with the blocks they were on.
+export type ArchiveReason = "reset" | "removed"
+export type ArchivedComment = {
+  id: string
+  at: string
+  text: string
+  quote?: string
+  anchor?: string
+}
+export type ArchivedBlock = { id: string; kind: string; mdx: string; comments: ArchivedComment[] }
+export type Archive = { id: string; at: string; reason: ArchiveReason; blocks: ArchivedBlock[] }
+export type ArchiveSummary = { id: string; at: string; reason: ArchiveReason; blocks: number }
+
+export type ArchiveView = {
+  workstream: Workstream
+  archive: ArchiveSummary
+  blocks: { block: BlockView; comments: ArchivedComment[] }[]
+}
+
+export type WorkstreamView = {
+  workstream: Workstream
+  turn: Turn
+  blocks: BlockView[]
+  events: HubEvent[]
+  notes: Notification[]
+  archives: ArchiveSummary[]
+  // Batches whose wake failed; their items are on the page, marked as not delivered.
+  undelivered: string[]
+  // The Sent card's sends: every one the agent has not written after, and the newest one it has.
+  sends: SentSend[]
+  holder: Holder | null
+  stale: Stale | null
+  // Every nudge, oldest first: the Updates feed lists them.
+  nudges: NudgeView[]
+}
+
+// One send as the Sent card shows it. `holdUntil` is set while the send is held (Undo is open).
+// `ackedAt` is set once the agent has written to the page after the wake.
+export type SentSend = {
+  id: string
+  at: string
+  state: BatchState
+  holdUntil: string | null
+  sentAt: string | null
+  ackedAt: string | null
+  // Not delivered because no agent is subscribed to the workstream: the batch waits for one.
+  noListener: boolean
+  items: Response[]
+}
+
+// A workstream's pending sends, as Home shows them. Null when nothing is waiting on the agent.
+export type SentSummary = {
+  phase: "hold" | "waiting" | "failed"
+  items: number
+  since: string
+}
+
+export type HomeEntry = {
+  workstream: Workstream
+  turn: Turn
+  needsYou: number
+  latestNote: Notification | null
+  // The first question or action the user still owes on the page: Home's next-workstream prompt.
+  question: string | null
+  // Each block's id and version, so the viewer can tell what changed since it last looked.
+  blocks: { id: string; version: number }[]
+  sent: SentSummary | null
+  stale: Stale | null
+  nudge: NudgeView | null
+}
+
+// A main chat (root session) that owns workstreams, as Home filters them. `title` and `directory`
+// come from OpenCode; when it cannot be reached, `title` is a short id and `directory` is empty.
+export type SessionSummary = {
+  id: string
+  title: string
+  directory: string
+  workstreamCount: number
+  needsYouCount: number
+}
+
+// A session the hub has met, as the To picker lists it. `status` is what the local OpenCode server
+// says: online (it knows the session), gone (it does not) or unknown (it could not be asked).
+export type SessionStatus = "online" | "gone" | "unknown"
+export type KnownSession = {
+  id: string
+  title: string
+  directory: string
+  // The last folder name of `directory`: the group the picker files the session under.
+  project: string
+  // The last time the session called the hub; null when the hub never saw a call.
+  lastSeen: string | null
+  status: SessionStatus
+  workstreams: number
+}
+export type SessionsResponse = { sessions: KnownSession[]; lastUsed: string | null }
+
+// A "start a workstream" request: held (undo is open), waiting (delivered, no workstream yet),
+// undelivered (the session could not be woken) or started (the workstream carries its id).
+export type RequestState = "held" | "waiting" | "undelivered" | "started" | "undone"
+export type RequestView = {
+  id: string
+  at: string
+  state: RequestState
+  holdUntil: string
+  to: string
+  toTitle: string
+  toStatus: SessionStatus
+  subject: string
+  text: string
+  // Pictures attached to the request, as upload names (served at /api/uploads/<name>).
+  images: string[]
+  sentAt: string | null
+  reason: string | null
+}
+
+export type HomeResponse = {
+  home: HomeEntry[]
+  sessions: SessionSummary[]
+  requests: RequestView[]
+}
+
+// Whether a workstream needs the user: its display status is blocked or waiting on you (hub/turn.ts).
+export function needsYou(entry: HomeEntry): boolean {
+  const kind = displayStatus(entry.workstream.state, entry.turn).kind
+  return kind === "blocked" || kind === "needs"
+}
+
+// Structured content a chat card renders. The card reads it from the tool result.
+export type CardData =
+  | { view: "block"; workstream: Workstream; block: BlockView; turn: Turn }
+  | { view: "notify"; workstream: Workstream; notification: Notification }
+  | { view: "finished"; workstream: Workstream }
+
+// The fingerprint of the Ask a block answers, or of one question of its group; undefined when the
+// block has nothing to answer. The viewer and cards send it back with the answer they gave.
+export function fingerprintOf(block: BlockView, question?: string): string | undefined {
+  if (block.interactive?.type === "asks") {
+    return question === undefined
+      ? undefined
+      : block.questions?.find((q) => q.id === question)?.fingerprint
+  }
+  return block.fingerprint
+}

@@ -1,0 +1,204 @@
+// The bottom bar: the shared Composer (message box, image and mic tools) with one primary action.
+// It works like a capsule foot: the rightmost button (the CTA) changes with the state and keeps its
+// place, and a quiet extra (Send) grows beside it when answers are staged but questions remain. The
+// state is `barState` (bar.ts): Answer N → Next (+ Send) → Send → Next: <workstream> → Back to
+// Home. The keyboard lifts it. A finished page has no reply field: only the way on, as a capsule.
+import { createEffect, createSignal, on, Show } from "solid-js"
+import { uploadsBlocked } from "./attachments.ts"
+import { type BarKind, type BarState, sendTip } from "./bar.ts"
+import { Composer } from "./components/Composer.tsx"
+import { Icon } from "./components/ui.tsx"
+import { type Drafts, sendLabel } from "./drafts.ts"
+import { blurIn, press } from "./motion.ts"
+import { type NextWorkstream, nextHref } from "./next.ts"
+
+const TONE = {
+  accent: "bg-agent text-agent-foreground",
+  ink: "bg-primary text-primary-foreground",
+  off: "text-muted-foreground",
+} as const
+
+const CTA =
+  "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-pill px-4 text-ui font-semibold no-underline transition-opacity hover:opacity-90"
+
+export function Dock(props: {
+  drafts: Drafts
+  sending: boolean
+  state: BarState
+  // The next workstream that needs you, for the Next and Back to Home actions.
+  next: NextWorkstream | null
+  // Nothing is open on this page, so "All clear" is true of it.
+  clear: boolean
+  // The workstream is finished: the way on is "Done · back to Home".
+  finished?: boolean
+  // How many questions are still open here, and how to jump to the first.
+  open: number
+  onAnswer: () => void
+  onSend: () => void
+  // Opens the list of every pending comment (touch).
+  onPending?: () => void
+}) {
+  const counts = () => props.drafts.counts()
+  let cta: HTMLElement | undefined
+  const [first, setFirst] = createSignal(true)
+  // A change of what the primary action is blurs the new one in; a change of count does not.
+  createEffect(
+    on(
+      () => props.state.kind,
+      () => {
+        if (first()) return setFirst(false)
+        if (cta) blurIn(cta)
+      },
+    ),
+  )
+  const chip =
+    "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-dashed border-border-strong bg-muted px-3 text-caption text-foreground"
+  const homeWords = () =>
+    props.finished
+      ? "Done · back to Home"
+      : props.clear
+        ? "All clear · Back to Home"
+        : "Back to Home"
+  const homeShort = () =>
+    props.finished ? "Done · Home" : props.clear ? "All clear · Home" : "Home"
+  const kind = (): BarKind => props.state.kind
+  const tone = () => TONE[props.state.tone]
+  const press1 = (e: MouseEvent) => press(e.currentTarget as HTMLElement)
+  const actions = (own: () => boolean) => {
+    // A picture still uploading in any composer of the page (an Ask's own answer too) holds the Send.
+    const blocked = () => own() || uploadsBlocked(props.drafts.workstream)
+    return (
+      <>
+        <Show when={props.state.extra}>
+          <button
+            type="button"
+            class="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-3 text-ui font-medium text-foreground hover:bg-muted"
+            title={sendTip(counts())}
+            disabled={props.sending || blocked()}
+            onClick={props.onSend}
+          >
+            {sendLabel(counts())}
+            <Icon name="up" class="size-3.5" />
+          </button>
+        </Show>
+        <Show
+          when={kind() === "next" || kind() === "home"}
+          fallback={
+            <button
+              ref={(el) => (cta = el)}
+              type="button"
+              data-slot="go"
+              class={`${CTA} shrink-0 ${tone()} disabled:opacity-100 ${props.state.reply ? "" : "flex-1"}`}
+              disabled={props.state.disabled || props.sending || (kind() === "send" && blocked())}
+              title={kind() === "send" ? sendTip(counts()) : undefined}
+              onClick={(e) => {
+                press1(e)
+                if (kind() === "send") props.onSend()
+                else props.onAnswer()
+              }}
+            >
+              <Show when={kind() === "send"} fallback={kind() === "answer" ? "Answer" : "Next"}>
+                {sendLabel(counts())}
+              </Show>
+              <Show when={kind() === "answer"}>
+                <span class="rounded-pill bg-agent-foreground px-2 text-caption font-semibold tabular-nums text-agent-ink">
+                  {props.open}
+                </span>
+              </Show>
+              <Icon name={kind() === "send" ? "up" : "down"} class="size-3.5" />
+            </button>
+          }
+        >
+          <Show
+            when={kind() === "next" ? props.next : null}
+            fallback={
+              <a
+                ref={(el) => (cta = el)}
+                href="/"
+                data-slot="go"
+                aria-label={
+                  props.clear && !props.finished ? "All clear. Back to Home" : "Back to Home"
+                }
+                class={`${CTA} ${props.state.reply ? "shrink-0" : "flex-1"} ${tone()}`}
+                onClick={press1}
+              >
+                <span class="whitespace-nowrap">
+                  <span class="sm:hidden">{homeShort()}</span>
+                  <span class="hidden sm:inline">{homeWords()}</span>
+                </span>
+              </a>
+            }
+          >
+            {(next) => {
+              const plural = () => (next().needs === 1 ? "needs" : "need")
+              return (
+                <a
+                  ref={(el) => (cta = el)}
+                  href={nextHref(next())}
+                  data-slot="go"
+                  title="Next (Shift+N)"
+                  aria-label={`Next: ${next().title}, ${next().needs} ${plural()} you`}
+                  class={`${CTA} ${props.state.reply ? "min-w-0 max-w-2/3" : "flex-1"} ${tone()}`}
+                  onClick={press1}
+                >
+                  <span class="min-w-0 flex-1 truncate">Next: {next().title}</span>
+                  <Show when={next().needs > 0}>
+                    <span class="shrink-0 whitespace-nowrap text-caption font-medium tabular-nums opacity-90">
+                      <span class="sm:hidden">{next().needs}</span>
+                      <span class="hidden sm:inline">
+                        · {next().needs} {plural()} you
+                      </span>
+                    </span>
+                  </Show>
+                  <Icon name="chev" class="size-4 shrink-0" />
+                </a>
+              )
+            }}
+          </Show>
+        </Show>
+      </>
+    )
+  }
+  const capsule =
+    "flex h-13 items-center gap-1 rounded-pill border border-border bg-card p-1 pl-3 shadow-float"
+  return (
+    <div data-bar data-kind={kind()}>
+      <Show when={props.state.reply} fallback={<div class={capsule}>{actions(() => false)}</div>}>
+        <Composer
+          label="Reply to the agent"
+          placeholder={kind() === "next" || kind() === "home" ? "Reply…" : "Reply to the agent…"}
+          scope={props.drafts.workstream}
+          text={props.drafts.state().reply}
+          onText={(text) => props.drafts.setReply(text)}
+          images={props.drafts.state().replyImages}
+          onImages={(names) => props.drafts.setReplyImages(names)}
+          enterSends
+          onSubmit={() => {
+            if (kind() === "send" && !props.state.disabled && !props.sending) props.onSend()
+          }}
+          header={
+            <Show when={counts().comments > 0}>
+              <div class="mb-1">
+                <Show
+                  when={props.onPending}
+                  fallback={
+                    <span class={chip}>
+                      <Icon name="comment" class="size-3.5" />
+                      {counts().comments} pending
+                    </span>
+                  }
+                >
+                  <button type="button" class={chip} onClick={() => props.onPending?.()}>
+                    <Icon name="comment" class="size-3.5" />
+                    {counts().comments} pending
+                  </button>
+                </Show>
+              </div>
+            </Show>
+          }
+          actions={({ blocked }) => actions(blocked)}
+        />
+      </Show>
+    </div>
+  )
+}

@@ -1,0 +1,226 @@
+// Checks one batch of items against the page before anything is stored, so a batch lands whole or
+// not at all. Pure: the hub passes in how to look up a block and whether it is already answered.
+import { anchorLabel, validAnchor } from "../shared/anchor.ts"
+import { imageList, imagesNote } from "../shared/images.ts"
+import type { AskSpec, BatchItem, Interactive, StepSpec } from "../shared/types.ts"
+import { storedAnswerKey } from "../shared/types.ts"
+import { BatchError } from "./errors.ts"
+import { actionFingerprint, askFingerprint } from "./fingerprint.ts"
+
+export const MAX_TEXT = 4000
+
+// What the page holds for one block: its interactive part and its <Steps> lines.
+export type BlockShape = { interactive: Interactive | null; steps: StepSpec[] }
+export type BlockLookup = (block: string) => BlockShape | undefined
+
+// `fingerprint` is set on an answer or done: the version of the Ask it answers.
+export type CheckedItem = BatchItem & { line: string; fingerprint?: string }
+
+// `answered` holds the answer keys already stored on the page (see answerKey); `left` holds the
+// "block/step" keys of steps already left out.
+export function checkBatch(
+  raw: unknown,
+  lookup: BlockLookup,
+  answered: ReadonlySet<string>,
+  left: ReadonlySet<string> = new Set(),
+): CheckedItem[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new BatchError([{ index: -1, error: "items must be a non-empty array" }])
+  }
+  const errors: { index: number; error: string }[] = []
+  const seen = new Set(answered)
+  const leftSeen = new Set(left)
+  const checked: CheckedItem[] = []
+  raw.forEach((item, index) => {
+    try {
+      const value = checkItem(item, lookup, seen, leftSeen)
+      if (value.kind === "answer")
+        seen.add(storedAnswerKey(value.block, value.question, value.fingerprint ?? ""))
+      if (value.kind === "done")
+        seen.add(storedAnswerKey(value.block, undefined, value.fingerprint ?? ""))
+      if (value.kind === "leave") leftSeen.add(`${value.block}/${value.step}`)
+      checked.push(value)
+    } catch (error) {
+      errors.push({ index, error: (error as Error).message })
+    }
+  })
+  if (errors.length > 0) throw new BatchError(errors)
+  return checked
+}
+
+function checkItem(
+  raw: unknown,
+  lookup: BlockLookup,
+  seen: ReadonlySet<string>,
+  left: ReadonlySet<string>,
+): CheckedItem {
+  const item = record(raw)
+  const text = optionalText(item.text)
+  const images = imageList(item.images)
+  const note = imagesNote(images)
+  const withImages = images.length > 0 ? { images } : {}
+  switch (item.kind) {
+    case "reply": {
+      if (!text && images.length === 0) throw new Error("a reply needs text or an image")
+      return { kind: "reply", text, ...withImages, line: `Reply: ${text ?? "(image)"}${note}` }
+    }
+    case "comment": {
+      const block = blockName(item.block)
+      requireBlock(block, lookup)
+      if (!text && images.length === 0) throw new Error("a comment needs text or an image")
+      const quote = optionalText(item.quote)
+      const anchor = optionalText(item.anchor)
+      if (anchor && !validAnchor(anchor))
+        throw new Error(`"${anchor}" is not a code or diff anchor`)
+      const quoted = quote ? ` quoting "${quote}"` : ""
+      const where = anchor ? ` at ${anchorLabel(anchor)}` : ""
+      return {
+        kind: "comment",
+        block,
+        quote,
+        ...(anchor ? { anchor } : {}),
+        text,
+        ...withImages,
+        line: `Comment on block "${block}"${where}${quoted}: ${text ?? "(image)"}${note}`,
+      }
+    }
+    case "done": {
+      const block = blockName(item.block)
+      const { interactive } = requireBlock(block, lookup)
+      if (interactive?.type !== "action") throw new Error(`block "${block}" has no ActionRequired`)
+      const fingerprint = actionFingerprint(interactive.label, interactive.body)
+      seenVersion(item.fingerprint, block, fingerprint)
+      if (seen.has(storedAnswerKey(block, undefined, fingerprint))) {
+        throw new Error(`block "${block}" is already answered`)
+      }
+      return {
+        kind: "done",
+        block,
+        fingerprint,
+        line: `Done: block "${block}" (${interactive.label}).`,
+      }
+    }
+    case "answer": {
+      const block = blockName(item.block)
+      const { interactive } = requireBlock(block, lookup)
+      const { question, ask } = askFor(block, interactive, item.question)
+      const fingerprint = askFingerprint(ask)
+      seenVersion(item.fingerprint, block, fingerprint)
+      if (seen.has(storedAnswerKey(block, question, fingerprint))) {
+        const which = question ? `question "${question}" of block "${block}"` : `block "${block}"`
+        throw new Error(`${which} is already answered`)
+      }
+      const choice = stringList(item.choice)
+      const labels = new Map(ask.options.map((o) => [o.id, o.label]))
+      const bad = choice.find((c) => !labels.has(c))
+      if (bad) throw new Error(`"${bad}" is not an option of block "${block}"`)
+      if (!ask.multi && choice.length > 1) throw new Error("this Ask takes one choice")
+      if (choice.length === 0 && !text && images.length === 0) {
+        throw new Error("answer with a choice, text or an image")
+      }
+      const picked = choice.map((c) => labels.get(c) ?? c)
+      const where = question ? `block "${block}", question "${question}"` : `block "${block}"`
+      const parts = [`Answer to "${ask.question}" (${where}): ${picked.join(", ")}`]
+      if (text) parts.push(`text: ${text}`)
+      if (images.length > 0) parts.push(`images: ${images.join(", ")}`)
+      return {
+        kind: "answer",
+        block,
+        ...(question ? { question } : {}),
+        choice,
+        text,
+        ...withImages,
+        fingerprint,
+        line: `${parts.join("; ")}`,
+      }
+    }
+    case "leave": {
+      const block = blockName(item.block)
+      const { steps } = requireBlock(block, lookup)
+      const step = blockName(item.step)
+      const line = steps.find((s) => s.id === step)
+      if (!line)
+        throw new Error(`no step "${step}" in block "${block}"; the plan changed, reload the page`)
+      if (left.has(`${block}/${step}`)) {
+        throw new Error(`step "${step}" of block "${block}" is already left out`)
+      }
+      return {
+        kind: "leave",
+        block,
+        step,
+        line: `Left out of the plan: step "${line.text}" (block "${block}", ${step}).`,
+      }
+    }
+    default:
+      throw new Error('kind must be "answer", "done", "leave", "comment" or "reply"')
+  }
+}
+
+// The Ask an answer is for: a block's only Ask, or one named question of an Asks group.
+function askFor(
+  block: string,
+  interactive: Interactive | null,
+  raw: unknown,
+): { question?: string; ask: AskSpec } {
+  if (interactive?.type === "ask") {
+    if (raw !== undefined) throw new Error(`block "${block}" has one Ask; leave out question`)
+    return { ask: interactive }
+  }
+  if (interactive?.type === "asks") {
+    const ids = interactive.asks.map((a) => a.id).join(", ")
+    if (typeof raw !== "string" || raw === "") {
+      throw new Error(`block "${block}" has several questions; name one of: ${ids}`)
+    }
+    const ask = interactive.asks.find((a) => a.id === raw)
+    if (!ask) throw new Error(`no question "${raw}" in block "${block}" (one of: ${ids})`)
+    return { question: raw, ask }
+  }
+  throw new Error(`block "${block}" has no Ask`)
+}
+
+// An answer or done must name the version the user saw. A different one means the Ask or the
+// ActionRequired changed after the user looked at it: the answer is not applied to the new text.
+function seenVersion(sent: unknown, block: string, current: string): void {
+  if (typeof sent !== "string" || sent === "") {
+    throw new Error(`block "${block}" was answered without the version shown; reload the page`)
+  }
+  if (sent !== current) {
+    throw new Error(
+      `block "${block}" changed after you answered it; reload the page and answer again`,
+    )
+  }
+}
+
+function requireBlock(block: string, lookup: BlockLookup): BlockShape {
+  const shape = lookup(block)
+  if (shape === undefined) throw new Error(`no block "${block}" on this page`)
+  return shape
+}
+
+function record(raw: unknown): Record<string, unknown> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new Error("an item must be an object")
+  }
+  return raw as Record<string, unknown>
+}
+
+function blockName(value: unknown): string {
+  if (typeof value !== "string" || value.length === 0) throw new Error("needs a block")
+  return value
+}
+
+function optionalText(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== "string") throw new Error("text must be a string")
+  const trimmed = value.trim()
+  if (trimmed.length > MAX_TEXT) throw new Error(`text is over ${MAX_TEXT} characters`)
+  return trimmed || undefined
+}
+
+function stringList(value: unknown): string[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || !value.every((v) => typeof v === "string")) {
+    throw new Error("choice must be a list of option ids")
+  }
+  return value
+}

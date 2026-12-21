@@ -1,0 +1,1692 @@
+// The rules of the hub: what a workstream, page, block, notification and response may be, and
+// what happens when one changes. The MCP tools and the viewer are thin adapters over this class.
+import { createHash } from "node:crypto"
+import { existsSync } from "node:fs"
+import { ADVICE, LIMITS, lengthProblem, markdownWarning } from "../mdx/limits.ts"
+import { BlockError, type Described, describeBlock } from "../mdx/mdx.ts"
+import { settledDecisions } from "../mdx/settled.ts"
+import { isBatchId } from "../shared/batch-id.ts"
+import { sentSummary } from "../shared/sent.ts"
+import {
+  type Archive,
+  type ArchiveReason,
+  type ArchiveSummary,
+  type ArchiveView,
+  type Batch,
+  type BlockRef,
+  type BlockView,
+  type GroupedAsk,
+  type HomeEntry,
+  type HomeResponse,
+  type HubEvent,
+  type Interactive,
+  type Notification,
+  type NudgeView,
+  needsYou,
+  type QuestionState,
+  type Resolution,
+  type Response,
+  type SentSend,
+  type SessionSummary,
+  type Stale,
+  storedAnswerKey,
+  type Thread,
+  type ThreadStatus,
+  type Turn,
+  type Workstream,
+  type WorkstreamView,
+} from "../shared/types.ts"
+import { eventId, isBlockId, isWorkstreamId, slugify } from "../store/ids.ts"
+import type { Page, Store } from "../store/store.ts"
+import { type AnswersRead, readAnswers } from "./answers.ts"
+import { importAsset, storeUpload } from "./assets.ts"
+import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
+import { Desk } from "./desk.ts"
+import { BatchError, HubError, notFound } from "./errors.ts"
+import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
+import { inlineHtml } from "./html.ts"
+import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
+import { nudgesOf, nudgeViewOf } from "./nudge.ts"
+import type { RootOf, SessionInfo, SessionInfoOf } from "./owner.ts"
+import type { SessionProbe } from "./sessions.ts"
+import { NUDGE_COOLDOWN_MINUTES, nudgeText, STALE_MINUTES, staleOf } from "./stale.ts"
+import { displayStatus, turnOf } from "./turn.ts"
+import type { WakeResult, Waker } from "./wake.ts"
+
+// `batch` is set when a submission lands, is undone, or is sent to the session. `home` is false
+// only for a page write that leaves Home's list as it was, so the viewer need not re-read Home.
+export type Change = {
+  // The block ids added or changed by this write, when there are any.
+  blocks?: string[]
+  workstream: string
+  home: boolean
+  batch?: { id: string; state: "landed" | "undone" | "sent" | "undelivered" }
+  // Set when a "start a workstream" request is sent, undone or started.
+  request?: { id: string; state: string }
+}
+
+export type HubOptions = {
+  // How long a submitted batch can still be undone before the session is woken.
+  holdMs?: number
+  // How long a session keeps answers for a workstream after its last call about it.
+  leaseMs?: number
+  // Wake the owning session directly when a batch has no listener (default true). With false, a
+  // batch with no listener waits for an agent to subscribe.
+  wakeFallback?: boolean
+  now?: () => Date
+  roots?: RootOf
+  // Titles and directories of the main chats, for Home's session filter.
+  sessionInfo?: SessionInfoOf
+  // Whether OpenCode still knows a session, for the To picker.
+  probe?: SessionProbe
+  // Minutes without an agent write before a workstream is stale (default STALE_MINUTES).
+  staleMinutes?: number
+  // Minutes between two nudges of one workstream (default NUDGE_COOLDOWN_MINUTES).
+  nudgeCooldownMinutes?: number
+}
+
+const MAX_BLOCK_BYTES = 64 * 1024
+const ACTIVE_STATES = ["active", "waiting", "blocked"] as const
+const DEFAULT_HOLD_MS = 5000
+const DEFAULT_LEASE_MS = 15 * 60 * 1000
+
+// Why a batch waits: no agent subscribed to the workstream's answers when its hold ended.
+export const NO_LISTENER = "no agent is listening"
+
+type Listener = { workstream: string; session: string }
+
+// What a repeated batch POST must match: a hash of the items as the viewer sent them.
+const digestOf = (items: unknown): string =>
+  createHash("sha256").update(JSON.stringify(items)).digest("hex").slice(0, 16)
+
+export class Hub {
+  private listeners = new Set<(change: Change) => void>()
+  private holds = new Map<string, ReturnType<typeof setTimeout>>()
+  private sends = new Set<Promise<void>>()
+  // Workstreams whose nudge is being delivered: the cooldown holds for them from the first tap.
+  private nudging = new Set<string>()
+  // Batches being delivered now, so a retry cannot wake the session twice for one batch.
+  private delivering = new Set<string>()
+  // Agent writes per workstream, in this process: a write during a wake acknowledges its send.
+  private writes = new Map<string, number>()
+  private readonly holdMs: number
+  private readonly leaseMs: number
+  private readonly wakeFallback: boolean
+  private readonly staleMs: number
+  private readonly nudgeCooldownMs: number
+  // The live `answers` subscriptions, by the id the events layer gives each one.
+  private readonly listening = new Map<string, Listener>()
+  private readonly now: () => Date
+  private lastStamp = 0
+  private readonly roots: RootOf
+  private readonly sessionInfo: SessionInfoOf
+  // Home's "start a workstream": the sessions to send to and the requests sent.
+  readonly desk: Desk
+
+  constructor(
+    private readonly store: Store,
+    private readonly wake: Waker,
+    options: HubOptions = {},
+  ) {
+    this.holdMs = options.holdMs ?? DEFAULT_HOLD_MS
+    this.leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS
+    this.wakeFallback = options.wakeFallback ?? true
+    this.staleMs = (options.staleMinutes ?? STALE_MINUTES) * 60_000
+    this.nudgeCooldownMs = (options.nudgeCooldownMinutes ?? NUDGE_COOLDOWN_MINUTES) * 60_000
+    this.now = options.now ?? (() => new Date())
+    this.roots = options.roots ?? (async (session) => session)
+    this.sessionInfo = options.sessionInfo ?? (async () => undefined)
+    this.desk = new Desk({
+      root: store.root,
+      wake,
+      holdMs: this.holdMs,
+      probe: options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" })),
+      roots: this.roots,
+      now: this.now,
+      emit: (request) => {
+        for (const listener of this.listeners) {
+          listener({ workstream: request.workstream ?? "", home: true, request })
+        }
+      },
+      pages: () =>
+        this.store.listIds().map((id) => {
+          const page = this.store.readPage(id)
+          return { owner: page.owner, holder: page.holder }
+        }),
+    })
+  }
+
+  // The instant a record is written. Strictly later than the last one, so two writes in the same
+  // millisecond still order: the turn is derived from that order (hub/turn.ts).
+  private stamp(): Date {
+    this.lastStamp = Math.max(this.now().getTime(), this.lastStamp + 1)
+    return new Date(this.lastStamp)
+  }
+
+  // Makes `session` the holder of a workstream for leaseMs: answers route to it until then. Quiet:
+  // a lease is not a change to the page, so Home and the viewer do not re-read.
+  renewLease(id: string, session: string): void {
+    this.desk.seen(session)
+    const page = this.page(id)
+    page.holder = { session, until: new Date(this.now().getTime() + this.leaseMs).toISOString() }
+    this.store.writePage(page)
+  }
+
+  // Who owns a workstream made by this session: the root of its chain, so a subagent's workstream
+  // still answers to the main chat. Without a session there is no owner.
+  async ownerFor(
+    session: string | null,
+  ): Promise<{ owner: string | null; createdBy: string | null }> {
+    if (!session) return { owner: null, createdBy: null }
+    this.desk.seen(session)
+    return { owner: await this.rootOf(session), createdBy: session }
+  }
+
+  // The root session, or the session itself when the lookup fails (logged, never silent).
+  private async rootOf(session: string): Promise<string> {
+    try {
+      return await this.roots(session)
+    } catch (error) {
+      console.warn(
+        `status-hub: no root session for ${session}; using it (${(error as Error).message})`,
+      )
+      return session
+    }
+  }
+
+  subscribe(listener: (change: Change) => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  // One workstream that cannot be read is logged and left out; the rest still list.
+  list(): HomeEntry[] {
+    const entries: HomeEntry[] = []
+    for (const id of this.store.listIds()) {
+      try {
+        const page = this.store.readPage(id)
+        const events = this.store.readEvents(page.id)
+        const turn = this.turnFor(page, events)
+        entries.push({
+          workstream: toWorkstream(page),
+          turn,
+          needsYou: displayStatus(page.state, turn).kind === "needs" ? this.unanswered(page.id) : 0,
+          latestNote: notesOf(events)[0] ?? null,
+          question: this.firstQuestion(page.id),
+          blocks: page.blocks.map((b) => ({ id: b.id, version: b.version })),
+          sent: sentSummary(this.sendsOf(page.id)),
+          stale: this.staleFor(page, events, turn),
+          nudge: this.nudgesFor(page.id).at(-1) ?? null,
+        })
+      } catch (error) {
+        console.error(
+          `status-hub: skipping unreadable workstream ${id}: ${(error as Error).message}`,
+        )
+      }
+    }
+    return entries.sort((a, b) => b.workstream.updatedAt.localeCompare(a.workstream.updatedAt))
+  }
+
+  // Home's payload: every workstream, and the main chats that own them with their counts. A session
+  // whose title cannot be read is labelled with a short id.
+  async home(): Promise<HomeResponse> {
+    const entries = this.list().filter((e) => !e.workstream.archived)
+    const sessions = new Map<string, SessionSummary>()
+    for (const entry of entries) {
+      const owner = entry.workstream.owner
+      if (!owner) continue
+      let summary = sessions.get(owner)
+      if (!summary) {
+        const info = await this.sessionInfoOf(owner)
+        summary = {
+          id: owner,
+          title: info?.title || shortId(owner),
+          directory: info?.directory ?? "",
+          workstreamCount: 0,
+          needsYouCount: 0,
+        }
+        sessions.set(owner, summary)
+      }
+      summary.workstreamCount += 1
+      if (needsYou(entry)) summary.needsYouCount += 1
+    }
+    return {
+      home: entries,
+      sessions: [...sessions.values()].sort((a, b) => a.title.localeCompare(b.title)),
+      requests: await this.desk.views(),
+    }
+  }
+
+  private async sessionInfoOf(session: string): Promise<SessionInfo | undefined> {
+    try {
+      return await this.sessionInfo(session)
+    } catch {
+      return undefined
+    }
+  }
+
+  create(input: {
+    title: string
+    id?: string
+    summary?: string
+    owner: string | null
+    createdBy?: string | null
+    // The id of the "start a workstream" request this answers.
+    request?: string
+  }): Workstream {
+    const title = input.title.trim()
+    if (!title) throw new HubError("title is empty; give a short title")
+    limited(lengthProblem("title", title, LIMITS.title, ADVICE.title, true))
+    const summary = input.summary?.trim() ?? ""
+    limited(lengthProblem("summary", summary, LIMITS.summary, ADVICE.summary, true))
+    const id = input.id ?? this.uniqueId(slugify(title))
+    if (!isWorkstreamId(id))
+      throw new HubError(`id "${id}" must be lowercase letters, digits or dashes`)
+    if (this.store.has(id)) throw new HubError(`workstream "${id}" already exists`)
+    if (input.request) this.desk.check(input.request)
+    const stamp = this.stamp().toISOString()
+    const page: Page = {
+      id,
+      title,
+      state: "active",
+      summary,
+      owner: input.owner,
+      createdBy: input.createdBy ?? input.owner,
+      createdAt: stamp,
+      updatedAt: stamp,
+      blocks: [],
+      ...(input.request ? { request: input.request } : {}),
+    }
+    this.store.writePage(page)
+    if (input.request) this.desk.start(input.request, id)
+    this.changed(id)
+    return toWorkstream(page)
+  }
+
+  get(id: string): Workstream {
+    return toWorkstream(this.page(id))
+  }
+
+  setState(id: string, state: (typeof ACTIVE_STATES)[number], summary?: string): Workstream {
+    if (!ACTIVE_STATES.includes(state))
+      throw new HubError("use finish_workstream to finish a workstream")
+    if (summary !== undefined) summaryLimit(summary)
+    const page = this.page(id)
+    page.state = state
+    if (summary !== undefined) page.summary = summary.trim()
+    this.touch(page)
+    this.store.appendEvent(id, {
+      type: "state",
+      id: eventId(this.stamp()),
+      at: page.updatedAt,
+      state,
+      summary,
+    })
+    this.changed(id)
+    return toWorkstream(page)
+  }
+
+  finish(id: string, summary?: string): Workstream {
+    if (summary !== undefined) summaryLimit(summary)
+    const page = this.page(id)
+    page.state = "finished"
+    if (summary !== undefined) page.summary = summary.trim()
+    this.place(page, this.prepareBlock(id, "finished", "<Finished />", { internal: true }))
+    this.touch(page)
+    this.store.appendEvent(id, {
+      type: "state",
+      id: eventId(this.stamp()),
+      at: page.updatedAt,
+      state: "finished",
+      summary,
+    })
+    this.changed(id)
+    return toWorkstream(page)
+  }
+
+  notify(id: string, text: string): Notification {
+    const body = text.trim()
+    if (!body) throw new HubError("notification is empty; send a short note")
+    limited(lengthProblem("notification", body, LIMITS.notification, ADVICE.notification))
+    this.page(id)
+    const note: Notification = {
+      type: "notification",
+      id: eventId(this.stamp()),
+      at: this.stamp().toISOString(),
+      text: body,
+    }
+    this.store.appendEvent(id, note)
+    this.wroteAgent(id)
+    this.changed(id)
+    return note
+  }
+
+  getPage(id: string): {
+    workstream: Workstream
+    blocks: { id: string; kind: string; mdx: string }[]
+  } {
+    const page = this.page(id)
+    return {
+      workstream: toWorkstream(page),
+      blocks: page.blocks.map((b) => ({ id: b.id, kind: b.kind, mdx: this.readBlock(id, b.id) })),
+    }
+  }
+
+  // `warnings` are soft: the block is saved, and the agent is told what to tighten.
+  putBlock(
+    id: string,
+    block: string,
+    mdx: string,
+    after?: string | null,
+  ): { kind: string; interactive: Interactive | null; warnings: string[] } {
+    const page = this.page(id)
+    const prepared = this.prepareBlock(id, block, mdx)
+    const at = this.stamp()
+    this.settle(page, prepared, at)
+    const marked = prepared.source.trim() !== "" && this.place(page, prepared, after, at)
+    const acked = this.touch(page)
+    const home = marked || prepared.source.trim() === "" || acked
+    this.changed(id, undefined, marked ? [block] : [], home)
+    return { kind: prepared.kind, interactive: prepared.interactive, warnings: prepared.warnings }
+  }
+
+  // Puts several blocks in order, all or nothing: every block is checked before the page changes.
+  // With reset, the current blocks are archived first, so the page becomes exactly these.
+  putBlocks(
+    id: string,
+    items: { id: string; mdx: string }[],
+    reset = false,
+  ): { id: string; kind: string; warnings: string[] }[] {
+    const page = this.page(id)
+    const seen = new Set<string>()
+    const prepared = items.map((item) => {
+      if (seen.has(item.id)) throw new HubError(`block "${item.id}" is listed twice`)
+      seen.add(item.id)
+      return this.prepareBlock(id, item.id, item.mdx)
+    })
+    const at = this.stamp()
+    const cleared = reset && page.blocks.length > 0
+    if (cleared) this.archive(page, "reset", at, page.blocks)
+    const marked: string[] = []
+    for (const block of prepared) {
+      this.settle(page, block, at)
+      if (block.source.trim() !== "" && this.place(page, block, undefined, at)) {
+        marked.push(block.block)
+      }
+    }
+    const acked = this.touch(page)
+    // A reset, a removal, a placed block or an acknowledged send can change Home's counts and
+    // list; nothing else does.
+    const home =
+      cleared || prepared.some((b) => b.source.trim() === "") || marked.length > 0 || acked
+    this.changed(id, undefined, marked, home)
+    return prepared.map(({ block, kind, warnings }) => ({ id: block, kind, warnings }))
+  }
+
+  // Settled Decisions in a block are archived at once. A block that is settled entirely leaves the
+  // page (its earlier version is archived with its comments, as a removal).
+  private settle(page: Page, prepared: Prepared, at: Date): void {
+    if (prepared.settled.length === 0) return
+    const existing = page.blocks.find((b) => b.id === prepared.block)
+    if (prepared.source.trim() === "" && existing) this.archive(page, "removed", at, [existing])
+    const stamp = this.stamp()
+    const archive: Archive = {
+      id: eventId(stamp),
+      at: stamp.toISOString(),
+      reason: "removed",
+      blocks: prepared.settled.map((mdx, i) => ({
+        id: `${prepared.block}-${i + 1}`,
+        kind: "Decision",
+        mdx,
+        comments: [],
+      })),
+    }
+    this.store.writeArchive(page.id, archive)
+  }
+
+  // Archives the block with its comments, then takes it off the page.
+  removeBlock(id: string, block: string): void {
+    const page = this.page(id)
+    const ref = page.blocks.find((b) => b.id === block)
+    if (!ref) throw notFound(`block "${block}" in ${id}`)
+    this.archive(page, "removed", this.stamp(), [ref])
+    this.touch(page)
+    this.changed(id)
+  }
+
+  moveBlock(id: string, block: string, after: string | null): void {
+    const page = this.page(id)
+    const at = page.blocks.findIndex((b) => b.id === block)
+    if (at < 0) throw notFound(`block "${block}" in ${id}`)
+    const rest = page.blocks.filter((b) => b.id !== block)
+    rest.splice(this.indexAfter(rest, after, block), 0, page.blocks[at] as BlockRef)
+    page.blocks = rest
+    this.touch(page)
+    this.changed(id)
+  }
+
+  // Marks the comment threads on one block (or every block) resolved. Comments made later stay open.
+  resolveComments(id: string, block?: string): Resolution {
+    const page = this.page(id)
+    if (block !== undefined && !page.blocks.some((b) => b.id === block)) {
+      throw notFound(`block "${block}" in ${id}`)
+    }
+    const at = this.stamp()
+    const resolution: Resolution = {
+      type: "resolve",
+      id: eventId(at),
+      at: at.toISOString(),
+      block: block ?? null,
+    }
+    this.store.appendEvent(id, resolution)
+    this.wroteAgent(id)
+    this.changed(id)
+    return resolution
+  }
+
+  // Every workstream with the facts the cleanup skill judges by. Archived ones are listed only when
+  // the filter asks for them. Reads only: nothing here renews a lease or writes a file.
+  inventory(filter: ListFilter = {}): Inventory[] {
+    const now = this.now()
+    const found: Inventory[] = []
+    for (const entry of this.list()) {
+      const id = entry.workstream.id
+      const page = this.page(id)
+      const events = this.store.readEvents(id)
+      const live = liveEvents(page, events)
+      const waiting = needsYou(entry)
+      const item = inventoryOf({
+        workstream: entry.workstream,
+        turn: entry.turn,
+        waiting,
+        needsYou: entry.needsYou,
+        events,
+        threads: page.blocks.flatMap((ref) => threadsOf(ref, live)),
+        holder: page.holder ?? null,
+        now,
+      })
+      if (matches(item, filter)) found.push(item)
+    }
+    return found
+  }
+
+  // Changes the title or the one-line summary. Not a page write: the age and the Sent card stay as
+  // they are, so tidying a stale workstream does not make it look fresh.
+  rename(id: string, change: { title?: string; summary?: string }): Workstream {
+    const page = this.page(id)
+    if (change.title !== undefined) {
+      const title = change.title.trim()
+      if (!title) throw new HubError("title must be 1 to 120 characters")
+      limited(lengthProblem("title", title, LIMITS.title, ADVICE.title, true))
+      page.title = title
+    }
+    if (change.summary !== undefined) {
+      summaryLimit(change.summary)
+      page.summary = change.summary.trim()
+    }
+    this.store.writePage(page)
+    this.changed(id)
+    return toWorkstream(page)
+  }
+
+  // Shelves a workstream: hidden from Home, everything kept, undone by unarchiveWorkstream. It
+  // refuses while an agent holds the lease, unless forced: someone is working on it.
+  archiveWorkstream(id: string, reason: string, force = false): Workstream {
+    const page = this.page(id)
+    if (page.archived) throw new HubError(`${id} is already archived`, 409)
+    const why = reason.trim()
+    if (!why) throw new HubError("give a reason for archiving")
+    const leaseUntil = page.holder ? Date.parse(page.holder.until) : 0
+    if (!force && leaseUntil > this.now().getTime()) {
+      throw new HubError(
+        `${id} is being worked on (a session called the hub about it before ${page.holder?.until}). Wait for the lease to end or pass force: true.`,
+        409,
+      )
+    }
+    page.archived = { at: this.stamp().toISOString(), reason: why }
+    this.store.writePage(page)
+    this.changed(id)
+    return toWorkstream(page)
+  }
+
+  unarchiveWorkstream(id: string): Workstream {
+    const page = this.page(id)
+    if (!page.archived) throw new HubError(`${id} is not archived`, 409)
+    page.archived = undefined
+    this.store.writePage(page)
+    this.changed(id)
+    return toWorkstream(page)
+  }
+
+  // Removes a workstream and every file under it, for good. Two guards: it must be archived first,
+  // and `confirm` must repeat its id, so one stray call cannot do it.
+  deleteWorkstream(id: string, confirm: string): void {
+    const page = this.page(id)
+    if (!page.archived) {
+      throw new HubError(`archive ${id} first; only an archived workstream can be deleted`, 409)
+    }
+    if (confirm !== id) {
+      throw new HubError(`confirm must equal the workstream id "${id}"; nothing was deleted`)
+    }
+    for (const batch of this.store.readBatches(id)) this.cancelHold(batch.id)
+    this.store.removeWorkstream(id)
+    this.changed(id)
+  }
+
+  archiveView(id: string, archiveId: string): ArchiveView {
+    const page = this.page(id)
+    const archive = this.store.readArchives(id).find((a) => a.id === archiveId)
+    if (!archive) throw notFound(`archive "${archiveId}" of ${id}`)
+    return {
+      workstream: toWorkstream(page),
+      archive: summaryOf(archive),
+      blocks: archive.blocks.map((b) => {
+        const described = describeBlock(b.id, b.mdx, { internal: true })
+        const block: BlockView = {
+          id: b.id,
+          kind: b.kind,
+          version: 0,
+          createdAt: archive.at,
+          updatedAt: archive.at,
+          tree: described.tree,
+          interactive: described.interactive,
+          answered: false,
+          chosen: [],
+          changed: null,
+          threads: [],
+        }
+        return { block, comments: b.comments }
+      }),
+    }
+  }
+
+  // Stores a whole batch at once, then holds the wake of the owning session for holdMs. Any bad
+  // item rejects the batch and nothing is stored. With `clientId`, a batch id the viewer made: a
+  // POST again with the same id and items gets the batch already stored, with no second wake.
+  submitBatch(id: string, rawItems: unknown, clientId?: string): Batch {
+    if (clientId !== undefined) {
+      if (!isBatchId(clientId)) throw new HubError(`"${clientId}" is not a batch id (a ULID)`)
+      const known = this.getBatch(clientId)
+      if (known) return this.repeatBatch(known, id, rawItems)
+    }
+    const page = this.page(id)
+    const events = liveEvents(page, this.store.readEvents(id))
+    const checked = checkBatch(
+      rawItems,
+      (block) => this.shapeOf(id, block),
+      answerKeys(events),
+      leftKeys(events),
+    )
+    this.requireImages(id, checked)
+    const at = this.stamp()
+    const batchId = clientId ?? eventId(at)
+    const seq = Math.max(0, ...this.store.readBatches(id).map((b) => b.seq)) + 1
+    const prompt = batchPrompt(page, batchId, checked)
+    const responses = checked.map((item) => responseOf(id, batchId, at, item))
+    const batch: Batch = {
+      id: batchId,
+      workstream: id,
+      seq,
+      at: at.toISOString(),
+      holdUntil: new Date(at.getTime() + this.holdMs).toISOString(),
+      state: "held",
+      items: checked.length,
+      prompt,
+      wake: null,
+      responses,
+      ...(clientId !== undefined ? { digest: digestOf(rawItems) } : {}),
+    }
+    // The batch record goes first: a crash before its events are written is repaired on start.
+    this.store.writeBatch(batch)
+    for (const response of responses) this.store.appendEvent(id, response)
+    this.changed(id, { id: batchId, state: "landed" })
+    this.holds.set(
+      batchId,
+      setTimeout(() => void this.send(id, batchId), Math.max(0, this.holdMs)),
+    )
+    return batch
+  }
+
+  // Every picture an item names must already be stored in the workstream.
+  private requireImages(id: string, items: CheckedItem[]): void {
+    const errors: { index: number; error: string }[] = []
+    items.forEach((item, index) => {
+      const images = "images" in item ? (item.images ?? []) : []
+      const missing = images.find((name) => !this.assetPath(id, name))
+      if (missing)
+        errors.push({ index, error: `image "${missing}" was not uploaded; attach it again` })
+    })
+    if (errors.length > 0) throw new BatchError(errors)
+  }
+
+  // The stored batch for a repeated POST. It must be the same batch: same workstream, same items,
+  // and not undone.
+  private repeatBatch(known: Batch, workstream: string, rawItems: unknown): Batch {
+    if (known.workstream !== workstream) {
+      throw new HubError(`batch "${known.id}" belongs to another workstream`, 409)
+    }
+    if (known.state === "undone") throw new HubError(`batch "${known.id}" was undone`, 409)
+    if (known.digest !== digestOf(rawItems)) {
+      throw new HubError(`batch "${known.id}" was stored with other items`, 409)
+    }
+    return known
+  }
+
+  // Removes a held batch and its items, and cancels the wake. Only a batch still in its hold can
+  // be undone. Undoing an undone batch is a no-op, so a repeated undo gets the same result.
+  undoBatch(batchId: string): void {
+    const batch = this.getBatch(batchId)
+    if (!batch) throw notFound(`batch "${batchId}"`)
+    if (batch.state === "undone") return
+    if (batch.state !== "held" || this.now() >= new Date(batch.holdUntil)) {
+      throw new HubError(`batch "${batchId}" was already sent; it can no longer be undone`, 409)
+    }
+    this.cancelHold(batchId)
+    // The state is written first: if the process stops before the events are removed, the next
+    // start removes them (repairBatches), so an undone batch never comes back.
+    this.store.writeBatch({ ...batch, state: "undone" })
+    this.store.removeEvents(batch.workstream, (e) => e.type === "response" && e.batch === batchId)
+    this.changed(batch.workstream, { id: batchId, state: "undone" })
+  }
+
+  // Sends every held batch now and waits for the wakes. Called on start, so a batch held across a
+  // restart still wakes its session. Also repairs batches cut short by a crash, retries the
+  // undelivered batches, and moves owners to their root sessions. One unreadable workstream or
+  // batch is logged and skipped; it does not stop the others.
+  async flushHeld(): Promise<void> {
+    for (const id of this.store.listIds()) {
+      try {
+        this.repairBatches(id)
+        this.backfillAcks(id)
+        await this.currentOwner(this.store.readPage(id))
+        this.releaseEventRoutes(id)
+        for (const batch of this.store.readBatches(id)) {
+          if (batch.nudge) {
+            // A nudge cut short by a stop is never retried. It is settled as failed, so it cannot
+            // hold the answers cursor of a subscription.
+            if (batch.state === "held") {
+              const wake = { delivered: false, reason: "the hub stopped before the nudge was sent" }
+              this.store.writeBatch({ ...batch, state: "undelivered", wake })
+            }
+            continue
+          }
+          if (batch.state === "held" || batch.state === "undelivered") void this.send(id, batch.id)
+        }
+      } catch (error) {
+        console.error(`status-hub: could not start ${id}: ${(error as Error).message}`)
+      }
+    }
+    await this.desk.flushHeld()
+    while (this.sends.size > 0) await Promise.all([...this.sends])
+  }
+
+  // Subscriptions do not survive a restart, so a batch routed to one and not yet read waits again.
+  // Whoever subscribes next gets it.
+  private releaseEventRoutes(id: string): void {
+    for (const batch of this.store.readBatches(id)) {
+      if (batch.nudge || batch.state !== "sent" || batch.wake?.via !== "event") continue
+      if (batch.pickedAt) continue
+      if (batch.ackedAt) continue
+      const { listener: _listener, sentAt: _sentAt, ...rest } = batch
+      const wake = { delivered: false, reason: NO_LISTENER }
+      this.store.writeBatch({ ...rest, state: "undelivered", wake })
+    }
+  }
+
+  // Puts a batch back to waiting for a listener. It takes the next batch number: a subscription
+  // that already read past the old number (because the batch was routed to someone else) would
+  // otherwise never be told of it.
+  private requeue(id: string, batch: Batch): void {
+    const { listener: _listener, sentAt: _sentAt, ...rest } = batch
+    const seq = Math.max(0, ...this.store.readBatches(id).map((b) => b.seq)) + 1
+    const wake = { delivered: false, reason: NO_LISTENER }
+    this.store.writeBatch({ ...rest, seq, state: "undelivered", wake })
+  }
+
+  // Makes the event log agree with the batch records: a stored batch's events are appended when
+  // they are missing, and an undone batch's events are removed.
+  private repairBatches(id: string): void {
+    const events = this.store.readEvents(id)
+    const present = new Set(events.map((e) => e.id))
+    for (const batch of this.store.readBatches(id)) {
+      try {
+        if (batch.state === "undone") {
+          if (events.some((e) => e.type === "response" && e.batch === batch.id)) {
+            this.store.removeEvents(id, (e) => e.type === "response" && e.batch === batch.id)
+          }
+          continue
+        }
+        for (const response of batch.responses) {
+          if (!present.has(response.id)) this.store.appendEvent(id, response)
+        }
+      } catch (error) {
+        console.error(`status-hub: could not repair batch ${batch.id}: ${(error as Error).message}`)
+      }
+    }
+  }
+
+  // Sends stored before ackedAt existed have none. A sent batch is answered by the first agent write
+  // after its sentAt: a page change, a note, a state change or a resolution. Found on start.
+  private backfillAcks(id: string): void {
+    const page = this.store.readPage(id)
+    const writes = [
+      page.updatedAt,
+      ...this.store
+        .readEvents(id)
+        .filter((e) => e.type === "notification" || e.type === "state" || e.type === "resolve")
+        .map((e) => e.at),
+    ].map((at) => Date.parse(at))
+    for (const batch of this.store.readBatches(id)) {
+      if (batch.nudge || batch.state !== "sent" || batch.ackedAt || !batch.sentAt) continue
+      const after = Date.parse(batch.sentAt)
+      const later = writes.filter((t) => t > after)
+      if (later.length === 0) continue
+      this.store.writeBatch({ ...batch, ackedAt: new Date(Math.min(...later)).toISOString() })
+    }
+  }
+
+  private cancelHold(batchId: string): void {
+    const timer = this.holds.get(batchId)
+    if (timer) clearTimeout(timer)
+    this.holds.delete(batchId)
+  }
+
+  private send(workstream: string, batchId: string): Promise<void> {
+    this.cancelHold(batchId)
+    const run = this.deliver(workstream, batchId).catch((error) => console.error(error))
+    this.sends.add(run)
+    void run.finally(() => this.sends.delete(run))
+    return run
+  }
+
+  // Routes a batch once its hold is over. A subscribed listener gets it (see chooseListener); with
+  // none, the owning session is woken directly when the fallback is on, else the batch waits for an
+  // agent to subscribe. The wake prompt says where the batch went.
+  private async deliver(workstream: string, batchId: string): Promise<void> {
+    if (this.delivering.has(batchId)) return
+    this.delivering.add(batchId)
+    try {
+      await this.deliverOnce(workstream, batchId)
+    } finally {
+      this.delivering.delete(batchId)
+    }
+  }
+
+  private async deliverOnce(workstream: string, batchId: string): Promise<void> {
+    const batch = this.store.readBatches(workstream).find((b) => b.id === batchId)
+    if (batch?.state !== "held" && batch?.state !== "undelivered") return
+    const writes = this.writes.get(workstream) ?? 0
+    const owner = await this.currentOwner(this.page(workstream))
+    const listener = this.chooseListener(this.page(workstream), owner)
+    if (listener !== undefined) {
+      const sentAt = this.stamp().toISOString()
+      const wake = { delivered: true, via: "event" as const }
+      this.store.writeBatch({ ...batch, state: "sent", wake, listener, sentAt })
+      this.changed(workstream, { id: batchId, state: "sent" })
+      return
+    }
+    if (!this.wakeFallback) {
+      const wake = { delivered: false, reason: NO_LISTENER }
+      this.store.writeBatch({ ...batch, state: "undelivered", wake })
+      this.changed(workstream, { id: batchId, state: "undelivered" })
+      return
+    }
+    const holder = this.freshHolder(this.page(workstream))
+    const routes: { session: string; line: string }[] = []
+    if (holder && holder !== owner) {
+      routes.push({ session: holder, line: ROUTE_SUBAGENT })
+    }
+    if (owner) {
+      routes.push({
+        session: owner,
+        line: routes.length > 0 ? ROUTE_FALLBACK : ROUTE_MAIN,
+      })
+    }
+    let wake: WakeResult = { delivered: false, reason: "this workstream has no owning session" }
+    for (const route of routes) {
+      const text = batch.nudge ? batch.prompt : withRoute(batch.prompt, route.line)
+      wake = await this.wakeSafely(route.session, text)
+      if (wake.delivered) break
+    }
+    // The workstream may have been deleted while the wake was in flight; writing the batch now
+    // would bring its directory back.
+    if (!this.store.listIds().includes(workstream)) return
+    const state = wake.delivered ? "sent" : "undelivered"
+    const sentAt = wake.delivered ? this.stamp().toISOString() : undefined
+    const stored = wake.delivered ? { ...wake, via: "wake" as const } : wake
+    this.store.writeBatch({ ...batch, state, wake: stored, ...(sentAt ? { sentAt } : {}) })
+    // The agent may have written while the wake was in flight; that write acknowledges this send.
+    if (wake.delivered && (this.writes.get(workstream) ?? 0) !== writes)
+      this.acknowledge(workstream)
+    this.changed(workstream, { id: batchId, state })
+  }
+
+  // Which subscription gets a batch: the fresh lease holder if it subscribed, else the owner if it
+  // did, else any listener. Sessions match exactly, so a holder is never served through the owner's
+  // subscription (and the other way round). Undefined when nobody listens.
+  private chooseListener(page: Page, owner: string | null): string | undefined {
+    const sessions = this.listenersOf(page.id)
+    const holder = this.freshHolder(page)
+    if (holder !== undefined && sessions.includes(holder)) return holder
+    if (owner && sessions.includes(owner)) return owner
+    return sessions[0]
+  }
+
+  // The sessions subscribed to a workstream's answers, in the order they subscribed. "" is a
+  // subscription that named none.
+  listenersOf(workstream: string): string[] {
+    const sessions = [...this.listening.values()]
+      .filter((l) => l.workstream === workstream)
+      .map((l) => l.session)
+    return [...new Set(sessions)]
+  }
+
+  // A subscription to a workstream's answers began. Batches that were waiting for a listener go to
+  // one now. `id` is the subscription's id, `session` the one it named (none: "").
+  async listen(id: string, workstream: string, session = ""): Promise<void> {
+    this.listening.set(id, { workstream, session })
+    this.changed(workstream)
+    for (const batch of this.store.readBatches(workstream)) {
+      if (batch.state === "undelivered" && !batch.nudge) await this.send(workstream, batch.id)
+    }
+  }
+
+  // A subscription ended. When it was the last one for its session, the batches routed to it that
+  // the agent has not read go back to waiting, and are routed again to whoever else listens.
+  async unlisten(id: string): Promise<void> {
+    const gone = this.listening.get(id)
+    if (!gone) return
+    this.listening.delete(id)
+    if (this.listenersOf(gone.workstream).includes(gone.session)) return
+    if (!this.store.has(gone.workstream)) return
+    for (const batch of this.store.readBatches(gone.workstream)) {
+      if (batch.nudge || batch.state !== "sent" || batch.listener !== gone.session) continue
+      if (batch.pickedAt) continue
+      if (batch.ackedAt) continue
+      this.requeue(gone.workstream, batch)
+      await this.send(gone.workstream, batch.id)
+    }
+    this.changed(gone.workstream)
+  }
+
+  // What the `answers` subscription of `session` on `workstream` is told after `cursor`. Batches
+  // whose hold is over but which a timer has not routed yet are routed first.
+  async answersAfter(
+    workstream: string,
+    session: string,
+    cursor: string | null,
+    opts: { maxEvents?: number; maxAgeMs?: number } = {},
+  ): Promise<AnswersRead> {
+    const page = this.page(workstream)
+    if (page.state === "finished") throw new HubError(`workstream "${workstream}" is finished`, 409)
+    const due = this.now().toISOString()
+    for (const batch of this.store.readBatches(workstream)) {
+      if (batch.nudge) continue
+      const ready =
+        (batch.state === "held" && batch.holdUntil <= due) || batch.state === "undelivered"
+      if (ready && this.listenersOf(workstream).length > 0) await this.send(workstream, batch.id)
+    }
+    return readAnswers(this.store.readBatches(workstream), {
+      workstream,
+      listener: session,
+      cursor,
+      now: this.now(),
+      ...opts,
+    })
+  }
+
+  // Ends every answers subscription of a finished workstream: the events layer is told to stop them.
+  listenerIds(workstream: string): string[] {
+    return [...this.listening].filter(([, l]) => l.workstream === workstream).map(([id]) => id)
+  }
+
+  // The agent read these batches with get_responses. A batch that had not been delivered counts as
+  // delivered now: the agent has the answers.
+  private pickup(workstream: string, batchIds: Set<string>): void {
+    for (const batch of this.store.readBatches(workstream)) {
+      if (!batchIds.has(batch.id) || batch.pickedAt) continue
+      if (batch.state === "held" || batch.state === "undone") continue
+      const pickedAt = this.stamp().toISOString()
+      if (batch.state === "undelivered") {
+        const wake = { delivered: true, via: "pickup" as const }
+        this.store.writeBatch({ ...batch, state: "sent", wake, sentAt: pickedAt, pickedAt })
+        this.changed(workstream, { id: batch.id, state: "sent" })
+      } else {
+        this.store.writeBatch({ ...batch, pickedAt })
+      }
+    }
+  }
+
+  // The session holding a workstream while its lease is fresh; undefined once it has lapsed.
+  private freshHolder(page: Page): string | undefined {
+    const holder = page.holder
+    if (!holder || holder.until <= this.now().toISOString()) return undefined
+    return holder.session
+  }
+
+  private async wakeSafely(owner: string, prompt: string): Promise<WakeResult> {
+    try {
+      return await this.wake(owner, prompt)
+    } catch (error) {
+      return { delivered: false, reason: (error as Error).message }
+    }
+  }
+
+  // Re-resolves the owner to its root and stores it. A workstream a subagent made before roots were
+  // tracked moves to the main chat the next time it is woken, or when the hub starts. Re-reads the
+  // page first, so a write made while the lookup was in flight is not lost.
+  private async currentOwner(page: Page): Promise<string | null> {
+    if (!page.owner) return null
+    const root = await this.rootOf(page.owner)
+    if (root !== page.owner) {
+      const fresh = this.store.readPage(page.id)
+      fresh.owner = root
+      this.store.writePage(fresh)
+      return root
+    }
+    return page.owner
+  }
+
+  // Sends an undelivered batch again, now. Its items stay on the page. A batch already sent is
+  // left as it is, so a repeated retry gets the same result.
+  retry(batchId: string): void {
+    const batch = this.getBatch(batchId)
+    if (!batch) throw notFound(`batch "${batchId}"`)
+    if (batch.state === "sent") return
+    if (batch.nudge) throw new HubError("a nudge is not retried; nudge again", 409)
+    if (batch.state !== "undelivered") {
+      throw new HubError(
+        `batch "${batchId}" is ${batch.state}; only an undelivered batch can be retried`,
+        409,
+      )
+    }
+    void this.send(batch.workstream, batchId)
+  }
+
+  getBatch(batchId: string): Batch | undefined {
+    for (const id of this.store.listIds()) {
+      const batch = this.store.readBatches(id).find((b) => b.id === batchId)
+      if (batch) return batch
+    }
+    return undefined
+  }
+
+  private answeredKeys(page: Page): Set<string> {
+    return answerKeys(liveEvents(page, this.store.readEvents(page.id)))
+  }
+
+  // The responses the agent may read: a batch still in its hold is not visible, so an undo cannot
+  // leave the agent with answers it was never meant to see. Reading records the pickup.
+  // `pickup: false` reads without recording a pickup, so a cleanup read takes nothing from the agent.
+  responses(opts: { workstream?: string; since?: string; pickup?: boolean } = {}): {
+    responses: Response[]
+    cursor: string | null
+  } {
+    const ids = opts.workstream ? [this.page(opts.workstream).id] : this.store.listIds()
+    const picked = new Map<string, Set<string>>()
+    const found = ids
+      .flatMap((id) => {
+        const now = this.now().toISOString()
+        const held = new Set(
+          this.store
+            .readBatches(id)
+            .filter((b) => b.state === "held" && b.holdUntil > now)
+            .map((b) => b.id),
+        )
+        return this.store
+          .readEvents(id)
+          .filter((e): e is Response => e.type === "response" && !held.has(e.batch))
+      })
+      .filter((r) => !opts.since || r.id > opts.since)
+      .sort((a, b) => a.id.localeCompare(b.id))
+    for (const r of found) {
+      const set = picked.get(r.workstream) ?? new Set<string>()
+      set.add(r.batch)
+      picked.set(r.workstream, set)
+    }
+    if (opts.pickup !== false)
+      for (const [workstream, batches] of picked) this.pickup(workstream, batches)
+    return { responses: found, cursor: found.at(-1)?.id ?? opts.since ?? null }
+  }
+
+  // Asks the agent of a stale workstream for an update. It is woken the way answers wake it: the
+  // subscribed listener hears an `answers` event of kind nudge, else the holder or owner session is
+  // woken directly. A repeat with the same `clientId` returns the nudge already made; a second
+  // nudge within the cooldown is refused (429). The result says what became of it.
+  async nudge(id: string, clientId?: string): Promise<NudgeView> {
+    if (clientId !== undefined) {
+      if (!isBatchId(clientId)) throw new HubError(`"${clientId}" is not a nudge id (a ULID)`)
+      const known = this.getBatch(clientId)
+      if (known) {
+        if (known.workstream !== id || !known.nudge) {
+          throw new HubError(`"${clientId}" is not a nudge of ${id}`, 409)
+        }
+        return nudgeViewOf(known, this.nudgeCooldownMs, NO_LISTENER)
+      }
+    }
+    const page = this.page(id)
+    if (page.state === "finished") throw new HubError(`workstream "${id}" is finished`, 409)
+    if (this.nudging.has(id)) throw new HubError(`${id} is being nudged now; wait a moment`, 429)
+    const last = this.nudgesFor(id).at(-1)
+    const retryAt = last?.retryAt ? Date.parse(last.retryAt) : 0
+    if (retryAt > this.now().getTime()) {
+      throw new HubError(`${id} was nudged at ${last?.at}; wait until ${last?.retryAt}`, 429)
+    }
+    const stored = this.store.readEvents(id)
+    const stale = this.staleFor(page, stored, this.turnFor(page, liveEvents(page, stored)))
+    if (!stale) throw new HubError(`${id} is not idle: the agent wrote to it recently`, 409)
+    const at = this.stamp()
+    const batchId = clientId ?? eventId(at)
+    const seq = Math.max(0, ...this.store.readBatches(id).map((b) => b.seq)) + 1
+    this.nudging.add(id)
+    try {
+      this.store.writeBatch({
+        id: batchId,
+        workstream: id,
+        seq,
+        at: at.toISOString(),
+        holdUntil: at.toISOString(),
+        state: "held",
+        items: 0,
+        prompt: nudgeText(page.title, id, stale.minutes),
+        wake: null,
+        responses: [],
+        nudge: { idleMinutes: stale.minutes },
+      })
+      await this.send(id, batchId)
+    } finally {
+      this.nudging.delete(id)
+    }
+    const done = this.getBatch(batchId)
+    if (!done) throw notFound(`nudge "${batchId}"`)
+    return nudgeViewOf(done, this.nudgeCooldownMs, NO_LISTENER)
+  }
+
+  private nudgesFor(id: string): NudgeView[] {
+    return nudgesOf(this.store.readBatches(id), this.nudgeCooldownMs, NO_LISTENER)
+  }
+
+  // The agent's newest write to a page: a block, a state change, a note or a resolution.
+  private staleFor(page: Page, events: HubEvent[], turn: Turn): Stale | null {
+    const lastAgentWrite = [
+      page.updatedAt,
+      ...events
+        .filter((e) => e.type === "notification" || e.type === "state" || e.type === "resolve")
+        .map((e) => e.at),
+    ]
+      .sort()
+      .at(-1) as string
+    return staleOf({
+      state: page.state,
+      archived: page.archived !== undefined,
+      turn,
+      lastAgentWrite,
+      batches: this.store.readBatches(page.id),
+      now: this.now().getTime(),
+      thresholdMs: this.staleMs,
+    })
+  }
+
+  view(id: string): WorkstreamView {
+    const page = this.page(id)
+    const stored = this.store.readEvents(id)
+    // Only what still belongs to the page: responses and drafts on a removed block are archived.
+    const events = liveEvents(page, stored)
+    return {
+      workstream: toWorkstream(page),
+      turn: this.turnFor(page, events),
+      blocks: page.blocks.map((ref) => this.blockView(page, ref, events)),
+      events,
+      notes: notesOf(events),
+      archives: this.store.readArchives(id).map(summaryOf),
+      undelivered: this.store
+        .readBatches(id)
+        .filter((b) => b.state === "undelivered" && !b.nudge)
+        .map((b) => b.id),
+      sends: this.sendsOf(id),
+      holder: page.holder ?? null,
+      stale: this.staleFor(page, stored, this.turnFor(page, events)),
+      nudges: this.nudgesFor(id),
+    }
+  }
+
+  block(id: string, block: string): BlockView {
+    const page = this.page(id)
+    const ref = page.blocks.find((b) => b.id === block)
+    if (!ref) throw notFound(`block "${block}" in ${id}`)
+    return this.blockView(page, ref, this.store.readEvents(id))
+  }
+
+  assetPath(id: string, name: string): string | undefined {
+    const path = `${this.store.assetDir(id)}/${name}`
+    if (!/^[a-f0-9]{12}\.(png|jpe?g|gif|webp|svg|html|diff)$/.test(name)) return undefined
+    return existsSync(path) ? path : undefined
+  }
+
+  // Stores a picture an agent uploads (put_asset). The returned name goes in <Image asset=>.
+  putAsset(id: string, name: string, base64: string): string {
+    this.page(id)
+    return storeUpload(this.store.assetDir(id), name, base64)
+  }
+
+  private page(id: string): Page {
+    if (!isWorkstreamId(id) || !this.store.has(id)) throw notFound(`workstream "${id}"`)
+    return this.store.readPage(id)
+  }
+
+  // Every agent write to a page goes through here (the MCP tools), so the Sent card hears of it.
+  // True when the write acknowledged a send, which changes Home's pending-send count.
+  private touch(page: Page): boolean {
+    page.updatedAt = this.stamp().toISOString()
+    this.store.writePage(page)
+    return this.wroteAgent(page.id)
+  }
+
+  // The agent wrote to the page: every send it was woken for is acknowledged by this write.
+  private wroteAgent(id: string): boolean {
+    this.writes.set(id, (this.writes.get(id) ?? 0) + 1)
+    return this.acknowledge(id)
+  }
+
+  private acknowledge(id: string): boolean {
+    let acked = false
+    for (const batch of this.store.readBatches(id)) {
+      if (batch.state === "sent" && !batch.ackedAt && !batch.nudge) {
+        this.store.writeBatch({ ...batch, ackedAt: this.stamp().toISOString() })
+        acked = true
+      }
+    }
+    return acked
+  }
+
+  // The Sent card's sends: every one the agent has not written after, and the newest one it has.
+  private sendsOf(id: string): SentSend[] {
+    const live = this.store.readBatches(id).filter((b) => b.state !== "undone" && !b.nudge)
+    const newestAcked = live.filter((b) => b.ackedAt).at(-1)
+    return live
+      .filter((b) => !b.ackedAt || b.id === newestAcked?.id)
+      .map((b) => ({
+        id: b.id,
+        at: b.at,
+        state: b.state,
+        holdUntil: b.state === "held" ? b.holdUntil : null,
+        sentAt: b.sentAt ?? null,
+        ackedAt: b.ackedAt ?? null,
+        noListener: b.state === "undelivered" && b.wake?.reason === NO_LISTENER,
+        items: b.responses,
+      }))
+  }
+
+  // `blocks` names the blocks that were added or changed; the viewer marks them.
+  private changed(id: string, batch?: Change["batch"], blocks?: string[], home = true): void {
+    for (const listener of this.listeners)
+      listener({
+        workstream: id,
+        home,
+        batch,
+        ...(blocks && blocks.length > 0 ? { blocks } : {}),
+      })
+  }
+
+  private readBlock(id: string, block: string): string {
+    return this.store.readBlock(id, block) ?? ""
+  }
+
+  private uniqueId(base: string): string {
+    let id = base
+    for (let n = 2; this.store.has(id); n++) id = `${base}-${n}`
+    return id
+  }
+
+  private indexAfter(blocks: BlockRef[], after: string | null | undefined, self: string): number {
+    if (after === undefined || after === null) return 0
+    if (after === self) throw new HubError(`block "${self}" cannot go after itself`)
+    const at = blocks.findIndex((b) => b.id === after)
+    if (at < 0) throw notFound(`block "${after}" to place after`)
+    return at + 1
+  }
+
+  // Checks one block and imports its images. Nothing on the page changes here.
+  private prepareBlock(
+    id: string,
+    block: string,
+    mdx: string,
+    opts: { internal?: boolean } = {},
+  ): Prepared {
+    if (!isBlockId(block))
+      throw new HubError(`block id "${block}" must be lowercase letters, digits or dashes`)
+    // An inline <Html> body is stored as an asset, so only the rewritten element is checked here.
+    const inline = inlineHtml(this.store.assetDir(id), mdx)
+    let text = inline ?? mdx
+    if (text.length > MAX_BLOCK_BYTES)
+      throw new HubError(`block "${block}" is over ${MAX_BLOCK_BYTES} bytes`)
+    let described: Described
+    let settled: string[]
+    try {
+      // The whole block is checked against the write limits first, so a settled Decision is too.
+      describeBlock(block, text, { ...opts, limits: true })
+      // Settled Decisions are cut out first; the live part is what the page keeps.
+      const split = settledDecisions(block, text)
+      settled = split.settled
+      text = split.live
+      if (text.trim() === "") {
+        return { block, source: "", kind: "Decision", interactive: null, settled, warnings: [] }
+      }
+      described = describeBlock(block, text, opts)
+    } catch (error) {
+      if (error instanceof BlockError) throw new HubError(error.message)
+      throw error
+    }
+    const source = this.importAssets(id, text, described)
+    if (source !== text) described = describeBlock(block, source, opts)
+    const soft = described.kind === "markdown" ? markdownWarning(block, source) : null
+    return {
+      block,
+      source,
+      kind: described.kind,
+      interactive: described.interactive,
+      settled,
+      warnings: soft ? [soft] : [],
+    }
+  }
+
+  // Puts a prepared block at its place. Same content keeps the block's threads; new content marks
+  // it changed, so its earlier comments show as outdated. A block put on the page again is a new
+  // instance: its responses start from now.
+  // Returns true when the block is new or its content changed (the viewer marks it).
+  private place(
+    page: Page,
+    block: Prepared,
+    after?: string | null,
+    at: Date = this.stamp(),
+  ): boolean {
+    const stamp = at.toISOString()
+    const existing = page.blocks.find((b) => b.id === block.block)
+    const rest = page.blocks.filter((b) => b.id !== block.block)
+    const before = existing ? this.readBlock(page.id, block.block) : undefined
+    const edited = existing !== undefined && before !== block.source
+    const changed = edited ? stamp : existing?.changed
+    // The version is the time of the last change, and never lower than the one before.
+    const version = existing
+      ? edited
+        ? Math.max(at.getTime(), existing.version + 1)
+        : existing.version
+      : at.getTime()
+    const ref: BlockRef = {
+      id: block.block,
+      kind: block.kind,
+      since: existing ? existing.since : stamp,
+      ...(changed ? { changed } : {}),
+      createdAt: existing ? existing.createdAt : stamp,
+      updatedAt: existing && !edited ? existing.updatedAt : stamp,
+      version,
+    }
+    if (edited && before !== undefined) this.store.writePrevBlock(page.id, block.block, before)
+    const index =
+      block.block === "finished"
+        ? rest.length
+        : after === undefined
+          ? existing
+            ? page.blocks.indexOf(existing)
+            : rest.length
+          : this.indexAfter(rest, after, block.block)
+    rest.splice(index, 0, ref)
+    this.store.writeBlock(page.id, block.block, block.source)
+    page.blocks = rest
+    return !existing || edited
+  }
+
+  // Takes blocks off the page into a new archive entry, with their comments. Their files go too.
+  private archive(page: Page, reason: ArchiveReason, at: Date, refs: BlockRef[]): void {
+    const events = this.store.readEvents(page.id)
+    const archive: Archive = {
+      id: eventId(at),
+      at: at.toISOString(),
+      reason,
+      blocks: refs.map((ref) => ({
+        id: ref.id,
+        kind: ref.kind,
+        mdx: this.readBlock(page.id, ref.id),
+        comments: instanceComments(ref, events).map((c) => ({
+          id: c.id,
+          at: c.at,
+          text: c.text ?? "",
+          ...(c.quote ? { quote: c.quote } : {}),
+          ...(c.anchor ? { anchor: c.anchor } : {}),
+        })),
+      })),
+    }
+    this.store.writeArchive(page.id, archive)
+    const gone = new Set(refs.map((r) => r.id))
+    for (const id of gone) this.store.removeBlock(page.id, id)
+    page.blocks = page.blocks.filter((b) => !gone.has(b.id))
+  }
+
+  private importAssets(id: string, mdx: string, described: Described): string {
+    for (const name of described.assets) {
+      if (!existsSync(`${this.store.assetDir(id)}/${name}`)) {
+        throw new HubError(`no uploaded image "${name}" in ${id}; upload it with put_asset first`)
+      }
+    }
+    if (described.images.length === 0) return mdx
+    let source = mdx
+    for (const image of [...described.images].reverse()) {
+      const name = importAsset(this.store.assetDir(id), image.file)
+      source = `${source.slice(0, image.start)}file="${name}"${source.slice(image.end)}`
+    }
+    return source
+  }
+
+  // The block's interactive part and steps; undefined when the page has no such block.
+  private shapeOf(id: string, block: string): BlockShape | undefined {
+    const mdx = this.store.readBlock(id, block)
+    if (mdx === undefined) return undefined
+    const { interactive, steps } = describeBlock(block, mdx, { internal: true })
+    return { interactive, steps }
+  }
+
+  private blockView(page: Page, ref: BlockRef, events: HubEvent[]): BlockView {
+    const block = ref.id
+    const mdx = this.readBlock(page.id, block)
+    const described = describeBlock(block, mdx, { internal: true })
+    const previous = ref.version > 1 ? this.store.readPrevBlock(page.id, block) : undefined
+    const source = previous === undefined ? undefined : this.readBlock(page.id, block)
+    const answers = matchingAnswers(
+      liveEvents(page, events).filter((e): e is Response => e.type === "response" && isAnswer(e)),
+      block,
+      described.interactive,
+    )
+    const single = answers.filter((e) => e.question === undefined)
+    const questions =
+      described.interactive?.type === "asks"
+        ? questionStates(described.interactive.asks, answers)
+        : undefined
+    const left = new Set(
+      liveEvents(page, events)
+        .filter((e): e is Response => e.type === "response" && e.kind === "leave")
+        .filter((e) => e.block === block)
+        .map((e) => e.step),
+    )
+    const steps = described.steps.map((step) => ({ ...step, out: left.has(step.id) }))
+    const fingerprint = currentFingerprint(described.interactive)
+    return {
+      id: block,
+      kind: ref.kind,
+      tree: described.tree,
+      interactive: described.interactive,
+      ...(steps.length > 0 ? { steps } : {}),
+      answered: questions ? questions.every((q) => q.answered) : single.length > 0,
+      chosen: single.at(-1)?.choice ?? [],
+      ...(single.at(-1)?.text ? { text: single.at(-1)?.text } : {}),
+      ...(questions ? { questions } : {}),
+      ...(fingerprint ? { fingerprint } : {}),
+      changed: ref.changed ?? null,
+      version: ref.version,
+      createdAt: ref.createdAt,
+      updatedAt: ref.updatedAt,
+      ...(previous !== undefined && source !== undefined ? { previous, source } : {}),
+      threads: threadsOf(ref, events),
+    }
+  }
+
+  private turnFor(page: Page, events: HubEvent[]): Turn {
+    const answered = answerKeys(liveEvents(page, events))
+    const pending = page.blocks.filter((b) => {
+      const interactive = describeBlock(b.id, this.readBlock(page.id, b.id), {
+        internal: true,
+      }).interactive
+      return pendingOf(b.id, interactive, answered) > 0
+    })
+    return turnOf(
+      pending,
+      events,
+      this.store.readBatches(page.id).filter((b) => !b.nudge),
+    )
+  }
+
+  // The first open question of the page, in page order: its Ask, the first unanswered question of a
+  // group, or the ActionRequired's label. Null when nothing is open.
+  private firstQuestion(id: string): string | null {
+    const page = this.page(id)
+    const answered = this.answeredKeys(page)
+    for (const b of page.blocks) {
+      const interactive = describeBlock(b.id, this.readBlock(id, b.id), {
+        internal: true,
+      }).interactive
+      if (!interactive || pendingOf(b.id, interactive, answered) === 0) continue
+      if (interactive.type === "asks") {
+        const open = interactive.asks.find(
+          (a) => !answered.has(answerKeyNow(b.id, a.id, interactive)),
+        )
+        if (open) return open.question
+      } else {
+        return interactive.type === "ask" ? interactive.question : interactive.label
+      }
+    }
+    return null
+  }
+
+  // Needs you: one per unanswered Ask or ActionRequired, and one per unanswered question of a group.
+  private unanswered(id: string): number {
+    const page = this.page(id)
+    const answered = this.answeredKeys(page)
+    return page.blocks.reduce((count, b) => {
+      const mdx = this.readBlock(id, b.id)
+      const interactive = describeBlock(b.id, mdx, { internal: true }).interactive
+      return count + pendingOf(b.id, interactive, answered)
+    }, 0)
+  }
+}
+
+// `source` is the live MDX (empty when the whole block is settled); `settled` the cut-out Decisions.
+type Prepared = {
+  block: string
+  source: string
+  kind: string
+  interactive: Interactive | null
+  settled: string[]
+  warnings: string[]
+}
+
+// Throws the limit's message as a 400 when there is one.
+function limited(problem: string | null): void {
+  if (problem) throw new HubError(problem)
+}
+
+// A workstream summary is one line within its limit. Empty clears it.
+function summaryLimit(summary: string): void {
+  limited(lengthProblem("summary", summary.trim(), LIMITS.summary, ADVICE.summary, true))
+}
+
+function summaryOf(archive: Archive): ArchiveSummary {
+  return { id: archive.id, at: archive.at, reason: archive.reason, blocks: archive.blocks.length }
+}
+
+// The events that count for the page as it is now. A response to a block counts only from the time
+// that block was put on the page, so an earlier block with the same id cannot answer for a new one.
+function liveEvents(page: Page, events: HubEvent[]): HubEvent[] {
+  const since = new Map(page.blocks.map((b) => [b.id, b.since ?? ""]))
+  return events.filter(
+    (e) =>
+      e.type !== "response" ||
+      e.block === null ||
+      (since.has(e.block) && e.at >= (since.get(e.block) ?? "")),
+  )
+}
+
+// The comments written on this instance of a block.
+function instanceComments(ref: BlockRef, events: HubEvent[]): Response[] {
+  return events.filter(
+    (e): e is Response =>
+      e.type === "response" &&
+      e.kind === "comment" &&
+      e.block === ref.id &&
+      e.at >= (ref.since ?? ""),
+  )
+}
+
+// A thread is resolved once a resolve covers it; otherwise outdated when its block changed after it.
+function threadsOf(ref: BlockRef, events: HubEvent[]): Thread[] {
+  const resolves = events.filter(
+    (e): e is Resolution => e.type === "resolve" && (e.block === null || e.block === ref.id),
+  )
+  return instanceComments(ref, events).map((c) => {
+    const status: ThreadStatus = resolves.some((r) => r.id > c.id)
+      ? "resolved"
+      : ref.changed && c.at < ref.changed
+        ? "outdated"
+        : "current"
+    return {
+      id: c.id,
+      at: c.at,
+      text: c.text ?? "",
+      ...(c.images?.length ? { images: c.images } : {}),
+      ...(c.quote ? { quote: c.quote } : {}),
+      ...(c.anchor ? { anchor: c.anchor } : {}),
+      status,
+    }
+  })
+}
+
+// Progress notes, newest first. Events are appended in order, so reversing keeps time order.
+function notesOf(events: HubEvent[]): Notification[] {
+  return events.filter((e): e is Notification => e.type === "notification").reverse()
+}
+
+function toWorkstream(page: Page): Workstream {
+  const { blocks: _blocks, ...rest } = page
+  return rest
+}
+
+function isAnswer(event: Response): boolean {
+  return event.kind === "answer" || event.kind === "done"
+}
+
+// The keys of the answers on the page (see answerKey). An answer with no fingerprint cannot be
+// matched to an Ask, so it counts for nothing.
+function answerKeys(events: HubEvent[]): Set<string> {
+  return new Set(
+    events
+      .filter((e): e is Response => e.type === "response" && isAnswer(e) && e.block !== null)
+      .map((e) => storedAnswerKey(e.block as string, e.question, e.fingerprint ?? "")),
+  )
+}
+
+// The answers that still match the Ask on the page. An answer to an earlier version of an Ask
+// (different question text, options or labels) does not count, so the question is open again.
+function matchingAnswers(
+  answers: Response[],
+  block: string,
+  interactive: Interactive | null,
+): Response[] {
+  return answers.filter(
+    (e) =>
+      e.block === block &&
+      e.fingerprint !== undefined &&
+      e.fingerprint === currentFingerprint(interactive, e.question),
+  )
+}
+
+// The "block/step" keys of the steps the user has left out, as the batch check reads them.
+function leftKeys(events: HubEvent[]): Set<string> {
+  return new Set(
+    events
+      .filter((e): e is Response => e.type === "response" && e.kind === "leave")
+      .map((e) => `${e.block}/${e.step}`),
+  )
+}
+
+function pendingOf(block: string, interactive: Interactive | null, answered: Set<string>): number {
+  if (!interactive) return 0
+  if (interactive.type === "asks") {
+    return interactive.asks.filter((a) => !answered.has(answerKeyNow(block, a.id, interactive)))
+      .length
+  }
+  return answered.has(answerKeyNow(block, undefined, interactive)) ? 0 : 1
+}
+
+// The key an answer must be filed under to count for this Ask today.
+function answerKeyNow(
+  block: string,
+  question: string | undefined,
+  interactive: Interactive,
+): string {
+  return storedAnswerKey(block, question, currentFingerprint(interactive, question) ?? "")
+}
+
+// The last answer to each question of a group, in the order the group declares them.
+function questionStates(asks: GroupedAsk[], answers: Response[]): QuestionState[] {
+  return asks.map((ask) => {
+    const last = answers.filter((e) => e.question === ask.id).at(-1)
+    return {
+      id: ask.id,
+      answered: last !== undefined,
+      chosen: last?.choice ?? [],
+      ...(last?.text ? { text: last.text } : {}),
+      fingerprint: askFingerprint(ask),
+    }
+  })
+}
+
+function responseOf(workstream: string, batch: string, at: Date, item: CheckedItem): Response {
+  const base = {
+    type: "response" as const,
+    id: eventId(at),
+    at: at.toISOString(),
+    workstream,
+    batch,
+    kind: item.kind,
+  }
+  const images = "images" in item && item.images?.length ? { images: item.images } : {}
+  if (item.kind === "reply") return { ...base, block: null, text: item.text, ...images }
+  if (item.kind === "done") return { ...base, block: item.block, fingerprint: item.fingerprint }
+  if (item.kind === "leave") return { ...base, block: item.block, step: item.step }
+  if (item.kind === "comment")
+    return {
+      ...base,
+      block: item.block,
+      text: item.text,
+      ...images,
+      quote: item.quote,
+      ...(item.anchor ? { anchor: item.anchor } : {}),
+    }
+  return {
+    ...base,
+    block: item.block,
+    ...(item.question ? { question: item.question } : {}),
+    choice: item.choice,
+    text: item.text,
+    ...images,
+    fingerprint: item.fingerprint,
+  }
+}
+
+// A readable stand-in for a session id when OpenCode cannot name it: "ses_example".
+function shortId(session: string): string {
+  return session.slice(0, 12)
+}
+
+// Where a batch went, said in the wake prompt so the session knows why it was woken.
+const ROUTE_SUBAGENT = "This batch was routed to the working subagent, which holds this workstream."
+const ROUTE_MAIN = "This batch was routed to the main chat: no active subagent."
+const ROUTE_FALLBACK =
+  "This batch was routed to the main chat: the working subagent could not be woken."
+
+// Adds the routing line under the prompt's first line.
+function withRoute(prompt: string, line: string): string {
+  const [first, ...rest] = prompt.split("\n")
+  return [first, line, ...rest].join("\n")
+}
+
+// The wake prompt for one batch: every item in order, then where to read the rest.
+function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string {
+  const lines = [
+    `Workstreams: ${items.length} ${items.length === 1 ? "response" : "responses"} on "${page.title}" (${page.id}), batch ${batchId}.`,
+    ...items.map((item, i) => `${i + 1}. ${item.line}`),
+    ...(items.some((i) => "images" in i && i.images?.length)
+      ? [`Read a picture with get_asset(workstream "${page.id}", asset <name>).`]
+      : []),
+    `Read the page with get_page("${page.id}"); earlier replies come from get_responses (batch ${batchId}).`,
+  ]
+  return lines.join("\n")
+}

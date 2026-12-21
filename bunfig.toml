@@ -1,0 +1,2 @@
+[test]
+preload = ["./testing/solid-browser.ts", "./testing/solid-jsx.ts"]

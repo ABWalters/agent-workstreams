@@ -1,0 +1,53 @@
+{
+  "name": "status-hub",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.21.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "dev": "bun src/server/main.ts",
+    "start": "bun src/server/main.ts",
+    "build": "vite build && vite build --mode card",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lint": "biome check . && bun scripts/lint-design.ts",
+    "lint:design": "bun scripts/lint-design.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
+    "@opencode/client": "2.6.6",
+    "lucide-solid": "^1.94.0",
+    "pele": "1.13.0",
+    "remark-gfm": "4.0.1",
+    "remark-mdx": "3.1.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.5",
+    "@babel/preset-typescript": "^8.1.5",
+    "@biomejs/biome": "2.6.8",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/bun": "1.5.0",
+    "@types/node": "^26.0.0",
+    "babel-preset-solid": "1.9.19",
+    "happy-dom": "^21.0.4",
+    "solid-js": "1.9.20",
+    "tailwindcss": "4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "2.3.4",
+    "vite-plugin-solid": "2.11.17"
+  }
+}

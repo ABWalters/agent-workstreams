@@ -1,0 +1,114 @@
+/* GitHub-flavoured Markdown in a block: links, alerts, collapsibles, footnotes. Colours come from
+   the tokens only (DESIGN.md, "Markdown"). */
+.md-link {
+  color: var(--agent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in oklab, var(--agent) 38%, transparent);
+  transition:
+    text-decoration-color 120ms ease-out,
+    color 120ms ease-out;
+}
+.md-link:hover {
+  color: var(--agent);
+  text-decoration-color: currentColor;
+}
+.md-link:active {
+  opacity: 0.7;
+}
+/* A small arrow marks a link that leaves the app. Spoken text is left to the link itself. */
+.md-link[data-external]::after {
+  content: "\2197" / "";
+  margin-left: 0.15em;
+  font-size: 0.75em;
+  text-decoration: none;
+  display: inline-block;
+  opacity: 0.7;
+}
+.md-link:focus-visible,
+.md-summary:focus-visible {
+  outline: 2px solid var(--agent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* A heading's own anchor: shows on hover or focus, always faint on touch. */
+.md-heading {
+  scroll-margin-top: 4.5rem;
+}
+.md-anchor {
+  margin-left: 0.4em;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  opacity: 0;
+  font-weight: 400;
+  transition: opacity 120ms ease-out;
+}
+.md-heading:hover .md-anchor,
+.md-anchor:focus-visible {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .md-anchor {
+    opacity: 0.35;
+  }
+}
+
+/* Tight list items keep their paragraph flush. */
+.md-tight > p {
+  margin: 0;
+}
+.md-task {
+  list-style: none;
+  margin-left: -1.25rem;
+}
+
+/* <details>: the chevron turns, and where the browser can animate the content box it eases
+   open. Elsewhere it opens at once. */
+.md-details {
+  interpolate-size: allow-keywords;
+}
+.md-details > summary {
+  list-style: none;
+}
+.md-details > summary::-webkit-details-marker {
+  display: none;
+}
+.md-details .md-chevron {
+  transition: transform 160ms ease-out;
+}
+.md-details[open] .md-chevron {
+  transform: rotate(90deg);
+}
+.md-details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 200ms ease-out,
+    content-visibility 200ms allow-discrete;
+}
+.md-details[open]::details-content {
+  block-size: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-details .md-chevron,
+  .md-details::details-content {
+    transition: none;
+  }
+}
+
+.md-footnotes li:target {
+  background: var(--agent-soft);
+  border-radius: 4px;
+}
+.md-footnote-ref {
+  scroll-margin-top: 4.5rem;
+}
+.md-task > p {
+  display: inline;
+}
+.md-footnotes p {
+  display: inline;
+  margin: 0;
+}

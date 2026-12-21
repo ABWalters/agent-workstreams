@@ -1,0 +1,61 @@
+// Dictation into a text box: the transcript goes in at the caret, marked so one tap takes it out
+// again, and a one-time hint points at the keyboard's own dictation key for short answers.
+import { createSignal } from "solid-js"
+import { createDictation, type Dictation, type DictationEnv, insertAt } from "./dictation.ts"
+
+const HINT_KEY = "status-hub:dictation-hint"
+
+export type Field = HTMLInputElement | HTMLTextAreaElement
+
+export function dictateInto(box: {
+  el: () => Field | undefined
+  get: () => string
+  set: (value: string) => void
+  env?: Partial<DictationEnv>
+}) {
+  const [before, setBefore] = createSignal<string | null>(null)
+  const [hint, setHint] = createSignal(false)
+  const dictation: Dictation = createDictation({
+    env: box.env,
+    onText: (text) => {
+      const field = box.el()
+      const value = box.get()
+      const start = field?.selectionStart ?? value.length
+      const end = field?.selectionEnd ?? value.length
+      const next = insertAt(value, start, end, text)
+      setBefore(value)
+      box.set(next.value)
+      queueMicrotask(() => {
+        field?.focus()
+        field?.setSelectionRange(next.caret, next.caret)
+      })
+      try {
+        if (!localStorage.getItem(HINT_KEY)) {
+          localStorage.setItem(HINT_KEY, "1")
+          setHint(true)
+        }
+      } catch {
+        // No storage: the hint just shows again next time.
+      }
+    },
+  })
+  return {
+    dictation,
+    // Whether a transcript was just inserted, and the one-time hint.
+    inserted: () => before() !== null,
+    hint,
+    // Takes the inserted text out again. The recording was already used up.
+    undo: () => {
+      const previous = before()
+      if (previous === null) return
+      box.set(previous)
+      setBefore(null)
+    },
+    settle: () => {
+      setBefore(null)
+      setHint(false)
+    },
+  }
+}
+
+export type Dictated = ReturnType<typeof dictateInto>

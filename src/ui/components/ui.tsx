@@ -1,0 +1,157 @@
+// Primitives in the v2 design language (DESIGN.md): pills, buttons, cards, the agent mark and the
+// icon set. Classes use the token names from theme.css only.
+import {
+  ArrowLeft,
+  ArrowUp,
+  Bot,
+  Camera,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  CircleArrowRight,
+  CircleCheck,
+  CornerDownRight,
+  ExternalLink,
+  History,
+  Image as ImageIcon,
+  ListChecks,
+  MessageCircleQuestion,
+  MessageSquare,
+  MessageSquareWarning,
+  Mic,
+  Minus,
+  Pencil,
+  PencilLine,
+  Plus,
+  Quote,
+  Sparkles,
+  Square,
+  TriangleAlert,
+  Undo2,
+  X,
+} from "lucide-solid"
+import type { JSX, ParentProps } from "solid-js"
+import { Show, splitProps } from "solid-js"
+import { Dynamic } from "solid-js/web"
+import type { Display, DisplayKind } from "../../hub/turn.ts"
+import type { WorkstreamState } from "../../shared/types.ts"
+
+// One icon set (Lucide) at one stroke width. Sizes come from the Tailwind size classes.
+const ICONS = {
+  plus: Plus,
+  check: Check,
+  chev: ChevronRight,
+  down: ChevronDown,
+  x: X,
+  back: ArrowLeft,
+  comment: MessageSquare,
+  edit: Pencil,
+  minus: Minus,
+  up: ArrowUp,
+  undo: Undo2,
+  alert: CircleAlert,
+  quote: Quote,
+  action: CircleArrowRight,
+  agent: Bot,
+  done: CircleCheck,
+  supersede: CornerDownRight,
+  link: ExternalLink,
+  question: MessageCircleQuestion,
+  square: Square,
+  draft: PencilLine,
+  outdated: MessageSquareWarning,
+  warning: TriangleAlert,
+  sparkle: Sparkles,
+  listChecks: ListChecks,
+  history: History,
+  mic: Mic,
+  image: ImageIcon,
+  camera: Camera,
+} as const
+
+export type IconName = keyof typeof ICONS
+
+export function Icon(props: { name: IconName; class?: string }) {
+  return (
+    <Dynamic
+      component={ICONS[props.name]}
+      class={`size-4 shrink-0 ${props.class ?? ""}`}
+      strokeWidth={1.75}
+      aria-hidden="true"
+    />
+  )
+}
+
+export function Card(props: ParentProps<{ class?: string; id?: string }>) {
+  return (
+    <section
+      id={props.id}
+      class={`rounded-lg border border-border bg-card p-5 text-card-foreground shadow-card ${props.class ?? ""}`}
+    >
+      {props.children}
+    </section>
+  )
+}
+
+// The status pill: one dot in the tone of its kind, and the word. Colour is never the only cue.
+// No orb here: orbs are the brand mark and Home's workstream cards.
+const DOT: Record<DisplayKind, string> = {
+  needs: "bg-agent",
+  agent: "bg-foreground",
+  blocked: "bg-state-blocked",
+  finished: "bg-tone-done-bar",
+  active: "bg-state-active",
+}
+
+// `time` is the formatted moment the turn passed to the agent, shown after "With agent".
+export function Status(props: { display: Display; time?: string }) {
+  return (
+    <span class="inline-flex h-6 items-center gap-2 whitespace-nowrap rounded-pill bg-muted px-2.5 text-caption text-foreground">
+      <span class={`size-2 shrink-0 rounded-full ${DOT[props.display.kind]}`} aria-hidden="true" />
+      {props.display.label}
+      <Show when={props.display.kind === "agent" && props.time}>{` · since ${props.time}`}</Show>
+    </span>
+  )
+}
+
+// A stored state in agent-authored content (`<Status state="…" />`), with no turn to consult.
+const AUTHORED: Record<WorkstreamState, Display> = {
+  active: { kind: "active", label: "Active", since: null },
+  waiting: { kind: "needs", label: "Waiting on you", since: null },
+  blocked: { kind: "blocked", label: "Blocked", since: null },
+  finished: { kind: "finished", label: "Finished", since: null },
+}
+
+export function authoredDisplay(state: string): Display {
+  return AUTHORED[(state in AUTHORED ? state : "active") as WorkstreamState]
+}
+
+// The word for a stored state, as the Updates feed names a state change.
+export function stateLabel(state: string): string {
+  return authoredDisplay(state).label
+}
+
+const BUTTON_VARIANT = {
+  primary: "bg-primary text-primary-foreground",
+  outline: "border-border-strong bg-secondary text-secondary-foreground",
+  agent: "bg-agent text-agent-foreground",
+  ghost: "bg-transparent px-2.5 text-muted-foreground",
+} as const
+
+export function Button(
+  props: JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: keyof typeof BUTTON_VARIANT
+    size?: "sm" | "md"
+  },
+) {
+  const [own, rest] = splitProps(props, ["variant", "size", "class"])
+  const size = () => (own.size === "sm" ? "h-8 px-3.5 text-small" : "h-10 px-4.5 text-ui")
+  return (
+    <button
+      type="button"
+      {...rest}
+      class={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill border border-transparent font-semibold cursor-pointer disabled:cursor-default disabled:opacity-45 ${size()} ${BUTTON_VARIANT[own.variant ?? "primary"]} ${own.class ?? ""}`}
+    />
+  )
+}

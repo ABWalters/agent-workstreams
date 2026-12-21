@@ -1,0 +1,228 @@
+/* Code fences and diffs. Rows are fixed-height lines; the number column is a button that opens the
+   comment box and stays put while the line scrolls sideways. Colours come from the tokens only. */
+.code {
+  --code-n: 44px;
+  --code-row: 22px;
+  margin: 0.75rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  overflow: clip;
+}
+@media (pointer: coarse) {
+  /* Taller rows on touch: the number column is the tap target (44 px wide, 26 px tall; the mobile
+     comment bar adds the rest of the reach, see design-mobile-comments). */
+  .code {
+    --code-row: 26px;
+  }
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  min-height: 36px;
+  padding: 0 0.5rem 0 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.code-title {
+  min-width: 6rem;
+  flex: 1 1 6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  color: var(--foreground);
+}
+.code-tool {
+  min-height: 28px;
+  padding: 0 0.625rem;
+  border-radius: 9999px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.code-tool:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.code-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  font-family: var(--font-mono);
+  font-size: 0.78125rem; /* 12.5px */
+  line-height: var(--code-row);
+  -webkit-overflow-scrolling: touch;
+}
+.code-row {
+  display: flex;
+  min-width: max-content;
+  height: var(--code-row);
+  white-space: pre;
+  tab-size: 2;
+}
+.code-n {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  width: var(--code-n);
+  padding-right: 0.625rem;
+  text-align: right;
+  color: var(--muted-foreground);
+  background: var(--card);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* A finger needs 44 px: a diff row is that tall on touch, so its line number is a real tap target. */
+@media (pointer: coarse) {
+  .diff-row {
+    --code-row: 44px;
+  }
+}
+.code-n:hover {
+  color: var(--agent);
+  background: var(--agent-soft);
+}
+.code-t {
+  flex: 1 0 auto;
+  padding-right: 1rem;
+  color: var(--foreground);
+}
+.code-row[data-hl] .code-t,
+.code-row[data-hl] .code-n {
+  background: var(--agent-soft);
+}
+.code-row[data-commented] .code-n {
+  color: var(--agent);
+  box-shadow: inset 3px 0 0 var(--agent);
+}
+.code-more {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  border-top: 1px solid var(--border);
+  background: var(--background);
+  font-size: 0.75rem;
+  color: var(--agent-ink);
+  cursor: pointer;
+}
+.tok-kw {
+  color: var(--agent-ink);
+}
+.tok-str {
+  color: var(--state-active);
+}
+.tok-num {
+  color: var(--destructive);
+}
+.tok-cm {
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+.code[data-max] {
+  position: fixed;
+  inset: 0.75rem;
+  z-index: 40;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-float);
+}
+.code[data-max] .code-body {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+/* Diffs */
+.diff-file + .diff-file {
+  border-top: 1px solid var(--border);
+}
+.diff-fhead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0 0.75rem;
+  background: var(--background);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  text-align: left;
+  cursor: pointer;
+}
+.diff-path {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  color: var(--foreground);
+}
+.diff-tag {
+  border: 1px solid var(--border-strong);
+  border-radius: 9999px;
+  padding: 0 0.5rem;
+  line-height: 1.25rem;
+}
+.diff-add {
+  color: var(--state-active);
+}
+.diff-del {
+  color: var(--destructive);
+}
+.diff-hunk {
+  display: flex;
+  width: 100%;
+  min-width: max-content;
+  align-items: center;
+  gap: 0.375rem;
+  height: var(--code-row);
+  padding-left: 0.5rem;
+  background: var(--muted);
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+  white-space: pre;
+  cursor: pointer;
+}
+.diff-row[data-k="a"] .code-t,
+.diff-row[data-k="a"] .code-n {
+  background: color-mix(in oklab, var(--state-active) 14%, var(--card));
+}
+.diff-row[data-k="d"] .code-t,
+.diff-row[data-k="d"] .code-n {
+  background: color-mix(in oklab, var(--destructive) 12%, var(--card));
+}
+.diff-row[data-k="m"] .code-t {
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+.diff-sign {
+  flex: none;
+  width: 1.25rem;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  color: var(--muted-foreground);
+}
+.diff-row[data-k="a"] .code-t,
+.diff-row[data-k="a"] .diff-sign {
+  color: var(--foreground);
+}
+.diff-mark-a {
+  background: color-mix(in oklab, var(--state-active) 38%, var(--card));
+  border-radius: 2px;
+}
+.diff-mark-d {
+  background: color-mix(in oklab, var(--destructive) 34%, var(--card));
+  border-radius: 2px;
+}

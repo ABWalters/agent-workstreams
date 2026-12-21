@@ -1,0 +1,23 @@
+/* The one place a Pele diagram takes its colours and font: Pele's theme variables map to the design
+   tokens, so diagrams follow the palette and switch with it. Pele uses --pele-error for errors and
+   --pele-critical for critical items; both read as the destructive token. */
+.diagram {
+  --pele-bg: var(--card);
+  --pele-fg: var(--foreground);
+  --pele-fg-on-light: var(--foreground);
+  --pele-fg-on-dark: var(--card);
+  --pele-muted: var(--muted-foreground);
+  --pele-line: var(--muted-foreground);
+  --pele-surface: var(--background);
+  --pele-surface-alt: var(--muted);
+  --pele-border: var(--border-strong);
+  --pele-accent: var(--agent);
+  --pele-critical: var(--destructive);
+  --pele-error: var(--destructive);
+  --pele-font: var(--font-sans);
+  --pele-font-mono: var(--font-mono);
+}
+
+.diagram svg {
+  display: block;
+}

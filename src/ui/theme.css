@@ -1,0 +1,1002 @@
+/* The one hand-owned token file (DESIGN.md). Components use only the names below, so no raw colours
+   or arbitrary Tailwind values appear anywhere else. `scripts/lint-design.ts` enforces that.
+   Light theme only. Values come from design/tokens.css. */
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(../../design/fonts/newsreader-latin-opsz-normal.woff2) format("woff2-variations");
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(../../design/fonts/newsreader-latin-opsz-italic.woff2) format("woff2-variations");
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(../../design/fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2-variations");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url(../../design/fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2-variations");
+}
+
+:root {
+  /* Surfaces: white, with neutral greys. Content reads on white; no page or section is tinted. */
+  --background: #ffffff;
+  --card: #ffffff;
+  --card-foreground: oklch(0.22 0.008 70);
+  --foreground: oklch(0.22 0.008 70);
+  --muted: #f4f4f5;
+  --muted-foreground: #6b6e76;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+
+  /* Primary is ink: black pills commit a decision on the page. */
+  --primary: oklch(0.21 0.006 70);
+  --primary-foreground: oklch(0.985 0.003 85);
+  --secondary: #ffffff;
+  --secondary-foreground: oklch(0.22 0.008 70);
+  --accent: #f4f4f5;
+  --accent-foreground: oklch(0.22 0.008 70);
+  --ring: oklch(0.503 0.192 272);
+  --destructive: oklch(0.55 0.16 27);
+
+  /* Agent: cobalt (Palette 2, Ink & cobalt) means "the agent and you, talking". Nothing else. */
+  --agent: oklch(0.503 0.192 272);
+  --agent-foreground: oklch(0.99 0.004 85);
+  --agent-soft: oklch(0.945 0.022 268);
+  --agent-ink: oklch(0.42 0.16 272);
+
+  /* Workstream state: a dot colour; the label always says the state too. */
+  --state-active: oklch(0.62 0.075 155);
+  --state-waiting: oklch(0.503 0.192 272);
+  --state-blocked: oklch(0.55 0.16 27);
+  --state-finished: oklch(0.66 0.01 70);
+
+  /* Tones for feed items and step rows: a surface tint and a bar or dot colour. */
+  --tone-neutral: #f4f4f5;
+  --tone-neutral-bar: oklch(0.72 0.01 70);
+  --tone-attention: oklch(0.945 0.022 268);
+  --tone-attention-bar: oklch(0.503 0.192 272);
+  --tone-done: oklch(0.953 0.016 160);
+  --tone-done-bar: oklch(0.62 0.06 160);
+  --tone-warn: oklch(0.965 0.03 85);
+  --tone-warn-bar: oklch(0.7 0.12 75);
+  --tone-caution: oklch(0.96 0.02 27);
+  --tone-caution-bar: oklch(0.55 0.16 27);
+
+  /* Overlay: the dark toast. */
+  --overlay: oklch(0.2 0.006 70);
+  --scrim: oklch(0.2 0.01 70 / 0.18);
+  --overlay-foreground: oklch(0.97 0.004 85);
+  --overlay-muted: oklch(0.34 0.006 70);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-agent: var(--agent);
+  --color-agent-foreground: var(--agent-foreground);
+  --color-agent-soft: var(--agent-soft);
+  --color-agent-ink: var(--agent-ink);
+  --color-state-active: var(--state-active);
+  --color-state-waiting: var(--state-waiting);
+  --color-state-blocked: var(--state-blocked);
+  --color-state-finished: var(--state-finished);
+  --color-tone-neutral: var(--tone-neutral);
+  --color-tone-neutral-bar: var(--tone-neutral-bar);
+  --color-tone-attention: var(--tone-attention);
+  --color-tone-attention-bar: var(--tone-attention-bar);
+  --color-tone-done: var(--tone-done);
+  --color-tone-done-bar: var(--tone-done-bar);
+  --color-tone-warn: var(--tone-warn);
+  --color-tone-warn-bar: var(--tone-warn-bar);
+  --color-tone-caution: var(--tone-caution);
+  --color-tone-caution-bar: var(--tone-caution-bar);
+  --color-overlay: var(--overlay);
+  --color-scrim: var(--scrim);
+  --color-overlay-foreground: var(--overlay-foreground);
+  --color-overlay-muted: var(--overlay-muted);
+}
+
+@theme {
+  --font-serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Serif carries meaning (headlines, questions, decisions); sans runs the UI. */
+  --text-display: 2.5rem;
+  --text-display--line-height: 1.08;
+  --text-title: 2rem;
+  --text-title--line-height: 1.12;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.25;
+  --text-lede: 1.1875rem;
+  --text-lede--line-height: 1.4;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
+  --text-strong: 0.9375rem;
+  --text-strong--line-height: 1.35;
+  --text-ui: 0.875rem;
+  --text-ui--line-height: 1.35;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.4;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.3;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px oklch(0.2 0.01 70 / 0.04);
+  --shadow-float: 0 1px 2px oklch(0.2 0.01 70 / 0.06), 0 10px 28px oklch(0.2 0.01 70 / 0.1);
+
+  --container-column: 680px;
+  --width-rail: 340px;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 400 15px / 1.55 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Page grid: reading column and the Updates rail, centred. The top bar shares the same width, so
+   the mark and the column line up. Stacks on narrow screens. */
+.page-grid,
+.top-bar {
+  width: min(100%, calc(var(--container-column) + var(--width-rail) + 8rem));
+  margin-inline: auto;
+  padding-inline: 2rem;
+  box-sizing: border-box;
+}
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--width-rail);
+  column-gap: 4rem;
+}
+.rail-sticky {
+  position: sticky;
+  top: 1.5rem;
+}
+/* A workstream page: one reading column (and the reply box under it). From 760 px it keeps 80 px
+   clear of the right edge for the Needs-you stops; the sliver sits in the margin on a phone. From
+   1024 px the column sits 40 px from the left. */
+.page-single {
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 2rem;
+}
+@media (min-width: 760px) {
+  .page-single {
+    padding-right: var(--edge-gutter);
+  }
+}
+@media (min-width: 1024px) {
+  .page-single {
+    padding-left: 2.5rem;
+  }
+}
+.page-column {
+  max-width: var(--column-prose);
+  margin-inline: auto;
+}
+:root {
+  --column-prose: 760px;
+  /* The right gutter a page's column keeps for the Needs-you stops. */
+  --edge-gutter: 5rem;
+}
+
+/* Activity dot (top right, Home and pages) and its card. The dot is 30 px in a 44 px target, grey when
+   quiet and an ink count when unread; it grows a disc and shadow once content scrolls under it. */
+/* `:root` outranks the coarse-pointer rule that makes every button position: relative. */
+:root .activity-dot {
+  position: fixed;
+  z-index: 30;
+  top: calc(env(safe-area-inset-top) + 4px);
+  right: max(10px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.activity-dot:focus-visible {
+  outline: 2px solid var(--agent);
+  outline-offset: -2px;
+}
+.activity-disc {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: box-shadow 160ms ease-out;
+}
+.activity-disc:empty::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone-neutral-bar);
+}
+.activity-dot[data-unread="true"] .activity-disc {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.activity-dot[data-scrolled="true"] .activity-disc {
+  border-color: transparent;
+  box-shadow: var(--shadow-float);
+}
+.activity-dot[aria-expanded="true"] .activity-disc {
+  box-shadow: 0 0 0 3px var(--muted);
+}
+.activity-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--scrim);
+}
+.activity-card {
+  position: fixed;
+  z-index: 41;
+  top: calc(env(safe-area-inset-top) + 52px);
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  max-height: calc(100dvh - env(safe-area-inset-top) - 72px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--card);
+  border-radius: 22px;
+  box-shadow:
+    var(--shadow-float),
+    0 0 0 1px var(--border);
+  outline: none;
+  transform-origin: top right;
+}
+.activity-unread {
+  position: absolute;
+  left: 7px;
+  top: 1.1rem;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+@media (min-width: 760px) {
+  .activity-scrim {
+    background: transparent;
+  }
+  .activity-card {
+    left: auto;
+    right: max(16px, env(safe-area-inset-right));
+    width: 380px;
+  }
+}
+
+/* Needs-you sliver: a 10 px cobalt pill at the right edge, centred between the top row and the bottom
+   bar, one 4 px dot per open question. Tapped, it opens the numbered stops beside it. From 760 px the
+   stops are always shown in the page's right gutter. */
+.sliver {
+  position: fixed;
+  z-index: 22;
+  right: max(3px, calc(env(safe-area-inset-right) + 4px));
+  top: calc(env(safe-area-inset-top) + 3.5rem);
+  bottom: calc(6.5rem + var(--kb, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+  transition:
+    transform 160ms ease-out,
+    opacity 160ms ease-out;
+}
+.sliver > * {
+  pointer-events: auto;
+}
+.sliver[data-hidden="true"] {
+  transform: translateX(160%);
+  opacity: 0;
+}
+.sliver[data-hidden="true"] > * {
+  pointer-events: none;
+}
+.sliver-btn {
+  position: relative;
+  flex: none;
+  width: 10px;
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: var(--card);
+  border: 1.5px solid var(--agent);
+  border-radius: 5px;
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+}
+.sliver-btn::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  bottom: -12px;
+  right: -4px;
+  width: 44px;
+}
+.sliver-btn:focus-visible {
+  outline: 2px solid var(--agent);
+  outline-offset: 3px;
+}
+.sliver-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--agent);
+  transition: height 200ms ease-out;
+}
+.sliver-dot[data-active="true"] {
+  height: 12px;
+  border-radius: 2px;
+}
+.sliver-stops {
+  order: -1;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  width: min(17rem, calc(100vw - 4.5rem));
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-float);
+}
+.stop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px 0 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.stop:hover {
+  background: var(--muted);
+}
+.stop:focus-visible {
+  outline: 2px solid var(--agent);
+  outline-offset: -2px;
+}
+.stop-num {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--agent);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--agent-ink);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.stop[data-active="true"] .stop-num {
+  background: var(--agent);
+  color: var(--agent-foreground);
+  box-shadow: 0 0 0 3px var(--agent-soft);
+}
+.stop-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stop-kbd {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.stop-kbd kbd {
+  font: 500 11px var(--font-mono);
+  padding: 2px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  color: var(--foreground);
+}
+.sliver-clear {
+  padding: 8px 14px;
+  border: 1px solid var(--tone-done-bar);
+  border-radius: var(--radius-pill);
+  background: var(--tone-done);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  animation: sliver-out 300ms ease-in 1300ms forwards;
+}
+@keyframes sliver-out {
+  to {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+}
+@media (min-width: 760px) {
+  .sliver {
+    right: max(16px, calc(env(safe-area-inset-right) + 16px));
+  }
+  .sliver-stops {
+    width: auto;
+    padding: 4px;
+    overflow: visible;
+    border-radius: 24px;
+  }
+  .stop {
+    position: relative;
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .stop-text {
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: max-content;
+    max-width: 20rem;
+    padding: 8px 12px;
+    white-space: normal;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease-out;
+  }
+  .stop:hover .stop-text,
+  .stop:focus-visible .stop-text {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sliver,
+  .sliver-dot,
+  .stop-text,
+  .activity-disc {
+    transition: none;
+  }
+  .sliver-clear {
+    animation: none;
+  }
+}
+/* The composer floats over the bottom of the reading column; the fade keeps text readable. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  background: linear-gradient(to bottom, transparent, var(--background) 45%);
+}
+@media (max-width: 960px) {
+  .page-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2rem;
+  }
+  .rail-sticky {
+    position: static;
+  }
+}
+
+/* Comment gutter: the "+" sits in the row's left padding, level with the block's first line. The
+   block's first heading margin is dropped so that line is the top of the block. */
+.gutter {
+  left: 0.5rem;
+}
+
+.block-body > :first-child {
+  margin-top: 0 !important;
+}
+
+/* The Finished check draws in once, then stays. Under reduced motion it is simply shown. */
+@keyframes status-hub-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.check-draw path {
+  stroke-dasharray: 24;
+  animation: status-hub-draw 600ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .check-draw path {
+    animation: none;
+  }
+}
+
+/* Change marks: a block that arrives eases in, and a new or updated one flashes once (1.2 s). */
+@keyframes status-hub-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes status-hub-flash {
+  from {
+    box-shadow: 0 0 0 4px var(--agent-soft);
+  }
+  to {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+.block-enter {
+  animation: status-hub-enter 200ms ease-out both;
+}
+.block-flash > .block-body {
+  animation: status-hub-flash 1200ms ease-out;
+  border-radius: 8px;
+}
+/* A block the attention navigator jumped to glows for 1.6 s; under reduced motion it is an outline. */
+.block-glow > .block-body {
+  animation: status-hub-flash 1600ms ease-out;
+  border-radius: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .block-enter,
+  .block-flash > .block-body,
+  .block-glow > .block-body {
+    animation: none;
+  }
+  .block-glow > .block-body {
+    box-shadow: 0 0 0 2px var(--agent-soft);
+  }
+}
+
+/* The text a comment quotes stays marked while its comment box is open. */
+::highlight(status-hub-quote) {
+  background-color: var(--secondary);
+}
+
+/* A change mark fades out over 600 ms once its block is seen. */
+.mark-fade {
+  transition: opacity 600ms ease-out;
+}
+
+/* The grain orb (components/Orb.tsx, colours from orb.ts). Swirl and drift turn, waiting breathes,
+   blocked is greyed and dimmed; reduced motion stops every animation and keeps the states. */
+:root {
+  --orb-cobalt: #4352cf;
+  --orb-indigo: #262c8a;
+  --orb-sky: #5db3f2;
+  --orb-violet: #8b6cf0;
+  --orb-ice: #dfe8ff;
+  --orb-teal: #33c2ae;
+  --orb-coral: #ff8a6b;
+  --orb-ink: #1f2330;
+}
+.orb-spin,
+.orb-drift,
+.orb-breathe {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+.orb-spin {
+  animation: status-hub-spin 16s linear infinite;
+}
+.orb-drift {
+  animation: status-hub-spin 26s linear infinite reverse;
+}
+.orb-breathe {
+  animation: status-hub-breathe 3.4s ease-in-out infinite;
+}
+.orb-blocked {
+  filter: saturate(0.12);
+  opacity: 0.68;
+}
+@keyframes status-hub-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes status-hub-breathe {
+  0%,
+  100% {
+    transform: scale(0.9);
+  }
+  50% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-spin,
+  .orb-drift,
+  .orb-breathe {
+    animation: none;
+  }
+}
+
+/* The snackbar slides up and fades in over 150 ms; under reduced motion it simply appears. */
+@keyframes status-hub-snackbar-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.snackbar-enter {
+  animation: status-hub-snackbar-in 150ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snackbar-enter {
+    animation: none;
+  }
+}
+
+/* The Sent stamp: one cobalt stroke under "Sent." at the hand-off (animations V5). It is decoration,
+   not a link: no pointer, no text decoration. Reduced motion shows it whole. */
+@keyframes sent-stamp-draw {
+  from {
+    stroke-dashoffset: 60;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.sent-stamp {
+  position: absolute;
+  left: -2px;
+  bottom: -6px;
+  width: 52px;
+  height: 10px;
+  overflow: visible;
+  pointer-events: none;
+}
+.sent-stamp path {
+  fill: none;
+  stroke: var(--agent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 60;
+}
+.sent-stamp.play path {
+  animation: sent-stamp-draw 600ms ease-out 120ms both;
+}
+
+/* The fold under a Sent or Finished card: the blocks ease open. Closed, the fold takes no room. */
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -2rem;
+  transition: grid-template-rows 260ms ease-out;
+}
+.fold-body.open {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+}
+/* Clipped while it folds. The negative margins and matching padding give the blocks' left gutter (the
+   "+" and change marks, -ml-10 in BlockFrame) room inside the clip, so the layout is unchanged.
+   Closed, the padding would leave a strip of the first block (its heading, its gutter marker)
+   showing over the fold's pill, so a closed fold has no padding and is not painted at all; it
+   becomes visible as it opens and stays painted until it has finished closing. */
+.fold-inner {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 -2.5rem -0.5rem;
+  padding: 0 2.5rem 0.5rem;
+}
+.fold-body:not(.open) > .fold-inner {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  visibility: hidden;
+  transition: visibility 0s 260ms;
+}
+.fold-body.open {
+  padding-top: 2rem;
+}
+
+/* The undo hold's ring: reduced motion shows the number alone. */
+@media (prefers-reduced-motion: reduce) {
+  .sent-stamp.play path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .fold-body,
+  .fold-body:not(.open) > .fold-inner {
+    transition: none;
+  }
+  .hold-ring {
+    display: none;
+  }
+}
+
+/* Phone and home-screen app. The page uses the whole screen (viewport-fit=cover), so the notch,
+   the home indicator and a landscape edge must stay clear of text and controls. */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+.top-bar {
+  padding-top: env(safe-area-inset-top);
+}
+.top-bar,
+.page-grid,
+.page-single {
+  padding-left: max(2rem, env(safe-area-inset-left));
+  padding-right: max(2rem, env(safe-area-inset-right));
+}
+@media (min-width: 760px) {
+  .page-single {
+    padding-right: max(var(--edge-gutter), env(safe-area-inset-right));
+  }
+}
+@media (min-width: 1024px) {
+  .page-single {
+    padding-left: max(2.5rem, env(safe-area-inset-left));
+  }
+}
+.page-grid {
+  padding-bottom: max(4rem, calc(2rem + env(safe-area-inset-bottom)));
+}
+.dock {
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+/* A finger, not a pointer: no hover, so nothing may need one; every control has a 44 px hit area
+   (drawn bigger than it looks, so the layout stays as designed); and form fields are 16 px, or
+   iOS zooms the page when one gets focus. */
+@media (pointer: coarse) {
+  button,
+  [role="tab"],
+  summary,
+  select,
+  a.touch {
+    touch-action: manipulation;
+  }
+  button:not(.gutter),
+  [role="tab"],
+  .hit {
+    position: relative;
+  }
+  button:not(.gutter)::after,
+  [role="tab"]::after,
+  .hit::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    min-width: 100%;
+    min-height: 100%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  /* The comment "+" shows on every block instead of on hover. */
+  .gutter {
+    display: flex;
+    opacity: 0.55;
+  }
+  .gutter::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+/* An Asks group's next question slides in 28 px from the side it came from, over 220 ms. The outgoing
+   question is not animated. Reduced motion (no media match) swaps it at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .ask-in-fwd {
+    animation: ask-in-fwd 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .ask-in-back {
+    animation: ask-in-back 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes ask-in-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ask-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Touch commenting: the action bar and the sheets sit on the visual viewport, so the keyboard
+   (`--kb`, set by keyboardInset) lifts them. A selected block is ringed in the agent's cobalt. */
+.action-bar {
+  left: max(0.625rem, env(safe-area-inset-left));
+  right: max(0.625rem, env(safe-area-inset-right));
+  bottom: calc(max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem)) + var(--kb, 0px));
+}
+.sheet {
+  max-height: calc(100dvh - var(--kb, 0px) - 3rem);
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+.sheet.kb-open {
+  padding-bottom: 0.75rem;
+}
+[data-targeted="true"] {
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 2px var(--agent);
+}
+@media (pointer: coarse) {
+  .dock {
+    bottom: var(--kb, 0px);
+  }
+  /* Taps on prose select a block, so the first tap must not also zoom or flash. */
+  .block-body {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* The Finished card (FinishedCard.tsx): a quiet wash in the done tone, and a mark drawn in once: the
+   ring, then the check, then one faint halo that spreads and goes. Reduced motion shows it whole. */
+.finished-card {
+  background: linear-gradient(160deg, var(--tone-done) 0%, var(--card) 70%);
+}
+.finished-mark {
+  display: block;
+  overflow: visible;
+}
+.finished-mark circle,
+.finished-mark path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.finished-mark .ring {
+  stroke: var(--tone-done-bar);
+  stroke-width: 1.75;
+  stroke-dasharray: 100;
+}
+.finished-mark .tick {
+  stroke: var(--foreground);
+  stroke-width: 2.25;
+  stroke-dasharray: 100;
+}
+.finished-mark .halo {
+  stroke: var(--tone-done-bar);
+  stroke-width: 1;
+  opacity: 0;
+}
+@keyframes finished-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes finished-halo {
+  from {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+.finished-mark.play .ring {
+  animation: finished-draw 700ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.finished-mark.play .tick {
+  animation: finished-draw 420ms cubic-bezier(0.4, 0, 0.2, 1) 520ms both;
+}
+.finished-mark.play .halo {
+  transform-origin: 28px 28px;
+  animation: finished-halo 900ms ease-out 900ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finished-mark.play .ring,
+  .finished-mark.play .tick,
+  .finished-mark.play .halo {
+    animation: none;
+  }
+}
+
+/* A closed fold shows nothing: its padding must not let the first lines of the page peek out. */
+.fold-body:not(.open) .fold-inner {
+  visibility: hidden;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+/* Home's composer floats over the bottom of the page, in the reading column's width. */
+.start-dock {
+  position: fixed;
+  inset-inline: 0;
+  /* The on-screen keyboard lifts it (`--kb`, set by keyboardInset). */
+  bottom: var(--kb, 0px);
+  z-index: 30;
+  pointer-events: none;
+}
+.start-dock > div {
+  pointer-events: none;
+  width: min(100%, calc(var(--container-column) + var(--width-rail) + 8rem));
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding: 0 max(2rem, env(safe-area-inset-left)) calc(1rem + env(safe-area-inset-bottom))
+    max(2rem, env(safe-area-inset-right));
+}
+.start-box {
+  pointer-events: auto;
+  max-width: var(--container-column);
+}
