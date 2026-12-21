@@ -14,3 +14,12 @@ run = [
   "pnpm run lint",
   "pnpm run build",
 ]
+
+[tasks.ios]
+description = "The native app's own checks; not part of ci, since it has its own dependencies"
+dir = "apps/ios"
+run = [
+  "pnpm install --frozen-lockfile",
+  "pnpm run typecheck",
+  "pnpm test",
+]
