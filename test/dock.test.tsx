@@ -1,0 +1,63 @@
+import { afterAll, beforeAll, expect, test } from "bun:test"
+import { installDom } from "../testing/dom.ts"
+
+let dom: ReturnType<typeof installDom>
+beforeAll(() => {
+  dom = installDom()
+})
+afterAll(() => dom.restore())
+
+test("typing a reply keeps the same Send button and does not replay its entrance", async () => {
+  const { createMemo } = await import("solid-js")
+  const { render } = await import("solid-js/web")
+  const { barState } = await import("../src/ui/bar.ts")
+  const { Dock } = await import("../src/ui/Dock.tsx")
+  const { createDrafts } = await import("../src/ui/drafts.ts")
+  const drafts = createDrafts("dock", null)
+  let replays = 0
+  const proto = dom.win.HTMLElement.prototype as unknown as { animate: () => void }
+  proto.animate = () => replays++
+  const container = document.createElement("div")
+  document.body.append(container)
+  const dispose = render(() => {
+    // As on the page: a new state object for every change to the drafts.
+    const state = createMemo(() =>
+      barState({
+        open: 0,
+        counts: drafts.counts(),
+        finished: false,
+        failed: false,
+        hasNext: false,
+      }),
+    )
+    return (
+      <Dock
+        drafts={drafts}
+        sending={false}
+        state={state()}
+        next={null}
+        clear
+        open={0}
+        onAnswer={() => {}}
+        onSend={() => {}}
+      />
+    )
+  }, container)
+  const field = container.querySelector("textarea") as HTMLTextAreaElement
+  const type = (value: string) => {
+    field.value = value
+    field.dispatchEvent(new dom.win.Event("input", { bubbles: true }) as unknown as Event)
+  }
+  const go = () => container.querySelector("[data-slot=go]")
+
+  type("a")
+  const send = go()
+  expect(send?.textContent).toBe("Send reply")
+  // Becoming Send is a change of action: it plays once.
+  expect(replays).toBe(1)
+  type("ab")
+  type("abc")
+  expect(go()).toBe(send)
+  expect(replays).toBe(1)
+  dispose()
+})

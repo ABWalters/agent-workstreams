@@ -3,7 +3,7 @@
 // place, and a quiet extra (Send) grows beside it when answers are staged but questions remain. The
 // state is `barState` (bar.ts): Answer N → Next (+ Send) → Send → Next: <workstream> → Back to
 // Home. The keyboard lifts it. A finished page has no reply field: only the way on, as a capsule.
-import { createEffect, createSignal, on, Show } from "solid-js"
+import { createEffect, createMemo, on, Show } from "solid-js"
 import { uploadsBlocked } from "./attachments.ts"
 import { type BarKind, type BarState, sendTip } from "./bar.ts"
 import { Composer } from "./components/Composer.tsx"
@@ -40,15 +40,16 @@ export function Dock(props: {
 }) {
   const counts = () => props.drafts.counts()
   let cta: HTMLElement | undefined
-  const [first, setFirst] = createSignal(true)
   // A change of what the primary action is blurs the new one in; a change of count does not.
+  // `state` is a new object on every keystroke, so the effect follows the memoized kind.
+  const kind = createMemo((): BarKind => props.state.kind)
   createEffect(
     on(
-      () => props.state.kind,
+      kind,
       () => {
-        if (first()) return setFirst(false)
         if (cta) blurIn(cta)
       },
+      { defer: true },
     ),
   )
   const chip =
@@ -61,7 +62,6 @@ export function Dock(props: {
         : "Back to Home"
   const homeShort = () =>
     props.finished ? "Done · Home" : props.clear ? "All clear · Home" : "Home"
-  const kind = (): BarKind => props.state.kind
   const tone = () => TONE[props.state.tone]
   const press1 = (e: MouseEvent) => press(e.currentTarget as HTMLElement)
   const actions = (own: () => boolean) => {
