@@ -12,6 +12,7 @@ import {
 } from "../shared/types.ts"
 import { getHome } from "./api.ts"
 import { ActivityDot } from "./components/ActivityDot.tsx"
+import { AppSettings } from "./components/AppSettings.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
 import { Orb } from "./components/Orb.tsx"
 import { RequestCard } from "./components/RequestCard.tsx"
@@ -186,6 +187,7 @@ export function Home() {
           <Feed items={feed()} />
         </aside>
       </div>
+      <AppSettings />
       <StartPill onSent={() => void refetch()} />
     </>
   )

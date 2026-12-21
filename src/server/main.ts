@@ -2,6 +2,8 @@
 import { createServer } from "node:http"
 import { createHandler } from "../http/app.ts"
 import { loadVoiceConfig, openAiTranscriber, Voice } from "../http/voice.ts"
+import { expoProvider } from "../push/expo.ts"
+import { Push } from "../push/push.ts"
 import { createHub, loadConfig } from "./create.ts"
 
 const config = loadConfig()
@@ -13,6 +15,7 @@ const hub = createHub(config.root, {
 })
 // Batches still in their hold when the process stopped are sent now, not lost.
 await hub.flushHeld()
+const push = new Push(config.root, hub, expoProvider())
 // The speech key is read once, here. It is never logged or sent to the browser.
 const speech = loadVoiceConfig(config.root)
 const voice = new Voice(speech.key ? openAiTranscriber(speech) : null)
@@ -24,6 +27,7 @@ const server = createServer(
     allowed: config.allowed,
     publicUrl: config.publicUrl,
     voice,
+    push,
   }),
 )
 

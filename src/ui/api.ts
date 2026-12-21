@@ -57,6 +57,15 @@ export class SendUnanswered extends Error {
   }
 }
 
+// Tells the hub where to push "needs you" notices (a native shell only).
+export async function registerPushToken(token: string): Promise<void> {
+  await fetch("/api/push/tokens", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token }),
+  })
+}
+
 export function getHome(): Promise<HomeResponse> {
   return json<HomeResponse>("/api/home")
 }

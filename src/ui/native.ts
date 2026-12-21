@@ -1,0 +1,76 @@
+// The viewer's side of the native shell. Every call works in a plain browser too: it checks the
+// shell's capabilities and falls back. The shell injects `window.workstreamsNative` after a page
+// loads and raises READY_EVENT, so anything that depends on it waits with `onNative`.
+import {
+  type BridgeReply,
+  CAPABILITY_OF,
+  type Capability,
+  type Haptic,
+  parseReply,
+  READY_EVENT,
+  REPLY_EVENT,
+  type RequestType,
+  reply,
+} from "../shared/bridge.ts"
+import { registerPushToken } from "./api.ts"
+
+export type NativeHost = { capabilities: readonly string[]; send: (message: unknown) => void }
+
+declare global {
+  interface Window {
+    workstreamsNative?: NativeHost
+  }
+}
+
+export const can = (capability: Capability) =>
+  window.workstreamsNative?.capabilities.includes(capability) ?? false
+
+// Calls `run` once a shell is there; never in a browser.
+export function onNative(run: () => void): void {
+  if (window.workstreamsNative) {
+    run()
+    return
+  }
+  window.addEventListener(READY_EVENT, () => run(), { once: true })
+}
+
+let counter = 0
+
+// The permission prompt can be open for a while, so there is no short timeout.
+export function request(
+  type: RequestType,
+  payload: Record<string, unknown> = {},
+  timeoutMs = 120_000,
+): Promise<BridgeReply> {
+  const id = `web-${Date.now().toString(36)}-${counter++}`
+  const host = window.workstreamsNative
+  if (!host || !can(CAPABILITY_OF[type])) return Promise.resolve(reply(id, "unsupported"))
+  return new Promise((resolve) => {
+    const done = (answer: BridgeReply) => {
+      clearTimeout(timer)
+      window.removeEventListener(REPLY_EVENT, listen)
+      resolve(answer)
+    }
+    const listen = (event: Event) => {
+      const answer = parseReply((event as CustomEvent).detail)
+      if (answer?.id === id) done(answer)
+    }
+    const timer = setTimeout(() => done(reply(id, "error", { message: "no answer" })), timeoutMs)
+    window.addEventListener(REPLY_EVENT, listen)
+    host.send({ v: 1, id, type, payload })
+  })
+}
+
+export function haptic(kind: Haptic): void {
+  if (can("haptics")) void request("haptics.play", { kind }, 2000)
+  else navigator.vibrate?.(10)
+}
+
+export function registerPush(): void {
+  onNative(async () => {
+    const answer = await request("push.register")
+    if (answer.type === "ok" && answer.payload.token) {
+      await registerPushToken(answer.payload.token).catch(() => {})
+    }
+  })
+}

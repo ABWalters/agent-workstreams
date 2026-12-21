@@ -3,6 +3,7 @@
 import { render } from "solid-js/web"
 import { ArchivePage } from "./Archive.tsx"
 import { Home } from "./Home.tsx"
+import { registerPush } from "./native.ts"
 import { Page } from "./Page.tsx"
 import "./theme.css"
 
@@ -20,6 +21,9 @@ function App() {
 
 const root = document.getElementById("app")
 if (root) render(() => <App />, root)
+
+// In the native app this asks for notification permission and registers with the hub.
+registerPush()
 
 // The service worker caches the app shell for the home-screen app (public/sw.js). It needs a secure
 // origin (https or localhost), so over plain http it is simply not registered.

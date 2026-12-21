@@ -48,6 +48,7 @@ import { Dock } from "./Dock.tsx"
 import { dismissDropNotice, draftsFor, dropNotice, dropNoticeText, type Stored } from "./drafts.ts"
 import { finishedAt } from "./finished.ts"
 import { coalesce, connectLive, readsFor } from "./live.ts"
+import { haptic } from "./native.ts"
 import { nextHref, nextWorkstream } from "./next.ts"
 import { STALE_RECHECK_MS } from "./nudge.ts"
 import { useCoarse } from "./pointer.ts"
@@ -312,6 +313,7 @@ export function Page(props: { id: string }) {
     try {
       const batch = await postBatch(props.id, items, id)
       pending = null
+      haptic("success")
       drafts.clearSent()
       saveTaken({ ...loadTaken(), [batch.batch]: saved })
       setOpen(false)
