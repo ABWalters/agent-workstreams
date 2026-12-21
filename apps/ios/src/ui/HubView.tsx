@@ -54,6 +54,11 @@ export function HubView({ origin, uri, onChangeHub }: Props) {
         view.current?.injectJavaScript(replyScript(answer, origin))
       }}
       onError={(event) => setFailed(event.nativeEvent.description)}
+      // An error page (a proxy's 502, a refused Host) has no way to change the hub. iOS reports
+      // the main frame only.
+      onHttpError={(event) =>
+        setFailed(`The hub answered with HTTP ${event.nativeEvent.statusCode}.`)
+      }
       onContentProcessDidTerminate={() => view.current?.reload()}
       mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
       allowsInlineMediaPlayback
