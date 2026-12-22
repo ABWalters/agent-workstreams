@@ -51,7 +51,10 @@ const click = async (label: string) => {
   await settle()
 }
 
+let refuseReads = false
+
 function fair() {
+  refuseReads = false
   const fixture = tempHub()
   const { hub } = fixture
   hub.create({ title: "Fair", owner: null })
@@ -61,6 +64,7 @@ function fair() {
     const path = String(url)
     if (path === "/api/home") return Response.json(await hub.home())
     if (path === "/api/workstreams/fair/reads") {
+      if (refuseReads) return new Response(null, { status: 503 })
       hub.markRead("fair", JSON.parse(String(init?.body)))
       return new Response(null, { status: 204 })
     }
@@ -79,7 +83,13 @@ function fair() {
     dispose()
     fixture.cleanup()
   }
-  return { hub, open }
+  return {
+    hub,
+    open,
+    refuse: () => {
+      refuseReads = true
+    },
+  }
 }
 
 describe("changes on the page", () => {
@@ -115,6 +125,17 @@ describe("changes on the page", () => {
     await click("Mark unread")
     expect(hub.list()[0]?.changes.updated).toBe(1)
     expect(text()).toContain("1 change")
+  })
+
+  test("a read the hub did not take stays unread", async () => {
+    const { hub, open, refuse } = fair()
+    await open()
+    hub.putBlock("fair", "hours", "Gates open at ten on Saturday.")
+    await open()
+    refuse()
+    await click("Mark all read")
+    await settle()
+    expect(text()).not.toContain("All read")
   })
 
   test("after leaving, a read change keeps only its bar and the removed line is gone", async () => {

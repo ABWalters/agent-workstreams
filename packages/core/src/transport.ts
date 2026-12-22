@@ -80,9 +80,12 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
     getSessions: async () =>
       (await (await call("/api/sessions", "GET")).json()) as SessionsResponse,
     // A lost call only leaves the mark where it was.
-    postReads: async (workstream: string, request: ReadRequest): Promise<void> => {
-      await send(`/api/workstreams/${part(workstream)}/reads`, "POST", request).catch(() => {})
-    },
+    // False when the hub did not take it, so the change is still unread there.
+    postReads: (workstream: string, request: ReadRequest): Promise<boolean> =>
+      send(`/api/workstreams/${part(workstream)}/reads`, "POST", request).then(
+        (res) => res.ok,
+        () => false,
+      ),
     shelf: async (workstream: string, action: string, until?: string): Promise<void> => {
       const res = await send(`/api/workstreams/${part(workstream)}/shelf`, "POST", {
         action,

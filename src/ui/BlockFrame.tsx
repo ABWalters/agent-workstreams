@@ -110,8 +110,22 @@ export function BlockFrame(props: {
       updated: stored ? changedSince(s, stored) : 0,
     }
   }
-  // A changed section that is still closed has not been read, so the block keeps its mark.
-  const unread = () => all().filter((s) => sectionState(s).closed && sectionState(s).updated > 0)
+  // A closed section that hides unread text keeps the block's mark: all of a new block, and each
+  // section that differs from what was last read.
+  const lastRead = createMemo(() => {
+    const old = props.mark?.before
+    const sections = old ? [...sectionsOf(old.tree, old).byHeading.values()] : []
+    return new Map(sections.map((s) => [s.key, s.hashes]))
+  })
+  const hides = (s: Section) => {
+    const was = lastRead().get(s.key)
+    return !props.mark?.read && !!props.mark && (!was || changedSince(s, was) > 0)
+  }
+  const unread = () =>
+    all().filter((s) => {
+      const state = sectionState(s)
+      return state.closed && (state.updated > 0 || hides(s))
+    })
 
   // Shift-click closes or opens every heading of that level on the page.
   const toggle = (s: Section, shift: boolean) => {

@@ -2,7 +2,7 @@
 // read during this visit: its badge shows with a tick for a while and then goes, and a removed
 // block's line stays until the page is left (or the app was hidden for half an hour).
 
-import type { ChangeEntry, PageChanges } from "@status-hub/contract"
+import type { ChangeEntry, PageChanges, ReadRequest } from "@status-hub/contract"
 import { type Accessor, createMemo, createSignal, onCleanup } from "solid-js"
 import { postReads } from "./api.ts"
 import { watchReading } from "./reading.ts"
@@ -64,6 +64,15 @@ export function createChanges(
     })
   }
 
+  // The hub keeps the record: what it did not take goes back to what it says.
+  const post = async (request: ReadRequest, ids: string[]) => {
+    if (await postReads(workstream, request)) return
+    for (const id of ids) {
+      held.delete(id)
+      change(id, () => undefined)
+    }
+  }
+
   const read = (ids: string[]) => {
     const list = ids.flatMap((id) => {
       const mark = marks()[id]
@@ -76,7 +85,7 @@ export function createChanges(
       fade(mark.id)
     }
     const items = list.map(({ id, version }) => ({ id, version }))
-    void postReads(workstream, { action: "read", items })
+    void post({ action: "read", items }, ids)
   }
 
   const markUnread = (id: string) => {
@@ -84,7 +93,7 @@ export function createChanges(
     if (!mark) return
     held.add(id)
     change(id, () => ({ ...mark, read: false, badge: "shown" }))
-    void postReads(workstream, { action: "unread", ids: [id] })
+    void post({ action: "unread", ids: [id] }, [id])
   }
 
   let away = 0
