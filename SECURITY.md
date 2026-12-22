@@ -1,8 +1,10 @@
 # Security
 
-This hub has **no authentication**. It is built to run on `localhost` or a private network. A
+The local server has **no authentication**. It is built to run on `localhost` or a private network. A
 report that it can be used by someone who can already reach the port is expected behaviour, not a
 vulnerability.
+
+The hosted mode in `apps/cloudflare` has sign-in, so any way past it is a vulnerability.
 
 Please report anything else (for example a way around the Host or Origin checks, script execution
 from stored content, or reading files outside the allowed folders) privately, with

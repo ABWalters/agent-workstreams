@@ -1,0 +1,48 @@
+# Hosted mode (Cloudflare Workers)
+
+A partial, **not yet deployed** hosted version of the hub. It does one round trip: an agent signs
+in, creates a workstream and subscribes to `answers`; you reply; the agent is told and reads it.
+Pages, blocks, the viewer, push and dictation are only in the local server.
+
+## What is here
+
+- `/login`: an emailed one-time code. Sign-up is off and only `OWNER_EMAIL` gets a code; every
+  address gets the same answer.
+- `/mcp`: `create_workstream`, `list_workstreams`, `get_responses` and the `answers` event (poll or
+  stream). OAuth protected, with protected resource metadata and client ID metadata documents for
+  the clients in `src/auth/clients.ts`. Dynamic client registration is off.
+- `/w/<id>`: a plain reply box. `GET`, `POST /api/workstreams`, `POST /api/w/<id>/batches`.
+- One Durable Object with SQLite. A reply is held 5 s, then an alarm routes it to one subscriber.
+
+Not done: **no email provider** (a production build cannot send codes), webhook delivery, undo.
+A polling or streaming agent keeps the Durable Object in memory, which is billed time.
+
+## Run it locally
+
+No Cloudflare account is needed. Put these in `apps/cloudflare/.dev.vars` (ignored by git):
+
+```sh
+PUBLIC_ORIGIN=http://localhost:8787
+BETTER_AUTH_SECRET=<openssl rand -base64 32>
+OWNER_EMAIL=you@example.com
+```
+
+```sh
+pnpm wrangler d1 migrations apply DB --local --env dev
+pnpm dev     # sign-in codes are printed in this terminal
+pnpm test    # local workerd, no credentials
+```
+
+## Deploying (not done; needs the owner)
+
+1. A Cloudflare account and a domain on it, then a route for `PUBLIC_ORIGIN` in `wrangler.jsonc`.
+2. An email provider and an `EmailSender` for it (`src/auth/email.ts`), with the domain's DNS
+   records and any API key as a secret.
+3. `wrangler d1 create status-hub-auth`, its id in `wrangler.jsonc`, then
+   `wrangler d1 migrations apply DB --remote --env=""`.
+4. `wrangler secret put` for `PUBLIC_ORIGIN`, `BETTER_AUTH_SECRET` and `OWNER_EMAIL`.
+5. `wrangler deploy --env=""`, which creates the Worker and the Durable Object. Never deploy
+   `--env dev`: it prints sign-in codes to the log.
+
+After a change to the auth settings, `pnpm migration` rewrites the D1 schema; once deployed, add a
+new migration file in place of rewriting the first.
