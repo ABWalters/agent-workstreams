@@ -3,14 +3,16 @@ import type { RequestView } from "@status-hub/contract"
 import { requestModel, uploadUrl } from "@status-hub/core"
 import { router } from "expo-router"
 import { useEffect, useState } from "react"
-import { Image, StyleSheet, View } from "react-native"
+import { Image, Pressable, StyleSheet, View } from "react-native"
 import { useHub } from "../ui/hub.tsx"
 import { Button, T } from "../ui/kit.tsx"
+import { PictureViewer } from "../ui/PictureViewer.tsx"
 import { color, font } from "../ui/theme.ts"
 
 export function RequestCard({ request }: { request: RequestView }) {
   const hub = useHub()
   const [now, setNow] = useState(Date.now)
+  const [picture, setPicture] = useState<string | null>(null)
   const model = requestModel(request, now)
   const held = request.state === "held"
   useEffect(() => {
@@ -39,12 +41,14 @@ export function RequestCard({ request }: { request: RequestView }) {
       {!!request.images?.length && (
         <View style={styles.row}>
           {request.images.map((name) => (
-            <Image
+            <Pressable
               key={name}
-              accessibilityLabel="Attached image"
-              source={{ uri: uploadUrl(hub.origin, name) }}
-              style={styles.thumb}
-            />
+              accessibilityRole="imagebutton"
+              accessibilityLabel="Open attached image"
+              onPress={() => setPicture(uploadUrl(hub.origin, name))}
+            >
+              <Image source={{ uri: uploadUrl(hub.origin, name) }} style={styles.thumb} />
+            </Pressable>
           ))}
         </View>
       )}
@@ -71,6 +75,7 @@ export function RequestCard({ request }: { request: RequestView }) {
           />
         )}
       </View>
+      <PictureViewer uri={picture} onClose={() => setPicture(null)} />
     </View>
   )
 }
