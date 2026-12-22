@@ -18,25 +18,27 @@ export function inPosition(box: Box, view: Box, startSeen: boolean): boolean {
   return startSeen || box.top >= view.top || height > view.bottom - view.top
 }
 
-export type Target = { id: string; box: Box; words: number }
+export type Target = { id: string; version?: number; box: Box; words: number }
 
 // Feeds it what is unread and on screen; it names the blocks whose pause has ended.
 export function createPause() {
   const elapsed = new Map<string, number>()
   const started = new Set<string>()
   return (targets: Target[], view: Box, ms: number): string[] =>
-    targets.flatMap(({ id, box, words }) => {
-      if (box.bottom > box.top && box.top >= view.top && box.top < view.bottom) started.add(id)
-      const time = inPosition(box, view, started.has(id)) ? (elapsed.get(id) ?? 0) + ms : 0
-      elapsed.set(id, time)
+    targets.flatMap(({ id, version, box, words }) => {
+      // A new version of a block is new text: its pause starts again.
+      const key = `${id}@${version}`
+      if (box.bottom > box.top && box.top >= view.top && box.top < view.bottom) started.add(key)
+      const time = inPosition(box, view, started.has(key)) ? (elapsed.get(key) ?? 0) + ms : 0
+      elapsed.set(key, time)
       if (time < readMs(words)) return []
-      elapsed.delete(id)
+      elapsed.delete(key)
       return [id]
     })
 }
 
 export type Watch = {
-  unread: () => string[]
+  unread: () => { id: string; version: number }[]
   // Blocks marked unread by hand wait until they have left the screen once.
   held: () => ReadonlySet<string>
   release: (id: string) => void
@@ -51,7 +53,7 @@ export function watchReading(watch: Watch): () => void {
     if (document.visibilityState !== "visible" || watch.covered()) return
     const dock = document.querySelector(".dock-box")?.getBoundingClientRect().top
     const view = { top: 0, bottom: Math.min(window.innerHeight, dock || window.innerHeight) }
-    const targets = watch.unread().flatMap((id): Target[] => {
+    const targets = watch.unread().flatMap(({ id, version }): Target[] => {
       const el = document.querySelector<HTMLElement>(`[data-change="${id}"]`)
       // A folded block is not on screen, whatever its box says. A changed section that is still
       // closed has not been read, so its block keeps its mark.
@@ -61,7 +63,7 @@ export function watchReading(watch: Watch): () => void {
         if (box.bottom < view.top || box.top > view.bottom) watch.release(id)
         return []
       }
-      return [{ id, box, words: (el.textContent ?? "").split(/\s+/).length }]
+      return [{ id, version, box, words: (el.textContent ?? "").split(/\s+/).length }]
     })
     const done = pause(targets, view, TICK_MS)
     if (done.length > 0) watch.read(done)

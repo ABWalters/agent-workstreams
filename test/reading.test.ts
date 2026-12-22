@@ -19,6 +19,13 @@ describe("when a block counts as read", () => {
     expect(pause([short], view, 500)).toEqual(["a"])
   })
 
+  test("a new version of a block starts its pause again", () => {
+    const pause = createPause()
+    expect(pause([{ ...short, version: 1 }], view, 1800)).toEqual([])
+    expect(pause([{ ...short, version: 2 }], view, 200)).toEqual([])
+    expect(pause([{ ...short, version: 2 }], view, 1800)).toEqual(["a"])
+  })
+
   test("a block off screen or under the reply box is never read", () => {
     const pause = createPause()
     for (const box of [

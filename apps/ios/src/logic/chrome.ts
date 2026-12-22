@@ -1,6 +1,8 @@
 // The hub's page inside the app: the native bars replace its own top bar, and its links home or to
 // another workstream become native navigation.
+
 import { isWorkstreamId } from "../../../../packages/contract/src/ids.ts"
+import { FILTER_KEY } from "../../../../packages/core/src/session-filter.ts"
 import { toUrl } from "./links.ts"
 
 const HIDDEN = [
@@ -19,6 +21,13 @@ export const hideChrome = `(function () {
   }
   if (document.documentElement) add()
   document.addEventListener("DOMContentLoaded", add)
+})(); true;`
+
+// Gives the page Home's session filter, so its "next workstream" skips what Home hides.
+export const filterScript = (saved: string | null) => `(function () {
+  try {
+    localStorage.setItem(${JSON.stringify(FILTER_KEY)}, ${JSON.stringify(saved || "[]")})
+  } catch (e) {}
 })(); true;`
 
 // The page's own ⋯ goes while the app's bar has that menu, and comes back when it does not.

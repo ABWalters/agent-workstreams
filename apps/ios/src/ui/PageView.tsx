@@ -3,7 +3,7 @@
 // Every navigation goes through `decide`; the library's own allow-list is opened up because it
 // would otherwise launch whatever it refuses, even for a frame.
 
-import { assetsUrl, createStore, type Reply, type ReplyState } from "@status-hub/core"
+import { assetsUrl, createStore, FILTER_KEY, type Reply, type ReplyState } from "@status-hub/core"
 import { getRandomBytes } from "expo-crypto"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
@@ -15,7 +15,7 @@ import { WebView } from "react-native-webview"
 import { reply as bridgeReply, CAPABILITIES } from "../../../../packages/contract/src/bridge.ts"
 import { NativeComposer } from "../composer/NativeComposer.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
-import { hideChrome, move, pageMenuScript } from "../logic/chrome.ts"
+import { filterScript, hideChrome, move, pageMenuScript } from "../logic/chrome.ts"
 import { pageBottom } from "../logic/composer-layout.ts"
 import { canOpenOutside, decide } from "../logic/links.ts"
 import { perform } from "../native/actions.ts"
@@ -100,7 +100,9 @@ export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Pro
         return next.to === "stay"
       }}
       onOpenWindow={(event) => openOutside(event.nativeEvent.targetUrl)}
-      injectedJavaScriptBeforeContentLoaded={full ? undefined : hideChrome}
+      injectedJavaScriptBeforeContentLoaded={
+        full ? undefined : filterScript(hub.ports.storage.get(FILTER_KEY)) + hideChrome
+      }
       onNavigationStateChange={(state) => setAddress(state.url)}
       onLoadStart={() => {
         connected.current?.detachPage()

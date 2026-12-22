@@ -109,6 +109,10 @@ export function createStart({ storage, transport }: Pick<Ports, "storage" | "tra
     },
     // Uploads one picture and adds it to the draft.
     async attach(name: string, base64: string) {
+      // The hub takes four; those still on their way count.
+      if ((state.draft.images?.length ?? 0) + state.uploading >= 4) {
+        return set({ error: "You can attach up to 4 images." })
+      }
       set({ uploading: state.uploading + 1 })
       try {
         const asset = await transport.upload(name, base64)

@@ -97,7 +97,7 @@ export function createChanges(
   }
   document.addEventListener("visibilitychange", onVisibility)
   const stop = watchReading({
-    unread: () => unread().map((m) => m.id),
+    unread: () => unread().map(({ id, version }) => ({ id, version })),
     held: () => held,
     release: (id) => held.delete(id),
     covered,

@@ -67,6 +67,13 @@ describe("starting a workstream", () => {
     expect(start.getSnapshot().canStart).toBe(true)
   })
 
+  test("takes four pictures, counting those still uploading", async () => {
+    const { start } = client()
+    const all = [1, 2, 3, 4, 5].map((n) => start.attach(`${n}.jpg`, "AA=="))
+    await Promise.all(all)
+    expect(start.getSnapshot().images).toHaveLength(4)
+  })
+
   test("a refusal keeps the draft and says why", async () => {
     const { start } = client({}, "the session is busy")
     await start.load()
