@@ -5,11 +5,11 @@
 import { McpServer } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
+import { type CardData, STATES } from "@status-hub/contract"
 import { z } from "zod"
 import { HubError } from "../hub/errors.ts"
 import type { Hub } from "../hub/hub.ts"
 import { LIMITS } from "../mdx/limits.ts"
-import { type CardData, STATES } from "../shared/types.ts"
 import { registerAssetTool } from "./asset-tool.ts"
 import { readCardBundle } from "./bundle.ts"
 import { CARD_MIME, CARD_URI, cardResult, textResult } from "./cards.ts"
@@ -17,6 +17,7 @@ import { registerCleanupTools } from "./cleanup-tools.ts"
 import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
 import { listenHint } from "./listen.ts"
 import { registerHubPrompts } from "./prompts.ts"
+import { remindOnReplies } from "./remind.ts"
 
 export const SESSION_META = "ai.opencode/sessionID"
 
@@ -47,7 +48,7 @@ export const INSTRUCTIONS = `Workstreams: pages where the user follows your work
 
 Answers arrive as an "answers" event: subscribe when you open a workstream (help topic "listening"), then read them with get_responses. Images in replies: get_asset. Nudges: help "nudges".
 
-Write GitHub-flavoured Markdown, linking every reference, for a reader new to the work: help topic "markdown". Keep it short: topic "limits".
+Write GitHub-flavoured Markdown, linking every reference, for a reader new to the work: help topic "markdown". Be brief, prune: topic "limits".
 
 Skills: "workstreams" (skill://workstreams/SKILL.md) and "workstream-cleanup" (skill://workstream-cleanup/SKILL.md); without MCP skills, use the prompts of the same names. Syntax and MDX rules: help.
 
@@ -63,6 +64,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     },
   )
   registerHubPrompts(server)
+  remindOnReplies(server, hub, sessionOf)
 
   // Every call that names a workstream renews the calling session's lease on it. A call with no
   // session (no OpenCode metadata) or an unknown workstream renews nothing; the handler reports
@@ -75,6 +77,12 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     } catch {
       // Unknown workstream: the handler that follows says so.
     }
+  }
+
+  // A write's reply, followed by the question about blocks nobody has touched for a while.
+  const hint = (workstream: string) => {
+    const text = hub.outdatedHint(workstream)
+    return text ? `\n${text}` : ""
   }
 
   server.registerResource(
@@ -172,7 +180,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
       const saved = interactive
         ? `Block ${id} (${kind}) saved in ${workstream}. Give the user this page to answer: ${link}`
         : `Block ${id} (${kind}) saved in ${workstream}.`
-      const text = saved + warningText(warnings)
+      const text = saved + warningText(warnings) + hint(workstream)
       if (!interactive) return textResult(text)
       const data: CardData = {
         view: "block",
@@ -207,7 +215,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
       const archived = reset ? " The previous blocks are in Earlier version." : ""
       const warnings = saved.flatMap((b) => b.warnings)
       return textResult(
-        `Saved ${saved.length} blocks in ${workstream}: ${ids}.${archived} Page: ${pageUrl(workstream)}${warningText(warnings)}`,
+        `Saved ${saved.length} blocks in ${workstream}: ${ids}.${archived} Page: ${pageUrl(workstream)}${warningText(warnings)}${hint(workstream)}`,
       )
     },
   )
@@ -222,7 +230,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     async ({ workstream, id }, ctx) => {
       lease(ctx, workstream)
       hub.removeBlock(workstream, id)
-      return textResult(`Block ${id} removed from ${workstream}.`)
+      return textResult(`Block ${id} removed from ${workstream}.${hint(workstream)}`)
     },
   )
 
@@ -239,7 +247,9 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     async ({ workstream, block }, ctx) => {
       lease(ctx, workstream)
       hub.resolveComments(workstream, block)
-      return textResult(`Resolved comments on ${block ?? "every block"} in ${workstream}.`)
+      return textResult(
+        `Resolved comments on ${block ?? "every block"} in ${workstream}.${hint(workstream)}`,
+      )
     },
   )
 
@@ -252,7 +262,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     async ({ workstream, id, after }, ctx) => {
       lease(ctx, workstream)
       hub.moveBlock(workstream, id, after)
-      return textResult(`Block ${id} moved in ${workstream}.`)
+      return textResult(`Block ${id} moved in ${workstream}.${hint(workstream)}`)
     },
   )
 
@@ -270,7 +280,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
       lease(ctx, workstream)
       const notification = checked(() => hub.notify(workstream, text))
       const data: CardData = { view: "notify", workstream: hub.get(workstream), notification }
-      return cardResult(data, `Note on ${workstream}: ${notification.text}`)
+      return cardResult(data, `Note on ${workstream}: ${notification.text}${hint(workstream)}`)
     },
   )
 
@@ -293,7 +303,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
       const updated = checked(() =>
         hub.setState(workstream, state as "active" | "waiting" | "blocked", summary),
       )
-      return textResult(`${updated.id} is now ${updated.state}.`)
+      return textResult(`${updated.id} is now ${updated.state}.${hint(workstream)}`)
     },
   )
 

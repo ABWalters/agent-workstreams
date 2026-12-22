@@ -1,17 +1,18 @@
 // The Activity dot, top right on Home and on every page, and the card it opens: what changed on every
 // workstream. Grey dot when quiet, an ink count when something is unread. The card is a popover on a
 // wide screen and a sheet on a phone; an outside tap, Escape or a swipe up closes it.
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import type { HomeEntry } from "../../shared/types.ts"
+
+import type { HomeEntry } from "@status-hub/contract"
 import {
   ACTIVITY_LIMIT,
   type ActivityRow,
-  activityOpen,
   activityRows,
   markAllSeen,
-  setActivityOpen,
-} from "../activity.ts"
-import { shortcutFor } from "../attention.ts"
+  shortcutFor,
+} from "@status-hub/core"
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
+import { activityOpen, setActivityOpen } from "../activity.ts"
+import { transport } from "../platform.ts"
 import { clock } from "./Updates.tsx"
 import { Icon } from "./ui.tsx"
 
@@ -101,7 +102,7 @@ export function ActivityDot(props: { entries: () => HomeEntry[] }) {
             <button
               type="button"
               disabled={unread() === 0}
-              onClick={() => markAllSeen(rows())}
+              onClick={() => markAllSeen(transport, rows())}
               class="ml-auto inline-flex h-8 items-center whitespace-nowrap rounded-pill border border-border-strong px-3 text-small font-medium text-foreground disabled:opacity-45"
             >
               Mark all seen

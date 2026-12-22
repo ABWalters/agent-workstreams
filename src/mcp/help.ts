@@ -2,6 +2,7 @@
 // and copyable MDX examples. Every example is checked by the real block validator in a test, so a
 // rule change that breaks an example fails the build. The length limits come from mdx/limits.ts.
 
+import { OUTDATED_REVISIONS } from "../hub/outdated.ts"
 import { LIMITS } from "../mdx/limits.ts"
 
 import { LISTEN_STEPS } from "./listen.ts"
@@ -27,7 +28,7 @@ Syntax in one line: \`list_workstreams\`, \`create_workstream\`, \`put_block\` o
 
 Never leave a question, decision, proposal, blocker, merge or deploy request, credential or action request, or next step only in chat. Write it on a workstream page first (an \`Ask\`, \`Decision\` or \`ActionRequired\` block, on an existing page or a new one), then mention the page in chat. A missing "Needs you" item is a bug.
 
-Keep the page current: replace an answered question with a one-line \`Decision\`, update the status when PRs or reviews change, and call \`finish_workstream\` when the work is done. Before you end a turn that asks the user for something, check that it is on a page. When you create a PR or ask to merge, put the PR list and the merge question on a workstream.`,
+Keep the page current: replace an answered question with a one-line \`Decision\`, update the status when PRs or reviews change (tool replies name answered pages you have not updated), and call \`finish_workstream\` when the work is done. Before you end a turn that asks the user for something, check that it is on a page. When you create a PR or ask to merge, put the PR list and the merge question on a workstream.`,
     examples: [
       {
         title: "A merge question on a page",
@@ -154,7 +155,11 @@ Plain text with **bold**, _italic_, ~~struck~~, \`code\` and a [link](https://ex
 - An \`Image\`'s \`alt=\`: ${limit(LIMITS.alt)}.
 - A Markdown block: no hard limit. Over ${LIMITS.markdownChars} characters or ${LIMITS.markdownLines} lines of prose, the call still saves the block and returns a warning. Fenced code, diagrams, table rows and \`<details>\` bodies do not count. Split the prose, or put the detail in \`<details>\` or the repo.
 
-A limit error names the block, the line, the limit, the actual length and what to change. Shorten it and send the call again.`,
+- A page: at most ${LIMITS.pageBlocks} live blocks and ${LIMITS.pageChars} characters of prose in total. Code, diagrams, tables, \`<details>\` bodies and \`Html\` previews do not count. A write that would grow the page past either is rejected: remove or settle blocks, or shorten them. A page already over stays readable and can always be made smaller.
+
+A limit error names the limit, the actual size and what to change. Fix it and send the call again.
+
+A revision is a write that changes, adds or removes blocks. Write results name the blocks unchanged for ${OUTDATED_REVISIONS} or more revisions (never one with an open question or action). Check each: update it, remove it, or leave it if it is still relevant.`,
     examples: [
       {
         title: "A one-line question and a one-line decision",
@@ -177,7 +182,9 @@ A limit error names the block, the line, the limit, the actual length and what t
 - \`ActionRequired label="..."\` asks the user to do something and tick it done. The label is a short title, not button text. The body may be a list.
 - Keep unrelated questions in separate blocks.
 - An answer stays answered only while the question and its options are unchanged. Edit the wording or an option and the question is open again.
-- Read answers with \`get_responses\`. A group's answers carry the inner Ask's \`question\` id.`,
+- Read answers with \`get_responses\`. A group's answers carry the inner Ask's \`question\` id.
+- Reading a clear answer turns the question into a \`Decision\`: a listed option or a done tick, with no typed text, picture, reply or open comment, and for \`Asks\` every question. Set \`actedOn=\` once you have acted.
+- \`set_state\` \`waiting\` is refused while the page has no open question or action.`,
     examples: [
       {
         title: "One question",
@@ -215,6 +222,7 @@ A limit error names the block, the line, the limit, the actual length and what t
 
 - With no arguments it returns every response on every workstream, oldest first.
 - \`workstream\` limits it to one workstream. \`since\` takes the cursor from the last call, so you get only new responses.
+- A comment on one piece of a block has an \`anchor\` such as \`part:paragraph:2:Rollout\` (the 2nd paragraph of the block, under the heading "Rollout") and that piece's opening words, or the selected text, as \`quote\`.
 - Each response has \`batch\` (the send it came in), \`kind\` (\`answer\`, \`done\`, \`comment\`, \`leave\` or \`reply\`), \`block\`, and for an answer \`choice\` (option ids) and \`text\`.
 - A reply, comment or answer can carry pictures the user attached (photos or screenshots, up to 4, shrunk to JPEG). They are listed as \`images\`: asset names in that workstream. The text may be empty when only a picture came. Look at one with \`get_asset\` (\`workstream\`, \`asset\`); it returns the image. The wake text names them too.
 - A message that starts a workstream can carry pictures as well. Its text lists the names; look at one with \`get_asset\` (\`request\`, \`asset\`) before you create the workstream.

@@ -2,9 +2,10 @@
 // action bar names the target and offers Comment; the comment sheet is the one composer; threads
 // and drafts sit under a block as chips and open in the thread sheet. All of it holds drafts only:
 // comments go with the page's one Send.
+
+import type { BlockView, Thread } from "@status-hub/contract"
 import { createSignal, For, Show } from "solid-js"
 import { anchorLabel } from "../../shared/anchor.ts"
-import type { BlockView, Thread } from "../../shared/types.ts"
 import type { CommentDraft, Drafts } from "../drafts.ts"
 import { quoteInReply } from "../quote.ts"
 import type { PageUi, Target } from "../target.ts"
@@ -29,7 +30,7 @@ export function ActionBar(props: { target: Target; drafts: Drafts; ui: PageUi })
   const comment = () => {
     const t = props.target
     props.ui.setQuoteRange(t.range ?? null)
-    props.drafts.startCompose(t.block, t.quote)
+    props.drafts.startCompose(t.block, t.quote ?? t.lead, t.anchor)
     props.ui.setTarget(null)
     window.getSelection()?.removeAllRanges()
   }
@@ -53,7 +54,9 @@ export function ActionBar(props: { target: Target; drafts: Drafts; ui: PageUi })
             fallback={
               <>
                 On{" "}
-                <span class="font-semibold text-foreground">{blockLabel(props.target.block)}</span>
+                <span class="font-semibold text-foreground">
+                  {props.target.lead ?? blockLabel(props.target.block)}
+                </span>
               </>
             }
           >

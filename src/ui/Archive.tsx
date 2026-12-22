@@ -1,7 +1,8 @@
 // An earlier version of a page, read only: the blocks as they were, each with the comments that were
 // on it. Nothing here answers, ticks or sends; the live page is one link back.
+
+import type { Thread } from "@status-hub/contract"
 import { createResource, For, Show } from "solid-js"
-import type { Thread } from "../shared/types.ts"
 import type { Actions } from "./actions.ts"
 import { getArchive } from "./api.ts"
 import { SentThread } from "./components/Comments.tsx"
@@ -19,7 +20,11 @@ const readOnly: Actions = {
   toggleDone: () => {},
 }
 
-const REASON = { reset: "replaced by a new version", removed: "removed from the page" }
+const REASON = {
+  reset: "replaced by a new version",
+  removed: "removed from the page",
+  settled: "answered",
+}
 
 export function ArchivePage(props: { id: string; archive: string }) {
   const [view] = createResource(

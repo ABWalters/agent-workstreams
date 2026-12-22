@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import type { BlockView, Interactive } from "../src/shared/types.ts"
-import { attentionItems, shortcutFor, undeliveredBlocks } from "../src/ui/attention.ts"
+import type { BlockView, Interactive } from "@status-hub/contract"
+import { attentionItems, shortcutFor, undeliveredBlocks } from "@status-hub/core"
 import type { Stored } from "../src/ui/drafts.ts"
 
 const NO_DRAFTS: Stored = {
@@ -57,7 +57,7 @@ describe("attentionItems", () => {
         { id: "c", answered: false, chosen: [] },
       ],
     } as Partial<BlockView>)
-    const items = attentionItems({ blocks: [b], drafts: NO_DRAFTS, unseen: [], undelivered: [] })
+    const items = attentionItems({ blocks: [b], drafts: NO_DRAFTS, undelivered: [] })
     expect(items.map((i) => [i.kind, i.label])).toEqual([
       ["question", "Q b"],
       ["question", "Q c"],
@@ -70,7 +70,6 @@ describe("attentionItems", () => {
     const items = attentionItems({
       blocks: [answered, open],
       drafts: NO_DRAFTS,
-      unseen: [],
       undelivered: [],
     })
     expect(items).toEqual([
@@ -86,7 +85,7 @@ describe("attentionItems", () => {
       answers: { q: { choice: ["a"], text: "" } },
       done: ["act"],
     }
-    const items = attentionItems({ blocks: [q, act], drafts, unseen: [], undelivered: [] })
+    const items = attentionItems({ blocks: [q, act], drafts, undelivered: [] })
     expect(items.map((i) => [i.block, i.kind])).toEqual([
       ["q", "draft"],
       ["act", "draft"],
@@ -102,39 +101,22 @@ describe("attentionItems", () => {
     const blank: Stored = { ...NO_DRAFTS, answers: { b: { choice: [], text: "  " } } }
     // A comment does not answer the question, so the question stays open beside the draft row.
     expect(
-      attentionItems({ blocks: [b], drafts: withComment, unseen: [], undelivered: [] }).map(
-        (i) => i.kind,
-      ),
+      attentionItems({ blocks: [b], drafts: withComment, undelivered: [] }).map((i) => i.kind),
     ).toEqual(["question", "draft"])
     expect(
-      attentionItems({ blocks: [b], drafts: blank, unseen: [], undelivered: [] }).map(
-        (i) => i.kind,
-      ),
+      attentionItems({ blocks: [b], drafts: blank, undelivered: [] }).map((i) => i.kind),
     ).toEqual(["question"])
   })
 
-  test("includes unseen blocks and keeps page order across kinds", () => {
-    const first = block("first", null)
+  test("keeps page order across kinds", () => {
     const second = block("second", ask("Second?"))
     const third = block("third", { type: "action", label: "Third", body: "" })
     const items = attentionItems({
-      blocks: [first, second, third],
+      blocks: [second, third],
       drafts: NO_DRAFTS,
-      unseen: [
-        { id: "third", state: "updated", version: 2 },
-        { id: "first", state: "new", version: 1 },
-      ],
       undelivered: [],
     })
-    expect(items.map((i) => `${i.block}:${i.kind}`)).toEqual([
-      "first:unseen",
-      "second:question",
-      "third:action",
-      "third:unseen",
-    ])
-    expect(items[0]?.label).toBe("New: first")
-    // An action is named by its label.
-    expect(items[3]?.label).toBe("Updated: Third")
+    expect(items.map((i) => `${i.block}:${i.kind}`)).toEqual(["second:question", "third:action"])
   })
 
   test("flags outdated comment threads and undelivered blocks", () => {
@@ -144,17 +126,14 @@ describe("attentionItems", () => {
     const items = attentionItems({
       blocks: [b],
       drafts: NO_DRAFTS,
-      unseen: [],
       undelivered: ["b"],
     })
     expect(items.map((i) => i.kind)).toEqual(["outdated", "undelivered"])
   })
 
-  test("is empty when everything is answered and seen", () => {
+  test("is empty when everything is answered", () => {
     const b = block("b", ask("Q?"), { answered: true })
-    expect(attentionItems({ blocks: [b], drafts: NO_DRAFTS, unseen: [], undelivered: [] })).toEqual(
-      [],
-    )
+    expect(attentionItems({ blocks: [b], drafts: NO_DRAFTS, undelivered: [] })).toEqual([])
   })
 })
 

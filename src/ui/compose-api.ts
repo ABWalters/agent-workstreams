@@ -1,16 +1,8 @@
-// The viewer's calls for "start a workstream" and dictation. Same origin, JSON only.
-import type { KnownSession, SessionsResponse } from "../shared/types.ts"
+// The viewer's calls for dictation. Same origin, JSON only.
 
-export type { KnownSession, SessionsResponse }
+import { ApiError } from "@status-hub/core"
 
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message)
-  }
-}
+export { ApiError }
 
 async function call(
   path: string,
@@ -27,26 +19,6 @@ async function call(
   if (res.ok) return res
   const data = (await res.json().catch(() => ({}))) as { error?: string }
   throw new ApiError(data.error ?? `HTTP ${res.status}`, res.status)
-}
-
-export async function getSessions(): Promise<SessionsResponse> {
-  return (await (await call("/api/sessions", "GET")).json()) as SessionsResponse
-}
-
-export async function postRequest(input: {
-  to: string
-  text: string
-  images?: string[]
-}): Promise<{ request: string }> {
-  return (await (await call("/api/requests", "POST", input)).json()) as { request: string }
-}
-
-export async function undoRequest(id: string): Promise<void> {
-  await call(`/api/requests/${encodeURIComponent(id)}`, "DELETE")
-}
-
-export async function retryRequest(id: string, to?: string): Promise<void> {
-  await call(`/api/requests/${encodeURIComponent(id)}/retry`, "POST", to ? { to } : {})
 }
 
 export type Clip = { blob: Blob; seconds: number; mime: string }

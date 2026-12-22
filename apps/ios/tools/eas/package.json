@@ -1,0 +1,10 @@
+{
+  "name": "workstreams-ios-eas",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@12.21.0",
+  "dependencies": {
+    "eas-cli": "28.5.0"
+  }
+}

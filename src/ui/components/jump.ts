@@ -16,11 +16,17 @@ export function jumpToBlock(id: string, question?: string): boolean {
   const el = document.getElementById(`block-${id}`)
   if (!el) return false
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+  // Centred when it fits what is visible (the keyboard takes part of it), else from its top.
+  const room = window.visualViewport?.height ?? window.innerHeight
+  const block = el.getBoundingClientRect().height > room * 0.6 ? "start" : "center"
+  el.scrollIntoView({ block, behavior: reduce ? "auto" : "smooth" })
   el.classList.remove("block-glow")
   void el.offsetWidth
   el.classList.add("block-glow")
   setTimeout(() => el.classList.remove("block-glow"), GLOW_MS)
-  if (!question) el.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true })
+  if (!question) {
+    const first = el.querySelector(".md-keep")?.querySelector<HTMLElement>(FOCUSABLE)
+    ;(first ?? el.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true })
+  }
   return true
 }

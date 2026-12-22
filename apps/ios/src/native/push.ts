@@ -1,4 +1,4 @@
-// The Expo push token of this phone. The web page registers it with the hub.
+// The Expo push token of this phone. The app registers it on connecting, and so does the web page.
 import Constants from "expo-constants"
 import * as Notifications from "expo-notifications"
 
@@ -23,6 +23,20 @@ export async function pushToken(): Promise<string> {
   const granted = current.granted || (await Notifications.requestPermissionsAsync()).granted
   if (!granted) throw new Error("notifications are not allowed")
   return token()
+}
+
+// Best effort, on connecting to a hub: Home is native, so no web page may ever be opened.
+export async function register(origin: string): Promise<void> {
+  try {
+    await fetch(`${origin}/api/push/tokens`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token: await pushToken() }),
+      signal: AbortSignal.timeout(5000),
+    })
+  } catch {
+    // Refused, no project id or no hub: the next connection tries again.
+  }
 }
 
 // Best effort, before the hub address is forgotten.

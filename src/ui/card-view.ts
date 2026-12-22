@@ -1,7 +1,7 @@
 // What a chat card shows for one event from the host. Every tool result ends in a state the card
 // can draw: a structured card when the server sent one, otherwise the result's own text, or the
 // error message. The card never waits on a result it has already received.
-import type { CardData } from "../shared/types.ts"
+import type { CardData } from "@status-hub/contract"
 
 // The parts of a CallToolResult the card reads (MCP Apps `ui/notifications/tool-result`), and the
 // cancellation notice (`ui/notifications/tool-cancelled`).

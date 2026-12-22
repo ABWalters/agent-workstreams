@@ -90,6 +90,18 @@ agent working on a workstream):
 - `delete_workstream` removes the files for good. It works only on an archived workstream and
   `confirm` must equal its id; otherwise nothing happens.
 
+## Snooze and Archive
+
+The user can put a workstream away from Home or its page. Snoozed and archived ones are not counted,
+not stale and send no push; both are listed under the cards.
+
+- **Snooze** lasts 3 hours, until tomorrow or next Monday at 09:00, or until a picked time. A new
+  question from the agent ends it early and sends the usual push. Other writes do not.
+- **Archive** lasts until Restore, or until the agent writes anything to the workstream. The agent's
+  session is told after the 6 s Undo window; an Undo sends it nothing.
+- The viewer posts `{"action": "snooze" | "archive" | "end" | "restore" | "undo", "until": ...}` to
+  `POST /api/workstreams/<id>/shelf`, behind the same Host and Origin guards as every write.
+
 ## Batches
 
 The viewer sends the user's responses as one batch: every Ask answer, ActionRequired done and
@@ -392,6 +404,9 @@ Clicking a line number comments on that line. The comment carries an `anchor` (`
 for a file; `<n>` is the fence's place in the block) and the line text as `quote`. `anchor` is on
 the stored response (`get_responses`), the thread, and the Sent card line. A bad anchor rejects the
 batch. See `src/shared/anchor.ts` and the `code` help topic.
+
+A comment on one piece of a longer block (a heading, paragraph, list item, table and so on) carries
+`part:<kind>:<n>[:<heading>]` as its `anchor` and the piece's opening words as `quote`.
 
 ### Html: live component previews
 

@@ -2,8 +2,9 @@
 // Motion follows the state (theme.css): active swirls, waiting breathes, blocked is greyed and
 // dimmed, finished and idle stay still. Every instance gets its own gradient ids, because inline
 // SVG shares the page.
+
+import type { WorkstreamState } from "@status-hub/contract"
 import { createUniqueId, For } from "solid-js"
-import type { WorkstreamState } from "../../shared/types.ts"
 import {
   AGENT_MIX,
   GRAIN,

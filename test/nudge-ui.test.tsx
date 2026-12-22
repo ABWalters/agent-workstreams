@@ -1,21 +1,20 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
-import type { HomeEntry, NudgeView, Stale } from "../src/shared/types.ts"
+import type { HomeEntry, NudgeView, Stale } from "@status-hub/contract"
+import * as core from "@status-hub/core"
 import { installDom } from "../testing/dom.ts"
 
 let dom: ReturnType<typeof installDom>
 let Home: typeof import("../src/ui/Home.tsx").Home
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
-let ui: typeof import("../src/ui/nudge.ts")
-let sent: typeof import("../src/ui/sent.ts")
+let ui: typeof import("@status-hub/core")
 
 beforeAll(async () => {
   dom = installDom("http://hub.test/w/ws")
   Home = (await import("../src/ui/Home.tsx")).Home
   Page = (await import("../src/ui/Page.tsx")).Page
   render = (await import("solid-js/web")).render
-  ui = await import("../src/ui/nudge.ts")
-  sent = await import("../src/ui/sent.ts")
+  ui = await import("@status-hub/core")
 })
 afterAll(() => dom.restore())
 
@@ -26,7 +25,7 @@ afterEach(() => {
   location.hash = ""
 })
 
-const NOW = Date.parse("2026-12-22T12:00:00Z")
+const NOW = Date.now()
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString()
 const stale = (min: number): Stale => ({ since: ago(min), minutes: min })
 const nudge = (over: Partial<NudgeView> = {}): NudgeView => ({
@@ -64,9 +63,9 @@ describe("the Nudge button's states", () => {
 
 describe("Home's idle line", () => {
   test("a send of 0 items reads as idle, not as a send", () => {
-    const line = sent.sentLine({ phase: "waiting", items: 0, since: ago(65) }, NOW)
+    const line = core.sentLine({ phase: "waiting", items: 0, since: ago(65) }, NOW)
     expect(line).toBe("Idle 1 h")
-    expect(sent.sentLine({ phase: "waiting", items: 2, since: ago(65) }, NOW)).toBe(
+    expect(core.sentLine({ phase: "waiting", items: 2, since: ago(65) }, NOW)).toBe(
       "Sent 2 items · no reply in 1 h",
     )
   })
@@ -89,7 +88,7 @@ function entry(over: Partial<HomeEntry> & { state?: "active" | "finished" } = {}
     needsYou: 1,
     latestNote: null,
     question: null,
-    blocks: [],
+    changes: { opened: true, fresh: 0, updated: 0 },
     sent: null,
     stale: stale(200),
     nudge: null,
@@ -185,6 +184,7 @@ describe("Nudge on the workstream page", () => {
     archives: [],
     turn: { turn: "agent", since: null },
     undelivered: [],
+    changes: { opened: true, entries: [] },
     holder: null,
     sends: [],
     stale: stale(200),
@@ -226,7 +226,7 @@ describe("Nudge on the workstream page", () => {
 
 describe("request ids", () => {
   test("a lost answer reuses its id for the same workstream only", async () => {
-    const { postNudge } = await import("../src/ui/nudge.ts")
+    const { nudge: postNudge } = await import("../src/ui/platform.ts")
     const ids: string[] = []
     const real = globalThis.fetch
     globalThis.fetch = (async (_url: unknown, init?: { body?: string }) => {

@@ -1,26 +1,18 @@
 import { describe, expect, test } from "bun:test"
-import type { HomeEntry } from "../src/shared/types.ts"
+import type { HomeEntry } from "@status-hub/contract"
+import type { StoragePort } from "@status-hub/core"
 import {
   filterEntries,
   initialSessions,
   lastSegment,
   searchWith,
   sessionsFromUrl,
-} from "../src/ui/sessionFilter.ts"
+} from "@status-hub/core"
 
 // A stand-in for localStorage: what a reload on this browser would find.
-function memory(initial: Record<string, string> = {}): Storage {
+function memory(initial: Record<string, string> = {}): StoragePort {
   const map = new Map(Object.entries(initial))
-  return {
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => void map.set(k, v),
-    removeItem: (k: string) => void map.delete(k),
-    get length() {
-      return map.size
-    },
-    clear: () => map.clear(),
-    key: (i: number) => [...map.keys()][i] ?? null,
-  } as Storage
+  return { get: (k) => map.get(k) ?? null, set: (k, v) => void map.set(k, v) }
 }
 
 const entry = (id: string, owner: string | null): HomeEntry => ({
@@ -38,7 +30,7 @@ const entry = (id: string, owner: string | null): HomeEntry => ({
   needsYou: 0,
   latestNote: null,
   question: null,
-  blocks: [],
+  changes: { opened: true, fresh: 0, updated: 0 },
   sent: null,
   stale: null,
   nudge: null,

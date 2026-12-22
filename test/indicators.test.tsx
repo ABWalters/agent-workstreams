@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
+import type { AttentionItem } from "@status-hub/core"
 import { createSignal } from "solid-js"
-import type { AttentionItem } from "../src/ui/attention.ts"
 import { installDom } from "../testing/dom.ts"
 
 // The Activity dot and card, and the Needs-you sliver, in a happy-dom window with the hub mocked.
@@ -9,7 +9,6 @@ let Page: typeof import("../src/ui/Page.tsx").Page
 let NeedsYouSliver: typeof import("../src/ui/components/NeedsYouSliver.tsx").NeedsYouSliver
 let draftsFor: typeof import("../src/ui/drafts.ts").draftsFor
 let forgetDrafts: typeof import("../src/ui/drafts.ts").forgetDrafts
-let forgetSeen: typeof import("../src/ui/seen.ts").forgetSeen
 let render: typeof import("solid-js/web").render
 let realCustomEvent: typeof CustomEvent
 
@@ -31,7 +30,6 @@ beforeAll(async () => {
   Page = (await import("../src/ui/Page.tsx")).Page
   NeedsYouSliver = (await import("../src/ui/components/NeedsYouSliver.tsx")).NeedsYouSliver
   ;({ draftsFor, forgetDrafts } = await import("../src/ui/drafts.ts"))
-  ;({ forgetSeen } = await import("../src/ui/seen.ts"))
   render = (await import("solid-js/web")).render
 })
 afterAll(() => {
@@ -74,18 +72,28 @@ const billing = (version: number) => ({
   needsYou: 0,
   question: null,
   latestNote: { type: "notification", id: "n1", at: NOW, text: "Invoices reconciled" },
-  blocks: [{ id: "b1", version }],
+  changes: { opened: true, fresh: 0, updated: version - 1 },
   sent: null,
 })
 
 let blocks: unknown[]
 let finished: boolean
+let reads: string[]
 beforeEach(() => {
   blocks = [ask("q1", "Which path?"), ask("q2", "Which name?"), ask("q3", "Which date?")]
   finished = false
-  globalThis.fetch = mock(async (url: string) => {
+  // Billing's one block changed since it was read, until the viewer says it has read it.
+  let billingVersion = 2
+  reads = []
+  globalThis.fetch = mock(async (url: string, init?: RequestInit) => {
     const path = String(url)
-    if (path === "/api/home") return Response.json({ home: [billing(2)], sessions: [] })
+    if (path === "/api/home")
+      return Response.json({ home: [billing(billingVersion)], sessions: [] })
+    if (path.endsWith("/reads")) {
+      reads.push(`${path} ${init?.body}`)
+      if (path.includes("billing")) billingVersion = 1
+      return new Response(null, { status: 204 })
+    }
     if (path.startsWith("/api/workstreams/ws"))
       return Response.json({
         workstream: {
@@ -103,17 +111,15 @@ beforeEach(() => {
         archives: [],
         turn: { turn: "you", since: null },
         undelivered: [],
+        changes: { opened: true, entries: [] },
         sends: [],
       })
     return new Response("{}", { status: 404 })
   }) as unknown as typeof fetch
-  // Billing was seen at version 1: its block has since changed.
-  dom.win.localStorage.setItem("status-hub:seen:billing", JSON.stringify({ b1: 1 }))
 })
 afterEach(() => {
   globalThis.fetch = realFetch
   forgetDrafts()
-  forgetSeen()
   dom.win.localStorage.clear()
   dom.win.document.body.innerHTML = ""
 })
@@ -154,8 +160,7 @@ describe("the Activity dot", () => {
     )
     click(mark ?? null)
     await tick()
-    expect(q("[data-activity]")?.getAttribute("aria-label")).toBe("Activity, nothing new")
-    expect(dom.win.localStorage.getItem("status-hub:seen:billing")).toBe('{"b1":2}')
+    expect(reads).toContain('/api/workstreams/billing/reads {"action":"all"}')
     dispose()
   })
 
@@ -202,6 +207,7 @@ describe("the Activity dot", () => {
             archives: [],
             turn: { turn: "you", since: null },
             undelivered: [],
+            changes: { opened: true, entries: [] },
             sends: [],
           }),
     ) as unknown as typeof fetch
@@ -289,7 +295,7 @@ describe("the sliver's stops", () => {
     dispose()
   })
 
-  test("the last answer shows a brief All clear, then the sliver is gone", async () => {
+  test("the last answer leaves no pill; a polite line says All clear for a screen reader", async () => {
     const [items, setItems] = createSignal([item("a", undefined, "Which?")])
     const host = doc().createElement("div") as HTMLElement
     doc().body.appendChild(host)
@@ -299,7 +305,7 @@ describe("the sliver's stops", () => {
     )
     setItems([])
     await tick()
-    expect(q("[data-sliver]")?.textContent).toContain("All clear")
+    expect(q("[data-sliver]")).toBeNull()
     expect(q("[role=status]")?.textContent).toBe("All clear")
     dispose()
   })
@@ -334,7 +340,7 @@ describe("nudges in the Activity card", () => {
   })
 
   test("delivered and failed read plainly; an old nudge is gone", async () => {
-    const { activityRows, NUDGE_WINDOW_MS } = await import("../src/ui/activity.ts")
+    const { activityRows, NUDGE_WINDOW_MS } = await import("@status-hub/core")
     const entry = (state: string, at: string) =>
       ({
         ...billing(1),
@@ -344,19 +350,16 @@ describe("nudges in the Activity card", () => {
       }) as never
     const at = "2026-12-22T09:00:00Z"
     const now = Date.parse(at) + 60_000
-    const none = () => []
-    const text = (state: string) => activityRows([entry(state, at)], none, now).map((r) => r.text)
+    const text = (state: string) => activityRows([entry(state, at)], now).map((r) => r.text)
     expect(text("delivered")).toEqual(["You nudged · delivered"])
     expect(text("failed")).toEqual(["You nudged · failed"])
-    expect(
-      activityRows([entry("delivered", at)], none, Date.parse(at) + NUDGE_WINDOW_MS + 1),
-    ).toEqual([])
+    expect(activityRows([entry("delivered", at)], Date.parse(at) + NUDGE_WINDOW_MS + 1)).toEqual([])
   })
 })
 
 describe("activity rows", () => {
   test("every unread workstream counts, though the card lists only the newest eight", async () => {
-    const { activityRows, ACTIVITY_LIMIT } = await import("../src/ui/activity.ts")
+    const { activityRows, ACTIVITY_LIMIT } = await import("@status-hub/core")
     const entries = Array.from({ length: 10 }, (_, i) => ({
       workstream: {
         id: `w${i}`,
@@ -365,12 +368,11 @@ describe("activity rows", () => {
         summary: "s",
         updatedAt: `2026-12-22T09:${String(i).padStart(2, "0")}:00Z`,
       },
-      blocks: [],
+      changes: { opened: true, fresh: 1, updated: 0 },
       turn: { turn: "you", since: null },
       latestNote: null,
     }))
-    const unseen = [{ id: "b", state: "new" as const }]
-    const rows = activityRows(entries as never, () => unseen as never)
+    const rows = activityRows(entries as never)
     expect(rows).toHaveLength(10)
     expect(rows.filter((r) => r.unread)).toHaveLength(10)
     expect(rows.slice(0, ACTIVITY_LIMIT)).toHaveLength(8)

@@ -13,7 +13,7 @@ const RECEIPT_KEEP_MS = 24 * 60 * 60_000
 
 // What this needs of the hub.
 export type Watched = {
-  subscribe(listener: (change: { workstream: string }) => void): () => void
+  subscribe(listener: (change: { workstream: string; quiet?: boolean }) => void): () => void
   workstreamIds(): string[]
   needsUser(id: string): boolean
 }
@@ -35,18 +35,20 @@ export class Push {
     this.tokens = new PushTokens(root)
     // What already waits at start is not news.
     for (const id of hub.workstreamIds()) if (hub.needsUser(id)) this.needing.add(id)
-    this.stop = hub.subscribe((change) => this.changed(change.workstream))
+    this.stop = hub.subscribe((change) => this.changed(change.workstream, change.quiet))
   }
 
-  private changed(id: string): void {
+  private changed(id: string, quiet?: boolean): void {
     if (!id) return
+    // After the user's own move, the next new question buzzes even within the cooldown.
+    if (quiet) this.sentAt.delete(id)
     if (!this.hub.needsUser(id)) {
       this.needing.delete(id)
       return
     }
     if (this.needing.has(id)) return
     this.needing.add(id)
-    if (this.tokens.list().length === 0) return
+    if (quiet || this.tokens.list().length === 0) return
     if (this.now() - (this.sentAt.get(id) ?? -COOLDOWN_MS) < COOLDOWN_MS) return
     this.sentAt.set(id, this.now())
     const work = this.deliver(this.tokens.ref(id)).finally(() => this.pending.delete(work))

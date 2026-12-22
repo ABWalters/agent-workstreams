@@ -1,8 +1,9 @@
 // The To picker's list: a search box, the recent sessions, then every session by project. A session
 // that has ended stays in its group, greyed, and cannot be chosen.
+
+import type { KnownSession } from "@status-hub/contract"
+import { agoText, arrange, selectable } from "@status-hub/core"
 import { createSignal, For, Show } from "solid-js"
-import type { KnownSession } from "../../shared/types.ts"
-import { agoText, arrange, selectable } from "../sessionPicker.ts"
 import { Icon } from "./ui.tsx"
 
 export function SessionList(props: {

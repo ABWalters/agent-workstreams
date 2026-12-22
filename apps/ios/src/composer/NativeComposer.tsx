@@ -1,0 +1,139 @@
+// The page's reply bar, drawn by the app over the core's reply controller.
+import { type Reply, replyView } from "@status-hub/core"
+import type { SFSymbol } from "expo-symbols"
+import { useRef, useSyncExternalStore } from "react"
+import { Keyboard, Pressable, StyleSheet, View } from "react-native"
+import { choosePicture } from "../native/pictures.ts"
+import { useStore } from "../ui/hub.tsx"
+import { Glass, Icon, T } from "../ui/kit.tsx"
+import { color, font } from "../ui/theme.ts"
+import { Actions } from "./Actions.tsx"
+import { DictationStrip } from "./DictationStrip.tsx"
+import { ReplyField } from "./ReplyField.tsx"
+import { Thumbs } from "./Thumbs.tsx"
+import { useDictation } from "./useDictation.ts"
+
+type Props = {
+  reply: Reply
+  // Where this workstream's pictures are served.
+  assets: string
+  onHome: () => void
+  onPage: (id: string) => void
+}
+
+export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
+  const state = useStore(reply)
+  const sender = useStore(reply.sender)
+  // Only what changes the bar: not each key.
+  const typed = useSyncExternalStore(
+    reply.drafts.subscribe,
+    () => reply.drafts.getSnapshot().reply.trim() !== "",
+  )
+  const images = useSyncExternalStore(
+    reply.drafts.subscribe,
+    () => reply.drafts.getSnapshot().replyImages,
+  )
+  const caret = useRef<{ start: number; end: number } | null>(null)
+  const into = useDictation((words) => {
+    const at = reply.insert(words, caret.current)
+    caret.current = { start: at, end: at }
+  })
+  const view = replyView(state, sender, typed || images.length > 0)
+  if (!view) return null
+  const { model, sent } = view
+  const post = () => void reply.send()
+  const primary = () => {
+    const { action } = model.primary
+    if (action === "send") return post()
+    Keyboard.dismiss()
+    const next = state.page?.next
+    if (action === "answer") reply.answer()
+    else if (action === "next" && next) onPage(next.id)
+    else onHome()
+  }
+  const recording = into.state.phase === "recording"
+  return (
+    <Glass style={styles.card}>
+      <DictationStrip into={into} onUndo={state.undo === null ? null : reply.undoDictation} />
+      {sent && (
+        <View style={styles.sent}>
+          <T style={styles.meta}>{sent.phase === "hold" ? "Sending…" : "Not delivered."}</T>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={() => {
+              if (sent.phase === "hold") void reply.undo(sent.id)
+              else void reply.redeliver()
+            }}
+          >
+            <T style={styles.bold}>{sent.phase === "hold" ? "Undo" : "Retry"}</T>
+          </Pressable>
+        </View>
+      )}
+      {view.comments > 0 && (
+        <Pressable accessibilityRole="button" onPress={reply.comments}>
+          <T style={styles.meta}>{view.comments} pending comments ›</T>
+        </Pressable>
+      )}
+      {model.reply && (
+        <ReplyField
+          reply={reply}
+          placeholder={model.placeholder}
+          onSelection={(selection) => {
+            caret.current = selection
+          }}
+        />
+      )}
+      <Thumbs reply={reply} images={images} uploads={state.uploads} base={assets} />
+      {!!view.error && <T style={styles.error}>{view.error}</T>}
+      <View style={styles.tools}>
+        {model.reply && (
+          <>
+            <Tool
+              icon="photo"
+              label="Attach an image"
+              onPress={() => choosePicture(reply.addPicture)}
+            />
+            <Tool
+              icon={recording ? "stop.circle.fill" : "mic"}
+              label={recording ? "Stop recording" : "Dictate"}
+              disabled={into.state.phase === "transcribing"}
+              onPress={into.toggle}
+            />
+          </>
+        )}
+        <Actions
+          model={model}
+          disabled={view.disabled}
+          busy={sender.sending || state.uploads.length > 0}
+          onPrimary={primary}
+          onSend={post}
+        />
+      </View>
+    </Glass>
+  )
+}
+
+function Tool(props: { icon: SFSymbol; label: string; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      disabled={props.disabled}
+      onPress={props.onPress}
+      style={styles.tool}
+    >
+      <Icon name={props.icon} size={22} />
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  card: { marginHorizontal: 8, marginVertical: 6, padding: 10, borderRadius: 26 },
+  tools: { flexDirection: "row", alignItems: "center" },
+  tool: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
+  sent: { flexDirection: "row", gap: 14, paddingHorizontal: 8, paddingBottom: 6 },
+  meta: { fontSize: 13, color: color.mutedForeground },
+  bold: { fontSize: 14, fontFamily: font.bold },
+  error: { fontSize: 13, color: color.destructive, paddingBottom: 6 },
+})

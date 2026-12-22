@@ -1,0 +1,191 @@
+/* What changed since you last read (DESIGN.md "Changes"). The mark never animates except for the
+   badge leaving. */
+
+/* The bar sits 10px left of the text at every width, inside the phone's 16px margin. The row is
+   pulled 40px left, so its line, 30px in, is 10px before the text. Its hit area is wider. */
+.change-bar {
+  position: absolute;
+  top: -1.375rem;
+  bottom: 0;
+  left: 1.5rem;
+  width: 0.875rem;
+  padding: 0;
+}
+.change-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0.375rem;
+  width: 3px;
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--agent) 55%, var(--background));
+}
+.change-bar.change-read::before {
+  background: color-mix(in oklch, var(--agent) 24%, var(--background));
+}
+
+/* One line in the gap above the block, so nothing moves when it comes or goes. */
+.change-line {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 2.5rem;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.25rem;
+  white-space: nowrap;
+  font-size: var(--text-caption);
+  line-height: 1.25rem;
+  color: var(--muted-foreground);
+}
+.change-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--agent);
+  border-radius: 99px;
+  background: var(--agent);
+  color: var(--agent-foreground);
+  font-weight: 600;
+  transition: opacity 600ms ease-out;
+}
+.change-badge.change-read {
+  background: var(--background);
+  border-color: color-mix(in oklch, var(--agent) 45%, var(--background));
+  color: var(--agent-ink);
+}
+.change-badge.change-leaving {
+  opacity: 0;
+}
+
+.change-link {
+  position: relative;
+  flex-shrink: 0;
+  color: var(--foreground);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+.change-link::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2.75rem;
+  transform: translateY(-50%);
+}
+
+[data-change] {
+  scroll-margin-top: 4.5rem;
+}
+
+.block-body ins {
+  background: var(--agent-soft);
+  border-radius: 3px;
+  padding: 1px 2px;
+  text-decoration: underline;
+  text-decoration-color: var(--agent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.block-body del {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+/* A heavy rewrite: before and now, side by side where there is room. */
+.change-apart {
+  display: grid;
+  gap: 0.875rem 2rem;
+}
+@media (min-width: 961px) {
+  .change-apart {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.change-stub {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  font-size: var(--text-small);
+  color: var(--muted-foreground);
+}
+
+.change-pill-row {
+  display: flex;
+  margin-bottom: 0.5rem;
+}
+.change-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 2.375rem;
+  border-radius: 99px;
+  background: var(--card);
+  box-shadow:
+    var(--shadow-float),
+    0 0 0 1px var(--border);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.change-pill button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.375rem;
+  padding: 0 0.875rem;
+  white-space: nowrap;
+}
+.change-pill button + button {
+  border-left: 1px solid var(--border);
+}
+
+.change-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+.change-list {
+  position: absolute;
+  z-index: 31;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(25rem, 100%);
+  max-height: 28rem;
+  padding: 0.5rem;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow:
+    var(--shadow-float),
+    0 0 0 1px var(--border);
+}
+@media (max-width: 960px) {
+  .change-scrim {
+    background: var(--scrim);
+  }
+  .change-list {
+    position: fixed;
+    right: 0;
+    bottom: var(--kb, 0px);
+    width: auto;
+    max-height: 70dvh;
+    padding: 0.625rem 0.875rem calc(1.125rem + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .change-badge {
+    transition: none;
+  }
+}

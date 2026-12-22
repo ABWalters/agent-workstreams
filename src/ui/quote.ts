@@ -1,5 +1,6 @@
 // A quoted piece of a block: its highlight on the page, and putting it in the reply.
 import type { Drafts } from "./drafts.ts"
+import { can, tell } from "./native.ts"
 
 const QUOTE_HIGHLIGHT = "status-hub-quote"
 
@@ -12,6 +13,12 @@ export function markQuote(range: Range | null) {
 }
 
 export function quoteInReply(drafts: Drafts, quote: string) {
+  // A shell that owns the composer owns the reply too.
+  if (can("drafts")) {
+    tell("reply.quote", { quote })
+    window.getSelection()?.removeAllRanges()
+    return
+  }
   const reply = drafts.state().reply
   const gap = reply && !reply.endsWith(" ") ? " " : ""
   drafts.setReply(`${reply}${gap}"${quote}" `)

@@ -1,7 +1,7 @@
 // The Sent card's reading of a workstream's sends. A pure function of the batch records, so the
 // page, Home and the tests all agree. A send stays on the card until the agent first writes after
 // it (`ackedAt`); after that only the newest acknowledged send remains, as the one-line receipt.
-import type { SentSend, SentSummary } from "./types.ts"
+import type { SentSend, SentSummary } from "@status-hub/contract"
 
 export type SentPhase = "hold" | "waiting" | "failed" | "receipt"
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import type { HomeEntry } from "../src/shared/types.ts"
-import { nextWorkstream } from "../src/ui/next.ts"
+import type { HomeEntry } from "@status-hub/contract"
+import { nextWorkstream } from "@status-hub/core"
 import { clearNotices, current, dismiss, notify, queued } from "../src/ui/snackbar.ts"
 
 // Only the fields nextWorkstream reads: the workstream, the turn that decides needs-you, the count
@@ -10,6 +10,7 @@ function entry(id: string, owner: string | null, needs: boolean): HomeEntry {
     workstream: { id, title: `Title ${id}`, owner, state: "active" },
     turn: { turn: needs ? "you" : "agent", since: null },
     needsYou: needs ? 2 : 0,
+    changes: { opened: true, fresh: 0, updated: 0 },
     question: needs ? `Question ${id}?` : null,
   } as unknown as HomeEntry
 }
@@ -51,8 +52,8 @@ describe("nextWorkstream", () => {
 describe("the notice queue", () => {
   test("shows one notice at a time and queues the rest in order", () => {
     clearNotices()
-    const first = notify({ text: "one", ms: 1000, actions: [] })
-    const second = notify({ text: "two", ms: 1000, actions: [] })
+    const first = notify({ text: "one" })
+    const second = notify({ text: "two" })
     expect(current()?.text).toBe("one")
     expect(queued()).toBe(1)
     dismiss(first)

@@ -1,0 +1,163 @@
+// The hub's HTTP routes, over whatever fetch the client has. Only what moved areas call.
+import type { BatchItem, HomeResponse, ReadRequest, SessionsResponse } from "@status-hub/contract"
+
+export type FetchLike = (
+  url: string,
+  init?: {
+    method?: string
+    headers?: Record<string, string>
+    body?: string
+    signal?: AbortSignal
+  },
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
+// One rejected item of a 400: `index` is its position in the batch that was sent.
+export type ItemError = { index: number; error: string }
+
+export type BatchSent = { batch: string; holdUntil: string }
+
+// A 400 from the batch route: nothing was stored, and each rejected item says why.
+export class BatchRejected extends Error {
+  constructor(readonly items: ItemError[]) {
+    super("Some items could not be sent")
+  }
+}
+
+// The hub gave no answer to a send: the batch may or may not be stored.
+export class SendUnanswered extends Error {
+  constructor() {
+    super("The send did not reach the hub. Nothing is lost.")
+  }
+}
+
+function itemErrors(data: Record<string, unknown>): ItemError[] {
+  const list = Array.isArray(data.items) ? data.items : []
+  return list.map((raw) => {
+    const e = (raw ?? {}) as Record<string, unknown>
+    return {
+      index: typeof e.index === "number" ? e.index : -1,
+      error: String(e.error ?? "not accepted"),
+    }
+  })
+}
+
+export type TransportPort = ReturnType<typeof createHttpTransport>
+
+export function createHttpTransport(fetch: FetchLike, base = "") {
+  const send = (path: string, method: string, body?: unknown, signal?: AbortSignal) =>
+    fetch(`${base}${path}`, {
+      method,
+      ...(signal ? { signal } : {}),
+      headers: { "content-type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+  const refused = async (res: Awaited<ReturnType<FetchLike>>) => {
+    const data = (await res.json().catch(() => ({}))) as { error?: string }
+    return new ApiError(data.error ?? `HTTP ${res.status}`, res.status)
+  }
+  const call = async (path: string, method: string, body?: unknown, signal?: AbortSignal) => {
+    const res = await send(path, method, body, signal)
+    if (!res.ok) throw await refused(res)
+    return res
+  }
+  const get = async <T>(path: string): Promise<T> => {
+    const res = await fetch(`${base}${path}`)
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`)
+    return (await res.json()) as T
+  }
+  const part = encodeURIComponent
+  return {
+    getHome: () => get<HomeResponse>("/api/home"),
+    getSessions: async () =>
+      (await (await call("/api/sessions", "GET")).json()) as SessionsResponse,
+    // A lost call only leaves the mark where it was.
+    // False when the hub did not take it, so the change is still unread there.
+    postReads: (workstream: string, request: ReadRequest): Promise<boolean> =>
+      send(`/api/workstreams/${part(workstream)}/reads`, "POST", request).then(
+        (res) => res.ok,
+        () => false,
+      ),
+    shelf: async (workstream: string, action: string, until?: string): Promise<void> => {
+      const res = await send(`/api/workstreams/${part(workstream)}/shelf`, "POST", {
+        action,
+        until,
+      })
+      if (res.status !== 204) throw await refused(res)
+    },
+    // Resolves with the hub's answer, whatever it is; rejects only when none came.
+    nudge: async (workstream: string, id: string) => {
+      const res = await send(`/api/w/${part(workstream)}/nudges`, "POST", { id })
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      return { ok: res.ok, status: res.status, data }
+    },
+    // Starts a workstream: a message (and pictures) to a session.
+    postRequest: async (input: { to: string; text: string; images?: string[] }): Promise<void> => {
+      await call("/api/requests", "POST", input)
+    },
+    // Stores a picture for a request and answers with its name.
+    upload: async (name: string, base64: string): Promise<string> => {
+      const res = await call("/api/uploads", "POST", { name, base64 })
+      return ((await res.json()) as { asset: string }).asset
+    },
+    // Turns a recording (base64) into text.
+    transcribe: async (
+      clip: { audio: string; mime: string; seconds: number },
+      signal?: AbortSignal,
+    ): Promise<string> => {
+      const res = await call(
+        "/api/transcribe",
+        "POST",
+        { ...clip, seconds: Math.max(1, Math.round(clip.seconds)) },
+        signal,
+      )
+      return ((await res.json()) as { text: string }).text
+    },
+    // The same id with the same items returns the batch the hub already stored.
+    postBatch: async (workstream: string, items: BatchItem[], id: string): Promise<BatchSent> => {
+      const res = await send(`/api/w/${part(workstream)}/batches`, "POST", { id, items }).catch(
+        () => {
+          throw new SendUnanswered()
+        },
+      )
+      // It may be stored even when its answer cannot be read.
+      const parsed = await res.json().catch(() => (res.ok ? null : {}))
+      if (parsed === null) throw new SendUnanswered()
+      const data = parsed as Record<string, unknown>
+      if (res.status === 400) throw new BatchRejected(itemErrors(data))
+      if (!res.ok || typeof data.batch !== "string") {
+        const why = typeof data.error === "string" ? data.error : `HTTP ${res.status}`
+        throw new ApiError(why, res.status)
+      }
+      return { batch: data.batch, holdUntil: String(data.holdUntil) }
+    },
+    // Allowed until the hold ends; after that the hub says why not.
+    undoBatch: async (id: string): Promise<void> => {
+      const res = await send(`/api/batches/${part(id)}`, "DELETE")
+      if (res.status !== 204) throw await refused(res)
+    },
+    retryBatch: async (id: string): Promise<void> => {
+      const res = await send(`/api/batches/${part(id)}/retry`, "POST")
+      if (res.status !== 202) throw await refused(res)
+    },
+    // Stores a picture for a workstream and answers with its name.
+    uploadAsset: async (workstream: string, name: string, base64: string): Promise<string> => {
+      const res = await call(`/api/w/${part(workstream)}/assets`, "POST", { name, base64 })
+      return ((await res.json()) as { asset: string }).asset
+    },
+    undoRequest: async (id: string): Promise<void> => {
+      await call(`/api/requests/${part(id)}`, "DELETE")
+    },
+    retryRequest: async (id: string, to?: string): Promise<void> => {
+      await call(`/api/requests/${part(id)}/retry`, "POST", to ? { to } : {})
+    },
+  }
+}

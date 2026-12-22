@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { isSessionNotFoundError } from "@opencode/client"
-import type { KnownSession, SessionStatus } from "../shared/types.ts"
+import type { KnownSession, SessionStatus } from "@status-hub/contract"
 import { writeAtomic } from "../store/store.ts"
 import { type OpenCodeClient, openCodeClient } from "./wake.ts"
 

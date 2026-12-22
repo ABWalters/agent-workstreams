@@ -2,7 +2,7 @@
 // the composer's Send); a chat card backs it with its own state and sends at once, so only the card
 // sets `submitAnswer`, which shows the card's own Send button. `question` names one Ask of an Asks
 // group; a single Ask leaves it out.
-import { type BlockView, fingerprintOf } from "../shared/types.ts"
+import { type BlockView, fingerprintOf } from "@status-hub/contract"
 import { uploadsBlocked } from "./attachments.ts"
 import { type Drafts, sendableCount, sendLabel } from "./drafts.ts"
 
@@ -26,19 +26,10 @@ export function pendingCount(block: BlockView): number {
   return block.answered ? 0 : 1
 }
 
-// Block state as the page shows it: the server's record first, then the drafts. `send` is the page's
-// own Send, so a Review step can post the same batch the composer posts.
-export function pageActions(
-  drafts: Drafts,
-  send?: { run: () => void; busy: () => boolean },
-): Actions {
+// Block state as the page shows it: the server's record first, then the drafts.
+export function pageActions(drafts: Drafts): Actions {
   return {
-    pageSend: send && {
-      label: () => sendLabel(drafts.counts()),
-      disabled: () =>
-        send.busy() || uploadsBlocked(drafts.workstream) || sendableCount(drafts.counts()) === 0,
-      run: send.run,
-    },
+    page: true,
     answer(block, question) {
       const settled = settledAnswer(block, question)
       if (settled) {
@@ -74,9 +65,8 @@ export type AnswerView = { choice: string[]; text: string; locked: boolean; draf
 export type DoneView = { on: boolean; locked: boolean; draft: boolean }
 
 export type Actions = {
-  // The page's own Send: the Review step's button runs it, so both post the same batch. Absent on a
-  // chat card, which has no page and no Review step.
-  pageSend?: { label(): string; disabled(): boolean; run(): void }
+  // Set on a page, which sends every draft with its one Send. A chat card sends each answer alone.
+  page?: boolean
   answer(block: BlockView, question?: string): AnswerView
   pick(block: BlockView, option: string, multi: boolean, question?: string): void
   // Selects the typed answer: clears any chosen option.

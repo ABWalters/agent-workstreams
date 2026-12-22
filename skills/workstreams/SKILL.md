@@ -82,6 +82,9 @@ The page is read on a phone. Keep every part short.
 - When the user settles a question, replace its `Ask` with a one-line `Decision` (set
   `actedOn=`) and delete the debate.
 - Do not recap earlier rounds. The page shows where things stand now.
+- A page has a size limit (live blocks and total prose). Make room by removing or settling blocks.
+- When a write result names blocks unchanged for several revisions, check each and remove what no
+  longer matters to the current discussion.
 - The hub checks length limits when you write and rejects a value that is too long. Call
   `help` with topic `limits` for the numbers.
 
@@ -121,8 +124,9 @@ event says a batch of answers is ready. Then:
    Replies, comments and answers can carry images (`images` on the response, up to four). The
    text may be empty. Look at each with `get_asset` (`workstream`, `asset`) before you act; the
    same goes for a request that starts a workstream (`get_asset` with `request`).
-3. Replace or remove the block the user answered. Record a settled choice as a `Decision`
-   if it is worth keeping on the page.
+3. Update the page. When you read a clear answer (a listed option or a done tick, with no typed
+   text or comment), the hub turns that question into a `Decision`: set `actedOn=` once you have
+   acted. Other answers stay for you to replace or remove.
 4. Call `resolve_comments` for the block once you have addressed it.
 
 If the event has `kind: "nudge"`, the user is asking where an idle workstream stands. There are no
@@ -141,8 +145,8 @@ working on a stream, say so on the page.
 ## States and finishing
 
 - `active`: you are working. `waiting`: you need the user. `blocked`: you cannot proceed
-  and the user can unblock you. Posting an open Ask already puts the turn with the user; set
-  `waiting` only for a need no block shows.
+  and the user can unblock you. The hub refuses `waiting` unless the page has an open `Ask` or
+  `ActionRequired`; either one already puts the turn with the user.
 - When the work is done, call `finish_workstream` with a one-line summary of the outcome.
   It draws the Finished card; write nothing for it.
 - Do not archive or delete workstreams while working. Use the `workstream-cleanup` skill for that.

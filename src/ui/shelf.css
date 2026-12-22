@@ -1,0 +1,188 @@
+/* Snooze and Archive: the swipe row, its tray, the two ⋯ buttons and the menu. */
+.shelf-row {
+  position: relative;
+  border-radius: var(--radius-lg);
+}
+.shelf-row.menu {
+  z-index: 30;
+}
+.shelf-slide {
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.shelf-slide > a {
+  display: flex;
+}
+.shelf-slide.dragging {
+  transition: none;
+}
+.shelf-row.leaving {
+  opacity: 0;
+  transform: translateX(-40%);
+  transition:
+    opacity 180ms,
+    transform 200ms ease-out;
+}
+.shelf-tray {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.shelf-tray button {
+  display: flex;
+  width: 76px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+.shelf-tray .archive {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Not drawn until hover or focus, but always in the reading order. */
+/* The extra selector beats the touch rule that makes every button relative. */
+button.shelf-more:not(.gutter) {
+  position: absolute;
+  right: 12px;
+  top: 38px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+.shelf-more:focus-visible,
+.shelf-row.menu .shelf-more {
+  opacity: 1;
+  pointer-events: auto;
+}
+.shelf-row:has(.shelf-more:focus-visible) [data-time],
+.shelf-row.menu [data-time] {
+  visibility: hidden;
+}
+@media (hover: hover) {
+  .shelf-row:hover .shelf-more {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .shelf-row:hover [data-time] {
+    visibility: hidden;
+  }
+}
+
+.shelf-title-more {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.shelf-title-more:hover,
+.shelf-more:hover,
+.shelf-pill:hover {
+  background: var(--muted);
+}
+
+button.shelf-scrim:not(.gutter) {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  cursor: default;
+}
+.shelf-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 2;
+  width: 320px;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-float);
+}
+.shelf-item {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.shelf-item small {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: var(--text-small);
+  font-weight: 400;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.shelf-item:hover,
+.shelf-item:focus-visible {
+  background: var(--muted);
+}
+.shelf-field {
+  display: grid;
+  gap: 4px;
+  color: var(--muted-foreground);
+  font-size: var(--text-small);
+}
+.shelf-field input {
+  height: 44px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 16px;
+}
+.shelf-pill {
+  display: inline-flex;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  padding: 0 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--foreground);
+  font-size: var(--text-small);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-slide,
+  .shelf-row.leaving {
+    transition: none;
+  }
+}

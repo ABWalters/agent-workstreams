@@ -31,6 +31,50 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["apps/ios/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": "off",
+            "useReactNativePlatformComponents": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "solid-js",
+                      "solid-js/**",
+                      "react",
+                      "react-dom",
+                      "react-dom/**",
+                      "react-native",
+                      "lucide-solid",
+                      "hono",
+                      "**/src/ui/**",
+                      "**/src/hub/**"
+                    ],
+                    "message": "packages/ is headless: no view library and nothing from the app."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "javascript": {
     "formatter": {
       "quoteStyle": "double",

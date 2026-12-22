@@ -1,5 +1,5 @@
 // How a nudge batch reads to the viewer: its outcome, and when the user may nudge again.
-import type { Batch, NudgeView } from "../shared/types.ts"
+import type { Batch, NudgeView } from "@status-hub/contract"
 
 // The reason a batch waits when no agent subscribed (see hub.ts NO_LISTENER).
 export function nudgeViewOf(b: Batch, cooldownMs: number, noListener: string): NudgeView {

@@ -1,0 +1,345 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Session filter and collapsible headings</title><style>@font-face{font-family:"Newsreader";font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2")}:root{--background:#fff;--card:#fff;--foreground:oklch(.22 .008 70);--muted:#f4f4f5;--muted-foreground:#6b6e76;--border:#e4e4e7;--border-strong:#d4d4d8;--primary:oklch(.21 .006 70);--primary-foreground:oklch(.985 .003 85);--agent:oklch(.503 .192 272);--agent-foreground:oklch(.99 .004 85);--agent-soft:oklch(.945 .022 268);--agent-ink:oklch(.42 .16 272);--tone-neutral-bar:oklch(.72 .01 70);--tone-done-bar:oklch(.62 .06 160);--scrim:oklch(.2 .01 70/.18);--shadow-card:0 1px 2px oklch(.2 .01 70/.04);--shadow-float:0 1px 2px oklch(.2 .01 70/.06),0 10px 28px oklch(.2 .01 70/.1);--serif:"Newsreader","Iowan Old Style",Georgia,serif;--sans:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fafafa;color:var(--foreground);font:400 15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--agent);outline-offset:2px}
+svg{display:block;flex:none}
+p,h1,h2,h3,h4,ul,ol{margin:0}
+/* board */
+.board{max-width:1180px;margin:0 auto;padding:32px 16px 96px}
+.board>h1{font:600 36px/1.1 var(--serif);letter-spacing:-.01em;margin-bottom:10px}
+.board em{font-style:normal;color:var(--muted-foreground);font-weight:400}
+.lede{font:400 19px/1.45 var(--serif);color:var(--muted-foreground);max-width:62ch}
+.board section{margin-top:72px}
+.board section>h2{font:500 30px/1.15 var(--serif);margin-bottom:8px}
+.var{margin-top:56px}
+.var>h3{font:500 23px/1.25 var(--serif);margin-bottom:4px}
+.note{color:var(--muted-foreground);max-width:72ch}
+.note b,.facts b{color:var(--foreground);font-weight:600}
+.rec{font:500 13px/1 var(--sans);color:var(--foreground);border:1.5px solid var(--primary);border-radius:99px;padding:4px 10px;margin-left:10px;display:inline-block;vertical-align:4px}
+.row{display:flex;flex-wrap:wrap;gap:28px 24px;margin-top:22px;align-items:flex-start}
+.cell{min-width:0;max-width:100%}
+.cap{font-size:13px;line-height:1.45;color:var(--muted-foreground);margin-top:10px;max-width:60ch}
+.cap b{color:var(--foreground);font-weight:600}
+.facts{border-collapse:collapse;width:100%;margin-top:20px;background:#fff}
+.facts th,.facts td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--border);font-size:14px;line-height:1.5}
+.facts th{font-weight:600}
+.facts,.facts td,.facts th{background:transparent}
+.tw{overflow-x:auto}
+.decide{margin-top:26px;border-top:1px solid var(--border-strong)}
+.decide li{padding:14px 0;border-bottom:1px solid var(--border);max-width:none}
+.decide{padding:0 0 0 1.2em}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 14px;align-items:center}
+.seg{display:inline-flex;background:#ededef;border-radius:99px;padding:3px;max-width:100%;overflow-x:auto}
+.seg button{height:34px;padding:0 13px;border-radius:99px;font:500 13px/1 var(--sans);color:var(--muted-foreground);white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--foreground);box-shadow:var(--shadow-card)}
+.ctl a{color:var(--agent-ink);font-size:13px}
+.scroll{overflow-x:auto}
+/* frame */
+.fr{position:relative;background:#fff;border:1px solid var(--border-strong);border-radius:14px;overflow:hidden;isolation:isolate}
+.fr.w390{border-radius:34px}
+.solo .fr{border:0;border-radius:0}
+.in{position:absolute;inset:0;overflow:auto;scrollbar-width:none}
+.top{height:56px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.wrap{width:min(100%,1148px);margin:0 auto;padding:0 32px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:64px}
+.w390 .grid{display:block}
+.w390 .rail{display:none}
+.act{position:absolute;top:13px;right:16px;width:30px;height:30px;border-radius:50%;border:1px solid var(--border);display:grid;place-items:center;background:#fff;z-index:3}
+.act::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone-neutral-bar)}
+.hl{font:600 40px/1.08 var(--serif);letter-spacing:-.025em;padding-top:24px}
+.hl span{font-weight:500;color:var(--muted-foreground)}
+.w390 .hl{font-size:36px}
+.tabsrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:28px;min-width:0}
+.tabs{display:inline-flex;background:var(--muted);border-radius:99px;padding:4px;flex:none}
+.tabs button{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:99px;font:500 13px/1.4 var(--sans);color:var(--muted-foreground);white-space:nowrap}
+.tabs button[aria-selected=true]{background:#fff;color:var(--foreground);box-shadow:var(--shadow-card)}
+.tabs i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.w390 .tabs button{padding:0 10px;gap:6px}
+.fb{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--border-strong);display:grid;place-items:center;background:#fff;flex:none}
+.fb::after,.hit::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.fb:hover{background:var(--muted)}
+.fb.on{border:1.5px solid var(--primary)}
+.fb[aria-expanded=true]{background:var(--muted)}
+.bdg{position:absolute;top:-6px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);font:600 12px/20px var(--sans);text-align:center;box-shadow:0 0 0 2px #fff}
+.line{display:flex;align-items:center;gap:16px;height:44px;font-size:13px;color:var(--muted-foreground)}
+.line .nm{min-width:0;flex:1;display:flex;height:44px;align-items:center}
+.line .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.line .nm b{font-weight:500;color:var(--foreground);white-space:nowrap;flex:none}
+.txt{position:relative;font-size:13px;color:var(--foreground);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:4px;white-space:nowrap}
+.gp{display:flex;align-items:center;min-width:0;height:40px;border:1.5px solid var(--primary);border-radius:99px;background:#fff;max-width:320px}
+.gp .o{position:relative;display:flex;align-items:center;gap:8px;min-width:0;height:38px;padding-left:12px;font:500 13px/1.4 var(--sans)}
+.gp .o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp .o i{font-style:normal;color:var(--muted-foreground);flex:none}
+.gp .x{position:relative;width:36px;height:38px;display:grid;place-items:center;flex:none;color:var(--muted-foreground)}
+.cards{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.line+.cards{margin-top:0}
+.card{display:flex;gap:14px;border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow-card)}
+.orb{width:32px;height:32px;border-radius:50%;flex:none;margin-top:6px}
+.card .m{min-width:0;flex:1}
+.card .r{display:flex;align-items:center;gap:10px}
+.card .t{font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .s{flex:1;min-width:0;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card time{font-size:13px;color:var(--muted-foreground)}
+.ny{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border:1px solid var(--agent);border-radius:99px;color:var(--agent-ink);font:400 12px/1 var(--sans);white-space:nowrap;flex:none}
+.card .ny{margin-left:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--agent);flex:none;display:inline-block}
+.else{display:flex;align-items:center;flex-wrap:wrap;column-gap:14px;min-height:44px;margin-top:8px;font-size:13px;color:var(--muted-foreground)}
+.empty{padding:26px 0 0;font:400 19px/1.4 var(--serif);overflow-wrap:anywhere}
+.rail{padding-top:36px}
+.rail h4{font:500 22px/1.25 var(--serif);margin-bottom:14px}
+.rail h4 span{color:var(--muted-foreground);font-weight:400}
+.up{display:grid;grid-template-columns:44px 1fr;gap:12px;font-size:13px;padding-bottom:16px;line-height:1.45}
+.up time,.up small{color:var(--muted-foreground);font-size:12px}
+.start{position:absolute;left:0;right:0;bottom:0;padding-bottom:16px;background:linear-gradient(#fff0,#fff 45%);pointer-events:none;z-index:2}
+.box{max-width:632px;height:52px;border:1px solid var(--border);border-radius:26px;background:#fff;box-shadow:var(--shadow-float);display:flex;align-items:center;padding:0 6px 0 18px;color:var(--muted-foreground)}
+.box b{margin-left:auto;background:var(--primary);color:#fff;border-radius:99px;height:40px;padding:0 18px;font:600 14px/40px var(--sans)}
+.pop{position:absolute;z-index:6;background:#fff;box-shadow:var(--shadow-float),0 0 0 1px var(--border);border-radius:18px;width:380px;padding:8px}
+.sheetp{position:absolute;z-index:8;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:8px 14px 18px;max-height:88%;display:flex;flex-direction:column;box-shadow:var(--shadow-float)}
+.scrim{position:absolute;inset:0;z-index:5;width:100%}
+.w390 .scrim{background:var(--scrim);z-index:7}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 8px;min-height:44px}
+.ph h4{font:500 19px/1.3 var(--serif)}
+.pop input,.sheetp input{width:calc(100% - 16px);margin:0 8px 8px;height:40px;border:1px solid var(--border-strong);border-radius:12px;padding:0 12px;font:400 16px/1 var(--sans);flex:none}
+.opts{overflow:auto;max-height:330px}
+.sheetp .opts{max-height:none;min-height:0}
+.op{display:flex;gap:12px;width:100%;min-height:48px;padding:7px 10px;border-radius:12px;align-items:center}
+.op:hover{background:var(--muted)}
+.ck{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border-strong);display:grid;place-items:center;flex:none;color:#fff}
+[aria-checked=true] .ck{background:var(--primary);border-color:var(--primary)}
+.op .n{flex:1;min-width:0;font:500 14px/1.35 var(--sans)}
+.op .n span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.op .n small,.op .c{font:400 12px/1.35 var(--sans);color:var(--muted-foreground)}
+.op .c{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.op .c .dot{width:7px;height:7px}
+.go{margin:10px 8px 0;height:48px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);text-align:center;font-weight:600;flex:none}
+/* current */
+.old{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-top:28px}
+.oldc{display:flex;flex-direction:column;gap:8px;min-width:0}
+.oldb{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;height:36px;border:1px solid var(--border-strong);border-radius:99px;padding:0 14px;font:500 13px/1 var(--sans)}
+.oldb i{font-style:normal;color:var(--muted-foreground)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}
+.chips span{background:var(--agent-soft);border-radius:99px;padding:5px 10px 5px 12px}
+/* page */
+.pw{padding:0 80px 130px 40px}
+.w390 .pw{padding:0 32px 130px}
+.col{max-width:760px;margin:0 auto}
+.back{color:var(--muted-foreground);font:500 14px/44px var(--sans)}
+.pt{font:500 32px/1.12 var(--serif);letter-spacing:-.02em;margin-top:8px}
+.sts{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.stp{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:99px;background:var(--muted);font:500 13px/1 var(--sans)}
+.pl{font:400 19px/1.4 var(--serif);color:var(--muted-foreground);margin-top:10px}
+.sec{position:relative;margin-top:30px}
+.sec.sub{margin-top:20px}
+.sec.shut{margin-top:22px}
+.pl+.sec.shut{margin-top:32px}
+.sec:has(>.ask:last-child)+.sec{margin-top:32px}
+.crop{overflow:hidden;border-right:1px dashed var(--border-strong)}
+.w2548 .start:not(.pg) .box{max-width:680px}
+.hd{position:relative;display:flex;align-items:baseline;gap:4px 12px;min-height:30px}
+.hd h3{font:500 22px/1.3 var(--serif);min-width:0}
+.sub>.hd h3{font:600 15px/1.4 var(--sans)}
+.shut>.hd{cursor:pointer}
+.w390 .shut>.hd{flex-wrap:wrap;min-height:44px;align-content:center}
+.meta{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted-foreground);white-space:nowrap;flex:none}
+.w390 .meta{margin-left:0;width:100%}
+.meta .new{color:var(--agent-ink);display:inline-flex;gap:6px;align-items:center}
+.meta .pend{border:1px dashed var(--muted-foreground);border-radius:99px;padding:1px 9px}
+.cv{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:var(--muted-foreground);vertical-align:-4px}
+.cv svg{transition:transform 160ms ease-out}
+.shut>.hd .cv svg{transform:rotate(-90deg)}
+.cv:hover{background:var(--muted);color:var(--foreground)}
+.fine .sec:not(.shut)>.hd .cv{opacity:0}
+.fine .sec>.hd:hover .cv,.fine .hov>.hd .cv,.fine .cv:focus-visible{opacity:1!important}
+.an{color:var(--muted-foreground);font:400 18px/1 var(--serif);opacity:0;margin-left:4px}
+.hov>.hd .an,.hd:hover .an{opacity:1}
+.pls{position:absolute;left:-40px;top:0;width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:none;place-items:center;box-shadow:var(--shadow-float)}
+.fine .hov>.hd .pls,.fine .hd:hover .pls{display:grid}
+.gA .cv{position:absolute;left:-28px;top:3px}
+.gA.fine .pls{left:-62px}
+.sub.gx>.hd .cv{top:-1px}
+.bd p,.bd li{margin:8px 0}
+.bd ol,.bd ul{padding-left:20px}
+.bd table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}
+.bd th,.bd td{border-bottom:1px solid var(--border);padding:8px 12px 8px 0;text-align:left}
+.th{border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:12px}
+.th p{margin:0}
+.th b{font-weight:600}
+.th.p{border-style:dashed;border-color:var(--muted-foreground)}
+.ask{border:1px solid var(--border);border-radius:18px;padding:18px 20px 8px;box-shadow:var(--shadow-card);margin-top:14px}
+.ask small{font:500 13px/1 var(--sans);color:var(--muted-foreground)}
+.ask .q{font:400 19px/1.4 var(--serif);margin:10px 0}
+.ask div{display:flex;gap:12px;align-items:center;border-top:1px solid var(--border);padding:10px 0;font-weight:500}
+.ask div i{width:20px;height:20px;border:1.5px solid var(--border-strong);border-radius:50%;flex:none}
+.ol{margin-top:24px;border-top:1px solid var(--border)}
+.ol .ro{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;width:100%;min-height:52px;padding:10px 0;border-bottom:1px solid var(--border)}
+.ol .ro h3{font:500 19px/1.3 var(--serif)}
+.ol .ro.d h3{font:500 15px/1.4 var(--sans);padding-left:20px}
+.w390 .ol .ro.d .meta{padding-left:20px}
+.ol .ro.qn{flex-wrap:nowrap}
+.ol .qn{color:var(--agent-ink);display:flex;gap:10px;align-items:center;padding-left:20px;font-weight:500}
+.btn{position:relative;display:inline-flex;align-items:center;gap:7px;height:28px;border:1px solid var(--border-strong);border-radius:99px;padding:0 12px;font:500 13px/1 var(--sans)}
+.stop1{position:absolute;right:16px;top:46%;width:44px;height:44px;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-float);display:grid;place-items:center;background:#fff;z-index:2}
+.stop1 b{width:26px;height:26px;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--sans);text-align:center}
+.sliver{position:absolute;right:4px;top:48%;width:10px;height:18px;border:1.5px solid var(--agent);border-radius:5px;background:#fff;display:grid;place-items:center;z-index:2}
+.sliver::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--agent)}
+.start.pg .box{max-width:760px;margin:0 auto}
+.start.pg .box b{background:var(--agent)}
+.start.pg{padding-left:40px;padding-right:80px}
+.w390 .start.pg{padding:0 16px 16px}
+@media (prefers-reduced-motion:reduce){.cv svg{transition:none}}
+</style><body><main class="board">
+<h1>Session filter and collapsible headings. <em>Three options each.</em></h1>
+<p class="lede">Every frame works: tap the filter, tick sessions, collapse a heading. All names and content are invented.</p>
+<ol class="decide">
+<li><b>Session filter: B, “Names line”.</b> A round filter button with an ink count, and one line that names the chosen sessions. OK to build?</li>
+<li><b>Headings: B, “After the title”.</b> A chevron follows each heading. An open question stays visible when its section is closed. OK to build?</li>
+<li><b>Outline (headings C): not now.</b> It adds a second way to skim. Add it later if pages stay long with sections closed. Agree?</li>
+</ol>
+
+<section><h2>1. Session filter on Home</h2>
+<p class="note">Today the chips sit in their own column beside the tabs. With long names that column wraps under the tabs, and its height pushes the list by a different amount each time.</p>
+<div class="row"><div class="cell"><div data-f="home now many 1100 560"></div><p class="cap"><b>Today, rebuilt from the code.</b> Four sessions chosen, 1100 wide.</p></div></div>
+
+<div class="var"><h3>Try it</h3><div data-stage="home"></div></div>
+
+<div class="var"><h3>A. Badge only</h3><p class="note">The button carries the count and nothing else moves. The names are only in the picker, or in a tooltip on desktop. <b>Cost:</b> the filter is remembered between visits, so you can forget which sessions are hidden.</p><div class="row"><div class="cell" style=""><div  data-f="home A many 1100 600"></div><p class="cap"><b>Four, long names</b>, 1100</p></div></div><div class="row"><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home A none 1100 470"></div><p class="cap"><b>None chosen</b>, 1100, list column only</p></div><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home A one 1100 470"></div><p class="cap"><b>One</b>, 1100, list column only</p></div><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home A picker 1100 640"></div><p class="cap"><b>Picker open</b>, 1100, list column only</p></div><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home A empty 1100 470"></div><p class="cap"><b>Empty result</b>, 1100, list column only</p></div></div><div class="row"><div class="cell" style="width:min(100%,360px)"><div  data-f="home A none 390 700"></div><p class="cap"><b>None chosen</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home A one 390 700"></div><p class="cap"><b>One</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home A many 390 700"></div><p class="cap"><b>Four, long names</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home A picker 390 700"></div><p class="cap"><b>Picker open</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home A empty 390 700"></div><p class="cap"><b>Empty result</b>, 390</p></div></div></div>
+<div class="var"><h3>B. Names line<span class="rec">Recommended</span></h3><p class="note">The same button, plus one line between the tabs and the cards. The count comes first, so it survives when long names are cut. The line never wraps. Tap the names to change them; Clear sits under the button. <b>Cost:</b> the list moves down 24 px while a filter is on.</p><div class="row"><div class="cell" style=""><div  data-f="home B many 1100 600"></div><p class="cap"><b>Four, long names</b>, 1100</p></div></div><div class="row"><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home B none 1100 470"></div><p class="cap"><b>None chosen</b>, 1100, list column only</p></div><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home B one 1100 470"></div><p class="cap"><b>One</b>, 1100, list column only</p></div><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home B picker 1100 640"></div><p class="cap"><b>Picker open</b>, 1100, list column only</p></div><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home B empty 1100 470"></div><p class="cap"><b>Empty result</b>, 1100, list column only</p></div></div><div class="row"><div class="cell" style="width:min(100%,360px)"><div  data-f="home B none 390 700"></div><p class="cap"><b>None chosen</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home B one 390 700"></div><p class="cap"><b>One</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home B many 390 700"></div><p class="cap"><b>Four, long names</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home B picker 390 700"></div><p class="cap"><b>Picker open</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home B empty 390 700"></div><p class="cap"><b>Empty result</b>, 390</p></div></div></div>
+<div class="var"><h3>C. Growing button</h3><p class="note">On desktop the button widens to hold the first name, “+3” and a clear ×. Everything stays in one row. <b>Cost:</b> a phone has no room beside the tabs, so it falls back to A there and the two sizes differ.</p><div class="row"><div class="cell" style=""><div  data-f="home C many 1100 600"></div><p class="cap"><b>Four, long names</b>, 1100</p></div></div><div class="row"><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home C none 1100 470"></div><p class="cap"><b>None chosen</b>, 1100, list column only</p></div><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home C one 1100 470"></div><p class="cap"><b>One</b>, 1100, list column only</p></div><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home C picker 1100 640"></div><p class="cap"><b>Picker open</b>, 1100, list column only</p></div><div class="cell" style="width:min(100%,554px)"><div class="crop" data-min=".8" data-f="home C empty 1100 470"></div><p class="cap"><b>Empty result</b>, 1100, list column only</p></div></div><div class="row"><div class="cell" style="width:min(100%,360px)"><div  data-f="home C none 390 700"></div><p class="cap"><b>None chosen</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home C one 390 700"></div><p class="cap"><b>One</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home C many 390 700"></div><p class="cap"><b>Four, long names</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home C picker 390 700"></div><p class="cap"><b>Picker open</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="home C empty 390 700"></div><p class="cap"><b>Empty result</b>, 390</p></div></div></div>
+
+<div class="var"><h3>Wide screen, 2548</h3><p class="note">Home keeps its centred 1148 px layout. The button stays at the right edge of the cards, not the window.</p><div class="row"><div class="cell" style="width:100%"><div data-f="home B many 2548 860"></div></div></div></div>
+
+<div class="var"><h3>The same in all three</h3><div class="tw"><table class="facts">
+<tr><th>Hidden work</th><td>If another session needs you, a line under the list says so: “1 more needs you in other sessions”. The empty headline reads “Nothing needs you <b>here</b>”.</td></tr>
+<tr><th>Colour</th><td>The indicator is ink. Cobalt stays for things between you and the agent.</td></tr>
+<tr><th>Picker</th><td>A popover on desktop, a bottom sheet on a phone. Ticks apply at once. Names take up to two lines. Search shows from seven sessions.</td></tr>
+<tr><th>Size</th><td>The button is 40 px, as tall as the tabs, with a 44 px tap target. Tab padding drops from 14 to 10 px on a phone so both fit.</td></tr>
+<tr><th>Keyboard</th><td>Tab moves through the picker, Space ticks, Escape closes it and returns to the button.</td></tr>
+<tr><th>Missing session</th><td>A remembered session that no longer exists shows its raw ID today. Count it as “1 session no longer listed” and let Clear remove it.</td></tr>
+</table></div></div></section>
+
+<section><h2>2. Collapsible headings on a page</h2>
+<p class="note">A section runs from its heading to the next heading of the same or a higher level, inside one block. It never hides the next block.</p>
+<div class="var"><h3>Try it</h3><div data-stage="page"></div></div>
+<div class="var"><h3>A. In the margin</h3><p class="note">The chevron sits left of the heading, as in many note apps. A closed section hides its question and shows “1 needs you”. <b>Cost:</b> the comment “+” uses the same margin, so it moves further out, and a narrow tablet has no room for both.</p><div class="row"><div class="cell" style=""><div  data-f="page A mixed 1100 720"></div><p class="cap"><b>Two closed</b>, pointer on “Rollout order”, 1100</p></div></div><div class="row"><div class="cell" style="width:min(100%,360px)"><div  data-f="page A open 390 760"></div><p class="cap"><b>All open</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="page A mixed 390 760"></div><p class="cap"><b>Two closed</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="page A ask 390 760"></div><p class="cap"><b>Section with a question closed</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="page A all 390 760"></div><p class="cap"><b>All closed</b>, 390</p></div></div></div>
+<div class="var"><h3>B. After the title<span class="rec">Recommended</span></h3><p class="note">The chevron follows the last word, so the margin stays free for “+” and the right edge stays free for the Needs-you marker. A closed section shows its comments, pending comments and updates. <b>An open question never folds</b>, the same rule the page fold already has. <b>Cost:</b> chevrons do not line up in a column.</p><div class="row"><div class="cell" style=""><div  data-f="page B mixed 1100 720"></div><p class="cap"><b>Two closed</b>, pointer on “Rollout order”, 1100</p></div></div><div class="row"><div class="cell" style="width:min(100%,360px)"><div  data-f="page B open 390 760"></div><p class="cap"><b>All open</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="page B mixed 390 760"></div><p class="cap"><b>Two closed</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="page B ask 390 760"></div><p class="cap"><b>Section with a question closed</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="page B all 390 760"></div><p class="cap"><b>All closed</b>, 390</p></div></div></div>
+<div class="var"><h3>C. Outline</h3><p class="note">One button turns the page into a list of its headings and questions. Tap a row to go there. <b>Cost:</b> it helps you skim, but you cannot keep one long section closed while you read the rest.</p><div class="row"><div class="cell" style=""><div  data-f="page C all 1100 640"></div><p class="cap"><b>Outline on</b>, 1100</p></div></div><div class="row"><div class="cell" style="width:min(100%,360px)"><div  data-f="page C open 390 760"></div><p class="cap"><b>All open</b>, 390</p></div><div class="cell" style="width:min(100%,360px)"><div  data-f="page C all 390 760"></div><p class="cap"><b>Outline on</b>, 390</p></div></div></div>
+<div class="var"><h3>Wide screen, 2548</h3><p class="note">The reading column stays 760 px, so counts stay close to their headings.</p><div class="row"><div class="cell" style="width:100%"><div data-f="page B mixed 2548 1000"></div></div></div></div>
+
+<div class="var"><h3>How B behaves</h3><div class="tw"><table class="facts">
+<tr><th>Close and open</th><td>The chevron closes. A closed section opens from anywhere on its row. The text of an open heading can still be selected, or tapped to comment.</td></tr>
+<tr><th>When it shows</th><td>On hover or focus with a mouse; always on touch and on closed sections. A heading with only a question under it gets no chevron.</td></tr>
+<tr><th>Section “+”</th><td>Stays in the left margin, on closed sections too. A comment you are writing keeps its section open; once added, it counts as “1 pending”.</td></tr>
+<tr><th>Updates</th><td>A changed section stays closed and says “Updated”. It counts as seen only after you open it. A new section arrives open.</td></tr>
+<tr><th>Links and jumps</th><td>A # link, a footnote or a Needs-you jump opens the section, and any section around it, then scrolls there.</td></tr>
+<tr><th>Nested headings</th><td>Closing a heading hides the smaller ones under it and adds up their counts. They keep their own state for when it opens.</td></tr>
+<tr><th>Other folds</th><td>“Show the page” still folds whole blocks, with its pill. “Show 3 earlier” still belongs to Updates. Each remembers its own state.</td></tr>
+<tr><th>Keyboard</th><td>The chevron is a button inside the heading: Enter or Space. Shift-click closes or opens every heading of that level.</td></tr>
+<tr><th>Remembered</th><td>Per workstream, on this device. If the agent renames a heading, it opens again, so nothing new stays hidden.</td></tr>
+</table></div></div></section>
+</main>
+<script>const I={f:'<path d="M3 6h18M7 12h10M10 18h4"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',c:'<path d="m6 9 6 6 6-6"/>',k:'<path d="M20 6 9 17l-5-5"/>',p:'<path d="M12 5v14M5 12h14"/>',l:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',m:'<circle cx="12" cy="12" r="3"/><path d="M12 9V3M14.6 13.5l5.2 3M9.4 13.5l-5.2 3"/>'}
+const ic=(n,s=18,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`
+const S=[['trail','Trail notes app','trail-notes'],['garden','Garden planner: beds, seed orders and the spring sowing calendar','garden-planner'],['photo','Moving the photo library to the new storage layout and checking every album','photo-library'],['choir','Choir website','choir-site'],['bike','Bike repair log','bike-log'],['recipe','Recipe box','recipe-box'],['games','Board game shelf','game-shelf']]
+const W=[['Offline maps','trail','needs','Which zoom levels should download by default?',2,'10:42'],['Spring bed layout','garden','needs','Raised beds along the fence, or by the shed?',1,'10:31'],['Album check','photo','needs','38 duplicates found. Keep the newest of each?',1,'10:12'],['Ticket page','choir','needs','Seat choice, or first come first served?',1,'09:50'],['Brake pad reminders','bike','needs','Remind by distance or by month?',1,'09:14'],
+['Track import','trail','moving','Reading the first 40 files',0,'10:44'],['Unit conversion','recipe','moving','Cups to grams for 212 recipes',0,'10:38'],['Seed order','garden','moving','Comparing three suppliers',0,'10:20'],['Thumbnail rebuild','photo','moving','Album 61 of 140',0,'10:05'],
+['Elevation chart','trail','idle','Shipped and checked on a phone',0,'09:02'],['Print layout','recipe','idle','Two recipes to a page',0,'08:47'],['Concert archive','choir','idle','All 18 seasons are in',0,'08:30'],['Shelf scanner','games','idle','Barcodes read in low light',0,'08:11']]
+const T=[['needs','Needs you'],['moving','With agent'],['idle','Idle']]
+const PRE={none:{sel:[]},one:{sel:['trail']},many:{sel:['garden','photo','trail','choir']},picker:{sel:['garden','trail'],open:true},empty:{sel:['recipe']}}
+const name=id=>S.find(s=>s[0]===id)[1]
+const nb=(n,a,b)=>`${n} ${n===1?a:b}`
+const orb=i=>{const h=(i*67+210)%360;return`<span class="orb" style="background:radial-gradient(circle at 30% 30%,oklch(.8 .1 ${h+60}),transparent 55%),radial-gradient(circle at 70% 70%,oklch(.62 .15 ${h}),oklch(.42 .13 ${h+30}))"></span>`}
+const has=(st,w)=>!st.sel.length||st.sel.includes(w[1])
+const top_=`<div class="top wrap">${ic('m',20)}Workstreams</div>`
+
+function home(st,v,w){
+  const on=st.sel.length,ph=w===390,tab=st.tab||'needs'
+  const all=W.filter(x=>has(st,x)),cnt=t=>all.filter(x=>x[2]===t).length
+  const need=cnt('needs'),out=W.filter(x=>x[2]==='needs').length-need
+  const label=on?`Filter by session, ${nb(on,'session','sessions')} chosen`:'Filter by session'
+  const btn=`<button class="fb ${on?'on':''}" data-a="open" aria-haspopup="dialog" aria-expanded="${!!st.open}" aria-label="${label}" title="${on?st.sel.map(name).join(', '):'Filter by session'}">${ic('f')}${on?`<span class="bdg">${on}</span>`:''}</button>`
+  const pill=`<div class="gp"><button class="o hit" data-a="open" aria-expanded="${!!st.open}" aria-label="${label}">${ic('f',17)}<span>${on?name(st.sel[0]):''}</span>${on>1?`<i>+${on-1}</i>`:''}</button><button class="x hit" data-a="clear" aria-label="Clear filter">${ic('x',15)}</button></div>`
+  const tabs=`<div class="tabs" role="tablist">${T.map(([id,l])=>`<button role="tab" aria-selected="${tab===id}" data-a="tab" data-k="${id}">${l}<i>${cnt(id)}</i></button>`).join('')}</div>`
+  let bar
+  if(v==='now')bar=`<div class="old">${tabs}<div class="oldc"><span class="oldb">Sessions <i>7</i>${ic('c',14)}</span>${on?`<div class="chips">${st.sel.map(s=>`<span>${name(s)} ×</span>`).join('')}<u>Clear</u></div>`:''}</div></div>`
+  else bar=`<div class="tabsrow">${tabs}${v==='C'&&on&&!ph?pill:btn}</div>`
+  if(v==='B'&&on)bar+=`<div class="line"><button class="nm" data-a="open">${on>1?`<b>${on} sessions:&nbsp;</b>`:''}<span ${on===1?'style="color:var(--foreground);font-weight:500"':''}>${st.sel.map(name).join(', ')}</span></button><button class="txt hit" data-a="clear">Clear</button></div>`
+  const list=all.filter(x=>x[2]===tab)
+  const where=on===1?name(st.sel[0]):`these ${on} sessions`
+  const verb={needs:'needs you',moving:'is with the agent',idle:'is idle'}[tab]
+  const body=list.length?`<div class="cards">${list.map(x=>`<div class="card">${orb(W.indexOf(x))}<div class="m"><div class="r"><span class="t">${x[0]}</span>${x[4]?`<span class="ny"><i class="dot"></i>${nb(x[4],'needs','need')} you</span>`:''}</div><div class="r"><span class="s">${x[3]}</span><time>${x[5]}</time></div></div></div>`).join('')}</div>`:`<p class="empty">Nothing ${verb}${on?` in ${where}`:''}.</p>`
+  const other=v!=='now'&&on&&out?`<div class="else"><span>${out} more ${out===1?'needs':'need'} you in other sessions</span><button class="txt hit" data-a="clear">Show all sessions</button></div>`:''
+  const q=(st.q||'').toLowerCase()
+  const ops=S.filter(s=>(s[1]+s[2]).toLowerCase().includes(q)).map(s=>{const mine=W.filter(x=>x[1]===s[0]),n=mine.filter(x=>x[2]==='needs').length;return`<button class="op" role="checkbox" aria-checked="${st.sel.includes(s[0])}" data-a="pick" data-k="${s[0]}"><span class="ck">${st.sel.includes(s[0])?ic('k',14,3):''}</span><span class="n"><span>${s[1]}</span><small>${s[2]} · ${nb(mine.length,'workstream','workstreams')}</small></span>${n?`<span class="c"><i class="dot"></i>${nb(n,'needs','need')} you</span>`:''}</button>`}).join('')||'<p class="note" style="padding:8px 10px">No session matches.</p>'
+  const inner=`<div class="ph"><h4>Show sessions</h4>${on?'<button class="txt hit" data-a="clear">Clear</button>':''}</div><input placeholder="Search sessions…" aria-label="Search sessions" value="${st.q||''}"><div class="opts">${ops}</div>`
+  const pick=!st.open?'':`<button class="scrim" data-a="close" aria-label="Close" tabindex="-1"></button>`+(ph?`<div class="sheetp" role="dialog" aria-label="Show sessions">${inner}<button class="go" data-a="close">Show ${nb(all.length,'workstream','workstreams')}</button></div>`:'')
+  const pop=st.open&&!ph?`<div class="pop" role="dialog" aria-label="Show sessions" style="right:0;top:calc(100% + 8px)">${inner}</div>`:''
+  if(pop)bar=bar.replace('<div class="tabsrow">','<div class="tabsrow" style="position:relative;z-index:6">').replace(/(<\/div>)(<div class="line">|$)/,(m,a,b)=>pop+a+b)
+  const feed=all.slice().sort((a,b)=>b[5].localeCompare(a[5])).slice(0,4)
+  return`<div class="act"></div><div class="in">${top_}<div class="wrap grid"><div style="min-width:0;padding-bottom:90px">
+  <h1 class="hl">${need?(need===1?'1 thing needs you.':need+' need you.'):on&&v!=='now'?'Nothing needs you here.':'Nothing needs you.'} <span>${cnt('moving')} with agent.</span></h1>${bar}${body}${other}</div>
+  <aside class="rail"><h4>Today <span>22 Dec</span></h4>${feed.map(x=>`<div class="up"><time>${x[5]}</time><div>${x[3]}<br><small>${x[0]}</small></div></div>`).join('')}</aside></div></div>${ph&&st.open?'':`<div class="start"><div class="wrap"><div class="box">Start a workstream…<b>Start</b></div></div></div>`}${pick}`
+}
+
+const P=[
+{id:'found',t:'What we found',c:2,n:1,b:`<p>Most walks need maps for one valley, not a whole region. In the test group, 9 of 12 people downloaded far more than they used.</p><ul><li>The median walk covers 14 km.</li><li>Zoom 15 is enough to read a footpath.</li></ul><div class="th"><p><b>You</b> Does the median include day trips?</p><p style="margin-top:6px"><b>Agent</b> Yes, 212 of the 260 walks are day trips.</p></div>`},
+{id:'sizes',t:'Download sizes',sub:1,up:'found',b:`<table><tr><th>Zoom</th><th>One valley</th><th>Region</th></tr><tr><td>14</td><td>18 MB</td><td>240 MB</td></tr><tr><td>15</td><td>61 MB</td><td>910 MB</td></tr></table>`},
+{id:'order',t:'Rollout order',ask:1,b:`<ol><li>Ship the valley picker to testers.</li><li>Watch storage use for a week.</li><li>Turn it on for everyone.</li></ol>`},
+{id:'limits',t:'Storage limits and what happens when a phone runs out of space',pend:1,upd:1,b:`<p>Downloads pause at 500 MB free. The app says which maps are oldest and offers to remove them.</p><div class="th p"><p><b>Pending</b> Can we warn earlier, at 1 GB?</p></div>`},
+{id:'out',t:'What we left out',b:`<p>Satellite images and live weather. Both need a paid source, so they wait for a later version.</p>`}]
+const PP={open:[],mixed:['found','limits'],ask:['order'],all:['found','order','limits','out']}
+const ask=`<div class="ask" id="ask"><small>Question for you</small><p class="q">Which zoom levels should download by default?</p><div><i></i>Up to 14</div><div><i></i>Up to 15</div></div>`
+const meta=(s,v)=>{const m=[];const c=s.c||0
+  if(v!=='B'&&s.ask)m.push('<span class="ny"><i class="dot"></i>1 needs you</span>')
+  if(s.upd)m.push('<span class="new"><i class="dot"></i>Updated</span>')
+  if(c)m.push(`<span>${nb(c,'comment','comments')}</span>`)
+  if(s.n)m.push(`<span class="new"><i class="dot"></i>${s.n} new</span>`)
+  if(s.pend)m.push(`<span class="pend">${s.pend} pending</span>`)
+  return m.length?`<span class="meta">${m.join('')}</span>`:''}
+function page(st,v,w){
+  const fine=w!==390
+  const sec=s=>{const shut=st.sel.includes(s.id),kids=P.filter(k=>k.up===s.id)
+    const cv=v==='C'?'':`<button class="cv hit" data-a="fold" data-k="${s.id}" aria-expanded="${!shut}" aria-label="${shut?'Open':'Collapse'} ${s.t}">${ic('c',16)}</button>`
+    const words=s.t.split(' '),last=words.pop()
+    const title=v==='B'?`${words.join(' ')} <span style="white-space:nowrap">${last} ${cv}<span class="an">#</span></span>`:`${s.t}<span class="an">#</span>`
+    return`<div class="sec ${s.sub?'sub gx':''} ${shut?'shut':''} ${st.hov===s.id?'hov':''}"><div class="hd" ${shut?`data-a="fold" data-k="${s.id}"`:''}>${fine?`<button class="pls" aria-label="Comment on this section">${ic('p',14)}</button>`:''}${v==='A'?cv:''}<h3>${title}</h3>${shut?meta(s,v):''}</div>${shut?'':`<div class="bd">${s.b}</div>`}${s.ask&&(!shut||v==='B')?ask:''}${shut?'':kids.map(sec).join('')}</div>`}
+  const roots=P.filter(s=>!s.up)
+  const outl=v==='C'&&st.outline
+  const body=outl?`<div class="ol">${P.map(s=>`<button class="ro ${s.sub?'d':''}" data-a="goto" data-k="${s.id}"><h3>${s.t}</h3>${meta({...s,ask:0},v)}</button>${s.ask?`<button class="ro qn" data-a="goto" data-k="order"><i class="dot"></i>Which zoom levels should download by default?</button>`:''}`).join('')}</div>`:roots.map(sec).join('')
+  return`<div class="act"></div><div class="in"><div class="top wrap">${fine?ic('m',20)+'Workstreams':'<span style="color:var(--muted-foreground);font-weight:500">‹ Workstreams</span>'}</div><div class="pw g${v} ${fine?'fine':''}"><div class="col">${fine?'<div class="back">← All workstreams</div>':''}<h1 class="pt">Offline maps</h1><div class="sts"><span class="stp"><i class="dot"></i>Waiting on you</span>${v==='C'?`<button class="btn hit" data-a="outline" aria-pressed="${!!st.outline}">${ic('l',14)}${outl?'Show full page':'Outline'}</button>`:''}</div><p class="pl">Maps that work without a signal, one valley at a time.</p>${body}</div></div></div>${fine?'<div class="stop1"><b>1</b></div>':'<div class="sliver"></div>'}<div class="start pg"><div class="box">Reply to the agent…<b>Answer 1</b></div></div>`
+}
+const init=(kind,s,v)=>kind==='home'?{...PRE[s],sel:[...PRE[s].sel]}:v==='C'?{sel:[],outline:s!=='open'}:{sel:[...PP[s]],hov:s==='mixed'?'order':''}
+function mount(el,o){
+  const st=init(o.kind,o.s,o.v),f=document.createElement('div')
+  f.className='fr w'+o.w;f.style.width=o.full?'100%':o.w+'px';f.style.height=o.full?'100dvh':o.h+'px'
+  const draw=()=>{const y=f.querySelector('.in')?.scrollTop||0;f.innerHTML=(o.kind==='home'?home:page)(st,o.v,o.w);f.querySelector('.in').scrollTop=y}
+  f.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return
+    const a=b.dataset.a,k=b.dataset.k,flip=()=>{st.sel=st.sel.includes(k)?st.sel.filter(x=>x!==k):[...st.sel,k]}
+    if(a==='open')st.open=!st.open;if(a==='close'){st.open=false;st.q=''}if(a==='clear')st.sel=[]
+    if(a==='tab')st.tab=k;if(a==='pick'||a==='fold')flip();if(a==='outline')st.outline=!st.outline
+    if(a==='goto')st.outline=false
+    draw();f.querySelector(`[data-a="${a==='close'||a==='clear'?'open':a}"]${k?`[data-k="${k}"]`:''}${a==='fold'?'.cv':''}`)?.focus({preventScroll:a!=='goto'})
+    if(a==='goto'){const i=P.filter(s=>!s.up).findIndex(s=>s.id===(P.find(x=>x.id===k).up||k));f.querySelectorAll('.col>.sec')[i]?.scrollIntoView({block:'start'})}})
+  f.addEventListener('input',e=>{st.q=e.target.value;const p=e.target.selectionStart;draw();const n=f.querySelector('input');n.focus();n.setSelectionRange(p,p)})
+  f.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.open){st.open=false;draw();f.querySelector('[data-a=open]').focus()}})
+  el.append(f);draw();return f
+}
+const qs=new URLSearchParams(location.search)
+if(qs.get('solo')){
+  document.body.className='solo';document.body.innerHTML=''
+  const go=()=>{document.body.innerHTML='';const n=innerWidth;mount(document.body,{kind:qs.get('solo'),v:qs.get('v'),s:qs.get('s'),w:n<760?390:n<1500?1100:2548,full:true})};go()
+  let last=innerWidth;addEventListener('resize',()=>{if(innerWidth!==last){last=innerWidth;go()}})
+}else{
+  const fit=()=>document.querySelectorAll('.fr').forEach(f=>{const box=f.parentElement,w=parseFloat(f.style.width),min=+box.dataset.min||0;f.style.zoom=Math.max(min,Math.min(1,box.clientWidth/w))})
+  document.querySelectorAll('[data-f]').forEach(el=>{const[kind,v,s,w,h]=el.dataset.f.split(' ');mount(el,{kind,v,s,w:+w,h:+h})})
+  document.querySelectorAll('[data-stage]').forEach(el=>{const kind=el.dataset.stage
+    const G={v:[['A','A'],['B','B'],['C','C']],s:kind==='home'?[['none','None'],['one','One'],['many','Many, long names'],['picker','Picker open'],['empty','Empty result']]:[['open','All open'],['mixed','Two closed'],['ask','Question closed'],['all','All closed']],w:[['390','390'],['1100','1100'],['2548','2548']]}
+    const cur={v:'B',s:kind==='home'?'many':'mixed',w:innerWidth<700?'390':'1100'}
+    const ctl=document.createElement('div'),out=document.createElement('div');ctl.className='ctl';out.className='scroll';el.append(ctl,out)
+    const draw=()=>{ctl.innerHTML=Object.entries(G).map(([g,o])=>`<div class="seg" role="group">${o.map(([k,l])=>`<button data-g="${g}" data-k="${k}" aria-pressed="${cur[g]===k}">${l}</button>`).join('')}</div>`).join('')+`<a href="?solo=${kind}&v=${cur.v}&s=${cur.s}" target="_blank">Open full screen</a>`
+      out.innerHTML='';mount(out,{kind,v:cur.v,s:cur.s,w:+cur.w,h:cur.w==='390'?740:cur.w==='1100'?680:1100});fit()}
+    ctl.onclick=e=>{const b=e.target.closest('[data-g]');if(b){cur[b.dataset.g]=b.dataset.k;draw()}};draw()})
+  fit();addEventListener('resize',fit)
+}
+</script></body></html>

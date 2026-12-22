@@ -1,0 +1,478 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Snooze and Archive</title><style>@font-face{font-family:"Newsreader";font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2")}:root{--background:#fff;--card:#fff;--foreground:oklch(.22 .008 70);--muted:#f4f4f5;--muted-foreground:#6b6e76;--border:#e4e4e7;--border-strong:#d4d4d8;--primary:oklch(.21 .006 70);--primary-foreground:oklch(.985 .003 85);--agent:oklch(.503 .192 272);--agent-foreground:oklch(.99 .004 85);--agent-soft:oklch(.945 .022 268);--agent-ink:oklch(.42 .16 272);--tone-neutral-bar:oklch(.72 .01 70);--tone-done-bar:oklch(.62 .06 160);--scrim:oklch(.2 .01 70/.18);--shadow-card:0 1px 2px oklch(.2 .01 70/.04);--shadow-float:0 1px 2px oklch(.2 .01 70/.06),0 10px 28px oklch(.2 .01 70/.1);--serif:"Newsreader","Iowan Old Style",Georgia,serif;--sans:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fafafa;color:var(--foreground);font:400 15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--agent);outline-offset:2px}
+svg{display:block;flex:none}
+p,h1,h2,h3,h4,ul,ol{margin:0}
+/* board */
+.board{max-width:1180px;margin:0 auto;padding:32px 16px 96px}
+.board>h1{font:600 36px/1.1 var(--serif);letter-spacing:-.01em;margin-bottom:10px}
+.board em{font-style:normal;color:var(--muted-foreground);font-weight:400}
+.lede{font:400 19px/1.45 var(--serif);color:var(--muted-foreground);max-width:62ch}
+.board section{margin-top:72px}
+.board section>h2{font:500 30px/1.15 var(--serif);margin-bottom:8px}
+.var{margin-top:56px}
+.var>h3{font:500 23px/1.25 var(--serif);margin-bottom:4px}
+.note{color:var(--muted-foreground);max-width:72ch}
+.note b,.facts b{color:var(--foreground);font-weight:600}
+.rec{font:500 13px/1 var(--sans);color:var(--foreground);border:1.5px solid var(--primary);border-radius:99px;padding:4px 10px;margin-left:10px;display:inline-block;vertical-align:4px}
+.row{display:flex;flex-wrap:wrap;gap:28px 24px;margin-top:22px;align-items:flex-start}
+.cell{min-width:0;max-width:100%}
+.cap{font-size:13px;line-height:1.45;color:var(--muted-foreground);margin-top:10px;max-width:60ch}
+.cap b{color:var(--foreground);font-weight:600}
+.facts{border-collapse:collapse;width:100%;margin-top:20px;background:#fff}
+.facts th,.facts td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--border);font-size:14px;line-height:1.5}
+.facts th{font-weight:600}
+.facts,.facts td,.facts th{background:transparent}
+.tw{overflow-x:auto}
+.decide{margin-top:26px;border-top:1px solid var(--border-strong)}
+.decide li{padding:14px 0;border-bottom:1px solid var(--border);max-width:none}
+.decide{padding:0 0 0 1.2em}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 14px;align-items:center}
+.seg{display:inline-flex;background:#ededef;border-radius:99px;padding:3px;max-width:100%;overflow-x:auto}
+.seg button{height:34px;padding:0 13px;border-radius:99px;font:500 13px/1 var(--sans);color:var(--muted-foreground);white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--foreground);box-shadow:var(--shadow-card)}
+.ctl a{color:var(--agent-ink);font-size:13px}
+.scroll{overflow-x:auto}
+/* frame */
+.fr{position:relative;background:#fff;border:1px solid var(--border-strong);border-radius:14px;overflow:hidden;isolation:isolate}
+.fr.w390{border-radius:34px}
+.solo .fr{border:0;border-radius:0}
+.in{position:absolute;inset:0;overflow:auto;scrollbar-width:none}
+.top{height:56px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.wrap{width:min(100%,1148px);margin:0 auto;padding:0 32px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:64px}
+.w390 .grid{display:block}
+.w390 .rail{display:none}
+.act{position:absolute;top:13px;right:16px;width:30px;height:30px;border-radius:50%;border:1px solid var(--border);display:grid;place-items:center;background:#fff;z-index:3}
+.act::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone-neutral-bar)}
+.hl{font:600 40px/1.08 var(--serif);letter-spacing:-.025em;padding-top:24px}
+.hl span{font-weight:500;color:var(--muted-foreground)}
+.w390 .hl{font-size:36px}
+.tabsrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:28px;min-width:0}
+.tabs{display:inline-flex;background:var(--muted);border-radius:99px;padding:4px;flex:none}
+.tabs button{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:99px;font:500 13px/1.4 var(--sans);color:var(--muted-foreground);white-space:nowrap}
+.tabs button[aria-selected=true]{background:#fff;color:var(--foreground);box-shadow:var(--shadow-card)}
+.tabs i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.w390 .tabs button{padding:0 10px;gap:6px}
+.fb{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--border-strong);display:grid;place-items:center;background:#fff;flex:none}
+.fb::after,.hit::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.fb:hover{background:var(--muted)}
+.fb.on{border:1.5px solid var(--primary)}
+.fb[aria-expanded=true]{background:var(--muted)}
+.bdg{position:absolute;top:-6px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);font:600 12px/20px var(--sans);text-align:center;box-shadow:0 0 0 2px #fff}
+.line{display:flex;align-items:center;gap:16px;height:44px;font-size:13px;color:var(--muted-foreground)}
+.line .nm{min-width:0;flex:1;display:flex;height:44px;align-items:center}
+.line .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.line .nm b{font-weight:500;color:var(--foreground);white-space:nowrap;flex:none}
+.txt{position:relative;font-size:13px;color:var(--foreground);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:4px;white-space:nowrap}
+.gp{display:flex;align-items:center;min-width:0;height:40px;border:1.5px solid var(--primary);border-radius:99px;background:#fff;max-width:320px}
+.gp .o{position:relative;display:flex;align-items:center;gap:8px;min-width:0;height:38px;padding-left:12px;font:500 13px/1.4 var(--sans)}
+.gp .o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp .o i{font-style:normal;color:var(--muted-foreground);flex:none}
+.gp .x{position:relative;width:36px;height:38px;display:grid;place-items:center;flex:none;color:var(--muted-foreground)}
+.cards{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.line+.cards{margin-top:0}
+.card{display:flex;gap:14px;border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow-card)}
+.orb{width:32px;height:32px;border-radius:50%;flex:none;margin-top:6px}
+.card .m{min-width:0;flex:1}
+.card .r{display:flex;align-items:center;gap:10px}
+.card .t{font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .s{flex:1;min-width:0;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card time{font-size:13px;color:var(--muted-foreground)}
+.ny{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border:1px solid var(--agent);border-radius:99px;color:var(--agent-ink);font:400 12px/1 var(--sans);white-space:nowrap;flex:none}
+.card .ny{margin-left:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--agent);flex:none;display:inline-block}
+.else{display:flex;align-items:center;flex-wrap:wrap;column-gap:14px;min-height:44px;margin-top:8px;font-size:13px;color:var(--muted-foreground)}
+.empty{padding:26px 0 0;font:400 19px/1.4 var(--serif);overflow-wrap:anywhere}
+.rail{padding-top:36px}
+.rail h4{font:500 22px/1.25 var(--serif);margin-bottom:14px}
+.rail h4 span{color:var(--muted-foreground);font-weight:400}
+.up{display:grid;grid-template-columns:44px 1fr;gap:12px;font-size:13px;padding-bottom:16px;line-height:1.45}
+.up time,.up small{color:var(--muted-foreground);font-size:12px}
+.start{position:absolute;left:0;right:0;bottom:0;padding-bottom:16px;background:linear-gradient(#fff0,#fff 45%);pointer-events:none;z-index:2}
+.box{max-width:632px;height:52px;border:1px solid var(--border);border-radius:26px;background:#fff;box-shadow:var(--shadow-float);display:flex;align-items:center;padding:0 6px 0 18px;color:var(--muted-foreground)}
+.box b{margin-left:auto;background:var(--primary);color:#fff;border-radius:99px;height:40px;padding:0 18px;font:600 14px/40px var(--sans)}
+.pop{position:absolute;z-index:6;background:#fff;box-shadow:var(--shadow-float),0 0 0 1px var(--border);border-radius:18px;width:380px;padding:8px}
+.sheetp{position:absolute;z-index:8;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:8px 14px 18px;max-height:88%;display:flex;flex-direction:column;box-shadow:var(--shadow-float)}
+.scrim{position:absolute;inset:0;z-index:5;width:100%}
+.w390 .scrim{background:var(--scrim);z-index:7}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 8px;min-height:44px}
+.ph h4{font:500 19px/1.3 var(--serif)}
+.pop input,.sheetp input{width:calc(100% - 16px);margin:0 8px 8px;height:40px;border:1px solid var(--border-strong);border-radius:12px;padding:0 12px;font:400 16px/1 var(--sans);flex:none}
+.opts{overflow:auto;max-height:330px}
+.sheetp .opts{max-height:none;min-height:0}
+.op{display:flex;gap:12px;width:100%;min-height:48px;padding:7px 10px;border-radius:12px;align-items:center}
+.op:hover{background:var(--muted)}
+.ck{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border-strong);display:grid;place-items:center;flex:none;color:#fff}
+[aria-checked=true] .ck{background:var(--primary);border-color:var(--primary)}
+.op .n{flex:1;min-width:0;font:500 14px/1.35 var(--sans)}
+.op .n span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.op .n small,.op .c{font:400 12px/1.35 var(--sans);color:var(--muted-foreground)}
+.op .c{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.op .c .dot{width:7px;height:7px}
+.go{margin:10px 8px 0;height:48px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);text-align:center;font-weight:600;flex:none}
+.pw{padding:0 80px 130px 40px}
+.w390 .pw{padding:0 32px 130px}
+.col{max-width:760px;margin:0 auto}
+.back{color:var(--muted-foreground);font:500 14px/44px var(--sans)}
+.pt{font:500 32px/1.12 var(--serif);letter-spacing:-.02em;margin-top:8px}
+.sts{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.stp{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:99px;background:var(--muted);font:500 13px/1 var(--sans)}
+.pl{font:400 19px/1.4 var(--serif);color:var(--muted-foreground);margin-top:10px}
+.ask{border:1px solid var(--border);border-radius:18px;padding:18px 20px 8px;box-shadow:var(--shadow-card);margin-top:14px}
+.ask small{font:500 13px/1 var(--sans);color:var(--muted-foreground)}
+.ask .q{font:400 19px/1.4 var(--serif);margin:10px 0}
+.ask div{display:flex;gap:12px;align-items:center;border-top:1px solid var(--border);padding:10px 0;font-weight:500}
+.ask div i{width:20px;height:20px;border:1.5px solid var(--border-strong);border-radius:50%;flex:none}
+.stop1{position:absolute;right:16px;top:46%;width:44px;height:44px;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-float);display:grid;place-items:center;background:#fff;z-index:2}
+.stop1 b{width:26px;height:26px;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--sans);text-align:center}
+.sliver{position:absolute;right:4px;top:48%;width:10px;height:18px;border:1.5px solid var(--agent);border-radius:5px;background:#fff;display:grid;place-items:center;z-index:2}
+.sliver::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--agent)}
+.start.pg .box{max-width:760px;margin:0 auto}
+.start.pg .box b{background:var(--agent)}
+.start.pg{padding-left:40px;padding-right:80px}
+.w390 .start.pg{padding:0 16px 16px}
+.fr{--overlay:oklch(.2 .006 70);--overlay-fg:oklch(.97 .004 85);--overlay-muted:oklch(.34 .006 70)}
+button:disabled{cursor:default;opacity:.45}
+.sw{position:relative;border-radius:18px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.sw.zup{z-index:6}
+.sw .card{position:relative;z-index:1;background:#fff;cursor:pointer;transition:transform 200ms cubic-bezier(.2,.8,.2,1)}
+.sw .card.drag{transition:none}
+.sw .card:focus-visible{outline:2px solid var(--agent);outline-offset:2px}
+.fine .sw .card:hover{background:var(--muted)}
+.tray{position:absolute;inset:0;display:flex;justify-content:flex-end;gap:8px;border-radius:18px;visibility:hidden}
+.sw.sl .tray{visibility:visible}
+.tray button{width:76px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:500 13px/1 var(--sans);background:var(--muted)}
+.tray .ar{background:var(--primary);color:var(--primary-foreground)}
+.tray .pa{width:92px}
+.under{position:absolute;inset:0;display:flex;align-items:center;padding:0 20px;gap:10px;border-radius:18px;background:var(--muted);font:500 13px/1.25 var(--sans);visibility:hidden}
+.sw.sl .under{visibility:visible}
+.under.l{justify-content:flex-end}
+.sw.arm .under{background:var(--primary);color:var(--primary-foreground)}
+.sw.gone{overflow:hidden;transition:height 200ms ease-out 60ms,margin 200ms ease-out 60ms,opacity 160ms;opacity:0}
+.sw.gone .card{transform:translateX(-110%)!important}
+/* the time gives its place to the card's own button */
+.end{position:relative;flex:none;display:grid;justify-items:end;align-items:center}
+.end>*{grid-area:1/1}
+.act2{display:flex;gap:4px;opacity:0;height:20px;align-items:center}
+.ib{position:relative;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--border-strong);color:var(--foreground)}
+.ib:hover{background:var(--muted)}
+.ib.big{width:40px;height:40px}
+.fine .sw:hover .act2,.act2:focus-within,.sw.hov .act2,.sw.zup .act2{opacity:1}
+.fine .sw:hover .end:has(.act2) time,.end:has(.act2:focus-within) time,.sw.hov .end time,.sw.zup .end time{opacity:0}
+.w390 .act2{position:absolute;right:0;top:50%;margin-top:-10px}
+.w390 .act2:not(:focus-within){pointer-events:none}
+.when>span{white-space:normal!important;line-height:1.35}
+.sw.flat button.t{min-height:32px}
+.bk{display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.4;margin-top:6px;color:var(--foreground)}
+.bk span{color:var(--muted-foreground)}
+.ft{display:flex;gap:22px;min-height:44px;margin-top:8px;font-size:13px;color:var(--muted-foreground)}
+.ft button{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:44px}
+.ft button:hover{color:var(--foreground)}
+.ft i{font-style:normal;color:var(--foreground);font-variant-numeric:tabular-nums}
+.else+.ft{margin-top:0}
+.up1{display:inline-flex;align-items:center;min-height:44px;color:var(--muted-foreground);font:500 14px/1 var(--sans);margin:-8px 0 -20px}
+.when{display:flex;align-items:center;gap:7px;min-width:0;flex:1;color:var(--muted-foreground);font-size:14px}
+.when span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pillb{position:relative;display:inline-flex;align-items:center;height:32px;padding:0 13px;border:1px solid var(--border-strong);border-radius:99px;font:500 13px/1 var(--sans);background:#fff;white-space:nowrap;flex:none}
+.pillb:hover{background:var(--muted)}
+.lr{margin-top:6px}
+.sw.flat{touch-action:auto}.sw.flat .card{cursor:default}
+.fine .sw.flat .card:hover{background:#fff}
+.es{padding:26px 0 0;max-width:46ch}
+.es p{font:400 19px/1.4 var(--serif)}
+.es small{display:block;font-size:14px;line-height:1.5;color:var(--muted-foreground);margin-top:6px}
+.gh{display:flex;align-items:baseline;gap:8px;font:500 22px/1.3 var(--serif);margin:28px 0 -8px}
+.gh span{color:var(--muted-foreground);font-weight:400}
+.fold{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border-top:1px solid var(--border);font-weight:500;margin-top:0}
+.fold i{font-style:normal;color:var(--muted-foreground);font-weight:400}
+.fold svg:last-child{margin-left:auto;color:var(--muted-foreground);transition:transform 160ms}
+.fold[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.folds{margin-top:20px;border-bottom:1px solid var(--border)}
+.folds .cards{margin:4px 0 18px}
+.mn{width:320px;right:0;top:calc(100% + 8px);padding:8px}
+.mn h4,.sheetp h4{font:500 19px/1.3 var(--serif)}
+.mn h4{padding:8px 12px 6px}
+.mi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;font:500 14px/1.3 var(--sans)}
+.sheetp .mi{min-height:52px;font-size:16px}
+.mi:hover,.mi:focus-visible{background:var(--muted)}
+.mi small{margin-left:auto;font:400 13px/1 var(--sans);color:var(--muted-foreground);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sheetp .mi small{font-size:14px}
+.mi kbd{margin-left:auto;font:500 12px/20px var(--sans);min-width:20px;text-align:center;border:1px solid var(--border-strong);border-radius:6px;color:var(--muted-foreground)}
+.sepr{height:1px;background:var(--border);margin:6px 12px}
+.cf{padding:4px 12px 8px;display:grid;gap:10px}
+.cf label{display:grid;gap:5px;font-size:13px;color:var(--muted-foreground)}
+.pop .cf input,.sheetp .cf input{width:100%;min-width:0;margin:0;height:46px;color:var(--foreground);background:#fff;-webkit-appearance:none;appearance:none;line-height:44px;display:block;text-align:left}
+.cf .two{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}
+.cf .go{margin:4px 0 0;width:100%;font-size:15px}
+.cf p{font-size:13px;color:var(--muted-foreground);min-height:20px}
+.sheetp .grab{width:36px;height:4px;border-radius:4px;background:var(--border-strong);margin:2px auto 6px}
+.snk{position:absolute;left:0;right:0;bottom:80px;z-index:9;display:flex;justify-content:center;padding:0 16px;pointer-events:none}
+.snk>div{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;background:var(--overlay);color:var(--overlay-fg);border-radius:99px;padding:6px 6px 6px 18px;font-size:14px;box-shadow:var(--shadow-float);max-width:100%}
+.snk span{white-space:nowrap}
+.snk button{height:36px;padding:0 16px;border-radius:99px;background:var(--overlay-muted);font-weight:600;flex:none}
+.snk.in0>div{animation:sn 150ms ease-out}
+@keyframes sn{from{opacity:0;transform:translateY(8px)}}
+.sheetp.in0{animation:sh 220ms cubic-bezier(.2,.8,.2,1)}
+@keyframes sh{from{transform:translateY(100%)}}
+.tr{position:relative;display:flex;align-items:flex-start;gap:12px}
+.tr .pt{flex:1;min-width:0}
+.tr>.ib{margin-top:6px}
+.tr.zup,.sts.zup{z-index:6}
+.sts{position:relative}
+.zz{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:44px;font-size:14px;margin-top:6px;color:var(--muted-foreground)}
+.zz span{display:inline-flex;align-items:center;gap:7px;color:var(--foreground)}
+.topm{position:absolute;top:8px;right:54px;z-index:7}
+.topm .ib{border:0;background:none}
+.topm .mn{top:44px;right:-38px}
+.pw h3{font:500 22px/1.3 var(--serif);margin-top:30px}
+.pw p.b,.pw li{margin:8px 0}
+.stp.fin .dot{background:var(--tone-done-bar)}
+.msg{background:#fff;border:1px solid var(--border);border-radius:18px;padding:16px 18px;max-width:640px;margin-top:18px;font-size:14px;line-height:1.55}
+.rm .sw .card,.rm .fold svg{transition:none}
+.rm .sheetp.in0,.rm .snk.in0>div{animation:none}
+@media (prefers-reduced-motion:reduce){.sw .card,.fold svg:last-child{transition:none}.sheetp.in0,.snk.in0>div{animation:none}}
+@media (max-width:700px){.board{padding:24px 14px 80px}.board>h1{font-size:30px}.facts th{min-width:104px}.facts td{min-width:240px}}
+.in{overflow-x:hidden}
+.pop .cf input{padding:0 10px;font-size:15px}
+.act2 .ib{width:28px;height:28px;transform:translateY(5px)}.act2 .ib::after{content:"";position:absolute;inset:-2px}
+</style><body><main class="board">
+<h1>Snooze and Archive. <em>Three options.</em></h1>
+<p class="lede">Every frame works: swipe a card (a mouse drag works here too), open a menu, press Undo. All names and content are invented.</p>
+<ol class="decide">
+<li><b>Build A, “Two buttons”?</b> A swipe shows Snooze and Archive, and you tap one. A line under the list leads to the Snoozed and Archived lists.</li>
+<li><b>Should a new question that ends a snooze send a push?</b> Recommended: yes, the same push as any new question. Coming back at the set time sends none.</li>
+<li><b>Tell the agent only after Undo has gone (6 seconds)?</b> Recommended: yes. An Undo then leaves no trace with the agent.</li>
+</ol>
+<section><h2>Try it</h2><p class="note">On a phone, “Open full screen” gives the real size.</p><div id="stage"></div></section>
+
+<section><h2>The three options</h2>
+<div class="var"><h3>A. Two buttons<span class="rec">Recommended</span></h3><p class="note">Swipe left and the card stops on two labelled buttons. Nothing happens until you tap one. With a mouse or trackpad, ⋯ takes the place of the time on hover. The lists are one tap away, under the cards. <b>Cost:</b> archiving takes a swipe and a tap.</p>
+<div class="row"><div class="cell" style="width:min(100%,360px)"><div data-f="A swipe 390 760"></div><p class="cap"><b>Swipe left</b></p></div><div class="cell" style="width:min(100%,360px)"><div data-f="A time 390 760"></div><p class="cap"><b>Tap Snooze</b></p></div><div class="cell" style="width:min(100%,360px)"><div data-f="A snoozed 390 760"></div><p class="cap"><b>Snoozed list</b></p></div></div><div class="row"><div class="cell" style="width:min(100%,1100px)"><div data-f="A menu 1100 760"></div><p class="cap"><b>Card menu</b>, 1100</p></div></div></div>
+<div class="var"><h3>B. Swipe does it</h3><p class="note">A long swipe left archives; a swipe right opens the snooze times. With a mouse, the card shows both buttons on hover. Snoozed and Archived sit inside the Idle tab. <b>Cost:</b> it is the fastest, but a slip archives the workstream, two directions must be learned, and a right swipe near the screen edge can trigger the iPhone’s Back gesture. The Idle tab also hides snoozed work that still needs you.</p>
+<div class="row"><div class="cell" style="width:min(100%,360px)"><div data-f="B swipe 390 760"></div><p class="cap"><b>Both swipes</b>, held past the point where they act</p></div><div class="cell" style="width:min(100%,360px)"><div data-f="B time 390 760"></div><p class="cap"><b>After a right swipe</b></p></div><div class="cell" style="width:min(100%,360px)"><div data-f="B snoozed 390 760"></div><p class="cap"><b>Lists inside Idle</b></p></div></div><div class="row"><div class="cell" style="width:min(100%,1100px)"><div data-f="B menu 1100 760"></div><p class="cap"><b>Hover buttons and times</b>, 1100</p></div></div></div>
+<div class="var"><h3>C. One “Put away”</h3><p class="note">Swipe shows one button. It opens one sheet with the snooze times and Archive together. One page holds both lists. <b>Cost:</b> there is one thing to learn, but every archive takes an extra tap, and “Put away” is a third word for two known actions.</p>
+<div class="row"><div class="cell" style="width:min(100%,360px)"><div data-f="C swipe 390 760"></div><p class="cap"><b>Swipe left</b></p></div><div class="cell" style="width:min(100%,360px)"><div data-f="C time 390 760"></div><p class="cap"><b>One sheet</b></p></div><div class="cell" style="width:min(100%,360px)"><div data-f="C snoozed 390 760"></div><p class="cap"><b>One list, two groups</b></p></div></div><div class="row"><div class="cell" style="width:min(100%,1100px)"><div data-f="C menu 1100 760"></div><p class="cap"><b>The same choices in a menu</b>, 1100</p></div></div></div>
+</section>
+
+<section><h2>Option A in every state</h2>
+<div class="var"><h3>Putting something away</h3><div class="row"><div class="cell" style="width:min(100%,360px)"><div data-f="A undo 390 760"></div><p class="cap"><b>Archived.</b> The one app snackbar, above the composer, for 6 seconds.</p></div><div class="cell" style="width:min(100%,360px)"><div data-f="A undosnooze 390 760"></div><p class="cap"><b>Snoozed.</b> The snackbar repeats the time, so a wrong tap is easy to see.</p></div><div class="cell" style="width:min(100%,360px)"><div data-f="A custom 390 760"></div><p class="cap"><b>Pick a time.</b> The phone’s own date and time pickers; the button names the result.</p></div></div></div>
+<div class="var"><h3>On the workstream page</h3><div class="row"><div class="cell" style="width:min(100%,360px)"><div data-f="A page 390 760"></div><p class="cap"><b>⋯ beside the title.</b> It is there on finished pages too.</p></div><div class="cell" style="width:min(100%,360px)"><div data-f="A pagemenu 390 760"></div><p class="cap"><b>Menu</b>, as a sheet</p></div><div class="cell" style="width:min(100%,360px)"><div data-f="A pagesnoozed 390 760"></div><p class="cap"><b>Opened while snoozed.</b> The status stays true; the snooze has its own line.</p></div></div><div class="row"><div class="cell" style="width:min(100%,1100px)"><div data-f="A pagemenu 1100 640"></div><p class="cap"><b>Menu</b>, 1100</p></div></div></div>
+<div class="var"><h3>Coming back</h3><div class="row"><div class="cell" style="width:min(100%,360px)"><div data-f="A early 390 760"></div><p class="cap"><b>Back early.</b> A new question ended the snooze. The line stays until you open the page.</p></div><div class="cell" style="width:min(100%,360px)"><div data-f="A wrote 390 760"></div><p class="cap"><b>Back at its time, and back from Archived.</b> The line says why each one returned.</p></div></div></div>
+<div class="var"><h3>The lists</h3><div class="row"><div class="cell" style="width:min(100%,360px)"><div data-f="A archived 390 760"></div><p class="cap"><b>Archived.</b> It says who archived it, and the agent’s reason.</p></div><div class="cell" style="width:min(100%,360px)"><div data-f="A nosnooze 390 760"></div><p class="cap"><b>Empty Snoozed</b></p></div><div class="cell" style="width:min(100%,360px)"><div data-f="A noarchive 390 760"></div><p class="cap"><b>Empty Archived</b></p></div></div><div class="row"><div class="cell" style="width:min(100%,1100px)"><div data-f="A snoozed 1100 560"></div><p class="cap"><b>Snoozed</b>, 1100</p></div></div></div>
+<div class="var"><h3>With the session filter on</h3><p class="note">The filter keeps its place, on Home and in both lists. The counts under the cards cover only the chosen sessions.</p><div class="row"><div class="cell" style="width:min(100%,360px)"><div data-f="A filter 390 760"></div><p class="cap"><b>Two sessions chosen</b></p></div></div><div class="row"><div class="cell" style="width:min(100%,1100px)"><div data-f="A filter 1100 640"></div><p class="cap"><b>Two sessions chosen</b>, 1100</p></div></div></div>
+</section>
+
+<section><h2>How A behaves</h2><div class="tw"><table class="facts">
+<tr><th>Snoozed</th><td>Leaves Home, the headline count, the Today list and the Activity dot. It is never marked idle and sends no push. Ordinary updates from the agent do not end the snooze.</td></tr>
+<tr><th>Times</th><td>3 hours, tomorrow 09:00, next week (Monday 09:00) or your own. Each choice shows the real day and time. On Sunday, “Next week” is hidden because it equals “Tomorrow”.</td></tr>
+<tr><th>Ending a snooze</th><td>At its time, on a new question, or with End snooze. A question that was already open does not count as new. The card goes to the top of its normal tab.</td></tr>
+<tr><th>Archived</th><td>Open questions stay unanswered and your unsent drafts are kept. Restore puts everything back. You can archive while an agent is working.</td></tr>
+<tr><th>Agent writes</th><td>Any write brings an archived workstream back. If an agent is busy, its next write can do this within seconds, before it reads your message. The card then says “Back from Archived · the agent wrote”.</td></tr>
+<tr><th>Undo</th><td>Restores the card to where it was. A second archive replaces the first notice at once, so Undo always belongs to the last action. The first one stays in Archived. Today notices wait in a queue, so this is a small change to the snackbar.</td></tr>
+<tr><th>Swipe</th><td>Starts after 10 px of clearly sideways movement, so scrolling is safe. One card is open at a time. A tap elsewhere, a scroll or Escape closes it. It works with touch and pen on iPhone and iPad.</td></tr>
+<tr><th>Keyboard</th><td>On a focused card, and on a page when you are not typing, <b>S</b> opens the times and <b>E</b> archives. Tab reaches ⋯, arrows move in the menu, Escape closes it. Focus then moves to the next card.</td></tr>
+<tr><th>Screen reader</th><td>⋯ is always in the reading order, also on a phone where it is not drawn. The snackbar is announced.</td></tr>
+<tr><th>Reduced motion</th><td>The card still follows your finger. On release it jumps to its place, a removed card disappears without sliding, and the sheet and snackbar appear at once.</td></tr>
+<tr><th>Colour</th><td>Archive is ink and Snooze is grey. Cobalt stays for things between you and the agent, and red is not used because nothing is deleted.</td></tr>
+</table></div>
+<div class="var"><h3>What the agent is told</h3><p class="note">The message must ask for silence. A polite “OK, archived” written on the page would bring the workstream straight back.</p><div class="msg"><b>The user archived “Spring bed layout”.</b><br>1 question was left unanswered. Stop work on it. Do not write to this workstream to confirm: any write returns it to the user’s Home. Write again only if something needs the user.</div></div></section>
+</main>
+<script>const I={f:'<path d="M3 6h18M7 12h10M10 18h4"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',c:'<path d="m6 9 6 6 6-6"/>',k:'<path d="M20 6 9 17l-5-5"/>',m:'<circle cx="12" cy="12" r="3"/><path d="M12 9V3M14.6 13.5l5.2 3M9.4 13.5l-5.2 3"/>',
+z:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',a:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',e:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',d:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',b:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'}
+const ic=(n,s=18,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n==='e'?3:w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`
+const SN={trail:'Trail notes app',garden:'Garden planner',photo:'Photo library move',choir:'Choir website',bike:'Bike repair log',recipe:'Recipe box',games:'Board game shelf'}
+// id, title, session, tab, summary, open questions, time
+const W0=[['maps','Offline maps','trail','needs','Which zoom levels should download by default?',2,'10:42'],['bed','Spring bed layout','garden','needs','Raised beds along the fence, or by the shed?',1,'10:31'],['album','Album check','photo','needs','38 duplicates found. Keep the newest of each?',1,'10:12'],['ticket','Ticket page','choir','needs','Seat choice, or first come first served?',1,'09:50'],
+['track','Track import','trail','moving','Reading the first 40 files',0,'10:44'],['units','Unit conversion','recipe','moving','Cups to grams for 212 recipes',0,'10:38'],['seed','Seed order','garden','moving','Comparing three suppliers',0,'10:20'],
+['chart','Elevation chart','trail','idle','Shipped and checked on a phone',0,'09:02'],['print','Print layout','recipe','idle','Two recipes to a page',0,'08:47'],
+['brake','Brake pad reminders','bike','needs','Remind by distance or by month?',1,'09:14'],['thumb','Thumbnail rebuild','photo','moving','Album 61 of 140',0,'10:05'],
+['concert','Concert archive','choir','idle','All 18 seasons are in',0,'08:30'],['shelf','Shelf scanner','games','idle','Barcodes read in low light',0,'08:11'],['tyre','Tyre size lookup','bike','moving','Waiting for a parts list',0,'Mon']]
+const NOW=new Date(2026,11,22,10,45)
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+const p2=n=>String(n).padStart(2,'0'),hm=d=>p2(d.getHours())+':'+p2(d.getMinutes())
+const day=(d,o)=>{const x=new Date(NOW);x.setHours(9,0,0,0);x.setDate(x.getDate()+o);return x}
+const TIMES=[['3 hours',new Date(+NOW+108e5)],['Tomorrow',day(NOW,1)],['Next week',day(NOW,6)]]
+const say=d=>{const a=new Date(d),b=new Date(NOW);a.setHours(0,0,0,0);b.setHours(0,0,0,0);const n=Math.round((a-b)/864e5);return(n===0?'today':n===1?'tomorrow':n<7?DN[d.getDay()]:`${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`)+' '+hm(d)}
+const T=[['needs','Needs you'],['moving','With agent'],['idle','Idle']]
+const nb=(n,a,b)=>`${n} ${n===1?a:b}`
+const orb=i=>{const h=(i*67+210)%360;return`<span class="orb" style="background:radial-gradient(circle at 30% 30%,oklch(.8 .1 ${h+60}),transparent 55%),radial-gradient(circle at 70% 70%,oklch(.62 .15 ${h}),oklch(.42 .13 ${h+30}))"></span>`}
+const items=()=>W0.map(([id,t,s,tab,sum,n,time],i)=>({id,t,s,tab,sum,n,time,i,
+  sn:id==='brake'?TIMES[0][1]:id==='thumb'?TIMES[1][1]:null,
+  ar:{concert:'You, yesterday 18:20',shelf:'You, 19 Dec',tyre:'Agent: replaced by Brake pad reminders'}[id]||null}))
+function init(v,s,w){
+  const st={v,w,view:'home',tab:'needs',sel:[],W:items()},g=id=>st.W.find(x=>x.id===id)
+  const away={A:l=>st.view=l,B:l=>{st.tab='idle';st.fold=l},C:()=>st.view='away'}[v]
+  if(s==='filter')st.sel=['garden','photo']
+  if(s==='swipe'){st.open='bed';if(v==='B')st.open2='maps'}
+  if(s==='menu')st.menu={id:'bed',k:v==='B'?'snooze':'menu'}
+  if(s==='time')st.menu={id:'bed',k:v==='C'?'menu':'snooze',tray:1}
+  if(s==='custom')st.menu={id:'bed',k:'custom'}
+  if(s==='snoozed')away('snoozed')
+  if(s==='archived')away('archived')
+  if(s==='nosnooze'||s==='noarchive'){const l=s==='nosnooze'?'snoozed':'archived';st.W.forEach(x=>{if(l==='snoozed'||v==='C')x.sn=null;if(l==='archived'||v==='C')x.ar=null});away(l)}
+  if(s==='undo'){g('bed').ar='You, just now';st.snack={text:'Archived'}}
+  if(s==='undosnooze'){g('bed').sn=TIMES[1][1];st.snack={text:'Snoozed until tomorrow 09:00'}}
+  if(s==='early'){Object.assign(g('brake'),{sn:null,n:2,time:'10:45',back:'Back early|new question',sum:'Is 3,000 km right for city riding?'});st.W.unshift(st.W.splice(st.W.indexOf(g('brake')),1)[0])}
+  if(s==='wrote'){st.tab='moving';Object.assign(g('tyre'),{ar:null,time:'10:45',back:'Back from Archived|the agent wrote',sum:'The parts list arrived'});Object.assign(g('thumb'),{sn:null,back:'Back from snooze|the time you set'});for(const id of['thumb','tyre'])st.W.unshift(st.W.splice(st.W.indexOf(g(id)),1)[0])}
+  if(s.startsWith('page')){st.view='page';st.pid='bed';if(s==='pagemenu')st.menu={id:'bed',k:'menu'};if(s==='pagesnoozed')g('bed').sn=TIMES[1][1];if(s==='pagearchived')g('bed').ar='You, just now'}
+  return st
+}
+const timesHtml=()=>TIMES.map(([l,d],i)=>`<button class="mi" role="menuitem" data-a="until" data-k="${i}">${l}<small>${i===0?hm(d):DN[d.getDay()]+(i===2?' '+d.getDate()+' '+MN[d.getMonth()]:'')+' '+hm(d)}</small></button>`).join('')+`<button class="mi" role="menuitem" data-a="custom">Pick a time…</button>`
+function customHtml(st){
+  const c=st.cust||(st.cust={d:'2026-12-24',t:'14:00'}),d=new Date(c.d+'T'+c.t),ok=d>NOW
+  return`<div class="cf"><div class="two"><label>Date<input type="date" data-c="d" min="2026-12-22" value="${c.d}"></label><label>Time<input type="time" data-c="t" value="${c.t}"></label></div><button class="go" data-a="usecustom" ${ok?'':'disabled'}>${ok?'Snooze until '+say(d):'Snooze'}</button>${ok?'':'<p role="alert">Pick a time later than now.</p>'}</div>`}
+function menuHtml(st){
+  const m=st.menu,x=st.W.find(y=>y.id===m.id),ph=st.w===390,an=st.fresh?'in0':''
+  const full=m.k==='menu'
+  const arch=x.ar?'':`<div class="sepr"></div><button class="mi" role="menuitem" data-a="archive" data-k="${x.id}">${ic('a')}Archive${ph?'':'<kbd>E</kbd>'}</button>`
+  const head=m.k==='custom'?'Pick a time':x.sn?'Change snooze':'Snooze until'
+  const body=m.k==='custom'?customHtml(st):timesHtml()+(x.sn?`<button class="mi" role="menuitem" data-a="end" data-k="${x.id}">End snooze now</button>`:'')+(full?arch:'')
+  if(ph)return`<button class="scrim" data-a="close" aria-label="Close" tabindex="-1"></button><div class="sheetp ${an}" role="dialog" aria-label="${head}"><div class="grab"></div><div class="ph"><h4>${head}</h4><button class="txt hit" data-a="${m.k==='custom'?'times':'close'}">${m.k==='custom'?'Back':'Cancel'}</button></div>${body}</div>`
+  return`<div class="pop mn" role="${m.k==='custom'?'dialog':'menu'}" aria-label="${head}"><h4>${head}</h4>${body}</div>`
+}
+const scrim='<button class="scrim" data-a="close" aria-label="Close" tabindex="-1"></button>'
+function card(st,x){
+  const v=st.v,ph=st.w===390,op=st.open===x.id||st.open2===x.id,mine=st.menu&&st.menu.id===x.id&&!ph
+  const right=st.open2===x.id
+  const dx=!op?0:v==='A'?-168:v==='C'?-100:right?128:-190
+  const under=v==='A'?`<div class="tray"><button data-a="snooze" data-k="${x.id}" ${op?'':'tabindex="-1"'}>${ic('z',20)}Snooze</button><button class="ar" data-a="archive" data-k="${x.id}" ${op?'':'tabindex="-1"'}>${ic('a',20)}Archive</button></div>`
+    :v==='C'?`<div class="tray"><button class="ar pa" data-a="menu" data-k="${x.id}" ${op?'':'tabindex="-1"'}>${ic('a',20)}Put away</button></div>`
+    :`<div class="under ${right?'r':'l'}">${right?ic('z',20)+'<b>Snooze</b>':'<b>Release to archive</b>'+ic('a',20)}</div>`
+  const btns=v==='B'?`<button class="ib" data-a="snooze" data-k="${x.id}" aria-label="Snooze ${x.t}" title="Snooze (S)">${ic('z',16)}</button><button class="ib" data-a="archive" data-k="${x.id}" aria-label="Archive ${x.t}" title="Archive (E)">${ic('a',16)}</button>`
+    :`<button class="ib" data-a="menu" data-k="${x.id}" aria-haspopup="menu" aria-expanded="${!!mine}" aria-label="Snooze or archive ${x.t}" title="Snooze or archive">${ic('e',16)}</button>`
+  const bk=x.back?x.back.split('|'):null
+  return`<div class="sw ${op?'sl':''} ${op&&v==='B'?'arm':''} ${mine?'zup':''}" data-id="${x.id}">${under}<div class="card" tabindex="0" role="link" data-a="page" data-k="${x.id}" style="${dx?`transform:translateX(${dx}px)`:''}">${orb(x.i)}<div class="m"><div class="r"><span class="t">${x.t}</span>${x.n?`<span class="ny"><i class="dot"></i>${nb(x.n,'needs','need')} you</span>`:''}</div><div class="r"><span class="s">${x.sum}</span><span class="end"><time>${x.time}</time><span class="act2">${btns}</span></span></div>${bk?`<div class="bk">${ic(bk[0].includes('Arch')?'a':'z',14)}${bk[0]}<span>· ${bk[1]}</span></div>`:''}</div></div>${mine?menuHtml(st):''}</div>`
+}
+function awayRow(st,x){
+  const mine=st.menu&&st.menu.id===x.id&&st.w!==390
+  const ny=x.n?`<span class="ny"><i class="dot"></i>${nb(x.n,'needs','need')} you</span>`:''
+  return`<div class="sw flat ${mine?'zup':''}" data-id="${x.id}"><div class="card">${orb(x.i)}<div class="m"><div class="r"><button class="t" data-a="page" data-k="${x.id}">${x.t}</button>${x.sn?ny:''}</div><div class="r lr"><span class="when">${x.sn?`<button class="txt hit" data-a="snooze" data-k="${x.id}" title="Change the time">Back ${say(x.sn)}</button>`:`<span>${x.ar}</span>`}</span><button class="pillb hit" data-a="${x.sn?'end':'restore'}" data-k="${x.id}" aria-label="${x.sn?'End snooze for':'Restore'} ${x.t}">${x.sn?'End snooze':'Restore'}</button></div></div></div>${mine?menuHtml(st):''}</div>`
+}
+const ES='<div class="es"><small>A snoozed workstream waits here until its time, or until the agent asks something new.</small></div>'
+const EA='<div class="es"><small>An archived workstream stays here until you restore it or the agent writes to it. Nothing is deleted.</small></div>'
+function shell(st,main,feed){
+  const ph=st.w===390
+  return`<div class="act"></div><div class="in"><div class="top wrap">${ic('m',20)}Workstreams</div><div class="wrap grid"><div style="min-width:0;padding-bottom:110px">${main}</div><aside class="rail"><h4>Today <span>22 Dec</span></h4>${feed.map(x=>`<div class="up"><time>${x.time}</time><div>${x.sum}<br><small>${x.t}</small></div></div>`).join('')}</aside></div></div>${ph&&st.menu?'':`<div class="start"><div class="wrap"><div class="box">Start a workstream…<b>Start</b></div></div></div>`}`
+}
+function home(st){
+  const {v,w}=st,on=st.sel.length,vis=st.W.filter(x=>!on||st.sel.includes(x.s))
+  const live=vis.filter(x=>!x.sn&&!x.ar),sn=vis.filter(x=>x.sn).sort((a,b)=>a.sn-b.sn),ar=vis.filter(x=>x.ar)
+  const cnt=t=>live.filter(x=>x.tab===t).length,need=cnt('needs')
+  const feed=live.slice().sort((a,b)=>b.time.localeCompare(a.time)).slice(0,4)
+  const fb=`<button class="fb ${on?'on':''}" data-a="filter" aria-label="Filter by session">${ic('f')}${on?`<span class="bdg">${on}</span>`:''}</button>`
+  const names=on?`<div class="line"><span class="nm"><b>${on} sessions:&nbsp;</b><span>${st.sel.map(s=>SN[s]).join(', ')}</span></span><button class="txt hit" data-a="clear">Clear</button></div>`:''
+  const list=(xs,f=card)=>`<div class="cards">${xs.map(x=>f(st,x)).join('')}</div>`
+  if(st.view!=='home'){
+    const s=st.view==='snoozed',c=v==='C'
+    const hl=c?`${sn.length+ar.length||'Nothing'} put away. <span>${sn.length?'Next back '+say(sn[0].sn)+'.':'None coming back by itself.'}</span>`:s?`${sn.length||'Nothing'} snoozed. <span>${sn.length?'Next back '+say(sn[0].sn)+'.':''}</span>`:`${ar.length||'Nothing'} archived. <span>${ar.length?'Nothing is deleted.':''}</span>`
+    const tabs=c?'<span></span>':`<div class="tabs" role="tablist">${[['snoozed','Snoozed',sn],['archived','Archived',ar]].map(([k,l,x])=>`<button role="tab" aria-selected="${st.view===k}" data-a="view" data-k="${k}">${l}<i>${x.length}</i></button>`).join('')}</div>`
+    const body=c?(sn.length+ar.length?`<h2 class="gh">Snoozed <span>${sn.length}</span></h2>${sn.length?list(sn,awayRow):ES}<h2 class="gh">Archived <span>${ar.length}</span></h2>${ar.length?list(ar,awayRow):EA}`:'<div class="es"><small>Snoozed and archived workstreams wait here. Nothing is deleted.</small></div>'):s?(sn.length?list(sn,awayRow):ES):(ar.length?list(ar,awayRow):EA)
+    return shell(st,`<button class="up1" data-a="view" data-k="home">‹ Home</button><h1 class="hl">${hl}</h1><div class="tabsrow">${tabs}${fb}</div>${names}${body}`,feed)
+  }
+  const tabs=`<div class="tabs" role="tablist">${T.map(([id,l])=>`<button role="tab" aria-selected="${st.tab===id}" data-a="tab" data-k="${id}">${l}<i>${cnt(id)}</i></button>`).join('')}</div>`
+  const cur=live.filter(x=>x.tab===st.tab)
+  const out=on?st.W.filter(x=>x.tab==='needs'&&!x.sn&&!x.ar).length-need:0
+  const other=out?`<div class="else"><span>${out} more ${out===1?'needs':'need'} you in other sessions</span><button class="txt hit" data-a="clear">Show all sessions</button></div>`:''
+  let foot=''
+  if(v==='A'&&(sn.length||ar.length))foot=`<div class="ft">${sn.length?`<button data-a="view" data-k="snoozed">${ic('z',15)}Snoozed <i>${sn.length}</i></button>`:''}${ar.length?`<button data-a="view" data-k="archived">${ic('a',15)}Archived <i>${ar.length}</i></button>`:''}</div>`
+  if(v==='C'&&(sn.length||ar.length))foot=`<div class="ft"><button data-a="view" data-k="away">${ic('a',15)}Put away <i>${sn.length+ar.length}</i></button></div>`
+  if(v==='B'&&st.tab==='idle')foot=`<div class="folds">${[['snoozed','Snoozed',sn,'z',ES],['archived','Archived',ar,'a',EA]].map(([k,l,xs,i,e])=>`<button class="fold" data-a="fold" data-k="${k}" aria-expanded="${st.fold===k}">${ic(i,16)}${l} <i>${xs.length}</i>${ic('c',16)}</button>${st.fold===k?(xs.length?list(xs,awayRow):e.replace('26px','0')+'<div style="height:20px"></div>'):''}`).join('')}</div>`
+  const verb={needs:'needs you',moving:'is with the agent',idle:'is idle'}[st.tab]
+  return shell(st,`<h1 class="hl">${need?(need===1?'1 thing needs you.':need+' need you.'):`Nothing needs you${on?' here':''}.`} <span>${cnt('moving')} with agent.</span></h1><div class="tabsrow">${tabs}${fb}</div>${names}${cur.length?list(cur):`<p class="empty">Nothing ${verb}.</p>`}${other}${foot}`,feed)
+}
+function page(st){
+  const x=st.W.find(y=>y.id===st.pid),{v}=st,fine=st.w!==390,mo=st.menu&&fine
+  const mb=(big,label)=>label?`<button class="pillb hit" data-a="menu" data-k="${x.id}" aria-haspopup="menu" aria-expanded="${!!mo}" style="gap:7px">${ic('a',15)}Put away</button>`:`<button class="ib ${big?'big':''} hit" data-a="menu" data-k="${x.id}" aria-haspopup="menu" aria-expanded="${!!mo}" aria-label="Snooze or archive" title="Snooze or archive">${ic('e')}</button>`
+  const pop=mo?menuHtml(st):''
+  const tp=v==='B'?`<div class="topm">${mb(1)}${pop}</div>`:''
+  const z=x.sn?`<div class="zz"><span>${ic('z',16)}Snoozed until ${say(x.sn)}</span><button class="txt hit" data-a="end" data-k="${x.id}">End snooze</button></div>`:x.ar?`<div class="zz"><span>${ic('a',16)}Archived</span><button class="txt hit" data-a="restore" data-k="${x.id}">Restore</button></div>`:''
+  const kind={needs:'Waiting on you',moving:'With agent',idle:'Finished'}[x.tab]
+  return`<div class="act"></div>${tp}<div class="in"><div class="top wrap"><button data-a="view" data-k="home" style="display:flex;gap:10px;min-height:44px;align-items:center;${fine?'':'color:var(--muted-foreground);font-weight:500'}">${fine?ic('m',20)+'Workstreams':'‹ Workstreams'}</button></div><div class="pw"><div class="col">${fine?'<div class="back">← All workstreams</div>':''}<div class="tr ${mo&&v==='A'?'zup':''}"><h1 class="pt">${x.t}</h1>${v==='A'?mb(1)+pop:''}</div><div class="sts ${mo&&v==='C'?'zup':''}"><span class="stp"><i class="dot" ${x.tab==='needs'?'':'style="background:var(--foreground)"'}></i>${kind}</span>${v==='C'?`<span style="position:relative">${mb(0,1)}${pop.replace('mn"','mn" style="left:0;right:auto"')}</span>`:''}</div>${z}<p class="pl">${x.sum}</p><h3>What we found</h3><p class="b">The first check is done. Two options are left, and both fit the plan.</p><ul style="padding-left:20px"><li>Option one costs less now.</li><li>Option two is easier to change later.</li></ul>${x.n?`<div class="ask"><small>Question for you</small><p class="q">${x.sum}</p><div><i></i>The first option</div><div><i></i>The second option</div></div>`:''}</div></div></div>${x.n?(fine?'<div class="stop1"><b>1</b></div>':'<div class="sliver"></div>'):''}${!fine&&st.menu?'':`<div class="start pg"><div class="box">Reply to the agent…<b>${x.n?'Answer '+x.n:'Send'}</b></div></div>`}`
+}
+const RM=()=>document.body.classList.contains('rm')||matchMedia('(prefers-reduced-motion:reduce)').matches
+function mount(el,o){
+  const st=init(o.v,o.s,o.w),f=document.createElement('div');let timer,moved=false
+  f.className='fr w'+o.w+(o.w===390?'':' fine');f.style.width=o.full?'100%':o.w+'px';f.style.height=o.full?'100dvh':o.h+'px'
+  const draw=()=>{const y=f.querySelector('.in')?.scrollTop||0
+    f.innerHTML=(st.view==='page'?page:home)(st)+(st.menu?(o.w===390?menuHtml(st):scrim):'')+(st.snack?`<div class="snk ${st.newsnack?'in0':''}" role="status"><div>${ic('k')}<span>${st.snack.text}</span><button class="hit" style="position:relative" data-a="undo">Undo</button></div></div>`:'')
+    f.querySelector('.in').scrollTop=y;st.fresh=st.newsnack=false}
+  const focus=q=>f.querySelector(q)?.focus({preventScroll:true})
+  // A new notice replaces the one on screen, so Undo always belongs to the last action.
+  const put=(id,change,text)=>{const x=st.W.find(y=>y.id===id),old={sn:x.sn,ar:x.ar,back:x.back,view:st.view}
+    const li=st.view==='home'&&f.querySelector(`.sw[data-id="${id}"]`),next=li&&li.nextElementSibling?.dataset.id
+    st.menu=null;st.open=st.open2=null
+    const done=()=>{Object.assign(x,{sn:null,ar:null,back:null},change);if(st.view==='page')st.view='home'
+      st.snack={text,undo:()=>{Object.assign(x,{sn:old.sn,ar:old.ar,back:old.back});st.view=old.view}};st.newsnack=true;draw()
+      if(next)focus(`.sw[data-id="${next}"] .card`);clearTimeout(timer);timer=setTimeout(()=>{st.snack=null;draw()},6000)}
+    if(li&&!RM()&&!li.classList.contains('flat')){f.querySelectorAll('.scrim,.sheetp,.pop').forEach(e=>e.remove());li.style.height=li.offsetHeight+'px';li.offsetHeight;li.classList.add('gone');li.style.height='0px';li.style.marginBottom='-10px';setTimeout(done,270)}else done()}
+  const archive=id=>put(id,{ar:'You, just now'},'Archived')
+  const snooze=(id,d)=>put(id,{sn:d},'Snoozed until '+say(d))
+  const openMenu=(id,k)=>{st.from=[id,document.activeElement?.closest?.('.card')?'card':'btn'];st.menu={id,k};st.open=st.open2=null;st.fresh=true;draw();focus('.mi,.sheetp input,.pop input')}
+  const close=()=>{const id=st.menu?.id;st.menu=null;draw();focus(st.view==='page'?'[data-a=menu]':`[data-id="${id}"] ${o.w===390?'.card':'.act2 button'}`)}
+  f.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();return}
+    const b=e.target.closest('[data-a]');if(!b){if(st.open){st.open=st.open2=null;draw()}return}
+    const a=b.dataset.a,k=b.dataset.k
+    if(a==='page'){if(st.open||st.open2){st.open=st.open2=null;return draw()}st.view='page';st.pid=k;const x=st.W.find(y=>y.id===k);x.back=null;draw();f.querySelector('.in').scrollTop=0;return}
+    if(a==='snooze'||a==='menu')return openMenu(k,a)
+    if(a==='archive')return archive(k)
+    if(a==='until')return snooze(st.menu.id,TIMES[k][1])
+    if(a==='usecustom')return snooze(st.menu.id,new Date(st.cust.d+'T'+st.cust.t))
+    if(a==='custom'){st.menu.was=st.menu.k;st.menu.k='custom';draw();return focus('.cf input')}
+    if(a==='times'){st.menu.k=st.menu.was||'snooze';draw();return focus('.mi')}
+    if(a==='close')return close()
+    if(a==='end')return put(k,{},'Snooze ended')
+    if(a==='restore')return put(k,{},'Restored')
+    if(a==='undo'){clearTimeout(timer);st.snack.undo?.();if(!st.snack.undo){const x=st.W.find(y=>y.id==='bed');x.sn=x.ar=null}st.snack=null}
+    if(a==='tab')st.tab=k;if(a==='view'){st.view=k;st.open=null}if(a==='fold')st.fold=st.fold===k?null:k
+    if(a==='filter')st.sel=st.sel.length?[]:['garden','photo'];if(a==='clear')st.sel=[]
+    draw();focus(`[data-a="${a}"]${k?`[data-k="${k}"]`:''}`)})
+  f.addEventListener('change',e=>{const c=e.target.dataset.c;if(c&&e.target.value){st.cust[c]=e.target.value;draw();focus(`[data-c=${c}]`)}})
+  f.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&st.menu){e.preventDefault();return close()}
+    if(e.key==='Escape'&&(st.open||st.open2)){st.open=st.open2=null;return draw()}
+    const mi=e.target.closest('.mi');if(mi&&/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();const all=[...f.querySelectorAll('.mi')];all[(all.indexOf(mi)+(e.key==='ArrowDown'?1:-1)+all.length)%all.length].focus();return}
+    if(st.view==='page'&&!st.menu&&!e.target.closest('input')&&/^[es]$/.test(e.key)){e.preventDefault();return e.key==='e'?archive(st.pid):openMenu(st.pid,'menu')}
+    const c=e.target.closest('.sw:not(.flat)');if(!c||mi||e.target.closest('.pop'))return
+    if(e.key==='e')archive(c.dataset.id);if(e.key==='s'){e.preventDefault();openMenu(c.dataset.id,'snooze')}
+    if(e.key==='Enter'&&e.target.matches('.card'))e.target.click()})
+  // Swipe: the card follows the finger once the move is clearly sideways.
+  let d=null
+  f.addEventListener('pointerdown',e=>{const c=e.target.closest('.sw:not(.flat) .card');moved=false;if(!c||e.button||e.target.closest('button'))return
+    const li=c.parentElement;d={c,li,x:e.clientX,y:e.clientY,base:st.open===li.dataset.id&&st.v!=='B'?(st.v==='A'?-168:-100):0,on:false,dx:0}})
+  f.addEventListener('pointermove',e=>{if(!d)return;const z=parseFloat(f.style.zoom)||1,dx=(e.clientX-d.x)/z,dy=(e.clientY-d.y)/z
+    if(!d.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){d=null;return}if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.3)return
+      d.on=true;moved=true;d.c.setPointerCapture(e.pointerId);d.c.classList.add('drag');d.li.classList.add('sl')
+      f.querySelectorAll('.sw.sl').forEach(o2=>{if(o2!==d.li){o2.classList.remove('sl','arm');o2.querySelector('.card').style.transform=''}})}
+    let t=d.base+dx;const W=d.li.offsetWidth
+    if(st.v==='B'){const u=d.li.querySelector('.under'),r=t>0,arm=Math.abs(t)>(r?W*.25:W*.45);d.arm=arm;d.li.classList.toggle('arm',arm);u.className='under '+(r?'r':'l');u.innerHTML=r?ic('z',20)+'<b>Snooze</b>':`<b>${arm?'Release to archive':'Archive'}</b>`+ic('a',20)}
+    else{const max=st.v==='A'?-168:-100;t=Math.min(0,t<max?max+(t-max)*.2:t)}
+    d.dx=t;d.c.style.transform=`translateX(${t}px)`})
+  const end=e=>{if(!d)return;const q=d;d=null;if(!q.on)return;q.c.classList.remove('drag');const id=q.li.dataset.id;setTimeout(()=>moved=false,50)
+    const shut=()=>{q.c.style.transform='';st.open=st.open2=null;setTimeout(()=>{if(st.open!==id)q.li.classList.remove('sl','arm')},RM()?0:200)}
+    if(e.type==='pointercancel')return shut()
+    if(st.v==='B'){if(!q.arm)return shut();if(q.dx<0)return archive(id);shut();return openMenu(id,'snooze')}
+    const max=st.v==='A'?-168:-100
+    if(q.dx<max*(q.base?.75:.35)){st.open=id;st.open2=null;q.c.style.transform=`translateX(${max}px)`;q.li.querySelectorAll('.tray button').forEach(b=>b.removeAttribute('tabindex'))}else shut()}
+  f.addEventListener('pointerup',end);f.addEventListener('pointercancel',end)
+  el.append(f);draw();return f
+}
+const qs=new URLSearchParams(location.search)
+if(qs.get('rm'))document.body.classList.add('rm')
+if(qs.get('v')){
+  const go=()=>{document.body.innerHTML='';mount(document.body,{v:qs.get('v'),s:qs.get('s')||'home',w:innerWidth<760?390:1100,full:true})}
+  document.body.classList.add('solo');go();let last=innerWidth;addEventListener('resize',()=>{if(innerWidth!==last){last=innerWidth;go()}})
+}else{
+  const fit=()=>document.querySelectorAll('.fr').forEach(f=>{f.style.zoom=Math.min(1,f.parentElement.clientWidth/parseFloat(f.style.width))})
+  document.querySelectorAll('[data-f]').forEach(el=>{const[v,s,w,h]=el.dataset.f.split(' ');mount(el,{v,s,w:+w,h:+h})})
+  const el=document.querySelector('#stage'),cur={v:'A',w:innerWidth<700?'390':'1100'},ctl=document.createElement('div'),out=document.createElement('div');ctl.className='ctl';el.append(ctl,out)
+  const G={v:[['A','A'],['B','B'],['C','C']],w:[['390','Phone'],['1100','Desktop']]}
+  const draw=()=>{ctl.innerHTML=Object.entries(G).map(([g,o])=>`<div class="seg" role="group">${o.map(([k,l])=>`<button data-g="${g}" data-k="${k}" aria-pressed="${cur[g]===k}">${l}</button>`).join('')}</div>`).join('')+`<div class="seg"><button data-g="rm" aria-pressed="${document.body.classList.contains('rm')}">Reduced motion</button></div><a href="?v=${cur.v}" target="_blank">Open full screen</a>`
+    out.innerHTML='';mount(out,{v:cur.v,s:'home',w:+cur.w,h:cur.w==='390'?780:720});fit()}
+  ctl.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;if(b.dataset.g==='rm')document.body.classList.toggle('rm');else cur[b.dataset.g]=b.dataset.k;draw()};draw()
+  fit();addEventListener('resize',fit)
+}
+</script></body></html>

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test"
-import type { HomeEntry, HomeResponse } from "../src/shared/types.ts"
+import type { HomeEntry, HomeResponse } from "@status-hub/contract"
 import { installDom } from "../testing/dom.ts"
 
 // Home runs in a browser: a happy-dom window stands in for it, and fetch serves the hub's payload.
@@ -43,7 +43,7 @@ function entry(id: string, turn: "you" | "agent", needsYou: number, question: st
     needsYou,
     latestNote: null,
     question,
-    blocks: [],
+    changes: { opened: true, fresh: 0, updated: 0 },
     sent: null,
   } as unknown as HomeEntry
 }

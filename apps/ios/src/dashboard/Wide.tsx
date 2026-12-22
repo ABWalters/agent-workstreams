@@ -1,0 +1,151 @@
+// iPad: the list beside the page. It opens on Today.
+import { router, Stack, useFocusEffect } from "expo-router"
+import { useCallback, useState } from "react"
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useHub, useStore } from "../ui/hub.tsx"
+import { Icon, IconButton, T } from "../ui/kit.tsx"
+import { PageView } from "../ui/PageView.tsx"
+import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
+import { pageMenu } from "./actions.ts"
+import { BottomBar } from "./BottomBar.tsx"
+import { Headline } from "./Headline.tsx"
+import { List } from "./List.tsx"
+import { homeMenu } from "./menu.ts"
+import { Overview } from "./Overview.tsx"
+import { Snack } from "./Snack.tsx"
+
+export function Wide() {
+  const hub = useHub()
+  const state = useStore(hub.home)
+  const open = useStore(hub.selection)
+  const insets = useSafeAreaInsets()
+  const [side, setSide] = useState(true)
+  const [loads, setLoads] = useState(0)
+  useFocusEffect(useCallback(() => hub.home.refresh(), [hub]))
+  const select = hub.selection.set
+  const workstream = [...state.all, ...state.away].find((e) => e.workstream.id === open)?.workstream
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <Stack.Screen options={{ headerShown: false }} />
+      {side && (
+        <View style={[styles.side, { marginBottom: Math.max(insets.bottom, 10) }]}>
+          <View style={styles.bar}>
+            {state.awayView ? (
+              <IconButton
+                icon="chevron.left"
+                label="Back to Home"
+                onPress={() => hub.home.navigate("#needs")}
+              />
+            ) : (
+              <IconButton
+                icon="sidebar.left"
+                label="Hide the list"
+                onPress={() => setSide(false)}
+              />
+            )}
+            <View style={styles.grow} />
+            <IconButton
+              icon="line.3.horizontal.decrease"
+              label="Filter by session"
+              onPress={() => router.push("/filter")}
+            />
+            <IconButton icon="bell" label="Activity" onPress={() => router.push("/activity")} />
+            <IconButton icon="ellipsis" label="More" onPress={() => homeMenu(hub)} />
+          </View>
+          <ScrollView
+            contentContainerStyle={styles.list}
+            refreshControl={<RefreshControl refreshing={false} onRefresh={hub.home.refresh} />}
+          >
+            {!state.awayView && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => select(null)}
+                style={[styles.today, !open && styles.todayOn]}
+              >
+                <Icon name="calendar" />
+                <T style={styles.todayText}>Today</T>
+              </Pressable>
+            )}
+            <Headline state={state} small />
+            <List open={open} onOpen={select} />
+          </ScrollView>
+          <Snack />
+          <BottomBar />
+        </View>
+      )}
+      <View style={styles.page}>
+        {open ? (
+          <>
+            <View style={styles.bar}>
+              {!side && (
+                <IconButton
+                  icon="sidebar.left"
+                  label="Show the list"
+                  onPress={() => setSide(true)}
+                />
+              )}
+              <View style={styles.grow} />
+              {workstream && (
+                <IconButton
+                  icon="ellipsis"
+                  label="Snooze or archive"
+                  onPress={() =>
+                    pageMenu(hub, workstream, {
+                      reload: () => setLoads((n) => n + 1),
+                      after: () => select(null),
+                    })
+                  }
+                />
+              )}
+            </View>
+            <PageView
+              key={`${open} ${loads}`}
+              path={`/w/${open}`}
+              nativeMenu={!!workstream && state.features.shelf}
+              onHome={() => select(null)}
+              onPage={select}
+            />
+          </>
+        ) : (
+          <>
+            {!side && (
+              <View style={styles.bar}>
+                <IconButton
+                  icon="sidebar.left"
+                  label="Show the list"
+                  onPress={() => setSide(true)}
+                />
+              </View>
+            )}
+            <Overview state={state} onOpen={select} />
+          </>
+        )}
+        {!side && <Snack />}
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, flexDirection: "row", backgroundColor: color.background },
+  side: {
+    width: SIDE_WIDTH,
+    marginLeft: 10,
+    marginTop: 6,
+    paddingBottom: 12,
+    borderRadius: 26,
+    backgroundColor: color.side,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: color.borderStrong,
+    ...shadow,
+  },
+  bar: { flexDirection: "row", gap: 8, padding: 10 },
+  grow: { flex: 1 },
+  list: { paddingHorizontal: 12, paddingBottom: 16, gap: 14 },
+  today: { flexDirection: "row", gap: 10, alignItems: "center", padding: 12, borderRadius: 14 },
+  todayOn: { backgroundColor: color.border },
+  todayText: { fontFamily: font.bold },
+  page: { flex: 1 },
+})

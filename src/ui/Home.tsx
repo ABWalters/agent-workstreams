@@ -1,219 +1,160 @@
 // Home: a brief headline, the workstreams behind pill tabs (needs you, moving, idle), and the
-// Today rail with the latest note of each workstream.
-import { createMemo, createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { type DisplayKind, displayStatus } from "../hub/turn.ts"
+// Today rail with the latest note of each workstream. A view over the core's Home controller
+// (packages/core/src/home.ts): what Home shows and does is decided there.
+
+import type { HomeEntry, Stale, WorkstreamState } from "@status-hub/contract"
 import {
-  type HomeEntry,
-  type HomeResponse,
-  needsYou,
-  type SessionSummary,
-  type Stale,
-  type WorkstreamState,
-} from "../shared/types.ts"
-import { getHome } from "./api.ts"
+  backLine,
+  backUnseen,
+  createHome,
+  HOME_TABS,
+  type HomeController,
+  type HomeSnapshot,
+  type HomeTab,
+  rowModel,
+  searchWith,
+  sentLine,
+} from "@status-hub/core"
+import { For, onCleanup, onMount, Show } from "solid-js"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { AppSettings } from "./components/AppSettings.tsx"
+import { AwayLinks, AwayList } from "./components/Away.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
 import { Orb } from "./components/Orb.tsx"
 import { RequestCard } from "./components/RequestCard.tsx"
-import { clock, Feed, type FeedItem, type Tone } from "./components/Updates.tsx"
+import { ShelfCard } from "./components/ShelfCard.tsx"
+import { ShelfIcon } from "./components/ShelfIcon.tsx"
+import { Snackbar } from "./components/Snackbar.tsx"
+import { clock, Feed } from "./components/Updates.tsx"
 import { Icon, Status } from "./components/ui.tsx"
-import { coalesce, connectLive } from "./live.ts"
-import { STALE_RECHECK_MS } from "./nudge.ts"
-import { keepRows } from "./rows.ts"
+import { nextFrame, ports, storage } from "./platform.ts"
 import { SessionFilter } from "./SessionFilter.tsx"
 import { TopBar } from "./Shell.tsx"
 import { StartPill } from "./StartPill.tsx"
-import { readSeen, unseenBlocks } from "./seen.ts"
-import { sentLine } from "./sent.ts"
-import {
-  browserStorage,
-  FILTER_KEY,
-  filterEntries,
-  initialSessions,
-  searchWith,
-} from "./sessionFilter.ts"
+import { showCarried } from "./shelf.ts"
+import { useStore } from "./useStore.ts"
+import "./shelf.css"
 
-const finished = (e: HomeEntry) => e.workstream.state === "finished"
-const startedForYou = (e: HomeEntry) => !!e.workstream.request && readSeen(e.workstream.id) === null
-
-// A tone from a status: a stored state, or a display kind (the feed uses the display kind).
-export function toneOf(state: string): Tone {
-  if (state === "waiting" || state === "needs" || state === "blocked") return "attention"
-  if (state === "finished") return "done"
-  return "neutral"
-}
-
-// The orb's motion for a display kind: waiting on you breathes, with agent swirls.
-function orbStateOf(kind: DisplayKind): WorkstreamState {
-  if (kind === "needs") return "waiting"
-  if (kind === "agent") return "active"
-  return kind
-}
-
-type Tab = "needs" | "moving" | "idle"
-const TABS: { id: Tab; label: string }[] = [
-  { id: "needs", label: "Needs you" },
-  { id: "moving", label: "With agent" },
-  { id: "idle", label: "Idle" },
-]
-const isTab = (hash: string): hash is Tab => TABS.some((t) => t.id === hash)
-
-// The tab lives in the URL hash, so a reload or a shared link keeps it. Without a hash it is always
-// Needs you, even when nothing waits there: the empty state says so and links to With agent.
-function useTab() {
-  const fromHash = (): Tab | null => {
-    const hash = location.hash.slice(1)
-    return isTab(hash) ? hash : null
-  }
-  const [chosen, setChosen] = createSignal<Tab | null>(fromHash())
-  const tab = (): Tab => chosen() ?? "needs"
-  const choose = (next: Tab) => {
-    history.replaceState(null, "", `#${next}`)
-    setChosen(next)
-  }
+// The controller, with the address bar kept in step: the tab and the filter live in the URL.
+function useHome() {
+  const home = createHome(ports, location, nextFrame)
+  const state = useStore(home)
   onMount(() => {
-    const onHash = () => setChosen(fromHash())
+    const onHash = () => {
+      home.navigate(location.hash)
+      // A list of its own starts at the top.
+      if (state().awayView) window.scrollTo?.(0, 0)
+    }
     window.addEventListener("hashchange", onHash)
-    onCleanup(() => window.removeEventListener("hashchange", onHash))
+    const stop = home.start()
+    showCarried(home.refresh)
+    onCleanup(() => {
+      window.removeEventListener("hashchange", onHash)
+      stop()
+    })
   })
-  return { tab, choose }
+  const choose = (tab: HomeTab) => {
+    history.replaceState(null, "", `#${tab}`)
+    home.choose(tab)
+  }
+  const chooseSessions = (ids: string[]) => {
+    const query = searchWith(location.search, ids)
+    history.replaceState(null, "", `${location.pathname}${query}${location.hash}`)
+    home.chooseSessions(ids)
+  }
+  return { state, choose, chooseSessions, reread: home.refresh as HomeController["refresh"] }
 }
 
 export function Home() {
-  const [fetched, { refetch }] = createResource<HomeResponse>(getHome)
-  // A re-read keeps each unchanged row's object, so the row is not remounted.
-  const home = createMemo<HomeResponse | undefined>((prev) => {
-    const next = fetched()
-    if (!next) return undefined
-    return { ...next, home: keepRows(prev?.home, next.home, (e) => e.workstream.id) }
-  })
-  onMount(() => {
-    // A write re-reads Home only when it can change Home's list. A lost connection always re-reads.
-    const refresh = coalesce(() => void refetch())
-    const off = connectLive({
-      change: (change) => {
-        if (change.home) refresh()
-      },
-      resync: refresh,
-    })
-    // Time passing changes which workstreams are stale, and no write says so: read again now and then.
-    const tick = setInterval(() => void refetch(), STALE_RECHECK_MS)
-    onCleanup(() => {
-      off()
-      clearInterval(tick)
-    })
-  })
-  // The session filter: which main chats' workstreams Home shows. It applies to every tab, the
-  // counts and the Today rail. The URL names it when it can; the choice is remembered per browser.
-  const sessions = (): SessionSummary[] => home()?.sessions ?? []
-  const [picked, setPicked] = createSignal(initialSessions(location.search, browserStorage()))
-  const chooseSessions = (ids: string[]) => {
-    setPicked(ids)
-    const query = searchWith(location.search, ids)
-    history.replaceState(null, "", `${location.pathname}${query}${location.hash}`)
-    browserStorage()?.setItem(FILTER_KEY, JSON.stringify(ids))
-  }
-  const everyEntry = () => filterEntries(home()?.home ?? [], picked())
-  // A workstream the user asked for and has not opened yet sits at the top, where its waiting card
-  // was, until it is opened. After that it is a plain card in its tab.
-  const fresh = () => everyEntry().filter(startedForYou)
-  const entries = () => everyEntry().filter((e) => !startedForYou(e))
-  const need = () => entries().filter(needsYou)
-  const moving = () => entries().filter((e) => !needsYou(e) && !finished(e))
-  const idle = () => entries().filter(finished)
-  const { tab, choose } = useTab()
-  const shown = () => (tab() === "needs" ? need() : tab() === "moving" ? moving() : idle())
-  const counts = (): Record<Tab, number> => ({
-    needs: need().length,
-    moving: moving().length,
-    idle: idle().length,
-  })
-  const feed = (): FeedItem[] =>
-    entries()
-      .flatMap((e) =>
-        e.latestNote
-          ? [
-              {
-                at: e.latestNote.at,
-                tone: toneOf(displayStatus(e.workstream.state, e.turn).kind),
-                text: e.latestNote.text,
-                meta: e.workstream.title,
-              },
-            ]
-          : [],
-      )
-      .sort((a, b) => b.at.localeCompare(a.at))
-
-  const titleOf = (id: string) => sessions().find((s) => s.id === id)?.title
+  const { state, choose, chooseSessions, reread } = useHome()
   return (
     <>
       <TopBar />
-      <ActivityDot entries={() => home()?.home ?? []} />
-      <div class="page-grid pb-32">
+      <ActivityDot entries={() => state().all} />
+      <div class="page-grid home-grid pb-32" classList={{ "with-rail": state().feed.length > 0 }}>
         <div class="min-w-0">
-          <Brief need={need().length} moving={moving().length} />
-          <Show when={fresh().length > 0}>
-            <div class="mt-5 flex flex-col gap-2.5">
-              <For each={fresh()}>{(entry) => <Row entry={entry} />}</For>
-            </div>
-          </Show>
-          <For each={home()?.requests ?? []}>
-            {(request) => (
-              <div class="mt-5">
-                <RequestCard
-                  request={request}
-                  onHoldEnd={() => setTimeout(() => void refetch(), 600)}
-                />
-              </div>
+          <Show when={state().awayView} keyed>
+            {(view) => (
+              <AwayList
+                view={view}
+                entries={state().away}
+                sessions={state().sessions}
+                picked={state().picked}
+                onPick={chooseSessions}
+                reread={reread}
+              />
             )}
-          </For>
-          <div class="mt-7 flex flex-wrap items-start gap-3">
-            <Tabs active={tab()} counts={counts()} onChoose={choose} />
-            <SessionFilter sessions={sessions()} selected={picked()} onChange={chooseSessions} />
-          </div>
-          <Cards
-            entries={shown()}
-            empty={tab()}
-            moving={moving().length}
-            onChoose={choose}
-            filter={picked().map((id) => titleOf(id) ?? id)}
-          />
-          <Show when={entries().length === 0}>
-            <p class="mt-8 text-body text-muted-foreground">No workstreams yet.</p>
+          </Show>
+          <Show when={!state().awayView}>
+            <Brief text={state().brief} moving={state().counts.moving} />
+            <Show when={state().fresh.length > 0}>
+              <div class="mt-5 flex flex-col gap-2.5">
+                <For each={state().fresh}>{(entry) => <Row entry={entry} reread={reread} />}</For>
+              </div>
+            </Show>
+            <For each={state().requests}>
+              {(request) => (
+                <div class="mt-5">
+                  <RequestCard request={request} onHoldEnd={() => setTimeout(reread, 600)} />
+                </div>
+              )}
+            </For>
+            <SessionFilter
+              sessions={state().sessions}
+              selected={state().picked}
+              onChange={chooseSessions}
+              count={state().count}
+            >
+              <Tabs active={state().tab} counts={state().counts} onChoose={choose} />
+            </SessionFilter>
+            <Cards state={state()} onChoose={choose} reread={reread} />
+            <Show when={state().elsewhere}>
+              <p class="mt-2 flex min-h-11 flex-wrap items-center gap-x-3.5 text-small text-muted-foreground">
+                {state().elsewhere}
+                <button type="button" class="text-link" onClick={() => chooseSessions([])}>
+                  Show all sessions
+                </button>
+              </p>
+            </Show>
+            <AwayLinks entries={state().away} />
+            <Show when={state().empty}>
+              <p class="mt-8 text-body text-muted-foreground">No workstreams yet.</p>
+            </Show>
           </Show>
         </div>
-        <aside class="rail-sticky pt-14">
-          <Feed items={feed()} />
-        </aside>
+        <Show when={state().feed.length > 0}>
+          <aside class="rail-sticky pt-14">
+            <Feed items={state().feed} />
+          </aside>
+        </Show>
       </div>
       <AppSettings />
-      <StartPill onSent={() => void refetch()} />
+      <StartPill onSent={reread} />
+      <Snackbar anchor={() => document.querySelector<HTMLElement>(".start-box") ?? undefined} />
     </>
   )
 }
 
-function Brief(props: { need: number; moving: number }) {
-  const first = () =>
-    props.need === 0
-      ? "Nothing needs you."
-      : props.need === 1
-        ? "1 thing needs you."
-        : `${props.need} need you.`
+function Brief(props: { text: string; moving: number }) {
   return (
     <div class="pt-6">
       <h1 class="font-serif text-display font-semibold tracking-tight text-foreground">
-        {first()} <span class="font-medium text-muted-foreground">{props.moving} with agent.</span>
+        {props.text}{" "}
+        <span class="font-medium text-muted-foreground">{props.moving} with agent.</span>
       </h1>
     </div>
   )
 }
 
 // Segmented pill tabs, as in the mail app reference: one muted track, the active pill raised.
-function Tabs(props: { active: Tab; counts: Record<Tab, number>; onChoose: (tab: Tab) => void }) {
+function Tabs(props: {
+  active: HomeTab
+  counts: Record<HomeTab, number>
+  onChoose: (tab: HomeTab) => void
+}) {
   return (
     <div role="tablist" aria-label="Workstreams" class="inline-flex rounded-pill bg-muted p-1">
-      <For each={TABS}>
+      <For each={HOME_TABS}>
         {(t) => (
           <button
             type="button"
@@ -236,34 +177,26 @@ function Tabs(props: { active: Tab; counts: Record<Tab, number>; onChoose: (tab:
 }
 
 function Cards(props: {
-  entries: HomeEntry[]
-  empty: Tab
-  // How many workstreams are with the agent: the Needs you empty state links to them.
-  moving: number
-  onChoose: (tab: Tab) => void
-  // The titles of the sessions the filter names; empty when there is no filter.
-  filter: string[]
+  state: HomeSnapshot
+  onChoose: (tab: HomeTab) => void
+  reread: () => void
 }) {
-  const word = () =>
-    props.empty === "needs" ? "needs you" : props.empty === "moving" ? "moving" : "idle"
   return (
     <div class="mt-5 flex flex-col gap-2.5">
-      <For each={props.entries}>{(entry) => <Row entry={entry} />}</For>
-      <Show when={props.entries.length === 0}>
+      <For each={props.state.shown}>{(entry) => <Row entry={entry} reread={props.reread} />}</For>
+      <Show when={props.state.shown.length === 0}>
         <div class="py-6 text-body text-muted-foreground">
           <Show
-            when={props.filter.length > 0}
+            when={props.state.nothingHere}
             fallback={
-              props.empty === "needs" ? (
-                <NeedsEmpty moving={props.moving} onChoose={props.onChoose} />
+              props.state.tab === "needs" ? (
+                <NeedsEmpty moving={props.state.counts.moving} onChoose={props.onChoose} />
               ) : (
-                <p>{props.empty === "moving" ? "Nothing moving." : "Nothing idle."}</p>
+                <p>{props.state.tab === "moving" ? "Nothing moving." : "Nothing idle."}</p>
               )
             }
           >
-            <p>
-              Nothing {word()} from {props.filter.join(", ")}.
-            </p>
+            <p class="break-words">{props.state.nothingHere}</p>
           </Show>
         </div>
       </Show>
@@ -272,7 +205,7 @@ function Cards(props: {
 }
 
 // Calm empty state for Needs you: nothing waits here, so say that and point at what is with the agent.
-function NeedsEmpty(props: { moving: number; onChoose: (tab: Tab) => void }) {
+function NeedsEmpty(props: { moving: number; onChoose: (tab: HomeTab) => void }) {
   return (
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <p>Nothing needs you.</p>
@@ -292,76 +225,86 @@ function NeedsEmpty(props: { moving: number; onChoose: (tab: Tab) => void }) {
 
 // One workstream: the whole card is the link and the hover surface. Two lines: the title (with its
 // status and badges) and the summary, clamped to one line. Time sits at the end of the summary.
-function Row(props: { entry: HomeEntry }) {
+function Row(props: { entry: HomeEntry; reread: () => void }) {
   const w = () => props.entry.workstream
-  const display = () => displayStatus(w().state, props.entry.turn)
-  const blocked = () => display().kind === "blocked"
-  // Blocks changed since this browser last looked at the workstream's page.
-  const unseen = () => unseenBlocks(props.entry.blocks, readSeen(w().id)).length
+  const card = () => rowModel(props.entry)
+  const back = () => backUnseen(w(), storage)
   return (
-    <a
-      href={`/w/${w().id}`}
-      class="flex gap-3.5 rounded-lg border border-border bg-card p-4 text-card-foreground no-underline shadow-card transition-colors hover:bg-accent"
-    >
-      <Tile id={w().id} state={orbStateOf(display().kind)} />
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2.5">
-          <span class="truncate text-strong font-semibold">{w().title}</span>
-          <Show when={blocked()}>
-            <Status display={display()} />
-          </Show>
-          <Show when={w().request && readSeen(w().id) === null}>
-            <span class="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-agent px-2.5 text-caption text-agent-ink">
-              <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
-              New
-            </span>
-          </Show>
-          <Show when={unseen() > 0 && w().state !== "finished"}>
-            <span class="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap text-caption text-agent-ink">
-              <span class="size-2 rounded-full bg-agent" aria-hidden="true" />
-              {unseen()} updated
-            </span>
-          </Show>
-          <Show when={props.entry.needsYou > 0 && w().state !== "finished"}>
-            <span class="ml-auto inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-agent px-2.5 text-caption text-agent-ink">
-              <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
-              {props.entry.needsYou} {props.entry.needsYou === 1 ? "needs" : "need"} you
-            </span>
-          </Show>
-        </div>
-        <div class="mt-1 flex items-baseline gap-3">
-          <Show
-            when={props.entry.sent}
-            fallback={
-              <p
-                class="min-w-0 flex-1 truncate text-body text-muted-foreground"
-                title={w().summary}
-              >
-                {w().summary}
-              </p>
-            }
-          >
-            {(sent) => (
-              <p class="min-w-0 flex-1 truncate text-body text-agent-ink">
-                {sentLine(sent(), Date.now())}
+    <ShelfCard id={w().id} title={w().title} reread={props.reread}>
+      <a
+        draggable={false}
+        href={`/w/${w().id}`}
+        class="flex gap-3.5 rounded-lg border border-border bg-card p-4 text-card-foreground no-underline shadow-card transition-colors hover:bg-accent"
+      >
+        <Tile id={w().id} state={card().orb} />
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2.5">
+            <span class="truncate text-strong font-semibold">{w().title}</span>
+            <Show when={card().blocked}>
+              <Status display={card().display} />
+            </Show>
+            <Show when={card().isNew}>
+              <span class="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-agent px-2.5 text-caption text-agent-ink">
+                <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
+                New
+              </span>
+            </Show>
+            <Show when={card().updated}>
+              <span class="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap text-caption text-agent-ink">
+                <span class="size-2 rounded-full bg-agent" aria-hidden="true" />
+                {card().updated}
+              </span>
+            </Show>
+            <Show when={card().needs}>
+              <span class="ml-auto inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-agent px-2.5 text-caption text-agent-ink">
+                <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
+                {card().needs}
+              </span>
+            </Show>
+          </div>
+          <div class="mt-1 flex items-baseline gap-3">
+            <Show
+              when={props.entry.sent}
+              fallback={
+                <p
+                  class="min-w-0 flex-1 truncate text-body text-muted-foreground"
+                  title={w().summary}
+                >
+                  {w().summary}
+                </p>
+              }
+            >
+              {(sent) => (
+                <p class="min-w-0 flex-1 truncate text-body text-agent-ink">
+                  {sentLine(sent(), Date.now())}
+                </p>
+              )}
+            </Show>
+            <time data-time class="shrink-0 text-small text-muted-foreground tabular-nums">
+              {clock(props.entry.latestNote?.at ?? w().updatedAt)}
+            </time>
+          </div>
+          <Show when={back()}>
+            {(b) => (
+              <p class="mt-1.5 flex items-center gap-1.5 text-small text-foreground">
+                <ShelfIcon name={b().from === "archive" ? "box" : "clock"} />
+                {backLine(b())[0]}
+                <span class="text-muted-foreground">· {backLine(b())[1]}</span>
               </p>
             )}
           </Show>
-          <time class="shrink-0 text-small text-muted-foreground tabular-nums">
-            {clock(props.entry.latestNote?.at ?? w().updatedAt)}
-          </time>
+          <Show when={props.entry.stale && w().state !== "finished"}>
+            <div class="mt-1.5">
+              <NudgeButton
+                workstream={w().id}
+                stale={props.entry.stale as Stale}
+                nudge={props.entry.nudge}
+              />
+            </div>
+          </Show>
         </div>
-        <Show when={props.entry.stale && w().state !== "finished"}>
-          <div class="mt-1.5">
-            <NudgeButton
-              workstream={w().id}
-              stale={props.entry.stale as Stale}
-              nudge={props.entry.nudge}
-            />
-          </div>
-        </Show>
-      </div>
-    </a>
+      </a>
+    </ShelfCard>
   )
 }
 

@@ -1,8 +1,17 @@
 # Workstreams for iOS
 
-A thin Expo shell around the hub's web app: a web view plus haptics, push notices and
-`workstreams://w/<id>` links. It is its own package: the hub's install, build and `mise run ci`
-never touch it. It runs in Expo Go (no Apple account) or as your own build through TestFlight.
+The hub's app for iPhone and iPad. Home is native: the workstreams, filter, snooze and archive,
+activity and starting a workstream, all driven by the shared [core](../../packages/core). A
+workstream's page is the hub's web page in a web view, which keeps your drafts and Send; the app
+owns its composer: the reply, its pictures, dictation, Send, Undo and Retry, over a saved outbox
+(the page keeps your answers and comments). Also
+haptics, push notices and `workstreams://w/<id>` links. It is its own package: the hub's install,
+build and `mise run ci` never touch it. It runs in Expo Go (no Apple account) or as your own build
+through TestFlight.
+
+An older hub works too: the app offers Snooze, Archive and unread marks only once the hub sends
+them, and its own composer only once the hub's page can hand it over; until then the page keeps the
+web one. Settings and push notices are under More → Web version and settings.
 
 ## On an iPhone or iPad with Expo Go
 
@@ -48,9 +57,9 @@ Set it up once:
 
    ```bash
    cd apps/ios
-   pnpm install --frozen-lockfile --ignore-scripts
-   pnpm exec eas login
-   pnpm exec eas init    # prefix EAS_OWNER=<organisation> if it is not your own account
+   pnpm install --frozen-lockfile --ignore-scripts && (cd tools/eas && pnpm install --frozen-lockfile --ignore-scripts)
+   tools/eas/node_modules/.bin/eas login
+   tools/eas/node_modules/.bin/eas init    # prefix EAS_OWNER=<organisation> if it is not your own account
    ```
 
    It may say it cannot write to the TypeScript config. That is expected.
@@ -73,6 +82,16 @@ Set it up once:
 
 Without the token or the id the workflow publishes nothing and says so in its log.
 
+To try a branch without touching what `main` publishes, publish it to a channel of its own. From
+`apps/ios`, with `EAS_PROJECT_ID` and `WORKSTREAMS_EXPO_GO=1` set, then use that channel in the
+QR address above:
+
+```bash
+npx expo export --platform ios --clear
+tools/eas/node_modules/.bin/eas update --channel native --platform ios --environment preview \
+  --skip-bundler --input-dir dist
+```
+
 ## Before a TestFlight build
 
 For internal testing only; each build expires after 90 days.
@@ -85,14 +104,14 @@ For internal testing only; each build expires after 90 days.
 
 ```bash
 cd apps/ios
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm exec eas login
+pnpm install --frozen-lockfile --ignore-scripts && (cd tools/eas && pnpm install --frozen-lockfile --ignore-scripts)
+tools/eas/node_modules/.bin/eas login
 
 # Yours, never committed. The bundle id defaults to the placeholder com.example.workstreams.
 export WORKSTREAMS_BUNDLE_ID=com.yourname.workstreams
 export EAS_OWNER=your-expo-account        # only if the project is not under your own account
 
-pnpm exec eas init
+tools/eas/node_modules/.bin/eas init
 ```
 
 The config is a TypeScript file, so `eas init` cannot write to it. Copy the project id it prints:
@@ -105,9 +124,9 @@ Cloud builds do not see your shell, so store the same values with the project:
 
 ```bash
 for env in development production; do
-  pnpm exec eas env:set --environment $env --visibility plaintext \
+  tools/eas/node_modules/.bin/eas env:set --environment $env --visibility plaintext \
     --name WORKSTREAMS_BUNDLE_ID --value "$WORKSTREAMS_BUNDLE_ID"
-  pnpm exec eas env:set --environment $env --visibility plaintext \
+  tools/eas/node_modules/.bin/eas env:set --environment $env --visibility plaintext \
     --name EAS_PROJECT_ID --value "$EAS_PROJECT_ID"
 done
 # If you set EAS_OWNER, store it the same way.
@@ -118,8 +137,8 @@ Keep the `export` lines around (for example in an untracked `.env.sh`) for later
 ## TestFlight
 
 ```bash
-pnpm exec eas build --platform ios --profile production
-pnpm exec eas submit --platform ios --profile production --latest
+tools/eas/node_modules/.bin/eas build --platform ios --profile production
+tools/eas/node_modules/.bin/eas submit --platform ios --profile production --latest
 ```
 
 The first build asks for your Apple sign-in and creates the certificate, profile and push key:
@@ -132,7 +151,7 @@ type the hub's address.
 A change to JavaScript only (nothing native) reaches installed builds without a new build:
 
 ```bash
-pnpm exec eas update --channel production --environment production --message "..."
+tools/eas/node_modules/.bin/eas update --channel production --environment production --message "..."
 ```
 
 The runtime version is a fingerprint of the native code, so an update never lands on a build it
@@ -142,8 +161,8 @@ neither: they ship with the hub.
 ## Development build
 
 ```bash
-pnpm exec eas device:create    # register the phone or iPad
-pnpm exec eas build --platform ios --profile development
+tools/eas/node_modules/.bin/eas device:create    # register the phone or iPad
+tools/eas/node_modules/.bin/eas build --platform ios --profile development
 pnpm start:dev-client                    # then open the installed build
 ```
 
@@ -155,8 +174,16 @@ pnpm run doctor         # here: expo-doctor; see below
 pnpm bundle             # here: bundles the JavaScript for iOS, no account needed
 ```
 
-`expo-doctor` reports one failure on purpose: it wants EAS CLI installed globally, but it is pinned
-here so that the publish job runs only what the lockfile names.
+`expo-doctor` passes. EAS CLI is not an app dependency: it is pinned in
+[`tools/eas`](tools/eas), with its own lockfile, so the publish job runs only what that lockfile names.
+Install it once before the `eas` commands below:
+
+```bash
+cd apps/ios/tools/eas
+pnpm install --frozen-lockfile --ignore-scripts
+```
+
+Then run `tools/eas/node_modules/.bin/eas` from `apps/ios`.
 
 Installs skip package scripts (`--ignore-scripts`); nothing here needs them.
 
@@ -173,7 +200,9 @@ The icon is rendered from `scripts/icon-orbit.svg` by `bun scripts/make-icons.ts
 - Agent-written `Html` frames are sandboxed (`allow-scripts`, opaque origin). iOS still lets any
   frame post to the native message handler, so a message counts only with a random secret handed
   to the main frame after each load. A sandboxed page opened on its own gets no secret.
-- The bridge (`src/shared/bridge.ts`) has three requests: play a haptic, register for push, ask to
-  change the hub (confirmed by a native dialog). None opens a URL or reads the keychain.
-- Microphone and camera are granted to the hub's host only. There is no Face ID, photo library
-  or background mode.
+- The bridge (`packages/contract/src/bridge.ts`, `page.ts`) lets the page play a haptic, register
+  for push, ask to change the hub (confirmed by a native dialog), describe itself and its drafts to
+  the composer, and add a quote or tap Undo and Retry. None opens a URL or reads the keychain. The
+  app's commands are raised in the page as `workstreams:command` events, only on the hub's origin.
+- Microphone and camera are for dictation and pictures you attach; in the web view they are granted
+  to the hub's host only. There is no Face ID or background mode.

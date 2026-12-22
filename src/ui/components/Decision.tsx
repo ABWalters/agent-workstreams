@@ -2,9 +2,10 @@
 // where it is acted on. Superseded decisions are struck through and link to the newer one. Several
 // on one page render as the compact <Decisions> list. State follows the attributes: supersededBy
 // is superseded, actedOn is acted on, neither is still with the agent.
+
+import type { TreeNode } from "@status-hub/contract"
 import { For, type JSX, Show } from "solid-js"
 import { safeHref } from "../../shared/links.ts"
-import type { TreeNode } from "../../shared/types.ts"
 import { Icon } from "./ui.tsx"
 
 export type DecisionState = "agent" | "acted" | "superseded"

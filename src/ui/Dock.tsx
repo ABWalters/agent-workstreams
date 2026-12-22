@@ -3,14 +3,21 @@
 // place, and a quiet extra (Send) grows beside it when answers are staged but questions remain. The
 // state is `barState` (bar.ts): Answer N → Next (+ Send) → Send → Next: <workstream> → Back to
 // Home. The keyboard lifts it. A finished page has no reply field: only the way on, as a capsule.
+
+import {
+  type BarKind,
+  type ComposerModel,
+  homeWords,
+  type NextWorkstream,
+  nextHref,
+  sendTip,
+} from "@status-hub/core"
 import { createEffect, createMemo, on, Show } from "solid-js"
 import { uploadsBlocked } from "./attachments.ts"
-import { type BarKind, type BarState, sendTip } from "./bar.ts"
 import { Composer } from "./components/Composer.tsx"
 import { Icon } from "./components/ui.tsx"
-import { type Drafts, sendLabel } from "./drafts.ts"
+import type { Drafts } from "./drafts.ts"
 import { blurIn, press } from "./motion.ts"
-import { type NextWorkstream, nextHref } from "./next.ts"
 
 const TONE = {
   accent: "bg-agent text-agent-foreground",
@@ -24,15 +31,15 @@ const CTA =
 export function Dock(props: {
   drafts: Drafts
   sending: boolean
-  state: BarState
+  // The one primary action and its words (the core decides; the app's composer reads the same).
+  model: ComposerModel
   // The next workstream that needs you, for the Next and Back to Home actions.
   next: NextWorkstream | null
   // Nothing is open on this page, so "All clear" is true of it.
   clear: boolean
   // The workstream is finished: the way on is "Done · back to Home".
   finished?: boolean
-  // How many questions are still open here, and how to jump to the first.
-  open: number
+  // Jumps to the first open question.
   onAnswer: () => void
   onSend: () => void
   // Opens the list of every pending comment (touch).
@@ -42,7 +49,7 @@ export function Dock(props: {
   let cta: HTMLElement | undefined
   // A change of what the primary action is blurs the new one in; a change of count does not.
   // `state` is a new object on every keystroke, so the effect follows the memoized kind.
-  const kind = createMemo((): BarKind => props.state.kind)
+  const kind = createMemo((): BarKind => props.model.kind)
   createEffect(
     on(
       kind,
@@ -54,22 +61,15 @@ export function Dock(props: {
   )
   const chip =
     "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-dashed border-border-strong bg-muted px-3 text-caption text-foreground"
-  const homeWords = () =>
-    props.finished
-      ? "Done · back to Home"
-      : props.clear
-        ? "All clear · Back to Home"
-        : "Back to Home"
-  const homeShort = () =>
-    props.finished ? "Done · Home" : props.clear ? "All clear · Home" : "Home"
-  const tone = () => TONE[props.state.tone]
+  const home = () => homeWords(!!props.finished, props.clear)
+  const tone = () => TONE[props.model.tone]
   const press1 = (e: MouseEvent) => press(e.currentTarget as HTMLElement)
   const actions = (own: () => boolean) => {
     // A picture still uploading in any composer of the page (an Ask's own answer too) holds the Send.
     const blocked = () => own() || uploadsBlocked(props.drafts.workstream)
     return (
       <>
-        <Show when={props.state.extra}>
+        <Show when={props.model.extra}>
           <button
             type="button"
             class="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-3 text-ui font-medium text-foreground hover:bg-muted"
@@ -77,7 +77,7 @@ export function Dock(props: {
             disabled={props.sending || blocked()}
             onClick={props.onSend}
           >
-            {sendLabel(counts())}
+            {props.model.extra}
             <Icon name="up" class="size-3.5" />
           </button>
         </Show>
@@ -88,8 +88,10 @@ export function Dock(props: {
               ref={(el) => (cta = el)}
               type="button"
               data-slot="go"
-              class={`${CTA} shrink-0 ${tone()} disabled:opacity-100 ${props.state.reply ? "" : "flex-1"}`}
-              disabled={props.state.disabled || props.sending || (kind() === "send" && blocked())}
+              class={`${CTA} shrink-0 ${tone()} disabled:opacity-100 ${props.model.reply ? "" : "flex-1"}`}
+              disabled={
+                props.model.primary.disabled || props.sending || (kind() === "send" && blocked())
+              }
               title={kind() === "send" ? sendTip(counts()) : undefined}
               onClick={(e) => {
                 press1(e)
@@ -97,12 +99,10 @@ export function Dock(props: {
                 else props.onAnswer()
               }}
             >
-              <Show when={kind() === "send"} fallback={kind() === "answer" ? "Answer" : "Next"}>
-                {sendLabel(counts())}
-              </Show>
+              {props.model.primary.label}
               <Show when={kind() === "answer"}>
                 <span class="rounded-pill bg-agent-foreground px-2 text-caption font-semibold tabular-nums text-agent-ink">
-                  {props.open}
+                  {props.model.primary.badge}
                 </span>
               </Show>
               <Icon name={kind() === "send" ? "up" : "down"} class="size-3.5" />
@@ -119,12 +119,12 @@ export function Dock(props: {
                 aria-label={
                   props.clear && !props.finished ? "All clear. Back to Home" : "Back to Home"
                 }
-                class={`${CTA} ${props.state.reply ? "shrink-0" : "flex-1"} ${tone()}`}
+                class={`${CTA} ${props.model.reply ? "shrink-0" : "flex-1"} ${tone()}`}
                 onClick={press1}
               >
                 <span class="whitespace-nowrap">
-                  <span class="sm:hidden">{homeShort()}</span>
-                  <span class="hidden sm:inline">{homeWords()}</span>
+                  <span class="sm:hidden">{home().short}</span>
+                  <span class="hidden sm:inline">{home().long}</span>
                 </span>
               </a>
             }
@@ -138,10 +138,10 @@ export function Dock(props: {
                   data-slot="go"
                   title="Next (Shift+N)"
                   aria-label={`Next: ${next().title}, ${next().needs} ${plural()} you`}
-                  class={`${CTA} ${props.state.reply ? "min-w-0 max-w-2/3" : "flex-1"} ${tone()}`}
+                  class={`${CTA} ${props.model.reply ? "min-w-0 max-w-2/3" : "flex-1"} ${tone()}`}
                   onClick={press1}
                 >
-                  <span class="min-w-0 flex-1 truncate">Next: {next().title}</span>
+                  <span class="min-w-0 flex-1 truncate">Next</span>
                   <Show when={next().needs > 0}>
                     <span class="shrink-0 whitespace-nowrap text-caption font-medium tabular-nums opacity-90">
                       <span class="sm:hidden">{next().needs}</span>
@@ -163,10 +163,10 @@ export function Dock(props: {
     "flex h-13 items-center gap-1 rounded-pill border border-border bg-card p-1 pl-3 shadow-float"
   return (
     <div data-bar data-kind={kind()}>
-      <Show when={props.state.reply} fallback={<div class={capsule}>{actions(() => false)}</div>}>
+      <Show when={props.model.reply} fallback={<div class={capsule}>{actions(() => false)}</div>}>
         <Composer
           label="Reply to the agent"
-          placeholder={kind() === "next" || kind() === "home" ? "Reply…" : "Reply to the agent…"}
+          placeholder={props.model.placeholder}
           scope={props.drafts.workstream}
           text={props.drafts.state().reply}
           onText={(text) => props.drafts.setReply(text)}
@@ -174,7 +174,7 @@ export function Dock(props: {
           onImages={(names) => props.drafts.setReplyImages(names)}
           enterSends
           onSubmit={() => {
-            if (kind() === "send" && !props.state.disabled && !props.sending) props.onSend()
+            if (kind() === "send" && !props.model.primary.disabled && !props.sending) props.onSend()
           }}
           header={
             <Show when={counts().comments > 0}>

@@ -1,7 +1,8 @@
 // A step only you can take: a header naming it, the instructions at full width, and one button
 // that marks it done. On the page a tick is a draft; in a card it is sent at once.
+
+import type { BlockView } from "@status-hub/contract"
 import { type ParentProps, Show } from "solid-js"
-import type { BlockView } from "../../shared/types.ts"
 import type { Actions } from "../actions.ts"
 import { Button, Icon } from "./ui.tsx"
 

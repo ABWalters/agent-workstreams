@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test"
+import type { Batch } from "@status-hub/contract"
 import { Hub } from "../src/hub/hub.ts"
 import type { WakeResult } from "../src/hub/wake.ts"
 import { sentPhase, sentSummary } from "../src/shared/sent.ts"
-import type { Batch } from "../src/shared/types.ts"
 import { Store } from "../src/store/store.ts"
 import { submitSeen, tempHub } from "./support.ts"
 
@@ -82,7 +82,7 @@ describe("the Sent card: a send stays until the agent writes", () => {
     await hub.flushHeld()
 
     expect(hub.view("twice").sends).toHaveLength(2)
-    hub.setState("twice", "waiting", "Still going")
+    hub.setState("twice", "active", "Still going")
     const sends = hub.view("twice").sends
     expect(sends).toHaveLength(1)
     expect(sends[0]?.items.map((i) => i.kind)).toEqual(["reply"])

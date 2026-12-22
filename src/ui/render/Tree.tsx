@@ -1,8 +1,9 @@
 // Renders the restricted MDX tree the server stored. Only the component names the server allows
 // are handled; anything else renders its children, so an unknown node can never run.
+
+import type { BlockView, TreeNode } from "@status-hub/contract"
 import { For, type JSX, Match, Show, Switch } from "solid-js"
 import type { DiffFileView, Tok } from "../../shared/code-model.ts"
-import type { BlockView, TreeNode } from "../../shared/types.ts"
 import type { Actions } from "../actions.ts"
 import { ActionRequired } from "../components/ActionRequired.tsx"
 import { AskBlock, AskStack } from "../components/Ask.tsx"
@@ -14,9 +15,12 @@ import { Finished } from "../components/Finished.tsx"
 import { HtmlFrame } from "../components/HtmlFrame.tsx"
 import { Image, imageSrc } from "../components/Image.tsx"
 import { Notification } from "../components/Notification.tsx"
+import { PartShell, type PartSlots } from "../components/Part.tsx"
 import { Alert, Details, FootnoteRef, Footnotes, Link } from "../components/Prose.tsx"
+import { type FoldSlots, SectionShell } from "../components/Section.tsx"
 import { Steps } from "../components/Steps.tsx"
 import { authoredDisplay, Icon, Status } from "../components/ui.tsx"
+import { type Piece, type sectionsOf, staysOpen } from "../sections.ts"
 
 export type Ctx = {
   workstream: string
@@ -25,6 +29,10 @@ export type Ctx = {
   assetUrl: (name: string) => string
   // Lets a code or diff line start a comment; absent where comments are not offered (cards).
   lines?: LineComments
+  // The pieces of the block that take comments of their own; absent on cards.
+  parts?: PartSlots
+  // The block's collapsible headings; absent on cards.
+  folds?: FoldSlots & { sections: ReturnType<typeof sectionsOf> }
 }
 
 export function Blocks(props: { node: TreeNode; ctx: Ctx }) {
@@ -32,10 +40,57 @@ export function Blocks(props: { node: TreeNode; ctx: Ctx }) {
 }
 
 function Children(props: { node: TreeNode; ctx: Ctx }) {
-  return <For each={props.node.children ?? []}>{(c) => <Node node={c} ctx={props.ctx} />}</For>
+  const sections = () => props.ctx.folds?.sections.pieces.get(props.node)
+  return (
+    <Show
+      when={sections()}
+      fallback={
+        <For each={props.node.children ?? []}>{(c) => <Node node={c} ctx={props.ctx} />}</For>
+      }
+    >
+      {(pieces) => <Pieces pieces={pieces()} ctx={props.ctx} />}
+    </Show>
+  )
 }
 
-function Node(props: { node: TreeNode; ctx: Ctx }): JSX.Element {
+function Pieces(props: { pieces: Piece[]; ctx: Ctx }) {
+  return (
+    <For each={props.pieces}>
+      {(piece) =>
+        "node" in piece ? (
+          <Node node={piece.node} ctx={props.ctx} />
+        ) : (
+          <SectionShell
+            section={piece.section}
+            folds={props.ctx.folds as FoldSlots}
+            heading={(chevron) => <Node node={piece.heading} ctx={props.ctx} chevron={chevron} />}
+          >
+            <Pieces pieces={piece.children} ctx={props.ctx} />
+          </SectionShell>
+        )
+      }
+    </For>
+  )
+}
+
+// A list item is its own shell (a <ul> takes only <li>); every other piece is wrapped in one.
+function Node(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.Element {
+  const part = props.ctx.parts?.map.get(props.node)
+  const slots = props.ctx.parts
+  const content = () => <Content node={props.node} ctx={props.ctx} chevron={props.chevron} />
+  const node = () =>
+    !part || !slots || part.kind === "item" ? (
+      content()
+    ) : (
+      <PartShell part={part} slots={slots}>
+        {content()}
+      </PartShell>
+    )
+  if (!props.ctx.folds || !staysOpen(props.node, props.ctx.block)) return node()
+  return <div class="md-keep">{node()}</div>
+}
+
+function Content(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.Element {
   const attr = (name: string) =>
     props.node.attributes?.find((a) => a.name === name)?.value ?? undefined
   return (
@@ -43,14 +98,29 @@ function Node(props: { node: TreeNode; ctx: Ctx }): JSX.Element {
       <Match when={props.node.type === "root"}>
         <Children node={props.node} ctx={props.ctx} />
       </Match>
+      {/* Only the viewer's diff of a changed block makes these (tree-diff.ts). */}
+      <Match when={props.node.type === "ins"}>
+        <ins>
+          <Children node={props.node} ctx={props.ctx} />
+        </ins>
+      </Match>
+      <Match when={props.node.type === "del"}>
+        <del>
+          <Children node={props.node} ctx={props.ctx} />
+        </del>
+      </Match>
       <Match when={props.node.type === "paragraph"}>
         <p class="my-2 text-body text-foreground">
           <Children node={props.node} ctx={props.ctx} />
         </p>
       </Match>
       <Match when={props.node.type === "heading"}>
-        <Heading depth={Number(props.node.depth ?? 2)} id={props.node.id as string | undefined}>
-          <Children node={props.node} ctx={props.ctx} />
+        <Heading
+          depth={Number(props.node.depth ?? 2)}
+          id={props.node.id as string | undefined}
+          chevron={props.chevron}
+        >
+          <HeadingText node={props.node} ctx={props.ctx} chevron={props.chevron} />
         </Heading>
       </Match>
       <Match when={props.node.type === "list"}>
@@ -68,25 +138,7 @@ function Node(props: { node: TreeNode; ctx: Ctx }): JSX.Element {
         </Show>
       </Match>
       <Match when={props.node.type === "listItem"}>
-        <li
-          class={`my-1 ${props.node.spread ? "" : "md-tight"} ${
-            typeof props.node.checked === "boolean" ? "md-task" : ""
-          }`}
-        >
-          <Show when={typeof props.node.checked === "boolean"}>
-            <span
-              role="img"
-              aria-label={props.node.checked ? "Done" : "Not done"}
-              class="mr-2 inline-flex size-4 translate-y-0.5 items-center justify-center rounded-sm border border-border-strong"
-              classList={{ "border-agent bg-agent text-agent-foreground": !!props.node.checked }}
-            >
-              <Show when={props.node.checked}>
-                <Icon name="check" class="size-3" />
-              </Show>
-            </span>
-          </Show>
-          <Children node={props.node} ctx={props.ctx} />
-        </li>
+        <ListItem node={props.node} ctx={props.ctx} />
       </Match>
       <Match when={props.node.type === "table"}>
         <div class="my-3 overflow-x-auto">
@@ -335,6 +387,50 @@ function Node(props: { node: TreeNode; ctx: Ctx }): JSX.Element {
   )
 }
 
+function ListItem(props: { node: TreeNode; ctx: Ctx }) {
+  const part = props.ctx.parts?.map.get(props.node)
+  const kind = () =>
+    `my-1 ${props.node.spread ? "" : "md-tight"} ${
+      typeof props.node.checked === "boolean" ? "md-task" : ""
+    }`
+  const nested = () => props.node.children?.filter((c) => c.type === "list") ?? []
+  const own = () => ({
+    ...props.node,
+    children: props.node.children?.filter((c) => c.type !== "list"),
+  })
+  const sublists = () => <For each={nested()}>{(c) => <Node node={c} ctx={props.ctx} />}</For>
+  const body = () => (
+    <>
+      <Show when={typeof props.node.checked === "boolean"}>
+        <span
+          role="img"
+          aria-label={props.node.checked ? "Done" : "Not done"}
+          class="mr-2 inline-flex size-4 translate-y-0.5 items-center justify-center rounded-sm border border-border-strong"
+          classList={{ "border-agent bg-agent text-agent-foreground": !!props.node.checked }}
+        >
+          <Show when={props.node.checked}>
+            <Icon name="check" class="size-3" />
+          </Show>
+        </span>
+      </Show>
+      <Children node={own()} ctx={props.ctx} />
+    </>
+  )
+  if (!part || !props.ctx.parts) {
+    return (
+      <li class={kind()}>
+        {body()}
+        {sublists()}
+      </li>
+    )
+  }
+  return (
+    <PartShell as="li" class={kind()} part={part} slots={props.ctx.parts} after={sublists()}>
+      {body()}
+    </PartShell>
+  )
+}
+
 // A <details> element's summary and the rest of its content. The parser may wrap the summary in a
 // paragraph of its own.
 function splitDetails(node: TreeNode): { summary: TreeNode; rest: TreeNode } {
@@ -358,7 +454,37 @@ function splitDetails(node: TreeNode): { summary: TreeNode; rest: TreeNode } {
   }
 }
 
-function Heading(props: { depth: number; id?: string; children: JSX.Element }) {
+// The chevron stays with the title's last word, so it never wraps to a line of its own.
+function HeadingText(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }) {
+  const kids = () => props.node.children ?? []
+  const last = () => kids().at(-1)
+  const words = () => /^(.*?)(\S+\s*)$/s.exec(String(last()?.value ?? ""))
+  return (
+    <Show
+      when={props.chevron && last()?.type === "text" && words()}
+      fallback={
+        <>
+          <Children node={props.node} ctx={props.ctx} />
+          {props.chevron}
+        </>
+      }
+    >
+      <For each={kids().slice(0, -1)}>{(c) => <Node node={c} ctx={props.ctx} />}</For>
+      {words()?.[1]}
+      <span class="whitespace-nowrap">
+        {words()?.[2].trimEnd()}
+        {props.chevron}
+      </span>
+    </Show>
+  )
+}
+
+function Heading(props: {
+  depth: number
+  id?: string
+  chevron?: JSX.Element
+  children: JSX.Element
+}) {
   const anchor = () =>
     props.id ? (
       <a class="md-anchor" href={`#${props.id}`} aria-label="Link to this heading">

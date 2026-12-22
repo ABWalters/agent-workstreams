@@ -4,7 +4,7 @@
 // directory without a page, so the workstream listing skips it).
 import { mkdirSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import type { RequestState } from "../shared/types.ts"
+import type { RequestState } from "@status-hub/contract"
 import { eventId } from "../store/ids.ts"
 import { writeAtomic } from "../store/store.ts"
 import { HubError, notFound } from "./errors.ts"

@@ -4,7 +4,15 @@
 // the selection pop-up).
 import { createSignal } from "solid-js"
 
-export type Target = { block: string; quote?: string; range?: Range }
+// `anchor` names a piece of the block (shared/anchor.ts) and `lead` is its text; `quote` is text
+// the user selected.
+export type Target = {
+  block: string
+  anchor?: string
+  lead?: string
+  quote?: string
+  range?: Range
+}
 // The thread sheet's scope: one block's comments, or every pending comment on the page.
 export type ThreadScope = { block: string } | "all"
 
@@ -13,8 +21,18 @@ const TAP_MS = 300
 const QUOTE_MAX = 500
 const SELECTION_DEBOUNCE_MS = 250
 // A tap on these keeps its own meaning and never selects the block.
-export const OWN_TAP =
-  "a, button, input, textarea, select, summary, label, iframe, details, [role], [contenteditable]"
+export const OWN_TAP = [
+  "a, button, input, textarea, select, summary, label, iframe, [contenteditable], [data-notes], [data-own-tap]",
+  "[role=button], [role=link], [role=tab], [role=tablist], [role=tabpanel], [role=radio]",
+  "[role=radiogroup], [role=checkbox], [role=switch], [role=menuitem], [role=toolbar], [role=dialog]",
+].join(", ")
+
+// The piece of a block an element sits in, when the block has pieces.
+export function partAt(el: Element | null | undefined): Pick<Target, "anchor" | "lead"> {
+  const part = el?.closest("[data-part]")
+  const anchor = part?.getAttribute("data-part")
+  return anchor ? { anchor, lead: part?.getAttribute("data-lead") || undefined } : {}
+}
 
 export function createPageUi() {
   const [target, setTarget] = createSignal<Target | null>(null)
@@ -59,15 +77,21 @@ export function watchTarget(ui: PageUi): () => void {
       const text = selection?.toString().trim() ?? ""
       const current = ui.target()
       if (!selection || !text || selection.rangeCount === 0) {
-        // The selection went away: keep the block, drop its quote.
-        if (current?.quote !== undefined) ui.setTarget({ block: current.block })
+        // The selection went away: keep the block or piece, drop its quote.
+        if (current?.quote !== undefined) {
+          const { block, anchor, lead } = current
+          ui.setTarget({ block, anchor, lead })
+        }
         return
       }
       const range = selection.getRangeAt(0)
-      const body = elementOf(range.commonAncestorContainer)?.closest(".block-body")
+      const at = elementOf(range.commonAncestorContainer)
+      if (at?.closest("[data-notes]")) return
+      const body = at?.closest(".block-body")
       const block = body?.closest("[data-block]")?.getAttribute("data-block")
       if (!block) return
-      ui.setTarget({ block, quote: text.slice(0, QUOTE_MAX), range: range.cloneRange() })
+      const { anchor } = partAt(at)
+      ui.setTarget({ block, anchor, quote: text.slice(0, QUOTE_MAX), range: range.cloneRange() })
     }, SELECTION_DEBOUNCE_MS)
   }
   document.addEventListener("pointerdown", onDown)

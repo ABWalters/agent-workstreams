@@ -14,10 +14,8 @@ One visual language for the viewer and the chat cards. Mocks: `design/mockups.ht
 - **Cards are the viewer's components.** Ask, ActionRequired, Notification and Finished look the
   same in chat and on the page; chat cards have no comment layer and send at once.
 - **One Send.** On the page, every answer, tick, comment and reply is a draft (kept in localStorage
-  per workstream) until the composer's single Send posts one batch. An Asks group's Review step has a
-  button for that same send: it posts the page's whole batch, with the same undo hold and Sent card.
-  It is one send, not a second one. A chat card has no Review step; each of its questions is sent on
-  its own.
+  per workstream) until the composer's single Send posts one batch. An Asks group adds no send of
+  its own. A chat card has no page Send; each of its questions is sent on its own.
 - **Restricted MDX only**, listed in `src/mdx/mdx.ts`.
 
 ## One status, one orb
@@ -68,7 +66,8 @@ One visual language for the viewer and the chat cards. Mocks: `design/mockups.ht
 ## Activity and Needs you (two indicators, each fact once)
 
 The header holds only "‹ Workstreams", the title and one status pill. There is no "N need you" pill,
-no "N updated · Mark all seen" chip and no edge cards. Two indicators carry those facts.
+no "N updated · Mark all seen" chip and no edge cards. Two indicators carry those facts, and what
+changed on a page is marked on the page itself (Changes, below).
 
 - **Activity: the dot, top right, on Home and every page.** A 30 px dot in a 44 px target, at
   `top: safe-area-inset-top + 4px`, `right: max(10px, safe-area-inset-right)`. Grey when quiet, an
@@ -77,9 +76,9 @@ no "N updated · Mark all seen" chip and no edge cards. Two indicators carry tho
   a phone. It lists one row per workstream (newest first, at most 8): the title, time, the latest
   agent note (or "Finished."), "2 new · 1 updated" in cobalt, a tone dot, and a link to the page. An
   unread row has an ink dot and a heavier line. **Mark all seen** marks every unread workstream's
-  blocks seen. With nothing to show it says "Nothing new." An outside tap, Escape or a swipe up
-  closes it. Unread is the seen-state of `seen.ts` (a workstream with unseen blocks); there is no
-  second model. A workstream never opened here is not unread.
+  changes read. With nothing to show it says "Nothing new." An outside tap, Escape or a swipe up
+  closes it. Unread is the hub's read record (a workstream with unread changes); there is no second
+  model. A workstream never opened is not unread.
 - **Needs you: the sliver, right edge, pages only.** A 10 px cobalt pill, centred between the top
   row and the bottom bar, one 4 px dot per open question or action on this page (an Asks group's
   questions count one by one; a drafted answer leaves). It sits in the page margin, so it covers no
@@ -88,18 +87,46 @@ no "N updated · Mark all seen" chip and no edge cards. Two indicators carry tho
   sliver only opens the stops, and there is no drag-to-jump: the bar's **Answer** and **Next** are the
   one-tap jump. The stops close on an outside tap, Escape, 24 px of scroll or after 6 s.
   From 760 px the stops are always shown at the right, 16 px in, with a hover or focus tooltip of the
-  question and its key (`n` jumps to the next open question); the page column keeps an 80 px gutter.
+  question and its key (`n` jumps to the next open question); the page column keeps an 80 px gutter
+  (on both sides from 1024 px, so it stays centred).
   The sliver slides off right and goes inert while the keyboard, a comment or thread sheet or the
   Activity card is open. It is absent on a finished page. When the last question is answered it
-  shows a done-tone "All clear" for 1.6 s and leaves. A polite live region says "New question: ..."
-  and "All clear". Reduced motion drops the slides and fades.
+  leaves with no pill. A polite live region (not visible) says "New question: ..." and "All clear".
+  Reduced motion drops the slides and fades.
 - **Phone top row.** A page's top row is one "‹ Workstreams" link (back and brand in one); from 640 px
   it is the brand and the page keeps "All workstreams".
 
+## Changes since you last read
+
+The hub keeps what you last read of each block, so every device shows the same marks. A change is
+text that differs from it: every edit is marked, and an edit taken back is not.
+
+- **Mark.** A 3px cobalt bar 10px left of the text at every width, and one line in the gap above the
+  block: a "New" or "Updated" badge, the time, and "Show changes". Nothing on the page moves, and the
+  bar never animates.
+- **Read.** The end of the block stays in view above the reply box for 2 to 6 seconds, by its length.
+  Off screen never counts; a block taller than the screen needs only its end; a hidden app waits.
+  The badge turns to an outline with a tick, fades after 4 s and is gone. The bar turns pale and
+  stays. Pressing the bar brings the line back, with "Mark unread".
+- **How long.** The pale bar ends at the next round: what the agent writes after your next send.
+- **Show changes.** Added words are tinted and underlined, removed words grey and struck through,
+  inside paragraphs, lists and table cells. A heavy rewrite, a changed card, diagram or code block
+  shows Before and Now instead: side by side on a wide screen. A line says when you last read it.
+- **Removed.** One dashed line in the old place, "Show" opens the old text. It goes when you leave.
+- **New page.** A page never opened gets one "New page" badge by the status, and no block marks.
+- **N changes · Next.** A white pill above the reply box, left. "Next" (or `u`) puts the next unread
+  change at the top; the count opens the list with "Mark all read" and "Mark unread". At zero it says
+  "All read", then leaves. It hides under the keyboard or a sheet. A finished page has no marks.
+
 ## Commenting (GitHub's placement and flow)
 
-1. Hover a block: a "+" appears in the left gutter.
-2. Click the "+" or select text: a comment box opens under the block (selection quoted).
+The target is a **piece** of a block: a heading, paragraph, list item, table, code fence, diff,
+quote, callout, collapsible section, diagram, picture or card. A block of one piece is its own target.
+
+1. Hover a piece: a "+" appears in the left gutter beside it (the innermost piece only).
+2. Click the "+" or select text: a comment box opens under the piece (selection quoted). The comment
+   carries the piece's kind, number, heading and opening words to the agent. Comments on a whole
+   block, or on a piece that has gone or changed, show under the block.
 3. **Add comment** holds it as pending (dashed, "Pending" pill, editable); **Send now** sends it
    alone.
 4. Pending comments ride in the reply composer: a "N pending" chip and one ember Send ("Send 2
@@ -109,9 +136,9 @@ no "N updated · Mark all seen" chip and no edge cards. Two indicators carry tho
 
 ## Commenting with a finger (`pointer: coarse`)
 
-A phone has no hover, so there is no "+" and no pop-up. Tap a block, then act from the bottom.
+A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act from the bottom.
 
-- **Tap a block** to select it (a 2 px cobalt ring). Taps on links, buttons, inputs, Ask options,
+- **Tap a piece** to select it (a 2 px cobalt ring). Taps on links, buttons, inputs, Ask options,
   summaries and frames keep their own meaning; a drag or a long press is a scroll or a text
   selection, never a tap. Tap again, tap away or press × to let go.
 - **Select text** with the native handles. The quote becomes the target (after 250 ms); we draw
@@ -121,13 +148,28 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a block, then act fr
 - **Comment sheet** holds the Composer (`bare`): a bottom sheet on the visual viewport, lifted above
   the keyboard (`--kb`, from `visualViewport`), 16 px field, mic and image input, **Add comment**. Add only: a comment is
   held and goes with the page's one Send. The scrim closes it unless text is typed.
-- **Chips under a block** replace inline cards: a dashed chip per pending comment, one chip for the
+- **Chips under a piece** replace inline cards: a dashed chip per pending comment, one chip for the
   thread ("2 comments · 1 outdated"). A chip opens the **thread sheet**: Pending (Edit, Delete),
   Sent, Outdated and resolved folded, **Add a comment**. The "N pending" chip in the bar opens the
   same sheet for every pending comment on the page.
 - Fine pointers keep the hover "+" and the selection pop-up, unchanged.
 - Not built yet (no such blocks on this branch): line targets in diffs and spots on images. Diff
   rows are 44 px tall on touch when the code-diff blocks land.
+
+## Session filter (Home)
+
+- A 40 px round button at the end of the tabs row, with an ink count when on. Ink, never cobalt.
+- While on, one line under the tabs: "N sessions: names" and **Clear**. It never wraps.
+- A popover on desktop, a bottom sheet on a phone; ticks apply at once. A line under the list says
+  how many need you in other sessions.
+
+## Collapsible headings (page)
+
+- A section ends at the next heading of the same or a higher level and never leaves its block.
+- The chevron follows the title: on hover or focus with a mouse, always on touch and when closed.
+  Shift-click folds every heading of that level.
+- A closed row shows comments, pending and "N updated". Open questions and steps never fold.
+- # links, footnotes and Needs-you jumps open what they point into. Remembered per workstream.
 
 ## Composer and feedback
 
@@ -171,20 +213,45 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a block, then act fr
 - The reply bar is the Composer (see above): attach, mic, send. The "N pending" chip is its header.
 - The agent's draft (C15) is the composer prefilled: "Agent's draft · To <workstream>".
 - After a send on a page, no toast: the Sent card takes the top of the content and holds the undo
-  (see Sent card). Chat cards keep the dark toast (`--overlay`) at the bottom centre: "✓ Sent to the
-  agent · Undo", about 5 s. Undo holds the wake for that time.
+  (see Sent card).
+
+## Notices: one snackbar
+
+- **One rule.** Every transient notice uses the one snackbar (`src/ui/components/Snackbar.tsx`,
+  queue in `src/ui/snackbar.ts`). Nothing else floats: no other toast, pill, banner or flash. It is
+  a dark pill (`--overlay`) with a check, one line of text and at most one action button. It sits
+  just above the bottom composer (at the bottom edge when there is none), follows the composer and
+  the keyboard, and keeps clear of the safe area. It stays 6 s; hover or focus holds it and Escape
+  dismisses it. It is a polite live region. One shows at a time; the rest queue in order.
+- **Not notices, so they stay put.** Inline errors and their hints (a field, an upload, a nudge),
+  persistent states (the Sent card, a Finished card, the Nudge label, the dictation strip) and the
+  bottom bar's own text. They never move to the snackbar.
+
+## Snooze and Archive
+
+- **Swipe** (touch and pen) a Home card left: two labelled buttons, Snooze (grey) and Archive (ink).
+  Nothing happens until one is tapped. One card is open at a time.
+- **⋯** takes the place of the time on hover or focus, and sits beside a page's title. It opens the
+  one menu (a sheet on a phone): 3 hours, tomorrow, next week (Monday), a picked time, Archive. On a
+  focused card or a page, **S** opens it and **E** archives.
+- **Away lists:** "Snoozed N · Archived N" under the cards leads to `#snoozed` and `#archived`.
+- Every action offers **Undo** in the snackbar. An Undo notice replaces the one on screen and is not
+  held by hover, so it ends with the hub's own window.
+- A card that came back says why until its page is opened. Cobalt stays for the agent; no red,
+  because nothing is deleted.
 
 ## Cards
 
 - **Ask:** serif question, options as rows with a radio, agent recommendation in ember, ink
   primary naming the choice; answered shows a filled circle and "You chose … · woke the agent".
-- **Asks group:** one question at a time. A numbered step strip sits above it: a circle per question,
-  and on the page a Review step after them. A step is open (ring and number), drafted (grey fill and
+- **Asks group:** one question at a time. A numbered step strip sits above it: a circle per question.
+  A step is open (ring and number), drafted (grey fill and
   check), sent (white and check), or changed (cobalt dot); the state is also said in words. Back and
-  Next sit in the foot; Next reads Review on the last question. Keys: arrows and J/K step, digits
+  Next sit in the foot. On the last question of a page, Next reads "Next open" while another is
+  unanswered, then "To Send", which focuses the page's Send. Keys: arrows and J/K step, digits
   pick, the number after the last option opens the typed answer, Enter goes to the next open question.
   A pick never moves on by itself. A question that changes while it is on screen re-renders in place
-  with a "Changed" mark. Review lists every answer; a row opens its question.
+  with a "Changed" mark.
 - **Proposed steps:** check circle, title, "owner · when" meta; untick to leave a step out;
   approving starts the agent steps and turns "You" steps into ActionRequired items.
 - **ActionRequired:** the same row anatomy on a white card; the state shows on the check circle;

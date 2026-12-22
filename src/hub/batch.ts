@@ -1,9 +1,10 @@
 // Checks one batch of items against the page before anything is stored, so a batch lands whole or
 // not at all. Pure: the hub passes in how to look up a block and whether it is already answered.
+
+import type { AskSpec, BatchItem, Interactive, StepSpec } from "@status-hub/contract"
+import { storedAnswerKey } from "@status-hub/contract"
 import { anchorLabel, validAnchor } from "../shared/anchor.ts"
 import { imageList, imagesNote } from "../shared/images.ts"
-import type { AskSpec, BatchItem, Interactive, StepSpec } from "../shared/types.ts"
-import { storedAnswerKey } from "../shared/types.ts"
 import { BatchError } from "./errors.ts"
 import { actionFingerprint, askFingerprint } from "./fingerprint.ts"
 
@@ -70,8 +71,7 @@ function checkItem(
       if (!text && images.length === 0) throw new Error("a comment needs text or an image")
       const quote = optionalText(item.quote)
       const anchor = optionalText(item.anchor)
-      if (anchor && !validAnchor(anchor))
-        throw new Error(`"${anchor}" is not a code or diff anchor`)
+      if (anchor && !validAnchor(anchor)) throw new Error(`"${anchor}" is not a comment anchor`)
       const quoted = quote ? ` quoting "${quote}"` : ""
       const where = anchor ? ` at ${anchorLabel(anchor)}` : ""
       return {

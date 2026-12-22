@@ -10,6 +10,8 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-22 | [Snooze and Archive](2026-12-22-snooze-archive/README.md) | A, two buttons on a swipe, with a ⋯ menu for pointer and keyboard. |
+| 2026-12-22 | [Session filter and collapsible headings](2026-12-22-filter-headings/README.md) | Filter B, the button with a names line; headings B, the chevron after the title. |
 | 2026-12-21 | [Sent card](2026-12-21-sent-card/README.md) | A, the Sent card (a sibling of the Finished card, in the page flow above the reply box). |
 | 2026-12-21 | [Ask groups, one question at a time](2026-12-21-ask-groups/README.md) | A, numbered steps. |
 | 2026-12-21 | [Workstreams app icon](2026-12-21-app-icon/README.md) | A, Orbit (the board recommended iterating on Orbit and Lanes; Orbit shipped). |
@@ -21,6 +23,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 | 2026-12-21 | [Finished pages open on a Finished card](2026-12-21-finished-card/README.md) | A Finished card at the top of a finished page, with the page folded behind it. |
 | 2026-12-21 | [GFM Markdown in blocks](2026-12-21-gfm-markdown/README.md) | Render GitHub-flavoured Markdown in the viewer. |
 | 2026-12-21 | [Home opens on Needs you](2026-12-21-home-needs-you/README.md) | Home opens on the Needs you tab. |
+| 2026-12-22 | [What changed since you last read](2026-12-22-read-changes/README.md) | A, margin bar and badge line, without the bar's drain. |
 
 ## Adding a board
 

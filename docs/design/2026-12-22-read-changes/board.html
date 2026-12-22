@@ -1,0 +1,340 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>What changed since you last read</title><style>@font-face{font-family:"Newsreader";font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2")}:root{--background:#fff;--card:#fff;--foreground:oklch(.22 .008 70);--muted:#f4f4f5;--muted-foreground:#6b6e76;--border:#e4e4e7;--border-strong:#d4d4d8;--primary:oklch(.21 .006 70);--primary-foreground:oklch(.985 .003 85);--agent:oklch(.503 .192 272);--agent-foreground:oklch(.99 .004 85);--agent-soft:oklch(.945 .022 268);--agent-ink:oklch(.42 .16 272);--tone-neutral-bar:oklch(.72 .01 70);--tone-done-bar:oklch(.62 .06 160);--scrim:oklch(.2 .01 70/.18);--shadow-card:0 1px 2px oklch(.2 .01 70/.04);--shadow-float:0 1px 2px oklch(.2 .01 70/.06),0 10px 28px oklch(.2 .01 70/.1);--serif:"Newsreader","Iowan Old Style",Georgia,serif;--sans:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fafafa;color:var(--foreground);font:400 15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--agent);outline-offset:2px}
+svg{display:block;flex:none}
+p,h1,h2,h3,h4,ul,ol{margin:0}
+/* board */
+.board{max-width:1180px;margin:0 auto;padding:32px 16px 96px}
+.board>h1{font:600 36px/1.1 var(--serif);letter-spacing:-.01em;margin-bottom:10px}
+.board em{font-style:normal;color:var(--muted-foreground);font-weight:400}
+.lede{font:400 19px/1.45 var(--serif);color:var(--muted-foreground);max-width:62ch}
+.board section{margin-top:72px}
+.board section>h2{font:500 30px/1.15 var(--serif);margin-bottom:8px}
+.var{margin-top:56px}
+.var>h3{font:500 23px/1.25 var(--serif);margin-bottom:4px}
+.note{color:var(--muted-foreground);max-width:72ch}
+.note b,.facts b{color:var(--foreground);font-weight:600}
+.rec{font:500 13px/1 var(--sans);color:var(--foreground);border:1.5px solid var(--primary);border-radius:99px;padding:4px 10px;margin-left:10px;display:inline-block;vertical-align:4px}
+.row{display:flex;flex-wrap:wrap;gap:28px 24px;margin-top:22px;align-items:flex-start}
+.cell{min-width:0;max-width:100%}
+.cap{font-size:13px;line-height:1.45;color:var(--muted-foreground);margin-top:10px;max-width:60ch}
+.cap b{color:var(--foreground);font-weight:600}
+.facts{border-collapse:collapse;width:100%;margin-top:20px;background:#fff}
+.facts th,.facts td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--border);font-size:14px;line-height:1.5}
+.facts th{font-weight:600}
+.facts,.facts td,.facts th{background:transparent}
+.tw{overflow-x:auto}
+.decide{margin-top:26px;border-top:1px solid var(--border-strong)}
+.decide li{padding:14px 0;border-bottom:1px solid var(--border);max-width:none}
+.decide{padding:0 0 0 1.2em}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 14px;align-items:center}
+.seg{display:inline-flex;background:#ededef;border-radius:99px;padding:3px;max-width:100%;overflow-x:auto}
+.seg button{height:34px;padding:0 13px;border-radius:99px;font:500 13px/1 var(--sans);color:var(--muted-foreground);white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--foreground);box-shadow:var(--shadow-card)}
+.ctl a{color:var(--agent-ink);font-size:13px}
+.scroll{overflow-x:auto}
+/* frame */
+.fr{position:relative;background:#fff;border:1px solid var(--border-strong);border-radius:14px;overflow:hidden;isolation:isolate}
+.fr.w390{border-radius:34px}
+.solo .fr{border:0;border-radius:0}
+.ctl label{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:13px}
+.strip{display:flex;gap:20px;overflow-x:auto;margin-top:22px;padding-bottom:14px;scrollbar-width:thin}
+.strip .cell{flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px 24px;margin-top:22px}
+@media(max-width:760px){.two{grid-template-columns:1fr}.board>h1{font-size:30px}}
+.board h4.sm{font:600 15px/1.4 var(--sans);margin-top:32px}
+.facts th{width:11em;padding-right:18px}
+@media(max-width:600px){.facts th{width:7.5em}}
+.fr{font-size:15px}
+.in{position:absolute;inset:0;overflow:auto;scrollbar-width:none}
+.top{height:56px;display:flex;align-items:center;gap:10px;font:600 14px/1 var(--sans);padding:0 32px}
+.w390 .top{color:var(--muted-foreground);font-weight:500}
+.act{position:absolute;top:13px;right:17px;width:30px;height:30px;border-radius:50%;border:1px solid var(--border);display:grid;place-items:center;background:#fff;z-index:3}
+.act::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone-neutral-bar)}
+.scrolled .act{border-color:transparent;box-shadow:var(--shadow-float)}
+.pw{padding:0 80px 190px 40px}
+.w390 .pw{padding:0 32px 190px}
+.col{max-width:760px;margin:0 auto}
+.back{color:var(--muted-foreground);font:500 14px/44px var(--sans)}
+.pt{font:500 32px/1.12 var(--serif);letter-spacing:-.02em;margin-top:8px}
+.sts{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.stp{display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 11px;border-radius:99px;background:var(--muted);font:500 12px/1 var(--sans)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--agent);flex:none;display:inline-block}
+.pl{font:400 19px/1.4 var(--serif);color:var(--muted-foreground);margin-top:10px}
+/* blocks: the 32 px gap between blocks is the app's own; every mark lives inside it */
+.bls{margin-top:44px;display:flex;flex-direction:column;gap:32px}
+.bl{position:relative;scroll-margin-top:72px}
+.bl h3{font:500 22px/1.3 var(--serif);margin:0 0 6px}
+.bd p,.bd li{margin:6px 0}
+.bd ul{padding-left:20px;margin:6px 0}
+.bd li::marker{color:var(--muted-foreground)}
+.bd table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0 0}
+.bd th,.bd td{border-bottom:1px solid var(--border);padding:8px 12px 8px 0;text-align:left}
+.bd th{font-weight:600}
+.plus{position:absolute;left:-32px;top:1px;width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:none;place-items:center;box-shadow:var(--shadow-float),0 0 0 2px #fff;z-index:2}
+.fine .bl:hover>.plus,.fine .bl.hov>.plus{display:grid}
+.ask{border:1px solid var(--border);border-radius:18px;padding:18px 20px 8px;box-shadow:var(--shadow-card)}
+.ask small{font:500 13px/1 var(--sans);color:var(--muted-foreground)}
+.ask .q{font:400 19px/1.4 var(--serif);margin:8px 0 12px}
+.ask div{display:flex;gap:12px;align-items:center;border-top:1px solid var(--border);padding:10px 0;font-weight:500}
+.ask div i{width:20px;height:20px;border:1.5px solid var(--border-strong);border-radius:50%;flex:none}
+/* tag, shared */
+.tag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:99px;font:600 12px/1 var(--sans);white-space:nowrap;border:1px solid var(--agent);background:var(--agent);color:var(--agent-foreground)}
+.rd .tag{background:#fff;color:var(--agent-ink);border-color:color-mix(in oklch,var(--agent) 45%,#fff)}
+.ret .tag{background:none;border-color:transparent;color:var(--muted-foreground);padding:0;font-weight:500}
+.sc{position:relative;font:500 12px/20px var(--sans);color:var(--foreground);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;white-space:nowrap}
+.sc::after,.hit::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+.ret .sc{color:var(--muted-foreground)}
+/* A and C: one line in the gap above the block */
+.ml{position:absolute;left:0;right:0;bottom:calc(100% + 3px);height:20px;display:flex;align-items:center;gap:8px;font:400 12px/20px var(--sans);color:var(--muted-foreground);white-space:nowrap}
+.ml .sc{margin-left:4px}
+/* A: bar */
+.bar{position:absolute;left:-14px;top:-22px;bottom:0;width:4px;border-radius:4px;background:linear-gradient(to bottom,color-mix(in oklch,var(--agent) 24%,#fff) calc(var(--p,0)*100%),var(--agent) calc(var(--p,0)*100%))}
+.rd .bar{background:color-mix(in oklch,var(--agent) 24%,#fff)}
+.ret .bar{display:none}
+/* B: tag after the heading */
+.bl h3 .tag{vertical-align:3px;margin-left:8px;position:relative}
+.bl h3 .tag:is(button)::after{content:"";position:absolute;inset:-12px -6px}
+.ret h3 .tag{border-color:var(--border-strong);padding:0 8px}
+.dial{width:10px;height:10px;border-radius:50%;background:conic-gradient(#fff calc(var(--p,0)*360deg),#fff5 0);flex:none}
+/* C: highlighter */
+.hl{-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:3px;padding:1px 0;color:inherit;background:linear-gradient(90deg,transparent calc(var(--p,0)*100%),color-mix(in oklch,var(--agent) 20%,#fff) calc(var(--p,0)*100%))}
+.rd .hl{background:none;text-decoration:underline;text-decoration-color:color-mix(in oklch,var(--agent) 60%,#fff);text-decoration-thickness:2px;text-underline-offset:4px}
+.ret .hl{background:none;text-decoration:underline dotted;text-decoration-color:var(--tone-neutral-bar);text-decoration-thickness:1.5px;text-underline-offset:4px}
+.vC .ml .tag{background:none;border:0;padding:0;color:var(--agent-ink)}
+.vC .ret .ml .tag{color:var(--muted-foreground)}
+/* diff */
+ins{background:var(--agent-soft);text-decoration:underline;text-decoration-color:var(--agent);text-decoration-thickness:1.5px;text-underline-offset:3px;border-radius:3px;padding:1px 2px}
+del{color:var(--muted-foreground);text-decoration:line-through;text-decoration-thickness:1.5px;padding:0 1px}
+.df{display:flex;align-items:center;gap:12px;margin-top:8px;font:400 12px/1.4 var(--sans);color:var(--muted-foreground)}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
+.w390 .ba{grid-template-columns:1fr;gap:14px}
+.ba h5{font:600 12px/1.4 var(--sans);margin:4px 0 0;color:var(--muted-foreground)}
+.ba>div:first-child{color:var(--muted-foreground)}
+.ba>div:last-child h5{color:var(--agent-ink)}
+/* removed */
+.stub{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:1px dashed var(--border-strong);border-radius:12px;padding:0 14px;font:400 13px/1.35 var(--sans);color:var(--muted-foreground)}
+.un .stub,.dw .stub{border-color:var(--agent)}
+.stub b{font-weight:600;color:var(--foreground);flex:none}
+.stub span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.stub u{text-decoration-color:var(--border-strong);text-underline-offset:3px;color:var(--foreground)}
+.old{padding:10px 15px 0;color:var(--muted-foreground)}
+.gone .bar{top:0}
+/* page badge */
+.npb{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:99px;background:var(--agent);color:var(--agent-foreground);font:600 12px/1 var(--sans)}
+/* bottom */
+.dock{position:absolute;left:0;right:0;bottom:0;padding:34px 80px 16px 40px;background:linear-gradient(#fff0,#fff 45%);z-index:2;pointer-events:none}
+.w390 .dock{padding:34px 32px 18px}
+.dock>*{pointer-events:auto}
+.comp{max-width:760px;margin:0 auto;border:1px solid var(--border);border-radius:22px;background:#fff;box-shadow:var(--shadow-float);padding:14px 12px 10px 16px;color:var(--muted-foreground)}
+.comp div{display:flex;align-items:center;gap:26px;margin-top:10px;padding-left:6px;color:var(--foreground)}
+.comp b{margin-left:auto;display:flex;gap:9px;align-items:center;height:42px;padding:0 16px;border-radius:99px;background:var(--agent);color:var(--agent-foreground);font:600 14px/1 var(--sans)}
+.comp b i{font:600 12px/18px var(--sans);background:#fff;color:var(--agent-ink);border-radius:99px;padding:0 8px}
+.cw{max-width:760px;margin:0 auto 8px;display:flex}
+.chg{position:relative;display:inline-flex;align-items:center;height:38px;border-radius:99px;background:#fff;box-shadow:var(--shadow-float),0 0 0 1px var(--border);font:500 13px/1 var(--sans)}
+.chg button{position:relative;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;white-space:nowrap}
+.chg button::after{content:"";position:absolute;inset:-3px 0}
+.chg button+button{border-left:1px solid var(--border);font-weight:600}
+.chg.done{padding:0 16px;gap:7px}
+.attop{position:absolute;top:9px;left:32px;z-index:3}
+.sliver{position:absolute;right:4px;top:44%;width:10px;height:18px;border:1.5px solid var(--agent);border-radius:5px;background:#fff;display:grid;place-items:center;z-index:2;box-shadow:var(--shadow-float)}
+.sliver::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--agent)}
+.stop1{position:absolute;right:16px;top:44%;width:52px;height:52px;border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow-float);display:grid;place-items:center;background:#fff;z-index:2}
+.stop1 b{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--agent);color:var(--agent-ink);font:600 12px/23px var(--sans);text-align:center}
+/* list */
+.scrim{position:absolute;inset:0;z-index:5;width:100%}
+.w390 .scrim{background:var(--scrim)}
+.list{position:absolute;z-index:6;background:#fff;box-shadow:var(--shadow-float),0 0 0 1px var(--border);display:flex;flex-direction:column}
+.w1100 .list{width:400px;max-height:460px;border-radius:18px;bottom:176px;left:calc(40px + (100% - 120px - 760px)/2);padding:8px}
+.w390 .list{left:0;right:0;bottom:0;max-height:78%;border-radius:22px 22px 0 0;padding:10px 14px 18px}
+.lh{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 10px}
+.lh h4{font:500 19px/1.3 var(--serif)}
+.rows{overflow:auto}
+.rw{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;border-radius:12px;font:500 14px/1.35 var(--sans)}
+.rw:hover{background:var(--muted)}
+.rw span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw small{font:400 12px/1 var(--sans);color:var(--muted-foreground);flex:none}
+.rw.r{color:var(--muted-foreground);font-weight:400}
+/* lasting mark comparison */
+.mini{background:#fff;border:1px solid var(--border-strong);border-radius:18px;padding:18px 22px}
+.mini div{padding:11px 0;border-bottom:1px solid var(--border)}
+.mini div:last-child{border:0}
+.mini small{display:block;height:18px;font:500 12px/18px var(--sans);color:var(--muted-foreground)}
+.mini strong{font:500 18px/1.3 var(--serif)}
+@media(prefers-reduced-motion:no-preference){.fr:not(.rm) .rd .tag,.fr:not(.rm) .rd .bar{transition:background .3s ease-out,color .3s ease-out}}
+.rw em{width:14px;display:grid;place-items:center;flex:none}
+</style><body><main class="board">
+<h1>What changed since you last read. <em>Three options.</em></h1>
+<p class="lede">A strong mark until you have read a block, then a quiet one that lasts. All names and content are invented.</p>
+<ol class="decide">
+<li><b>Which look?</b> I recommend A, “Bar and line”.</li>
+<li><b>When does the lasting mark end?</b> I recommend at the next round of agent updates. <a href="#last">Compare the three</a>.</li>
+<li><b>How long is the pause?</b> I recommend 2 to 6 seconds, longer for longer blocks. Today it is 1.5 seconds for every block, so a full first screen would count as read almost at once.</li>
+<li><b>One reading record for all your devices?</b> I recommend yes, kept on the hub. Today each browser keeps its own, so a block you read on the iPhone is still unread on the iPad.</li>
+</ol>
+
+<section><h2>Try it</h2><p class="note">Scroll and pause: marks clear as you read. “Leave and return” shows what stays. “Next” goes to the next unread change.</p><div id="try"></div></section>
+
+<section><h2>The three options</h2>
+<div class="var"><h3>A. Bar and line<span class="rec">Recommended</span></h3><p class="note">A cobalt bar runs down the margin and a line above the block says “New” or “Updated”. The bar drains while you read. On return the bar is gone and the line stays, in grey. The line sits in the gap that is already there, so <b>nothing moves</b>. It works the same on tables, questions and diagrams. <b>Cost:</b> one more line of small text above each changed block.</p><div class="row"><div class="cell" style="width:100%"><div  data-f="A unread 1100 760"></div><p class="cap"><b>Unread</b>, 1100. The pointer is on “Power for the stage”.</p></div></div><h4 class="sm">Phone, 390. Swipe sideways for all ten states.</h4><div class="strip" tabindex="0" aria-label="Phone states"><div class="cell" style="width:min(84vw,340px)"><div  data-f="A unread 390 720"></div><p class="cap"><b>Unread</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="A dwell 390 720"></div><p class="cap"><b>Being read</b>, just over halfway<b></b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="A read 390 720"></div><p class="cap"><b>Read this visit</b>: the first two<b></b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="A return 390 720"></div><p class="cap"><b>On return</b>: only the lasting mark<b></b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="A diff 390 720"></div><p class="cap"><b>Changes open</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="A rewrite 390 720"></div><p class="cap"><b>Heavy rewrite</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="A removed 390 720"></div><p class="cap"><b>Removed block</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="A newpage 390 720"></div><p class="cap"><b>New page</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="A many 390 720"></div><p class="cap"><b>Many changes</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="A list 390 720"></div><p class="cap"><b>Many changes, list open</b></p></div></div><h4 class="sm">Desktop, 1100</h4><div class="strip" tabindex="0" aria-label="Desktop states"><div class="cell" style="width:min(84vw,680px)"><div  data-f="A dwell 1100 760"></div><p class="cap"><b>Being read</b>, just over halfway<b></b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="A read 1100 760"></div><p class="cap"><b>Read this visit</b>: the first two<b></b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="A return 1100 760"></div><p class="cap"><b>On return</b>: only the lasting mark<b></b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="A diff 1100 760"></div><p class="cap"><b>Changes open</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="A rewrite 1100 760"></div><p class="cap"><b>Heavy rewrite</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="A removed 1100 760"></div><p class="cap"><b>Removed block</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="A newpage 1100 760"></div><p class="cap"><b>New page</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="A many 1100 760"></div><p class="cap"><b>Many changes</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="A list 1100 760"></div><p class="cap"><b>Many changes, list open</b></p></div></div></div>
+<div class="var"><h3>B. Tag after the heading</h3><p class="note">The word sits in the heading and its dial fills as you read. Later it is a grey outline. Tap “Updated” to see the changes. <b>Cost:</b> it is easy to miss while you scroll, it does not show where a block ends, and a block with no heading needs another place for it. It also competes with the proposed fold chevron.</p><div class="row"><div class="cell" style="width:100%"><div  data-f="B unread 1100 760"></div><p class="cap"><b>Unread</b>, 1100. The pointer is on “Power for the stage”.</p></div></div><h4 class="sm">Phone, 390. Swipe sideways for all ten states.</h4><div class="strip" tabindex="0" aria-label="Phone states"><div class="cell" style="width:min(84vw,340px)"><div  data-f="B unread 390 720"></div><p class="cap"><b>Unread</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="B dwell 390 720"></div><p class="cap"><b>Being read</b>, just over halfway<b></b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="B read 390 720"></div><p class="cap"><b>Read this visit</b>: the first two<b></b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="B return 390 720"></div><p class="cap"><b>On return</b>: only the lasting mark<b></b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="B diff 390 720"></div><p class="cap"><b>Changes open</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="B rewrite 390 720"></div><p class="cap"><b>Heavy rewrite</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="B removed 390 720"></div><p class="cap"><b>Removed block</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="B newpage 390 720"></div><p class="cap"><b>New page</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="B many 390 720"></div><p class="cap"><b>Many changes</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="B list 390 720"></div><p class="cap"><b>Many changes, list open</b></p></div></div><h4 class="sm">Desktop, 1100</h4><div class="strip" tabindex="0" aria-label="Desktop states"><div class="cell" style="width:min(84vw,680px)"><div  data-f="B dwell 1100 760"></div><p class="cap"><b>Being read</b>, just over halfway<b></b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="B read 1100 760"></div><p class="cap"><b>Read this visit</b>: the first two<b></b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="B return 1100 760"></div><p class="cap"><b>On return</b>: only the lasting mark<b></b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="B diff 1100 760"></div><p class="cap"><b>Changes open</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="B rewrite 1100 760"></div><p class="cap"><b>Heavy rewrite</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="B removed 1100 760"></div><p class="cap"><b>Removed block</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="B newpage 1100 760"></div><p class="cap"><b>New page</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="B many 1100 760"></div><p class="cap"><b>Many changes</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="B list 1100 760"></div><p class="cap"><b>Many changes, list open</b></p></div></div></div>
+<div class="var"><h3>C. Highlighter</h3><p class="note">The changed words themselves are marked, so you see what changed without a tap. The colour wipes away as you read and leaves a dotted underline. <b>Cost:</b> a new block becomes a wall of colour, underlines look like links, and diagrams or question cards cannot be marked this way.</p><div class="row"><div class="cell" style="width:100%"><div  data-f="C unread 1100 760"></div><p class="cap"><b>Unread</b>, 1100. The pointer is on “Power for the stage”.</p></div></div><h4 class="sm">Phone, 390. Swipe sideways for all ten states.</h4><div class="strip" tabindex="0" aria-label="Phone states"><div class="cell" style="width:min(84vw,340px)"><div  data-f="C unread 390 720"></div><p class="cap"><b>Unread</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="C dwell 390 720"></div><p class="cap"><b>Being read</b>, just over halfway<b></b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="C read 390 720"></div><p class="cap"><b>Read this visit</b>: the first two<b></b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="C return 390 720"></div><p class="cap"><b>On return</b>: only the lasting mark<b></b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="C diff 390 720"></div><p class="cap"><b>Changes open</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="C rewrite 390 720"></div><p class="cap"><b>Heavy rewrite</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="C removed 390 720"></div><p class="cap"><b>Removed block</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="C newpage 390 720"></div><p class="cap"><b>New page</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="C many 390 720"></div><p class="cap"><b>Many changes</b></p></div><div class="cell" style="width:min(84vw,340px)"><div  data-f="C list 390 720"></div><p class="cap"><b>Many changes, list open</b></p></div></div><h4 class="sm">Desktop, 1100</h4><div class="strip" tabindex="0" aria-label="Desktop states"><div class="cell" style="width:min(84vw,680px)"><div  data-f="C dwell 1100 760"></div><p class="cap"><b>Being read</b>, just over halfway<b></b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="C read 1100 760"></div><p class="cap"><b>Read this visit</b>: the first two<b></b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="C return 1100 760"></div><p class="cap"><b>On return</b>: only the lasting mark<b></b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="C diff 1100 760"></div><p class="cap"><b>Changes open</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="C rewrite 1100 760"></div><p class="cap"><b>Heavy rewrite</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="C removed 1100 760"></div><p class="cap"><b>Removed block</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="C newpage 1100 760"></div><p class="cap"><b>New page</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="C many 1100 760"></div><p class="cap"><b>Many changes</b></p></div><div class="cell" style="width:min(84vw,680px)"><div  data-f="C list 1100 760"></div><p class="cap"><b>Many changes, list open</b></p></div></div></div>
+</section>
+
+<section id="last"><h2>When the lasting mark ends</h2><p class="note">The same page after three rounds of updates, all read. A round is everything the agent writes between two of your sends.</p>
+<div class="row">
+<div class="cell" style="width:min(100%,360px)"><div class="mini"><div><strong>Opening hours</strong></div><div><small>Updated · 22 Dec, 14:20</small><strong>Stalls</strong></div><div><strong>Volunteers</strong></div><div><strong>Power for the stage</strong></div><div><strong>If it rains</strong></div></div><p class="cap"><b>1. At the next round. Recommended.</b> The marks always mean “from the latest round”, so they stay few. A block you have not read keeps its strong mark, however old it is.</p></div>
+<div class="cell" style="width:min(100%,360px)"><div class="mini"><div><small>Updated · 20 Dec, 09:12</small><strong>Opening hours</strong></div><div><small>Updated · 22 Dec, 14:20</small><strong>Stalls</strong></div><div><strong>Volunteers</strong></div><div><small>New · 20 Dec, 09:12</small><strong>Power for the stage</strong></div><div><small>Updated · 21 Dec, 16:40</small><strong>If it rains</strong></div></div><p class="cap"><b>2. When that block changes again.</b> Nothing is lost, but after a few rounds nearly every block is marked and “New” can be days old.</p></div>
+<div class="cell" style="width:min(100%,360px)"><div class="mini"><div><small>20 Dec, 09:12</small><strong>Opening hours</strong></div><div><small>22 Dec, 14:20</small><strong>Stalls</strong></div><div><small>19 Dec, 11:03</small><strong>Volunteers</strong></div><div><small>20 Dec, 09:12</small><strong>Power for the stage</strong></div><div><small>21 Dec, 16:40</small><strong>If it rains</strong></div></div><p class="cap"><b>3. Never: a time on every block.</b> A full record, but you must compare dates to find what is new.</p></div>
+</div></section>
+
+<section><h2>Where “N changes · Next” goes</h2><p class="note">It must not cover the reply box, the needs-you marker on the right edge, or the comment “+” on the left.</p>
+<div class="row"><div class="cell" style="width:min(100%,360px)"><div data-f="A read 390 720"></div><p class="cap"><b>Above the reply box. Recommended.</b> Within reach of your thumb and aligned left, away from the needs-you marker. It covers about 180 px of one line. White, so the cobalt Answer button stays the main action.</p></div>
+<div class="cell" style="width:min(100%,360px)"><div data-f="A read 390 720 top"></div><p class="cap"><b>In the top row.</b> Leaves more text visible at the bottom, but it takes the place of the back link and is hard to reach with one hand.</p></div></div></section>
+
+<section><h2>Rules for all three</h2><div class="tw"><table class="facts">
+<tr><th>Counts as read</th><td>The end of the block is in view, above the reply box, for the whole pause. Scroll away early and the pause starts again. Hide the app and it waits.</td></tr>
+<tr><th>Read this visit</th><td>The mark goes pale with a tick, so you can still find your place. It clears when you leave the page. Hiding the app for 30 minutes counts as leaving.</td></tr>
+<tr><th>Changes</th><td>Added words have a tint and an underline. Removed words are grey and struck through. It works inside lists and table cells. When more than half the words changed, you see Before and Now: side by side on desktop, stacked on a phone.</td></tr>
+<tr><th>After you return</th><td>“Show changes” stays as long as the lasting mark does, and compares with what you had read before that round.</td></tr>
+<tr><th>Removed blocks</th><td>One dashed line in the old place. “Show” opens the old text. It counts as a change, and it leaves with the temporary marks.</td></tr>
+<tr><th>New page</th><td>One “New page” badge beside the status. No block marks and no “Next”. The badge is gone on your next visit.</td></tr>
+<tr><th>Next and the list</th><td>“Next” puts the next unread block at the top of the screen. Tap the count for the list and “Mark all read”. At zero it says “All read”, then leaves. Key: <b>u</b>. It hides while the keyboard, a sheet or the comment bar is open.</td></tr>
+<tr><th>Colour</th><td>Every mark has a word. Read adds a tick. Added and removed text differ in line as well as colour.</td></tr>
+<tr><th>Reduced motion</th><td>Nothing drains or fills. The mark changes once, at the end of the pause, and “Next” jumps without a scroll.</td></tr>
+<tr><th>Finished pages</th><td>No marks, as today.</td></tr>
+</table></div></section>
+
+<section><h2>What the build needs</h2><div class="tw"><table class="facts">
+<tr><th>The bar is off screen on a phone today</th><td>It sits 40 px left of the text, but the phone margin is 32 px. This design puts it 14 px left of the text at every width. On desktop the “+” sits on top of it on hover.</td></tr>
+<tr><th>Tall blocks never clear today</th><td>A block must be half in view to count, which one over two screens tall cannot be. The new rule uses the end of the block.</td></tr>
+<tr><th>Old text must be kept</th><td>The page only gets the version before the latest one. To compare with what you last read, the hub must keep the version you read, and the text of removed blocks.</td></tr>
+<tr><th>DESIGN.md changes</th><td>It rules out an “N updated” chip in the header. The new control sits by the reply box, so that text needs an update.</td></tr>
+</table></div></section>
+</main>
+<script>const I={p:'<path d="M12 5v14M5 12h14"/>',d:'<path d="M12 5v14M6 13l6 6 6-6"/>',k:'<path d="M20 6 9 17l-5-5"/>',u:'<path d="m6 15 6-6 6 6"/>',c:'<path d="m6 9 6 6 6-6"/>',i:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-5-5L5 21"/>',m:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',n:'<circle cx="12" cy="12" r="3"/><path d="M12 9V3M14.6 13.5l5.2 3M9.4 13.5l-5.2 3"/>'}
+const ic=(n,s=16,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`
+/* One source per block. {+added+} and {-removed-} give the plain, highlighted and diff views. */
+const B=[
+{id:'power',k:'new',at:'14:22',t:'Power for the stage',b:`<p>{+The village hall can lend us one 32 amp supply. It is enough for the stage and the lights, but not for the tea urns.+}</p><ul><li>{+Run the cable along the north hedge+}</li><li>{+Keep the urns on the hall kitchen sockets+}</li></ul>`},
+{id:'hours',k:'upd',at:'14:20',t:'Opening hours',b:`<p>Gates open at {-nine-}{+ten+} on Saturday 12 September. The baker and the cider press set up from eight{+, before the road closes+}.</p><ul><li>Unlock the tool shed</li>{L<li>{+Put the “Road closed” sign out by 08:30+}</li>L}<li>Test the loudspeaker{+ and the spare microphone+}</li></ul>`},
+{id:'stalls',k:'upd',at:'14:20',t:'Stalls',b:`<table><tr><th>Stall</th><th>Pitch</th><th>Run by</th></tr><tr><td>Bread</td><td>{-4-}{+7+}</td><td>Robin</td></tr><tr><td>Cider</td><td>5</td><td>Sam</td></tr>{L<tr><td>{+Honey+}</td><td>{+6+}</td><td>{+Ash+}</td></tr>L}</table>`},
+{id:'help',k:'',t:'Volunteers',b:`<p>Fourteen people have signed up. Each shift is two hours, with tea at eleven and three.</p>`},
+{id:'park',k:'gone',at:'14:22',t:'Parking on Mill Lane',b:`<p>Up to 40 cars on the verge, with two stewards at the corner.</p>`},
+{id:'ask',k:'',ask:1},
+{id:'rain',k:'rew',at:'14:25',t:'If it rains',b:`<p>{+We decide at 18:00 on Friday. If rain is likely, stalls move into the barn and the stage closes. The dog show moves to Sunday.+}</p>`,was:`<p>Everyone brings a gazebo. We carry on unless the field floods, and tell people on the day.</p>`},
+{id:'money',k:'',t:'Budget',b:`<p>£640 of £900 is spent. The largest cost is the stage, at £280.</p>`}]
+const X=[['music','new','Music running order','Six acts, 25 minutes each. The brass band closes at five.'],['signs','upd','Signs','{-Eight-}{+Twelve+} signs, printed by Wednesday.'],['first','new','First aid','Two trained volunteers sit beside the gate all day.'],['toilets','upd','Toilets','Four units arrive on {-Friday-}{+Thursday+} afternoon.'],['bins','new','Bins','Ten bins, emptied at one and at four.'],['maps','upd','Map','The map now shows the {-old-}{+north+} gate.'],['tidy','new','Tidying up','Everyone who can stay helps from five until six.']]
+  .map(([id,k,t,p])=>({id,k,at:'14:26',t,b:`<p>${k==='new'?`{+${p}+}`:p}</p>`}))
+const view=(s,m)=>{
+  s=m==='plain'||m==='hl'?s.replace(/\{L|L\}/g,''):s.replace(/\{L|L\}/g,'')
+  s=s.replace(/\{-(.*?)-\}/g,m==='diff'?'<del>$1</del> ':'')
+  return s.replace(/\{\+(.*?)\+\}/g,m==='diff'?'<ins>$1</ins>':m==='hl'?'<span class="hl">$1</span>':'$1')}
+const word={upd:'Updated',rew:'Updated',new:'New',gone:'Removed'}
+const S0=()=>({s:{},p:{},diff:{},list:false,rm:false})
+/* The states asked for. Each sets the reading state per block, then where to scroll. */
+const R={power:'rd',hours:'rd'}
+const SET={
+ unread:()=>({all:'un',hov:'power'}),
+ dwell:()=>({all:'un',s:{power:'dw'},p:{power:.55}}),
+ read:()=>({all:'un',s:R}),
+ return:()=>({all:'ret'}),
+ diff:()=>({all:'un',s:R,diff:{hours:1,stalls:1},to:'hours'}),
+ rewrite:()=>({all:'un',s:{...R,stalls:'rd',park:'rd'},diff:{rain:1},to:'rain'}),
+ removed:()=>({all:'un',s:R,to:'stalls'}),
+ newpage:()=>({all:'',np:1}),
+ many:()=>({all:'un',many:1,to:'music'}),
+ list:()=>({all:'un',many:1,list:true,s:R})}
+function init(state){const o=SET[state](),st={...S0(),...o,p:o.p||{},diff:o.diff||{}};const bs=blocks(st);st.s={};for(const b of bs)st.s[b.id]=b.k?(o.s?.[b.id]??o.all):'';st.done=o.done;return st}
+function blocks(st){return st.many?[...B.slice(0,4),...X.slice(0,3),...B.slice(4,7),...X.slice(3),B[7]]:B}
+const un=(st)=>blocks(st).filter(b=>st.s[b.id]==='un'||st.s[b.id]==='dw')
+function block(b,st,v){
+  const s=st.s[b.id],on=!!s,ret=s==='ret',open=st.diff[b.id],w=word[b.k],changed=b.k==='upd'||b.k==='rew'
+  if(b.k==='gone'&&(ret||!on&&!st.np))return''
+  if(b.k==='gone'&&st.np)return''
+  const plus=`<button class="plus" aria-label="Comment on this block">${ic('p',14)}</button>`
+  const P=`style="--p:${st.p[b.id]||0}"`
+  const cls=`bl ${s||''} ${b.k==='gone'?'gone':''} ${st.hov===b.id?'hov':''}`
+  if(b.ask)return`<div class="${cls}" data-b="${b.id}">${plus}<div class="ask"><small>Question for you</small><p class="q">Where should visitors park?</p><div><i></i>The lower field</div><div><i></i>The school yard</div></div></div>`
+  const bar=v==='A'&&on?`<i class="bar"></i>`:''
+  if(b.k==='gone')return`<div class="${cls}" data-b="${b.id}" ${P}>${bar}<button class="stub" data-a="diff" data-k="${b.id}" aria-expanded="${!!open}"><b>Removed</b><span>${b.t}</span>${s==='rd'?ic('k',13,2.5):''}<u>${open?'Hide':'Show'}</u></button>${open?`<div class="old">${b.b}</div>`:''}</div>`
+  const time=ret?`22 Dec, ${b.at}`:b.at
+  const sc=changed?`<button class="sc" data-a="diff" data-k="${b.id}" aria-expanded="${!!open}">${open?'Hide changes':'Show changes'}</button>`:''
+  const tick=s==='rd'?ic('k',11,3):''
+  const line=on&&v!=='B'?`<div class="ml"><span class="tag">${w}${tick}</span><span>${time}</span>${sc}</div>`:''
+  const in_=`${s==='dw'?'<i class="dial"></i>':''}${w}${tick}${changed?ic(open?'u':'c',11,2.5):''}`
+  const tag=on&&v==='B'?(changed?`<button class="tag" data-a="diff" data-k="${b.id}" aria-expanded="${!!open}">${in_}</button>`:`<span class="tag">${in_}</span>`):''
+  const hl=v==='C'&&on
+  const h=`<h3>${hl&&b.k==='new'?`<span class="hl">${b.t}</span>`:b.t}${tag}</h3>`
+  const body=open?(b.k==='rew'?`<div class="ba"><div><h5>Before</h5>${b.was}</div><div><h5>Now</h5>${view(b.b,'plain')}</div></div>`:view(b.b,'diff')):view(b.b,hl?'hl':'plain')
+  return`<div class="${cls}" data-b="${b.id}" ${P}>${bar}${line}${plus}${h}<div class="bd">${body}</div>${open?`<p class="df">Compared with what you last read, 21 Dec, 18:05</p>`:''}</div>`
+}
+function pill(st){
+  const n=un(st).length
+  if(st.done)return`<div class="chg done" role="status">${ic('k',14,2.5)}All read</div>`
+  if(!n)return''
+  return`<div class="chg"><button data-a="list" aria-label="${n} unread changes. Show the list">${n} ${n===1?'change':'changes'}</button><button data-a="next">Next ${ic('d',14)}</button></div>`
+}
+function page(st,o){
+  const ph=o.w===390,top=o.place==='top',pl=pill(st)
+  const all=blocks(st).filter(b=>b.k)
+  const list=st.list?`<button class="scrim" data-a="list" aria-label="Close" tabindex="-1"></button><div class="list" role="dialog" aria-label="Changes since you last read"><div class="lh"><h4>${un(st).length} unread</h4><button class="sc" style="font-size:13px" data-a="allread">Mark all read</button></div><div class="rows">${all.map(b=>{const r=st.s[b.id]==='rd';return`<button class="rw ${r?'r':''}" data-a="goto" data-k="${b.id}"><em>${r?ic('k',14,2.5):'<i class="dot"></i>'}</em><span>${b.t}</span><small>${r?'Read':word[b.k]}</small></button>`}).join('')}</div></div>`:''
+  return`<div class="act"></div>${top?`<div class="attop">${pl}</div>`:''}<div class="in"><div class="top" ${top&&pl?'style="visibility:hidden"':''}>${ph?'‹ Workstreams':ic('n',20)+'Workstreams'}</div><div class="pw ${ph?'':'fine'} v${o.v}"><div class="col">${ph?'':'<div class="back">← All workstreams</div>'}<h1 class="pt">Harvest fair</h1><div class="sts"><span class="stp"><i class="dot"></i>Waiting on you</span>${st.np?'<span class="npb">New page</span>':''}</div><p class="pl">Plan for the September fair on the green.</p><div class="bls">${blocks(st).map(b=>block(b,st,o.v)).join('')}</div></div></div></div>${ph?'<div class="sliver"></div>':'<div class="stop1"><b>1</b></div>'}<div class="dock">${!top&&!st.list?`<div class="cw">${pl}</div>`:''}<div class="comp">Reply to the agent…<div>${ic('i',18)}${ic('m',18)}<b>Answer <i>1</i>${ic('c',14)}</b></div></div></div>${list}`
+}
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
+function mount(el,o){
+  const f=document.createElement('div');let st=init(o.s)
+  f.className='fr w'+o.w;f.style.width=o.full?'100%':o.w+'px';f.style.height=o.full?'100dvh':o.h+'px'
+  const inn=()=>f.querySelector('.in')
+  const draw=()=>{const y=inn()?.scrollTop||0;f.innerHTML=page(st,o);inn().scrollTop=y;inn().onscroll=()=>f.classList.toggle('scrolled',inn().scrollTop>8);inn().onscroll()}
+  const go=(id,smooth)=>{const t=f.querySelector(`[data-b="${id}"]`);if(!t)return;const z=parseFloat(f.style.zoom)||1,i=inn();const y=i.scrollTop+(t.getBoundingClientRect().top-i.getBoundingClientRect().top)/z-(o.w===390?84:96);i.scrollTo({top:y,behavior:smooth&&!st.rm&&!calm()?'smooth':'auto'})}
+  const read=id=>{st.s[id]='rd';delete st.p[id];if(!un(st).length){st.done=1;setTimeout(()=>{st.done=0;draw()},1600)}draw()}
+  f.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k
+    if(a==='diff')st.diff[k]=!st.diff[k]
+    if(a==='list')st.list=!st.list
+    if(a==='allread'){for(const x of blocks(st))if(x.k)st.s[x.id]='rd';st.list=false}
+    if(a==='goto')st.list=false
+    draw()
+    if(a==='goto')go(k,true)
+    if(a==='diff')f.querySelector(`[data-a=diff][data-k="${k}"]`)?.focus({preventScroll:true})
+    if(a==='next'){const u=un(st).map(x=>x.id);const i=inn().getBoundingClientRect().top;const z=parseFloat(f.style.zoom)||1
+      const nx=u.find(id=>(f.querySelector(`[data-b="${id}"]`).getBoundingClientRect().top-i)/z>110)||u[0];go(nx,true)}})
+  el.append(f);draw();if(st.to)go(st.to)
+  /* Live reading: a block counts once its end is in view above the reply box for the whole pause. */
+  if(o.live){const seen={};let lastT=performance.now()
+    const tick=setInterval(()=>{if(!f.isConnected)return clearInterval(tick)
+      const now=performance.now(),dt=Math.min(now-lastT,300)/1000;lastT=now
+      if(document.hidden||st.list)return
+      const r=f.getBoundingClientRect();if(r.bottom<80||r.top>innerHeight-80)return
+      const dock=f.querySelector('.comp').getBoundingClientRect().top,lim=Math.min(dock,innerHeight)
+      for(const b of un(st)){const n=f.querySelector(`[data-b="${b.id}"]`);if(!n)continue;const q=n.getBoundingClientRect()
+        if(q.top>=r.top-2&&q.top<lim)seen[b.id]=1
+        const ok=q.bottom<=lim&&q.bottom>r.top+40&&(q.top>=Math.max(r.top,0)-2||seen[b.id])
+        if(!ok){if(st.p[b.id]){st.p[b.id]=0;st.s[b.id]='un';n.style.setProperty('--p',0)}continue}
+        const words=n.innerText.split(/\s+/).length,need=Math.max(2,Math.min(6,words/12))
+        st.p[b.id]=(st.p[b.id]||0)+dt/need
+        if(st.p[b.id]>=1){read(b.id);break}
+        if(!st.rm&&!calm()){if(o.v==='B'&&st.s[b.id]==='un'){st.s[b.id]='dw';draw()}else{st.s[b.id]='dw';n.style.setProperty('--p',st.p[b.id].toFixed(3))}}}
+    },100)}
+  return{f,set:x=>{Object.assign(st,x);f.classList.toggle('rm',!!st.rm);draw()},leave:()=>{for(const b of blocks(st))if(b.k){if(st.s[b.id]==='rd')st.s[b.id]=b.k==='gone'?'':'ret'}st.diff={};st.p={};for(const k in st.s)if(st.s[k]==='dw')st.s[k]='un';draw();inn().scrollTop=0}}
+}
+const qs=new URLSearchParams(location.search)
+if(qs.get('s')){
+  document.body.className='solo';document.body.innerHTML=''
+  mount(document.body,{v:qs.get('v')||'A',s:qs.get('s'),w:innerWidth<760?390:1100,full:true,live:qs.has('live')})
+}else{
+  const fit=()=>document.querySelectorAll('.fr').forEach(f=>{const x=f.parentElement,min=+x.dataset.min||0;f.style.zoom=Math.max(min,Math.min(1,x.clientWidth/parseFloat(f.style.width)))})
+  document.querySelectorAll('[data-f]').forEach(el=>{const[v,s,w,h,place]=el.dataset.f.split(' ');mount(el,{v,s,w:+w,h:+h,place})})
+  const el=document.querySelector('#try'),cur={v:'A',s:'unread',w:innerWidth<700?'390':'1100',rm:false}
+  const ctl=document.createElement('div'),out=document.createElement('div');ctl.className='ctl';el.append(ctl,out)
+  const G={v:[['A','A'],['B','B'],['C','C']],s:[['unread','5 changes'],['many','12 changes'],['newpage','New page']],w:[['390','390'],['1100','1100']]}
+  let m;const draw=()=>{ctl.innerHTML=Object.entries(G).map(([g,o])=>`<div class="seg" role="group">${o.map(([k,l])=>`<button data-g="${g}" data-k="${k}" aria-pressed="${cur[g]===k}">${l}</button>`).join('')}</div>`).join('')+`<div class="seg"><button data-x="leave">Leave and return</button><button data-x="reset">Start again</button></div><label><input type="checkbox" ${cur.rm?'checked':''}> Reduced motion</label>`
+    out.innerHTML='';m=mount(out,{v:cur.v,s:cur.s,w:+cur.w,h:cur.w==='390'?740:720,live:true});m.set({rm:cur.rm,hov:''});fit()}
+  ctl.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='leave')return m.leave();if(b.dataset.g)cur[b.dataset.g]=b.dataset.k;draw()}
+  ctl.onchange=e=>{cur.rm=e.target.checked;m.set({rm:cur.rm})}
+  draw();fit();addEventListener('resize',fit)
+}
+</script></body></html>

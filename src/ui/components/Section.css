@@ -1,0 +1,97 @@
+/* Collapsible headings: the chevron follows the title, so the margin stays free for the comment
+   "+". It shows on hover and focus, and always on touch and on a closed section. */
+.md-section-head {
+  position: relative;
+}
+.md-fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: 0.25rem;
+  vertical-align: -0.18em;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  opacity: 0;
+}
+:root .md-fold {
+  position: relative;
+}
+.md-fold::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+.md-fold:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.md-fold svg {
+  transition: transform 160ms ease-out;
+}
+.md-section-head:hover .md-fold,
+.md-fold:focus-visible,
+.md-section[data-closed] > .md-section-head .md-fold {
+  opacity: 1;
+}
+.md-section[data-closed] > .md-section-head .md-fold svg {
+  transform: rotate(-90deg);
+}
+@media (pointer: coarse) {
+  .md-fold {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-fold svg {
+    transition: none;
+  }
+}
+
+/* Closed: the heading row, with what waits inside it at the end (on its own line when narrow). */
+.md-section[data-closed] > .md-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.md-section[data-closed] > .md-section-head > .part,
+.md-section[data-closed] > .md-section-head > .md-heading {
+  min-width: 0;
+  max-width: 100%;
+}
+.md-section-head .md-heading {
+  margin-bottom: 0;
+}
+.md-section-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+  align-self: flex-end;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+@media (max-width: 599px) {
+  .md-section-meta {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* Everything in a closed body goes, but open questions and whatever holds them. */
+.md-section[data-closed] > .md-section-body:not(:has(.md-keep)),
+.md-section[data-closed] .md-section-body > :not(.md-keep, :has(.md-keep)),
+.md-section[data-closed] .md-section-body .md-section > :not(.md-section-body) {
+  display: none;
+}

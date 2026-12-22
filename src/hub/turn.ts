@@ -2,7 +2,7 @@
 // record, never set by the agent. Sending a batch hands the turn to the agent, even while Asks stay
 // open. It comes back to the user only when the agent writes something that needs them: an open
 // Ask, a wait or block state, or a batch whose wake failed.
-import type { Batch, BlockRef, HubEvent, Turn, WorkstreamState } from "../shared/types.ts"
+import type { Batch, BlockRef, HubEvent, Turn } from "@status-hub/contract"
 
 export function turnOf(pending: BlockRef[], events: HubEvent[], batches: Batch[]): Turn {
   const sentAt = batches
@@ -32,19 +32,4 @@ function latest(...times: (string | undefined)[]): string {
       .sort()
       .at(-1) ?? ""
   )
-}
-
-// The one status a workstream shows, everywhere: the page header, Home cards and tabs, pills and the
-// Today rail. It reads the stored state and the derived turn, so "Waiting on you" never shows while
-// the turn is with the agent. Finished and blocked win over the turn.
-export type DisplayKind = "finished" | "blocked" | "needs" | "agent" | "active"
-
-export type Display = { kind: DisplayKind; label: string; since: string | null }
-
-export function displayStatus(state: WorkstreamState, turn: Turn): Display {
-  if (state === "finished") return { kind: "finished", label: "Finished", since: null }
-  if (state === "blocked") return { kind: "blocked", label: "Blocked", since: null }
-  if (turn.turn === "you") return { kind: "needs", label: "Waiting on you", since: turn.since }
-  if (turn.turn === "agent") return { kind: "agent", label: "With agent", since: turn.since }
-  return { kind: "active", label: "Active", since: null }
 }

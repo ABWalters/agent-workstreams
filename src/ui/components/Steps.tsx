@@ -1,8 +1,9 @@
 // The proposed plan (C7, lines variant): one line per step, its owner and time on the right, and a
 // circle to leave a step out. Leaving a step out is a draft until the page's one Send; a step the
 // server already holds as left out stays struck through. Read-only where there are no actions.
+
+import type { BlockView } from "@status-hub/contract"
 import { For, Show } from "solid-js"
-import type { BlockView } from "../../shared/types.ts"
 import type { Actions } from "../actions.ts"
 
 export function Steps(props: { block: BlockView; actions?: Actions }) {

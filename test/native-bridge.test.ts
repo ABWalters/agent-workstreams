@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
-import { parseReply, parseRequest, READY_EVENT, REPLY_EVENT } from "../src/shared/bridge.ts"
+import { parseReply, parseRequest, READY_EVENT, REPLY_EVENT } from "@status-hub/contract"
 import { installDom } from "../testing/dom.ts"
 
 let dom: ReturnType<typeof installDom>

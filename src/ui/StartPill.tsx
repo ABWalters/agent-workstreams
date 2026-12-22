@@ -2,46 +2,38 @@
 // thing in the card, in words, with one tap to change it: a wrong default would send work to the
 // wrong agent, so Start stays off until a session is named and visible. The message and the choice
 // are a draft, kept in this browser.
-import { createEffect, createResource, createSignal, on, onCleanup, Show } from "solid-js"
-import type { KnownSession } from "../shared/types.ts"
+
+import type { KnownSession } from "@status-hub/contract"
+import { createEffect, createSignal, on, onCleanup, Show } from "solid-js"
 import { Composer } from "./components/Composer.tsx"
 import { SessionList } from "./components/SessionList.tsx"
 import { Icon } from "./components/ui.tsx"
-import { getSessions, postRequest } from "./compose-api.ts"
 import type { Field } from "./dictated.ts"
 import { connectLive } from "./live.ts"
-import { selectable } from "./sessionPicker.ts"
-import { draft, setDraft, wantOpen } from "./startDraft.ts"
+import { start, state } from "./startDraft.ts"
 import { keyboardInset } from "./viewport.ts"
 
 export function StartPill(props: { onSent: () => void }) {
   const [open, setOpen] = createSignal(false)
   const [picking, setPicking] = createSignal(false)
-  const [busy, setBusy] = createSignal(false)
-  const [error, setError] = createSignal<string | null>(null)
-  const [data, { refetch }] = createResource(getSessions)
   let field: Field | undefined
   keyboardInset()
-  onCleanup(connectLive({ change: () => void refetch(), resync: () => void refetch() }))
+  const refetch = () => void start.load()
+  refetch()
+  onCleanup(connectLive({ change: refetch, resync: refetch }))
 
-  const sessions = (): KnownSession[] => data()?.sessions ?? []
-  // The draft's choice if that session can still be chosen, else the last one used.
-  const chosen = (): KnownSession | undefined => {
-    const id = draft().to
-    const own = sessions().find((s) => s.id === id)
-    if (own && selectable(own)) return own
-    if (id) return undefined
-    return sessions().find((s) => s.id === data()?.lastUsed && selectable(s))
-  }
-  const fromDefault = () => chosen() !== undefined && chosen()?.id === data()?.lastUsed
-  const endedChoice = () => sessions().find((s) => s.id === draft().to && !selectable(s))
-  const images = () => draft().images ?? []
-  const canStart = () =>
-    !!chosen() && (draft().text.trim().length > 0 || images().length > 0) && !busy()
+  const draft = () => state().draft
+  const sessions = () => state().sessions
+  const chosen = () => state().chosen
+  const fromDefault = () => state().fromDefault
+  const endedChoice = () => state().ended
+  const images = () => state().images
+  const canStart = () => state().canStart
+  const error = () => state().error
   // Undo asks for the pill to open; a pill mounted later does not open for an old request.
   createEffect(
     on(
-      wantOpen,
+      () => state().opens,
       () => {
         setOpen(true)
       },
@@ -49,34 +41,18 @@ export function StartPill(props: { onSent: () => void }) {
     ),
   )
   createEffect(() => {
-    if (open()) void refetch()
+    if (open()) refetch()
   })
 
   const pick = (s: KnownSession) => {
-    setDraft({ ...draft(), to: s.id })
+    start.pick(s.id)
     setPicking(false)
   }
 
-  const start = async () => {
-    const to = chosen()
-    if (!to || !canStart()) return
-    setBusy(true)
-    setError(null)
-    try {
-      await postRequest({
-        to: to.id,
-        text: draft().text.trim(),
-        ...(images().length > 0 ? { images: images() } : {}),
-      })
-      // The choice stays: it is the last session used.
-      setDraft({ text: "", to: to.id })
-      setOpen(false)
-      props.onSent()
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+  const submit = async () => {
+    if (!(await start.submit())) return
+    setOpen(false)
+    props.onSent()
   }
 
   return (
@@ -117,9 +93,9 @@ export function StartPill(props: { onSent: () => void }) {
               autofocus
               scope={null}
               text={draft().text}
-              onText={(text) => setDraft({ ...draft(), text })}
+              onText={start.setText}
               images={images()}
-              onImages={(names) => setDraft({ ...draft(), images: names })}
+              onImages={start.setImages}
               fieldRef={(el) => (field = el)}
               header={
                 <>
@@ -190,7 +166,7 @@ export function StartPill(props: { onSent: () => void }) {
                 icon: "up",
                 tone: "agent",
                 disabled: !canStart(),
-                onClick: () => void start(),
+                onClick: () => void submit(),
               }}
             />
           </Show>

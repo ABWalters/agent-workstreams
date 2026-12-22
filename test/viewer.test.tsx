@@ -120,6 +120,7 @@ const view = {
   archives: [],
   turn: { turn: "you", since: null },
   undelivered: [],
+  changes: { opened: true, entries: [] },
 }
 
 // The hub's fetch, stateful like the hub: a batch that is posted shows as a send on the page, an undo

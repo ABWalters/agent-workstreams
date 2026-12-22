@@ -1,15 +1,15 @@
 // One Ask: a serif question, options as rows, and a last row for a typed answer. A single Ask is a card of
 // its own. An Asks group is one card that shows one numbered question at a time: a step strip on top
-// (and a Review step on the page), Back and Next in the foot, and keys and swipes to move. An answered
-// question collapses to one row (check, question, answer) that opens read-only.
+// Back and Next in the foot, and keys and swipes to move. After the last question the page's own Send
+// takes the batch. An answered question collapses to one row (check, question, answer) that opens read-only.
 // Choosing only sets a draft on the page; a chat card alone has a Send button of its own.
+
+import type { AskSpec, BlockView, Interactive } from "@status-hub/contract"
+import { fingerprintOf } from "@status-hub/contract"
 import { createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js"
-import type { AskSpec, BlockView, Interactive } from "../../shared/types.ts"
-import { fingerprintOf } from "../../shared/types.ts"
 import type { Actions } from "../actions.ts"
 import { ASK_SELECT, type Changed, createAskSelection } from "../ask-selection.ts"
-import { askKeyIntent, type KeyZone, REVIEW, stepLabel } from "../ask-stack.ts"
-import { AskReview } from "./AskReview.tsx"
+import { askKeyIntent, type KeyZone, stepLabel } from "../ask-stack.ts"
 import { AskSteps, panelId, type Step, tabId } from "./AskSteps.tsx"
 import { Composer } from "./Composer.tsx"
 import { Button, Card, Icon } from "./ui.tsx"
@@ -45,8 +45,7 @@ export function AskBlock(props: { block: BlockView; ask: Ask; actions: Actions }
 
 export function AskStack(props: { block: BlockView; stack: Stack; actions: Actions }) {
   let root: HTMLDivElement | undefined
-  // The page has a Review step and a send of its own; a chat card has neither.
-  const page = () => props.actions.pageSend !== undefined
+  const page = () => props.actions.page === true
   const asks = () => props.stack.asks
   const total = () => asks().length
   const view = (id: string) => props.actions.answer(props.block, id)
@@ -54,7 +53,6 @@ export function AskStack(props: { block: BlockView; stack: Stack; actions: Actio
   const drafted = (id: string) => view(id).draft
   const sel = createAskSelection({
     blockId: props.block.id,
-    review: page(),
     questions: () => asks().map((a) => ({ id: a.id, question: a.question })),
     fingerprint: (id) => fingerprintOf(props.block, id),
     drafted,
@@ -75,22 +73,11 @@ export function AskStack(props: { block: BlockView; stack: Stack; actions: Actio
       return {
         id: a.id,
         number: i + 1,
-        review: false,
         state,
         changed,
         label: stepLabel({ number: i + 1, total: total(), question: a.question, state, changed }),
       }
     })
-    if (page()) {
-      list.push({
-        id: REVIEW,
-        number: list.length + 1,
-        review: true,
-        state: "open",
-        changed: false,
-        label: `Review: ${readyCount()} of ${total()} ready`,
-      })
-    }
     return list
   }
 
@@ -113,6 +100,21 @@ export function AskStack(props: { block: BlockView; stack: Stack; actions: Actio
     props.actions.pick(props.block, option.id, ask.multi, id)
   }
 
+  // With nothing left to answer, the way on is the page's Send in the bottom bar.
+  const focusSend = () => {
+    if (page()) document.querySelector<HTMLElement>('[data-slot="go"]')?.focus()
+  }
+
+  // The last question's forward button: back round to a question still open, else on to Send.
+  const forward = () => {
+    const id = sel.selected()
+    if (id !== lastId()) return { label: "Next", run: () => sel.step(1) }
+    const open = page() ? sel.nextOpenFrom(id) : null
+    if (open) return { label: "Next open", run: () => sel.select(open) }
+    if (page() && drafted(id)) return { label: "To Send", run: focusSend }
+    return { label: "Next", run: undefined }
+  }
+
   // Keys sit on the card, not the window. A field keeps its own keys; Esc leaves it.
   const onKey = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement
@@ -126,7 +128,7 @@ export function AskStack(props: { block: BlockView; stack: Stack; actions: Actio
         isComposing: e.isComposing,
       },
       zoneOf(target),
-      id === REVIEW ? 0 : (asks().find((a) => a.id === id)?.options.length ?? 0),
+      asks().find((a) => a.id === id)?.options.length ?? 0,
     )
     if (!intent) return
     e.preventDefault()
@@ -141,8 +143,9 @@ export function AskStack(props: { block: BlockView; stack: Stack; actions: Actio
         openOther()
         break
       case "nextOpen": {
-        const to = sel.nextOpenFrom(id) ?? (page() ? REVIEW : null)
-        if (to && sel.select(to)) focusLater()
+        const to = sel.nextOpenFrom(id)
+        if (!to) focusSend()
+        else if (sel.select(to)) focusLater()
         break
       }
       case "leave":
@@ -236,51 +239,39 @@ export function AskStack(props: { block: BlockView; stack: Stack; actions: Actio
             class="mt-4 touch-pan-y"
           >
             <Show when={sel.selected()} keyed>
-              {(id) =>
-                id === REVIEW ? (
-                  <AskReview
-                    block={props.block}
-                    asks={asks()}
-                    actions={props.actions}
-                    onOpen={(q) => sel.select(q)}
-                    onBack={() => sel.step(-1)}
-                  />
-                ) : (
-                  <QuestionPanel
-                    block={props.block}
-                    stack={props.stack}
-                    id={id}
-                    number={asks().findIndex((a) => a.id === id) + 1}
-                    total={total()}
-                    actions={props.actions}
-                    changed={sel.changed()[id]}
-                    motion={sel.moved() ? sel.dir() : undefined}
-                  />
-                )
-              }
+              {(id) => (
+                <QuestionPanel
+                  block={props.block}
+                  stack={props.stack}
+                  id={id}
+                  number={asks().findIndex((a) => a.id === id) + 1}
+                  total={total()}
+                  actions={props.actions}
+                  changed={sel.changed()[id]}
+                  motion={sel.moved() ? sel.dir() : undefined}
+                />
+              )}
             </Show>
           </div>
-          <Show when={sel.selected() !== REVIEW}>
-            <div class="mt-4 flex items-center justify-between gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sel.selected() === firstId()}
-                onClick={() => sel.step(-1)}
-              >
-                <Icon name="back" class="size-3.5" /> Back
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sel.selected() === lastId() && !page()}
-                onClick={() => sel.step(1)}
-              >
-                {sel.selected() === lastId() && page() ? "Review" : "Next"}
-                <Icon name="chev" class="size-3.5" />
-              </Button>
-            </div>
-          </Show>
+          <div class="mt-4 flex items-center justify-between gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={sel.selected() === firstId()}
+              onClick={() => sel.step(-1)}
+            >
+              <Icon name="back" class="size-3.5" /> Back
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={forward().run === undefined}
+              onClick={() => forward().run?.()}
+            >
+              {forward().label}
+              <Icon name="chev" class="size-3.5" />
+            </Button>
+          </div>
         </div>
       </Show>
       <p class="sr-only" aria-live="polite">

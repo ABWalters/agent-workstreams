@@ -1,5 +1,7 @@
 // Primitives in the v2 design language (DESIGN.md): pills, buttons, cards, the agent mark and the
 // icon set. Classes use the token names from theme.css only.
+
+import type { Display, DisplayKind, WorkstreamState } from "@status-hub/contract"
 import {
   ArrowLeft,
   ArrowUp,
@@ -16,6 +18,7 @@ import {
   History,
   Image as ImageIcon,
   ListChecks,
+  ListFilter,
   MessageCircleQuestion,
   MessageSquare,
   MessageSquareWarning,
@@ -34,8 +37,6 @@ import {
 import type { JSX, ParentProps } from "solid-js"
 import { Show, splitProps } from "solid-js"
 import { Dynamic } from "solid-js/web"
-import type { Display, DisplayKind } from "../../hub/turn.ts"
-import type { WorkstreamState } from "../../shared/types.ts"
 
 // One icon set (Lucide) at one stroke width. Sizes come from the Tailwind size classes.
 const ICONS = {
@@ -43,6 +44,7 @@ const ICONS = {
   check: Check,
   chev: ChevronRight,
   down: ChevronDown,
+  filter: ListFilter,
   x: X,
   back: ArrowLeft,
   comment: MessageSquare,

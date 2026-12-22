@@ -2,10 +2,6 @@
 // next, where the selection goes when questions are removed or reordered, and what a key means.
 // No DOM and no signals here, so the rules are tested on their own (test/ask-stack.test.ts).
 
-// The Review step's id. A question's id is a lowercase slug (checkAsks), so this one, which starts
-// with a character a slug cannot, never clashes with a question.
-export const REVIEW = "~review"
-
 // A question is open, drafted on this page, or sent (the server has its answer).
 export type StepState = "open" | "drafted" | "sent"
 
@@ -30,11 +26,11 @@ export function nextOpen(
 
 // Where the selection goes when the group changes. A question keeps its id, so a reorder changes
 // nothing. A removed question hands the selection to the next question that is left in the old
-// order, else the one before it, else Review. Review and an existing question stay as they are.
+// order, else the one before it. An existing question stays as it is.
 export function reselect(prev: string[], next: string[], selected: string): string {
-  if (selected === REVIEW || next.includes(selected)) return selected
+  if (next.includes(selected)) return selected
   const at = prev.indexOf(selected)
-  if (at === -1) return next[0] ?? REVIEW
+  if (at === -1) return next[0] ?? ""
   for (let i = at + 1; i < prev.length; i++) {
     const id = prev[i]
     if (id !== undefined && next.includes(id)) return id
@@ -43,12 +39,12 @@ export function reselect(prev: string[], next: string[], selected: string): stri
     const id = prev[i]
     if (id !== undefined && next.includes(id)) return id
   }
-  return REVIEW
+  return ""
 }
 
-// The first question to select on open: the first open one; with none open, Review.
+// The first question to select on open: the first open one; with none open, the first.
 export function openingSelection(ids: string[], stateOf: (id: string) => StepState): string {
-  return ids.find((id) => stateOf(id) === "open") ?? REVIEW
+  return ids.find((id) => stateOf(id) === "open") ?? ids[0] ?? ""
 }
 
 export type KeyZone = "text" | "option" | "strip" | "card"
