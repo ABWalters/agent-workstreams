@@ -8,6 +8,7 @@ import { BatchError, HubError } from "../hub/errors.ts"
 import type { Hub } from "../hub/hub.ts"
 import { createEvents, type Timing } from "../mcp/events.ts"
 import { mcpHandler } from "../mcp/handler.ts"
+import type { Push } from "../push/push.ts"
 import { isWorkstreamId } from "../store/ids.ts"
 import { ASSET_CSP, HTML_CSP, refuse, VIEWER_CSP } from "./security.ts"
 import { MAX_BODY_BYTES, Voice } from "./voice.ts"
@@ -23,6 +24,8 @@ export type AppOptions = {
   eventTiming?: Timing
   // Speech to text for dictation; without one the route answers 503.
   voice?: Voice
+  // Phone pushes; without it the token routes answer 404.
+  push?: Push
 }
 
 const TYPES: Record<string, string> = {
@@ -58,6 +61,7 @@ export function createHandler({
   publicUrl,
   eventTiming,
   voice = new Voice(null),
+  push,
 }: AppOptions) {
   // The events layer is shared by every MCP request, so a poll lease made by one request is found
   // by the next.
@@ -74,7 +78,9 @@ export function createHandler({
       if (refusal) return json(res, refusal.status, { error: refusal.error })
       if (path === "/mcp") return await serveMcp(req, res)
       if (path === "/events") return changes(req, res, hub)
+      if (path === "/api/push/tokens" && push) return await pushTokens(req, res, push)
       if (path.startsWith("/api/")) return await api(req, res, hub, url, voice)
+      if (path.startsWith("/p/")) return pushed(res, push, path.slice(3))
       return viewer(res, viewerDir, path)
     } catch (error) {
       if (error instanceof BatchError) {
@@ -85,6 +91,25 @@ export function createHandler({
       return json(res, 500, { error: "internal error" })
     }
   }
+}
+
+// A phone registers for pushes, or stops them. The guard in security.ts has already run.
+async function pushTokens(req: IncomingMessage, res: ServerResponse, push: Push) {
+  if (req.method !== "POST" && req.method !== "DELETE") {
+    return json(res, 405, { error: "use POST or DELETE" })
+  }
+  const { token } = await readJson(req, 1024)
+  if (req.method === "POST") push.tokens.add(token)
+  else push.tokens.remove(token)
+  res.writeHead(204)
+  res.end()
+}
+
+// Where a tapped push goes: the workstream it referred to, or Home.
+function pushed(res: ServerResponse, push: Push | undefined, ref: string) {
+  const id = push?.resolve(ref)
+  res.writeHead(302, { location: id ? `/w/${id}` : "/", "cache-control": "no-store" })
+  res.end()
 }
 
 function changes(req: IncomingMessage, res: ServerResponse, hub: Hub) {

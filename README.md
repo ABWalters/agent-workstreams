@@ -513,6 +513,25 @@ WantedBy=default.target
 `pnpm build`. Design rules are in `DESIGN.md`; past design
 exploration boards are archived in `docs/design/`.
 
+## iOS app and push notices
+
+[`apps/ios`](apps/ios/README.md) is a thin native shell around the viewer. The viewer talks to it
+through `src/shared/bridge.ts` and works unchanged in a browser.
+
+With at least one phone registered, the hub sends one push when a workstream newly needs you (not
+for what already waited at start, and at most one a minute per workstream). The text is always
+"A workstream needs you"; it passes through Expo's push service and Apple, and names the
+workstream only by a salted hash that `/p/<hash>` resolves. With no registered phone the hub
+sends nothing outside.
+
+- `POST` and `DELETE /api/push/tokens` with `{ "token": "ExponentPushToken[...]" }`, behind the
+  same Host, Origin and content type guard as every write.
+- Tokens are stored in `push.json` in the data root. Tokens Expo reports as gone are dropped.
+- **Risk:** the hub has no sign-in, so anyone who can reach it can register a phone. They would
+  learn when something needs you, not what. At most 5 tokens are kept and the oldest makes way, so
+  a stranger could also push yours out until your app next opens. Keep the hub private; delete
+  `push.json` to start over.
+
 ## Licence
 
 MIT, see `LICENSE`. Third-party notices, including the fonts in `design/fonts/`, are in

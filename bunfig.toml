@@ -1,2 +1,4 @@
 [test]
+# apps/ios is its own package with its own install and test task.
+pathIgnorePatterns = ["apps/**"]
 preload = ["./testing/solid-browser.ts", "./testing/solid-jsx.ts"]

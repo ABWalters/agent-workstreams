@@ -199,6 +199,24 @@ export class Hub {
     return () => this.listeners.delete(listener)
   }
 
+  workstreamIds(): string[] {
+    return this.store.listIds()
+  }
+
+  // Whether this workstream waits on the user now (Home's "Needs you"). False when it is gone,
+  // archived or cannot be read.
+  needsUser(id: string): boolean {
+    try {
+      const page = this.store.readPage(id)
+      if (page.archived) return false
+      const turn = this.turnFor(page, this.store.readEvents(id))
+      const kind = displayStatus(page.state, turn).kind
+      return kind === "needs" || kind === "blocked"
+    } catch {
+      return false
+    }
+  }
+
   // One workstream that cannot be read is logged and left out; the rest still list.
   list(): HomeEntry[] {
     const entries: HomeEntry[] = []
