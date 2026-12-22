@@ -19,7 +19,10 @@ function client(saved: Record<string, string> = {}, refuse: string | null = null
       if (refuse) throw new Error(refuse)
       sent.push(input)
     },
-    upload: async (name: string) => `up-${name}`,
+    upload: async (name: string) => {
+      if (name.startsWith("bad")) throw new Error("no room")
+      return `up-${name}`
+    },
   } as unknown as Ports["transport"]
   const storage = {
     get: (k: string) => stored.get(k) ?? null,
@@ -72,6 +75,18 @@ describe("starting a workstream", () => {
     const all = [1, 2, 3, 4, 5].map((n) => start.attach(`${n}.jpg`, "AA=="))
     await Promise.all(all)
     expect(start.getSnapshot().images).toHaveLength(4)
+  })
+
+  test("a picture that failed to upload holds Start until it is removed", async () => {
+    const { start } = client()
+    await start.load()
+    start.setText("x")
+    await start.attach("bad.jpg", "AA==")
+    expect(start.getSnapshot()).toMatchObject({ canStart: false, error: "no room" })
+    await start.retry(start.getSnapshot().failed[0]?.id ?? 0)
+    expect(start.getSnapshot().failed).toHaveLength(1)
+    start.discard(start.getSnapshot().failed[0]?.id ?? 0)
+    expect(start.getSnapshot().canStart).toBe(true)
   })
 
   test("a refusal keeps the draft and says why", async () => {

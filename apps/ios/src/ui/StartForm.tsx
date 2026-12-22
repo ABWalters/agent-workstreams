@@ -80,6 +80,17 @@ export function StartForm({ onPick }: { onPick: () => void }) {
           </Pressable>
         ))}
       </View>
+      {state.failed.map((picture) => (
+        <View key={picture.id} style={styles.failed}>
+          <T style={[styles.error, styles.grow]}>A picture did not upload.</T>
+          <Pressable accessibilityRole="button" onPress={() => void hub.start.retry(picture.id)}>
+            <T style={styles.bold}>Retry</T>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => hub.start.discard(picture.id)}>
+            <T style={styles.bold}>Remove</T>
+          </Pressable>
+        </View>
+      ))}
       {!!state.error && <T style={styles.error}>{state.error}</T>}
       <View style={styles.tools}>
         <Pressable
@@ -117,6 +128,7 @@ const styles = StyleSheet.create({
     borderColor: color.borderStrong,
   },
   grow: { flex: 1 },
+  failed: { flexDirection: "row", gap: 16, alignItems: "center" },
   bold: { fontFamily: font.bold },
   muted: { color: color.mutedForeground },
   meta: { fontSize: 13, color: color.mutedForeground },

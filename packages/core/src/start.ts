@@ -23,12 +23,16 @@ function read(raw: string | null): StartDraft {
   }
 }
 
+export type FailedPicture = { id: number; name: string; base64: string }
+
 type State = {
   draft: StartDraft
   data: SessionsResponse | null
   busy: boolean
   // Pictures still on their way to the hub.
   uploading: number
+  // Pictures the hub did not take. Start waits until each is retried or removed.
+  failed: FailedPicture[]
   error: string | null
   // Rises when something (Undo) wants the composer open.
   opens: number
@@ -56,7 +60,7 @@ function derive(s: State) {
     chosen,
     fromDefault: chosen !== undefined && chosen.id === lastUsed,
     ended: own && !selectable(own) ? own : undefined,
-    canStart: !!chosen && written && !s.busy && s.uploading === 0,
+    canStart: !!chosen && written && !s.busy && s.uploading + s.failed.length === 0,
   }
 }
 
@@ -69,6 +73,7 @@ export function createStart({ storage, transport }: Pick<Ports, "storage" | "tra
     data: null,
     busy: false,
     uploading: 0,
+    failed: [],
     error: null,
     opens: 0,
   }
@@ -86,6 +91,26 @@ export function createStart({ storage, transport }: Pick<Ports, "storage" | "tra
     set({ draft })
   }
   const edit = (patch: Partial<StartDraft>) => setDraft({ ...state.draft, ...patch })
+  let failures = 0
+
+  // Uploads one picture and adds it to the draft.
+  async function attach(name: string, base64: string) {
+    // The hub takes four; those still on their way or failed count.
+    const held = (state.draft.images?.length ?? 0) + state.uploading + state.failed.length
+    if (held >= 4) return set({ error: "You can attach up to 4 images." })
+    set({ uploading: state.uploading + 1 })
+    try {
+      const asset = await transport.upload(name, base64)
+      set({ error: null })
+      edit({ images: [...(state.draft.images ?? []), asset] })
+    } catch (error) {
+      const picture = { id: ++failures, name, base64 }
+      set({ error: (error as Error).message, failed: [...state.failed, picture] })
+    } finally {
+      set({ uploading: state.uploading - 1 })
+    }
+  }
+  const discard = (id: number) => set({ failed: state.failed.filter((f) => f.id !== id) })
 
   return {
     getSnapshot: store.getSnapshot,
@@ -107,22 +132,13 @@ export function createStart({ storage, transport }: Pick<Ports, "storage" | "tra
         if (!state.data) set({ error: (error as Error).message })
       }
     },
-    // Uploads one picture and adds it to the draft.
-    async attach(name: string, base64: string) {
-      // The hub takes four; those still on their way count.
-      if ((state.draft.images?.length ?? 0) + state.uploading >= 4) {
-        return set({ error: "You can attach up to 4 images." })
-      }
-      set({ uploading: state.uploading + 1 })
-      try {
-        const asset = await transport.upload(name, base64)
-        set({ error: null })
-        edit({ images: [...(state.draft.images ?? []), asset] })
-      } catch (error) {
-        set({ error: (error as Error).message })
-      } finally {
-        set({ uploading: state.uploading - 1 })
-      }
+    attach,
+    discard,
+    async retry(id: number) {
+      const picture = state.failed.find((f) => f.id === id)
+      if (!picture) return
+      discard(id)
+      await attach(picture.name, picture.base64)
     },
     // True when the hub took it. The choice stays: it is the last session used.
     async submit(): Promise<boolean> {

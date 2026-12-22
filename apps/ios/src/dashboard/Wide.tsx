@@ -122,6 +122,7 @@ export function Wide() {
             <Overview state={state} onOpen={select} />
           </>
         )}
+        {!side && <Snack />}
       </View>
     </View>
   )
