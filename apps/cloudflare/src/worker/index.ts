@@ -1,0 +1,65 @@
+// Wiring only: builds the adapters from the environment and picks one per path.
+import { waitUntil } from "cloudflare:workers"
+import type { HubPort } from "@status-hub/rules"
+import { type Auth, createAuth } from "../auth/auth.ts"
+import { devSender } from "../auth/dev-sender.ts"
+import { unconfiguredSender } from "../auth/email.ts"
+import { sessionOwner, withAgent } from "../auth/identity.ts"
+import { serveAuth } from "../auth/surface.ts"
+import { createApi } from "../http/app.ts"
+import { consentPage, loginPage, replyPage } from "../ui/pages.ts"
+import type { Env } from "./env.ts"
+import { PRINCIPAL_HEADER } from "./hub-object.ts"
+
+export { HubObject } from "./hub-object.ts"
+
+// Building Better Auth costs database reads, so there is one per environment in an isolate.
+const auths = new WeakMap<Env, Auth>()
+function authFor(env: Env): Auth {
+  const sender = __DEV_SENDER__ ? devSender : unconfiguredSender
+  const auth = auths.get(env) ?? createAuth(env, sender, waitUntil)
+  auths.set(env, auth)
+  return auth
+}
+
+export default {
+  async fetch(request, env): Promise<Response> {
+    const url = new URL(request.url)
+    const path = url.pathname
+    const auth = authFor(env)
+    const stub = env.HUB.get(env.HUB.idFromName("hub"))
+
+    if (path.startsWith("/api/auth/") || path.startsWith("/.well-known/")) {
+      return serveAuth(auth, request)
+    }
+    if (path === "/mcp") {
+      // A browser page on another origin cannot drive MCP.
+      const origin = request.headers.get("origin")
+      if (origin && origin !== env.PUBLIC_ORIGIN) return new Response("Forbidden", { status: 403 })
+      return withAgent(auth, env, async (authorized, principal) => {
+        const forwarded = new Request(authorized)
+        forwarded.headers.delete("authorization")
+        forwarded.headers.set(PRINCIPAL_HEADER, principal)
+        return stub.fetch(forwarded)
+      })(request)
+    }
+    if (path.startsWith("/api/")) {
+      const hub: HubPort = {
+        list: async () => stub.list(),
+        create: async (body, owner) => stub.create(body, owner),
+        reply: async (workstream, body) => stub.reply(workstream, body),
+      }
+      const owner = (incoming: Request) => sessionOwner(auth, env, incoming)
+      return createApi({ hub, owner, origin: env.PUBLIC_ORIGIN }).fetch(request)
+    }
+    if (request.method !== "GET") return new Response("Not found", { status: 404 })
+    if (path === "/login") return loginPage()
+    if (path === "/consent") return consentPage(url.searchParams)
+    const workstream = /^\/w\/([a-z0-9-]{1,48})$/.exec(path)?.[1]
+    if (workstream) {
+      if (await sessionOwner(auth, env, request)) return replyPage(workstream)
+      return Response.redirect(`${env.PUBLIC_ORIGIN}/login`, 302)
+    }
+    return new Response("Not found", { status: 404 })
+  },
+} satisfies ExportedHandler<Env>

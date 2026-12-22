@@ -15,10 +15,10 @@
   "scripts": {
     "dev": "bun src/server/main.ts",
     "start": "bun src/server/main.ts",
-    "build": "vite build && vite build --mode card",
-    "typecheck": "tsc --noEmit && tsc -p packages/contract && tsc -p packages/core",
-    "test": "bun test",
-    "lint": "biome check . && bun scripts/lint-design.ts && bun scripts/lint-core.ts",
+    "build": "vite build && vite build --mode card && pnpm --filter @status-hub/cloudflare build",
+    "typecheck": "tsc --noEmit && tsc -p packages/contract && tsc -p packages/core && tsc -p packages/rules && pnpm --filter @status-hub/cloudflare typecheck",
+    "test": "bun test && pnpm --filter @status-hub/cloudflare test",
+    "lint": "biome check . && bun scripts/lint-design.ts && bun scripts/lint-core.ts && bun scripts/lint-boundaries.ts",
     "lint:design": "bun scripts/lint-design.ts"
   },
   "dependencies": {
@@ -27,6 +27,8 @@
     "@opencode/client": "2.6.6",
     "@status-hub/contract": "workspace:*",
     "@status-hub/core": "workspace:*",
+    "@status-hub/mcp": "workspace:*",
+    "@status-hub/rules": "workspace:*",
     "lucide-solid": "^1.94.0",
     "pele": "1.13.0",
     "remark-gfm": "4.0.1",

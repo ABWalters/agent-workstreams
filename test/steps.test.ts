@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
+import { BatchError } from "@status-hub/rules"
 import { checkBatch } from "../src/hub/batch.ts"
-import { BatchError } from "../src/hub/errors.ts"
 import { BlockError, describeBlock } from "../src/mdx/mdx.ts"
 
 const PLAN = `<Steps>

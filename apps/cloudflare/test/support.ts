@@ -1,0 +1,144 @@
+// Drives the Worker the way a browser and an MCP client do.
+import { env, exports } from "cloudflare:workers"
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
+import { EventsClientExtension } from "@modelcontextprotocol/client/ext/events"
+import { vi } from "vitest"
+import { outbox } from "../src/auth/dev-sender.ts"
+
+export const ORIGIN = "https://hub.example.com"
+export const CLIENT_ID = "https://claude.ai/oauth/claude-code-client-metadata"
+const REDIRECT = "http://127.0.0.1:33418/callback"
+
+export type Init = { method?: string; headers?: Record<string, string>; body?: string }
+
+let caller = 0
+// Each browser gets its own address, so one test's sign-ins do not rate limit another's.
+export function browser() {
+  const ip = `203.0.113.${++caller}`
+  const jar = new Map<string, string>()
+  return async (path: string, init: Init = {}) => {
+    const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ")
+    const response = await exports.default.fetch(
+      new Request(new URL(path, ORIGIN), {
+        ...init,
+        redirect: "manual",
+        headers: { "cf-connecting-ip": ip, origin: ORIGIN, cookie, ...init.headers },
+      }),
+    )
+    for (const line of response.headers.getSetCookie()) {
+      const [name, ...value] = (line.split(";")[0] ?? "").split("=")
+      jar.set(name as string, value.join("="))
+    }
+    return response
+  }
+}
+
+export const post = (body: unknown): Init => ({
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+})
+
+export const askCode = (go: ReturnType<typeof browser>, email: string) =>
+  go("/api/auth/email-otp/send-verification-otp", post({ email, type: "sign-in" }))
+
+export async function lastCode(): Promise<string> {
+  const mail = await vi.waitFor(() => {
+    const last = outbox.at(-1)
+    if (!last) throw new Error("no mail yet")
+    return last
+  })
+  return mail.text.replace("Code: ", "")
+}
+
+export async function signIn(extra: Record<string, string> = {}) {
+  const go = browser()
+  outbox.length = 0
+  await askCode(go, env.OWNER_EMAIL)
+  const otp = await lastCode()
+  const response = await go(
+    "/api/auth/sign-in/email-otp",
+    post({ email: env.OWNER_EMAIL, otp, ...extra }),
+  )
+  return { go, response }
+}
+
+// Claude Code's metadata document, so no test reaches the network.
+export function serveClientDocument() {
+  const real = globalThis.fetch
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (url !== CLIENT_ID) return real(input, init)
+    return Response.json({
+      client_id: CLIENT_ID,
+      client_name: "Claude Code",
+      redirect_uris: ["http://127.0.0.1/callback"],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    })
+  })
+}
+
+const base64url = (bytes: ArrayBuffer | Uint8Array) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "")
+
+// The whole OAuth flow of an MCP client: authorize, sign in by code, consent, exchange.
+export async function agentToken() {
+  serveClientDocument()
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)))
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))
+  const query = new URLSearchParams({
+    response_type: "code",
+    client_id: CLIENT_ID,
+    redirect_uri: REDIRECT,
+    scope: "hub offline_access",
+    resource: `${ORIGIN}/mcp`,
+    state: "s",
+    code_challenge: base64url(digest),
+    code_challenge_method: "S256",
+  })
+  const start = await browser()(`/api/auth/oauth2/authorize?${query}`)
+  const login = new URL(start.headers.get("location") ?? "", ORIGIN)
+  const { go, response } = await signIn({ oauth_query: login.search.slice(1) })
+  const consent = new URL(((await response.json()) as { url: string }).url, ORIGIN)
+  const accepted = await go(
+    "/api/auth/oauth2/consent",
+    post({ accept: true, oauth_query: consent.search.slice(1) }),
+  )
+  const granted = (await accepted.json()) as { url?: string; redirect_uri?: string }
+  const code = new URL(granted.url ?? granted.redirect_uri ?? "").searchParams.get("code") ?? ""
+  const token = await go("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      client_id: CLIENT_ID,
+      redirect_uri: REDIRECT,
+      code,
+      code_verifier: verifier,
+      resource: `${ORIGIN}/mcp`,
+    }).toString(),
+  })
+  const body = (await token.json()) as { access_token?: string }
+  if (!body.access_token) throw new Error(`no token: ${JSON.stringify(body)}`)
+  return { token: body.access_token, owner: go }
+}
+
+export async function mcpClient(token: string) {
+  const events = new EventsClientExtension({ pollIntervalFloorMs: 50 })
+  const client = new Client(
+    { name: "test-agent", version: "1.0.0" },
+    { versionNegotiation: { mode: "auto" }, extensions: [events] },
+  )
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(`${ORIGIN}/mcp`), {
+      requestInit: { headers: { authorization: `Bearer ${token}` } },
+      fetch: (url, init) => exports.default.fetch(new Request(url, init as RequestInit)),
+    }),
+  )
+  return { client, events }
+}

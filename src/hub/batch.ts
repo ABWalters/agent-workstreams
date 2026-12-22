@@ -3,9 +3,9 @@
 
 import type { AskSpec, BatchItem, Interactive, StepSpec } from "@status-hub/contract"
 import { storedAnswerKey } from "@status-hub/contract"
+import { BatchError } from "@status-hub/rules"
 import { anchorLabel, validAnchor } from "../shared/anchor.ts"
 import { imageList, imagesNote } from "../shared/images.ts"
-import { BatchError } from "./errors.ts"
 import { actionFingerprint, askFingerprint } from "./fingerprint.ts"
 
 export const MAX_TEXT = 4000

@@ -1,0 +1,22 @@
+// Runs in local workerd (miniflare): no Cloudflare account or credentials. The values below are
+// test-only and are not the real secrets.
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin"
+import { defineConfig } from "vitest/config"
+
+export default defineConfig(async () => ({
+  plugins: [
+    cloudflareTest({
+      wrangler: { configPath: "./wrangler.jsonc", environment: "dev" },
+      miniflare: {
+        bindings: {
+          PUBLIC_ORIGIN: "https://hub.example.com",
+          BETTER_AUTH_SECRET: "test-only-secret-0123456789abcdef0123456789",
+          OWNER_EMAIL: "owner@example.com",
+          HOLD_MS: "200",
+          TEST_MIGRATIONS: await readD1Migrations("./migrations"),
+        },
+      },
+    }),
+  ],
+  test: { setupFiles: ["./test/setup.ts"] },
+}))

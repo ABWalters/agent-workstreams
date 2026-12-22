@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "status-hub",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  // Production never contains the dev sender (scripts/check-bundle.mjs checks the build).
+  "define": { "__DEV_SENDER__": "false" },
+  // Secrets, set with `wrangler secret put` and never committed:
+  // PUBLIC_ORIGIN, BETTER_AUTH_SECRET, OWNER_EMAIL.
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "HubObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HubObject"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "status-hub-auth",
+      // Placeholder until the database is created.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "dev": {
+      "define": { "__DEV_SENDER__": "true" },
+      "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "HubObject" }] },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "status-hub-auth-dev",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}

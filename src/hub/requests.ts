@@ -5,9 +5,9 @@
 import { mkdirSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { RequestState } from "@status-hub/contract"
+import { HubError, notFound } from "@status-hub/rules"
 import { eventId } from "../store/ids.ts"
 import { writeAtomic } from "../store/store.ts"
-import { HubError, notFound } from "./errors.ts"
 import type { WakeResult, Waker } from "./wake.ts"
 
 export const MAX_REQUEST_TEXT = 8000

@@ -3,7 +3,7 @@
 // a client and never logged. No audio is stored.
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { HubError } from "../hub/errors.ts"
+import { HubError } from "@status-hub/rules"
 
 export const MAX_SECONDS = 300
 export const MAX_BYTES = 4 * 1024 * 1024
