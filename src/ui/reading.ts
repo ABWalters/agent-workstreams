@@ -5,6 +5,8 @@ export const MIN_READ_MS = 2000
 export const MAX_READ_MS = 6000
 const MS_PER_WORD = 85
 const TICK_MS = 200
+// Anything laid over the page: a sheet, Activity, a menu or the list of changes.
+const OVERLAYS = "[data-sheet],[data-activity-scrim],.shelf-scrim,.change-scrim"
 
 export function readMs(words: number): number {
   return Math.min(MAX_READ_MS, Math.max(MIN_READ_MS, words * MS_PER_WORD))
@@ -51,6 +53,7 @@ export function watchReading(watch: Watch): () => void {
   const pause = createPause()
   const tick = setInterval(() => {
     if (document.visibilityState !== "visible" || watch.covered()) return
+    if (document.querySelector(OVERLAYS)) return
     const dock = document.querySelector(".dock-box")?.getBoundingClientRect().top
     const view = { top: 0, bottom: Math.min(window.innerHeight, dock || window.innerHeight) }
     const targets = watch.unread().flatMap(({ id, version }): Target[] => {
