@@ -6,13 +6,12 @@ import { installDom } from "../testing/dom.ts"
 let dom: ReturnType<typeof installDom>
 let Page: typeof import("../src/ui/Page.tsx").Page
 let draftsFor: typeof import("../src/ui/drafts.ts").draftsFor
-let forgetSeen: typeof import("../src/ui/seen.ts").forgetSeen
 let forgetDrafts: typeof import("../src/ui/drafts.ts").forgetDrafts
 let render: typeof import("solid-js/web").render
 let keyboardInsetOf: typeof import("../src/ui/viewport.ts").keyboardInsetOf
 let isTap: typeof import("../src/ui/target.ts").isTap
-let barState: typeof import("../src/ui/bar.ts").barState
-let sendTip: typeof import("../src/ui/bar.ts").sendTip
+let barState: typeof import("@status-hub/core").barState
+let sendTip: typeof import("@status-hub/core").sendTip
 let touch = true
 
 beforeAll(async () => {
@@ -33,11 +32,10 @@ beforeAll(async () => {
   })
   Page = (await import("../src/ui/Page.tsx")).Page
   ;({ draftsFor, forgetDrafts } = await import("../src/ui/drafts.ts"))
-  ;({ forgetSeen } = await import("../src/ui/seen.ts"))
   render = (await import("solid-js/web")).render
   ;({ keyboardInsetOf } = await import("../src/ui/viewport.ts"))
   ;({ isTap } = await import("../src/ui/target.ts"))
-  ;({ barState, sendTip } = await import("../src/ui/bar.ts"))
+  ;({ barState, sendTip } = await import("@status-hub/core"))
 })
 afterAll(() => dom.restore())
 
@@ -109,6 +107,7 @@ const other = {
   workstream: { id: "billing", title: "Billing", owner: null, state: "waiting" },
   turn: { turn: "you", since: null },
   needsYou: 2,
+  changes: { opened: true, fresh: 0, updated: 0 },
   question: "Which plan?",
 }
 
@@ -136,6 +135,7 @@ beforeEach(() => {
         archives: [],
         turn: { turn: "you", since: null },
         undelivered: [],
+        changes: { opened: true, entries: [] },
         sends: setup.sends,
       })
     return new Response("{}", { status: 404 })
@@ -144,7 +144,6 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = realFetch
   forgetDrafts()
-  forgetSeen()
   dom.win.localStorage.clear()
   dom.win.document.body.innerHTML = ""
   dom.win.document.documentElement.style.overflow = ""
@@ -259,7 +258,7 @@ describe("one bottom bar, one next action", () => {
       setup.sends = [...sends]
       const dispose = await mountPage()
       expect(nextActions()).toHaveLength(1)
-      expect(nextActions()[0]?.textContent).toContain("Next: Billing")
+      expect(nextActions()[0]?.textContent).toContain("Next")
       expect(kindOf()).toBe("next")
       expect(
         doc().querySelector<HTMLTextAreaElement>('textarea[aria-label="Reply to the agent"]')
@@ -341,10 +340,10 @@ describe("commenting on touch", () => {
     tap(doc().querySelector("#block-intro .block-body p") as Element)
     await tick()
     const bar = doc().querySelector("[data-action-bar]")
-    expect(bar?.textContent).toContain("Intro")
-    expect(doc().querySelector("#block-intro .block-body")?.getAttribute("data-targeted")).toBe(
-      "true",
-    )
+    // The paragraph is picked, not the whole block.
+    expect(bar?.textContent).toContain("Some words")
+    const targeted = [...doc().querySelectorAll('[data-targeted="true"]')]
+    expect(targeted.map((el) => el.getAttribute("data-part"))).toEqual(["part:paragraph:1:Intro"])
     tap(doc().querySelector("#block-intro .block-body p") as Element)
     await tick()
     expect(doc().querySelector("[data-action-bar]")).toBeNull()
@@ -435,7 +434,7 @@ describe("commenting with a mouse", () => {
     touch = false
     setup.blocks = [text("intro", "Intro", "Some words")]
     const dispose = await mountPage()
-    expect(doc().querySelector('[aria-label="Comment on this block"]')).not.toBeNull()
+    expect(doc().querySelector('[aria-label="Comment on this paragraph"]')).not.toBeNull()
     tap(doc().querySelector("#block-intro .block-body p") as Element)
     await tick()
     expect(doc().querySelector("[data-action-bar]")).toBeNull()

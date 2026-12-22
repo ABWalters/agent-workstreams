@@ -1,0 +1,129 @@
+import { insertAt } from "@status-hub/core"
+import { router } from "expo-router"
+import { useRef, useState } from "react"
+import { Image, Pressable, StyleSheet, TextInput, View } from "react-native"
+import { DictationStrip } from "../composer/DictationStrip.tsx"
+import { useDictation } from "../composer/useDictation.ts"
+import { choosePicture } from "../native/pictures.ts"
+import { useHub, useStore } from "./hub.tsx"
+import { Button, Icon, T } from "./kit.tsx"
+import { color, font } from "./theme.ts"
+
+export function StartForm({ onPick }: { onPick: () => void }) {
+  const hub = useHub()
+  const state = useStore(hub.start)
+  const { chosen, ended } = state
+  // The draft is the core's own store, updated as the key is pressed: it owns the text.
+  const text = state.draft.text
+  const caret = useRef<{ start: number; end: number } | null>(null)
+  const [before, setBefore] = useState<string | null>(null)
+  const type = (next: string) => {
+    setBefore(null)
+    hub.start.setText(next)
+  }
+  const into = useDictation((words) => {
+    const at = caret.current ?? { start: text.length, end: text.length }
+    setBefore(text)
+    hub.start.setText(insertAt(text, at.start, at.end, words).value)
+  })
+  const undo = before === null ? null : () => type(before)
+  const recording = into.state.phase === "recording"
+  const attach = () =>
+    choosePicture(({ base64, mime }) => {
+      const type = mime.split("/")[1] ?? "jpeg"
+      void hub.start.attach(`photo.${type === "jpeg" ? "jpg" : type}`, base64)
+    })
+  const submit = async () => {
+    if (!(await hub.start.submit())) return
+    hub.home.refresh()
+    router.back()
+  }
+  return (
+    <>
+      <Pressable accessibilityRole="button" onPress={onPick} style={styles.to}>
+        <T style={styles.muted}>To</T>
+        <View style={styles.grow}>
+          <T style={styles.bold} numberOfLines={1}>
+            {chosen?.title ?? `${ended ? `${ended.title} has ended. ` : ""}Choose a session`}
+          </T>
+          {chosen && (
+            <T style={styles.meta}>
+              {chosen.project || "no folder"}
+              {state.fromDefault ? " · last used" : ""}
+            </T>
+          )}
+        </View>
+        <T style={styles.bold}>Change</T>
+      </Pressable>
+      <TextInput
+        style={styles.field}
+        value={text}
+        onChangeText={type}
+        onSelectionChange={(e) => {
+          caret.current = e.nativeEvent.selection
+        }}
+        placeholder="What should the agent work on?"
+        accessibilityLabel="Message"
+        multiline
+        autoFocus
+      />
+      <DictationStrip into={into} onUndo={undo} />
+      <View style={styles.images}>
+        {state.images.map((name) => (
+          <Pressable
+            key={name}
+            accessibilityRole="button"
+            accessibilityLabel="Remove picture"
+            onPress={() => hub.start.setImages(state.images.filter((n) => n !== name))}
+          >
+            <Image source={{ uri: `${hub.origin}/api/uploads/${name}` }} style={styles.thumb} />
+          </Pressable>
+        ))}
+      </View>
+      {!!state.error && <T style={styles.error}>{state.error}</T>}
+      <View style={styles.tools}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Attach a picture"
+          onPress={attach}
+          style={styles.tool}
+        >
+          <Icon name="photo" size={24} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={recording ? "Stop recording" : "Dictate"}
+          disabled={into.state.phase === "transcribing"}
+          onPress={into.toggle}
+          style={styles.tool}
+        >
+          <Icon name={recording ? "stop.circle.fill" : "mic"} size={24} />
+        </Pressable>
+        <View style={styles.grow} />
+        <Button label="Start" disabled={!state.canStart} onPress={() => void submit()} />
+      </View>
+    </>
+  )
+}
+
+const styles = StyleSheet.create({
+  to: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: color.borderStrong,
+  },
+  grow: { flex: 1 },
+  bold: { fontFamily: font.bold },
+  muted: { color: color.mutedForeground },
+  meta: { fontSize: 13, color: color.mutedForeground },
+  field: { minHeight: 140, fontSize: 17, fontFamily: font.sans, textAlignVertical: "top" },
+  images: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  thumb: { width: 72, height: 72, borderRadius: 12 },
+  error: { color: color.destructive },
+  tools: { flexDirection: "row", alignItems: "center" },
+  tool: { width: 44, height: 44, justifyContent: "center" },
+})

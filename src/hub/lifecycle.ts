@@ -1,7 +1,7 @@
 // Housekeeping facts about a workstream, for the cleanup skill: ages, how long the user has been
 // owed an answer, open comment threads and whether an agent is working on it now. Pure functions
 // over what the hub already derives; the Hub methods that call them live in hub.ts.
-import type { Holder, HubEvent, Thread, Turn, Workstream } from "../shared/types.ts"
+import type { Holder, HubEvent, Thread, Turn, Workstream } from "@status-hub/contract"
 
 const DAY_MS = 86_400_000
 

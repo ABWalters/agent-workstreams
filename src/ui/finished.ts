@@ -1,6 +1,6 @@
 // The words of the Finished card: when the workstream finished and how long it took. Pure, so the
 // tests read them without rendering. Times are local, as the rest of the viewer shows them.
-import type { HubEvent, Workstream } from "../shared/types.ts"
+import type { HubEvent, Workstream } from "@status-hub/contract"
 
 // When the workstream finished: its last change to the finished state, else its last update.
 export function finishedAt(workstream: Workstream, events: HubEvent[]): string {

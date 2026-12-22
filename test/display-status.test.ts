@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { displayStatus } from "../src/hub/turn.ts"
+import { displayStatus } from "@status-hub/contract"
 import { submitSeen, tempHub } from "./support.ts"
 
 let cleanup: () => void = () => {}

@@ -1,7 +1,7 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test"
+import type { BlockView, GroupedAsk, Interactive } from "@status-hub/contract"
 import { Window } from "happy-dom"
 import { createSignal } from "solid-js"
-import type { BlockView, GroupedAsk, Interactive } from "../src/shared/types.ts"
 import type { Actions } from "../src/ui/actions.ts"
 
 // The Asks group runs in a browser: a happy-dom window stands in for it. These tests drive the card
@@ -109,8 +109,7 @@ function blockOf(asks: GroupedAsk[] = QUESTIONS): BlockView {
 // Mounts the group on a page: drafts in storage, the page's own send as a spy.
 function mountPage(initial: BlockView = blockOf()) {
   const drafts = createDrafts("ws", win.localStorage as unknown as Storage)
-  const send = mock(() => {})
-  const actions = pageActions(drafts, { run: send, busy: () => false })
+  const actions = pageActions(drafts)
   const [block, setBlock] = createSignal(initial)
   const host = doc.createElement("div")
   doc.body.appendChild(host)
@@ -118,7 +117,7 @@ function mountPage(initial: BlockView = blockOf()) {
     () => <AskStack block={block()} stack={block().interactive as Stack} actions={actions} />,
     host as unknown as Element,
   )
-  return { host, send, setBlock, drafts }
+  return { host, setBlock, drafts }
 }
 
 const tick = async () => {
@@ -149,10 +148,7 @@ describe("choosing with the keyboard", () => {
     doc.body.appendChild(lone)
     const ask = q("only", "Pick one?", [opt("a", "A"), opt("b", "B")])
     const block = { ...blockOf([ask]), kind: "Ask", answered: false } as unknown as BlockView
-    const actions = pageActions(createDrafts("ws", win.localStorage as unknown as Storage), {
-      run: () => {},
-      busy: () => false,
-    })
+    const actions = pageActions(createDrafts("ws", win.localStorage as unknown as Storage))
     render(
       () => <AskBlock block={block} ask={ask as never} actions={actions} />,
       lone as unknown as Element,
@@ -168,7 +164,7 @@ describe("an Asks group on the page", () => {
   test("one question at a time, and a pick does not move on by itself", async () => {
     const { host } = mountPage()
     expect(questionLine(host)).toBe("Question 1 of 4")
-    expect(tabs(host)).toHaveLength(5)
+    expect(tabs(host)).toHaveLength(4)
 
     options(host)[1]?.click()
     await new Promise((r) => setTimeout(r, 450))
@@ -203,30 +199,28 @@ describe("an Asks group on the page", () => {
     expect(drafts.answerFor("release", "date")?.text).toBe("Early July")
   })
 
-  test("Review lists every answer, and its button posts the page's whole batch once", async () => {
-    const { host, send, drafts } = mountPage()
-    options(host)[1]?.click()
-    tabs(host).at(-1)?.click()
-    await tick()
-
-    const rows = [...host.querySelectorAll<HTMLElement>("[data-review-row]")]
-    expect(rows).toHaveLength(4)
-    expect(rows[0]?.textContent).toContain("Full set")
-    expect(rows[1]?.textContent).toContain("Not answered")
-
-    const sendButton = button(host, "Send 1 answer")
-    expect(sendButton).toBeDefined()
-    sendButton?.click()
-    expect(send).toHaveBeenCalledTimes(1)
-    expect(drafts.answerFor("release", "scope")?.choice).toEqual(["full"])
-  })
-
-  test("the Next button reads Review on the last question; Back is off on the first", async () => {
+  test("the last question's way on goes back to an open one, then to the page's Send", async () => {
     const { host } = mountPage()
+    const send = doc.createElement("button")
+    send.dataset.slot = "go"
+    doc.body.appendChild(send)
     expect(button(host, "Back")?.disabled).toBe(true)
+    expect(host.textContent).not.toContain("Review")
+
     tabs(host)[3]?.click()
     await tick()
-    expect(button(host, "Review")).toBeDefined()
+    button(host, "Next open")?.click()
+    await tick()
+    expect(questionLine(host)).toBe("Question 1 of 4")
+
+    for (let i = 0; i < 4; i++) {
+      tabs(host)[i]?.click()
+      await tick()
+      options(host)[0]?.click()
+    }
+    await tick()
+    button(host, "To Send")?.click()
+    expect(doc.activeElement).toBe(send as unknown as typeof doc.activeElement)
   })
 
   test("an edge-tab jump selects the named question and focuses its first option", async () => {
@@ -276,7 +270,7 @@ describe("an Asks group on the page", () => {
   })
 })
 
-// A chat card: its own state, no page and no Review. Each question is sent on its own.
+// A chat card: its own state, no page. Each question is sent on its own.
 function cardActions(): Actions {
   const [choice, setChoice] = createSignal<Record<string, string[]>>({})
   const [sent, setSent] = createSignal<Record<string, boolean>>({})
@@ -298,7 +292,7 @@ function cardActions(): Actions {
 }
 
 describe("an Asks group on a chat card", () => {
-  test("has no Review step; each question is sent on its own, then the card collapses", async () => {
+  test("each question is sent on its own, then the card collapses", async () => {
     const [block] = createSignal(blockOf())
     const actions = cardActions()
     const host = doc.createElement("div")

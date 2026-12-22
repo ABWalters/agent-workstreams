@@ -1,9 +1,15 @@
 // One chat card: a block (Ask or ActionRequired), a progress note, or the Finished card. It draws
 // the structured content the tool returned and answers through respond_from_card.
+
+import {
+  type BlockView,
+  displayStatus,
+  fingerprintOf,
+  type Turn,
+  type Workstream,
+} from "@status-hub/contract"
 import { createSignal, Match, Show, Switch } from "solid-js"
 import { render } from "solid-js/web"
-import { displayStatus } from "../hub/turn.ts"
-import { type BlockView, fingerprintOf, type Turn, type Workstream } from "../shared/types.ts"
 import { type Actions, settledAnswer } from "./actions.ts"
 import type { Reply } from "./api.ts"
 import { respondArguments } from "./card-args.ts"

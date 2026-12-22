@@ -5,13 +5,16 @@ import {
   type BridgeReply,
   CAPABILITY_OF,
   type Capability,
+  COMMAND_EVENT,
   type Haptic,
+  type PageCommand,
+  parseCommand,
   parseReply,
   READY_EVENT,
   REPLY_EVENT,
   type RequestType,
   reply,
-} from "../shared/bridge.ts"
+} from "@status-hub/contract"
 import { registerPushToken } from "./api.ts"
 
 export type NativeHost = { capabilities: readonly string[]; send: (message: unknown) => void }
@@ -73,4 +76,19 @@ export function registerPush(): void {
       await registerPushToken(answer.payload.token).catch(() => {})
     }
   })
+}
+
+// Tells the shell something about the page. Fire and forget.
+export function tell(type: RequestType, payload: Record<string, unknown> = {}): void {
+  void request(type, payload, 2000)
+}
+
+// The shell's commands. Returns the stop.
+export function onCommand(run: (command: PageCommand) => void): () => void {
+  const listen = (event: Event) => {
+    const command = parseCommand((event as CustomEvent).detail)
+    if (command) run(command)
+  }
+  window.addEventListener(COMMAND_EVENT, listen)
+  return () => window.removeEventListener(COMMAND_EVENT, listen)
 }

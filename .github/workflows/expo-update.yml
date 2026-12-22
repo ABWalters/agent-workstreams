@@ -7,8 +7,7 @@ on:
     branches: [main]
     paths:
       - apps/ios/**
-      - src/shared/**
-      - src/store/ids.ts
+      - packages/**
       - .github/workflows/expo-update.yml
   workflow_dispatch:
 
@@ -54,10 +53,13 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
         working-directory: apps/ios
       - if: steps.setup.outputs.ready
+        run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: apps/ios/tools/eas
+      - if: steps.setup.outputs.ready
         working-directory: apps/ios
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: >-
-          ./node_modules/.bin/eas update --channel expo-go --platform ios
+          ./tools/eas/node_modules/.bin/eas update --channel expo-go --platform ios
           --environment preview
           --message "main ${GITHUB_SHA::7}" --non-interactive

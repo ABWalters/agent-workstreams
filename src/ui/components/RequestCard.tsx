@@ -1,10 +1,11 @@
 // The card for a "start a workstream" message, at the top of Home until the agent creates the
 // workstream (then Home shows that workstream's card instead). Holding: undo ring. Waiting: sent,
 // no workstream yet. Not delivered: try again, or send to another session.
+
+import type { RequestView } from "@status-hub/contract"
+import { clock, requestModel } from "@status-hub/core"
 import { createResource, createSignal, onCleanup, onMount, Show } from "solid-js"
-import type { RequestView } from "../../shared/types.ts"
-import { getSessions, retryRequest, undoRequest } from "../compose-api.ts"
-import { clock } from "../sent.ts"
+import { transport } from "../platform.ts"
 import { restore } from "../startDraft.ts"
 import { HoldRing } from "./HoldRing.tsx"
 import { Pictures } from "./Pictures.tsx"
@@ -12,23 +13,20 @@ import { SentGlyph } from "./SentGlyph.tsx"
 import { SessionList } from "./SessionList.tsx"
 import { Button, Card, Icon } from "./ui.tsx"
 
-// After this long with no workstream the card says the session may be busy.
-export const STILL_WAITING_MS = 15 * 60 * 1000
-
 export function RequestCard(props: { request: RequestView; onHoldEnd: () => void }) {
   const r = () => props.request
   const [now, setNow] = createSignal(Date.now())
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
   const [choosing, setChoosing] = createSignal(false)
-  const [sessions] = createResource(choosing, (open) => (open ? getSessions() : undefined))
-  const seconds = () => Math.max(0, Math.ceil((Date.parse(r().holdUntil) - now()) / 1000))
-  const progress = () => {
-    const total = Date.parse(r().holdUntil) - Date.parse(r().at)
-    return total > 0 ? (Date.parse(r().holdUntil) - now()) / total : 0
-  }
-  const gone = () => r().toStatus === "gone"
-  const stale = () => now() - Date.parse(r().sentAt ?? r().at) > STILL_WAITING_MS
+  const [sessions] = createResource(choosing, (open) =>
+    open ? transport.getSessions() : undefined,
+  )
+  const model = () => requestModel(r(), now())
+  const seconds = () => model().seconds
+  const progress = () => model().progress
+  const gone = () => model().gone
+  const stale = () => model().stale
 
   onMount(() => {
     let ended = false
@@ -56,7 +54,7 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
   // Undo puts the message and the session back in the pill, as they were.
   const undo = () =>
     act(async () => {
-      await undoRequest(r().id)
+      await transport.undoRequest(r().id)
       restore({
         text: r().text,
         to: r().to,
@@ -70,9 +68,9 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
         <div class="flex items-center gap-3">
           <HoldRing seconds={seconds()} progress={progress()} />
           <h3 class="font-serif text-heading font-medium text-foreground">
-            Sending…{" "}
+            {model().fact}{" "}
             <Show when={seconds() > 0}>
-              <span class="text-muted-foreground">Undo for {seconds()} s.</span>
+              <span class="text-muted-foreground">{model().context}</span>
             </Show>
           </h3>
         </div>
@@ -89,12 +87,7 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
         <div class="flex items-center gap-3">
           <SentGlyph />
           <h3 class="font-serif text-heading font-medium text-foreground">
-            {stale() ? "Still waiting." : "Sent."}{" "}
-            <span class="text-muted-foreground">
-              {stale()
-                ? `${r().toTitle} may be busy.`
-                : `Waiting for ${r().toTitle} to start the workstream.`}
-            </span>
+            {model().fact} <span class="text-muted-foreground">{model().context}</span>
           </h3>
         </div>
         <Message request={r()} />
@@ -108,7 +101,7 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
               <Button
                 size="sm"
                 disabled={busy() || gone()}
-                onClick={() => void act(() => retryRequest(r().id))}
+                onClick={() => void act(() => transport.retryRequest(r().id))}
               >
                 Send again
               </Button>
@@ -124,12 +117,7 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
         <div class="flex min-w-0 items-center gap-3">
           <SentGlyph failed />
           <h3 class="min-w-0 font-serif text-heading font-medium text-foreground">
-            Not delivered.{" "}
-            <span class="text-muted-foreground">
-              {gone()
-                ? `${r().toTitle} has ended.`
-                : `${r().toTitle} could not be woken. Your message is kept.`}
-            </span>
+            {model().fact} <span class="text-muted-foreground">{model().context}</span>
           </h3>
         </div>
         <Message request={r()} />
@@ -139,7 +127,7 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
               variant="agent"
               size="sm"
               disabled={busy()}
-              onClick={() => void act(() => retryRequest(r().id))}
+              onClick={() => void act(() => transport.retryRequest(r().id))}
             >
               Try again
             </Button>
@@ -158,7 +146,7 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
               selected={null}
               onPick={(s) => {
                 setChoosing(false)
-                void act(() => retryRequest(r().id, s.id))
+                void act(() => transport.retryRequest(r().id, s.id))
               }}
             />
           </div>

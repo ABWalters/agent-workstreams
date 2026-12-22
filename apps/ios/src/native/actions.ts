@@ -2,7 +2,11 @@
 // keychain.
 import * as Haptics from "expo-haptics"
 import { Alert } from "react-native"
-import { type BridgeReply, type BridgeRequest, reply } from "../../../../src/shared/bridge.ts"
+import {
+  type BridgeReply,
+  type BridgeRequest,
+  reply,
+} from "../../../../packages/contract/src/bridge.ts"
 import { pushToken } from "./push.ts"
 
 const PLAY = {

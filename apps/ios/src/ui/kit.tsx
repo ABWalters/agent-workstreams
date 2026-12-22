@@ -1,0 +1,109 @@
+// The few pieces every screen is made of.
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect"
+import { type SFSymbol, SymbolView } from "expo-symbols"
+import type { ReactNode } from "react"
+import {
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  type TextProps,
+  View,
+  type ViewStyle,
+} from "react-native"
+import { color, font, shadow } from "./theme.ts"
+
+export function T({ style, ...props }: TextProps) {
+  return <Text {...props} style={[styles.text, style]} />
+}
+
+export function Glass({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const glass = isLiquidGlassAvailable()
+  const Box = glass ? GlassView : View
+  return <Box style={[!glass && styles.plain, style]}>{children}</Box>
+}
+
+export function Icon({ name, size = 20, tint }: { name: SFSymbol; size?: number; tint?: string }) {
+  return <SymbolView name={name} size={size} tintColor={tint ?? color.foreground} />
+}
+
+export function IconButton(props: { icon: SFSymbol; label: string; onPress: () => void }) {
+  return (
+    <Glass style={styles.round}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={props.label}
+        onPress={props.onPress}
+        style={styles.hit}
+      >
+        <Icon name={props.icon} />
+      </Pressable>
+    </Glass>
+  )
+}
+
+export function Button(props: {
+  label: string
+  onPress: () => void
+  quiet?: boolean
+  disabled?: boolean
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={props.disabled}
+      onPress={props.onPress}
+      style={[styles.button, props.quiet && styles.quiet, props.disabled && styles.disabled]}
+    >
+      <T style={[styles.buttonText, props.quiet && styles.quietText]}>{props.label}</T>
+    </Pressable>
+  )
+}
+
+export function Dot({ tone = color.agent }: { tone?: string }) {
+  return <View style={[styles.dot, { backgroundColor: tone }]} />
+}
+
+export function Pill({ text, ink = color.agentInk }: { text: string; ink?: string }) {
+  return (
+    <View style={[styles.pill, { borderColor: ink }]}>
+      <Dot tone={ink} />
+      <T style={[styles.pillText, { color: ink }]}>{text}</T>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  text: { fontFamily: font.sans, fontSize: 15, color: color.foreground },
+  plain: {
+    backgroundColor: color.background,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: color.borderStrong,
+    ...shadow,
+  },
+  round: { width: 44, height: 44, borderRadius: 22 },
+  hit: { flex: 1, alignItems: "center", justifyContent: "center" },
+  button: {
+    minHeight: 40,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 18,
+    borderRadius: 999,
+    backgroundColor: color.primary,
+  },
+  quiet: { backgroundColor: color.background, borderWidth: 1, borderColor: color.borderStrong },
+  disabled: { opacity: 0.4 },
+  buttonText: { fontFamily: font.bold, color: color.onPrimary },
+  quietText: { color: color.foreground },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 24,
+    paddingHorizontal: 9,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  pillText: { fontSize: 12 },
+})

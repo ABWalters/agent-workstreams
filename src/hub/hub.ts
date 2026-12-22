@@ -2,11 +2,7 @@
 // what happens when one changes. The MCP tools and the viewer are thin adapters over this class.
 import { createHash } from "node:crypto"
 import { existsSync } from "node:fs"
-import { ADVICE, LIMITS, lengthProblem, markdownWarning } from "../mdx/limits.ts"
-import { BlockError, type Described, describeBlock } from "../mdx/mdx.ts"
-import { settledDecisions } from "../mdx/settled.ts"
-import { isBatchId } from "../shared/batch-id.ts"
-import { sentSummary } from "../shared/sent.ts"
+import type { ReadRequest } from "@status-hub/contract"
 import {
   type Archive,
   type ArchiveReason,
@@ -15,11 +11,13 @@ import {
   type Batch,
   type BlockRef,
   type BlockView,
+  displayStatus,
   type GroupedAsk,
   type HomeEntry,
   type HomeResponse,
   type HubEvent,
   type Interactive,
+  isBatchId,
   type Notification,
   type NudgeView,
   needsYou,
@@ -35,8 +33,20 @@ import {
   type Turn,
   type Workstream,
   type WorkstreamView,
-} from "../shared/types.ts"
+} from "@status-hub/contract"
+import {
+  ADVICE,
+  LIMITS,
+  lengthProblem,
+  markdownWarning,
+  pageProblem,
+  pageSize,
+} from "../mdx/limits.ts"
+import { BlockError, type Described, describeBlock } from "../mdx/mdx.ts"
+import { settledDecisions } from "../mdx/settled.ts"
+import { sentSummary } from "../shared/sent.ts"
 import { eventId, isBlockId, isWorkstreamId, slugify } from "../store/ids.ts"
+import { loadReads, saveReads } from "../store/reads.ts"
 import type { Page, Store } from "../store/store.ts"
 import { type AnswersRead, readAnswers } from "./answers.ts"
 import { importAsset, storeUpload } from "./assets.ts"
@@ -47,10 +57,15 @@ import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
 import { inlineHtml } from "./html.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
 import { nudgesOf, nudgeViewOf } from "./nudge.ts"
+import { outdatedHint } from "./outdated.ts"
 import type { RootOf, SessionInfo, SessionInfoOf } from "./owner.ts"
+import { applyRead, carryRead, type PageText, pageChanges, readCounts } from "./reads.ts"
 import type { SessionProbe } from "./sessions.ts"
+import { settleBlock } from "./settle.ts"
+import { Shelf, TELL_MS } from "./shelf.ts"
 import { NUDGE_COOLDOWN_MINUTES, nudgeText, STALE_MINUTES, staleOf } from "./stale.ts"
-import { displayStatus, turnOf } from "./turn.ts"
+import { turnOf } from "./turn.ts"
+import { Reminders, type Unupdated, unupdatedSince } from "./upkeep.ts"
 import type { WakeResult, Waker } from "./wake.ts"
 
 // `batch` is set when a submission lands, is undone, or is sent to the session. `home` is false
@@ -63,6 +78,8 @@ export type Change = {
   batch?: { id: string; state: "landed" | "undone" | "sent" | "undelivered" }
   // Set when a "start a workstream" request is sent, undone or started.
   request?: { id: string; state: string }
+  // Set when the user or the clock moved the workstream: it is not news to push.
+  quiet?: boolean
 }
 
 export type HubOptions = {
@@ -83,6 +100,8 @@ export type HubOptions = {
   staleMinutes?: number
   // Minutes between two nudges of one workstream (default NUDGE_COOLDOWN_MINUTES).
   nudgeCooldownMinutes?: number
+  // How long after the user archives the agent is told (default TELL_MS).
+  tellMs?: number
 }
 
 const MAX_BLOCK_BYTES = 64 * 1024
@@ -105,6 +124,7 @@ export class Hub {
   private sends = new Set<Promise<void>>()
   // Workstreams whose nudge is being delivered: the cooldown holds for them from the first tap.
   private nudging = new Set<string>()
+  private readonly reminders = new Reminders()
   // Batches being delivered now, so a retry cannot wake the session twice for one batch.
   private delivering = new Set<string>()
   // Agent writes per workstream, in this process: a write during a wake acknowledges its send.
@@ -122,6 +142,8 @@ export class Hub {
   private readonly sessionInfo: SessionInfoOf
   // Home's "start a workstream": the sessions to send to and the requests sent.
   readonly desk: Desk
+  // The user's Snooze and Archive.
+  readonly shelf: Shelf
 
   constructor(
     private readonly store: Store,
@@ -136,6 +158,14 @@ export class Hub {
     this.now = options.now ?? (() => new Date())
     this.roots = options.roots ?? (async (session) => session)
     this.sessionInfo = options.sessionInfo ?? (async () => undefined)
+    this.shelf = new Shelf({
+      store,
+      now: this.now,
+      tellMs: options.tellMs ?? TELL_MS,
+      openQuestions: (page) => this.openQuestions(page),
+      tell: (page, text) => this.tellAgent(page, text),
+      changed: (id, quiet) => this.changed(id, undefined, undefined, true, quiet),
+    })
     this.desk = new Desk({
       root: store.root,
       wake,
@@ -208,7 +238,7 @@ export class Hub {
   needsUser(id: string): boolean {
     try {
       const page = this.store.readPage(id)
-      if (page.archived) return false
+      if (page.archived || page.snoozed) return false
       const turn = this.turnFor(page, this.store.readEvents(id))
       const kind = displayStatus(page.state, turn).kind
       return kind === "needs" || kind === "blocked"
@@ -231,7 +261,7 @@ export class Hub {
           needsYou: displayStatus(page.state, turn).kind === "needs" ? this.unanswered(page.id) : 0,
           latestNote: notesOf(events)[0] ?? null,
           question: this.firstQuestion(page.id),
-          blocks: page.blocks.map((b) => ({ id: b.id, version: b.version })),
+          changes: readCounts(this.pageText(page), loadReads(this.store.dir(page.id))),
           sent: sentSummary(this.sendsOf(page.id)),
           stale: this.staleFor(page, events, turn),
           nudge: this.nudgesFor(page.id).at(-1) ?? null,
@@ -242,15 +272,21 @@ export class Hub {
         )
       }
     }
-    return entries.sort((a, b) => b.workstream.updatedAt.localeCompare(a.workstream.updatedAt))
+    // One that just came back goes to the top, as if it had been written.
+    const rank = ({ workstream: w }: HomeEntry) =>
+      w.back && w.back.at > w.updatedAt ? w.back.at : w.updatedAt
+    return entries.sort((a, b) => rank(b).localeCompare(rank(a)))
   }
 
   // Home's payload: every workstream, and the main chats that own them with their counts. A session
   // whose title cannot be read is labelled with a short id.
   async home(): Promise<HomeResponse> {
-    const entries = this.list().filter((e) => !e.workstream.archived)
+    const all = this.list()
+    const isAway = (e: HomeEntry) => !!(e.workstream.archived || e.workstream.snoozed)
+    const entries = all.filter((e) => !isAway(e))
+    const away = all.filter(isAway)
     const sessions = new Map<string, SessionSummary>()
-    for (const entry of entries) {
+    for (const entry of [...entries, ...away]) {
       const owner = entry.workstream.owner
       if (!owner) continue
       let summary = sessions.get(owner)
@@ -265,11 +301,13 @@ export class Hub {
         }
         sessions.set(owner, summary)
       }
+      if (isAway(entry)) continue
       summary.workstreamCount += 1
       if (needsYou(entry)) summary.needsYouCount += 1
     }
     return {
       home: entries,
+      away,
       sessions: [...sessions.values()].sort((a, b) => a.title.localeCompare(b.title)),
       requests: await this.desk.views(),
     }
@@ -330,6 +368,11 @@ export class Hub {
       throw new HubError("use finish_workstream to finish a workstream")
     if (summary !== undefined) summaryLimit(summary)
     const page = this.page(id)
+    if (state === "waiting" && this.unanswered(id) === 0) {
+      throw new HubError(
+        `${id} has no open question or action, so the user has nothing to do. Add an Ask, Asks or ActionRequired block (put_block), then set waiting. An open one already shows "Waiting on you".`,
+      )
+    }
     page.state = state
     if (summary !== undefined) page.summary = summary.trim()
     this.touch(page)
@@ -399,13 +442,41 @@ export class Hub {
   ): { kind: string; interactive: Interactive | null; warnings: string[] } {
     const page = this.page(id)
     const prepared = this.prepareBlock(id, block, mdx)
+    this.requireRoom(page, [prepared])
     const at = this.stamp()
-    this.settle(page, prepared, at)
-    const marked = prepared.source.trim() !== "" && this.place(page, prepared, after, at)
+    const removed = this.settle(page, prepared, at)
+    const revision = (page.revision ?? 0) + 1
+    const marked = prepared.source.trim() !== "" && this.place(page, prepared, after, at, revision)
+    if (marked || removed) page.revision = revision
     const acked = this.touch(page)
-    const home = marked || prepared.source.trim() === "" || acked
+    const ended = this.shelf.newQuestions(id)
+    const home = marked || prepared.source.trim() === "" || acked || ended
     this.changed(id, undefined, marked ? [block] : [], home)
     return { kind: prepared.kind, interactive: prepared.interactive, warnings: prepared.warnings }
+  }
+
+  // What differs from what the user last read, and the user's reads (hub/reads.ts).
+  markRead(id: string, request: ReadRequest): void {
+    const page = this.page(id)
+    const dir = this.store.dir(id)
+    const at = this.stamp().toISOString()
+    const next = applyRead(this.pageText(page), loadReads(dir), request, at)
+    if (!next) return
+    saveReads(dir, next)
+    this.changed(id)
+  }
+
+  private pageText(page: Page): PageText {
+    return {
+      blocks: page.blocks,
+      updatedAt: page.updatedAt,
+      sends: this.store
+        .readBatches(page.id)
+        .filter((b) => !b.nudge && b.state !== "undone")
+        .map((b) => b.at)
+        .sort(),
+      text: (block) => this.readBlock(page.id, block),
+    }
   }
 
   // Puts several blocks in order, all or nothing: every block is checked before the page changes.
@@ -422,31 +493,49 @@ export class Hub {
       seen.add(item.id)
       return this.prepareBlock(id, item.id, item.mdx)
     })
+    this.requireRoom(page, prepared, reset)
     const at = this.stamp()
     const cleared = reset && page.blocks.length > 0
+    // What a reset takes off, so a block it puts back unchanged keeps its revision.
+    const previous = new Map(
+      (cleared ? page.blocks : []).map((ref) => [
+        ref.id,
+        { source: this.readBlock(id, ref.id), ref },
+      ]),
+    )
     if (cleared) this.archive(page, "reset", at, page.blocks)
     const marked: string[] = []
+    const revision = (page.revision ?? 0) + 1
+    let changed = [...previous.keys()].some((old) => !seen.has(old))
     for (const block of prepared) {
-      this.settle(page, block, at)
-      if (block.source.trim() !== "" && this.place(page, block, undefined, at)) {
+      if (this.settle(page, block, at)) changed = true
+      if (block.source.trim() === "") continue
+      const same = previous.get(block.block)
+      const kept = same?.source === block.source ? same.ref : undefined
+      if (this.place(page, block, undefined, at, kept?.revision ?? revision, kept)) {
         marked.push(block.block)
+        if (!kept) changed = true
       }
     }
+    if (changed) page.revision = revision
     const acked = this.touch(page)
+    const ended = this.shelf.newQuestions(id)
     // A reset, a removal, a placed block or an acknowledged send can change Home's counts and
     // list; nothing else does.
     const home =
-      cleared || prepared.some((b) => b.source.trim() === "") || marked.length > 0 || acked
+      cleared || prepared.some((b) => b.source.trim() === "") || marked.length > 0 || acked || ended
     this.changed(id, undefined, marked, home)
     return prepared.map(({ block, kind, warnings }) => ({ id: block, kind, warnings }))
   }
 
   // Settled Decisions in a block are archived at once. A block that is settled entirely leaves the
   // page (its earlier version is archived with its comments, as a removal).
-  private settle(page: Page, prepared: Prepared, at: Date): void {
-    if (prepared.settled.length === 0) return
+  // True when the block left the page.
+  private settle(page: Page, prepared: Prepared, at: Date): boolean {
+    if (prepared.settled.length === 0) return false
     const existing = page.blocks.find((b) => b.id === prepared.block)
-    if (prepared.source.trim() === "" && existing) this.archive(page, "removed", at, [existing])
+    const removed = prepared.source.trim() === "" && existing !== undefined
+    if (removed) this.archive(page, "removed", at, [existing])
     const stamp = this.stamp()
     const archive: Archive = {
       id: eventId(stamp),
@@ -460,6 +549,34 @@ export class Hub {
       })),
     }
     this.store.writeArchive(page.id, archive)
+    return removed
+  }
+
+  // Refuses a write that would grow the page past its limits, before anything changes.
+  private requireRoom(page: Page, prepared: Prepared[], reset = false): void {
+    const current = new Map(page.blocks.map((b) => [b.id, this.readBlock(page.id, b.id)]))
+    const next = new Map(reset ? [] : current)
+    for (const block of prepared) {
+      if (block.source.trim() !== "") next.set(block.block, block.source)
+      else if (block.settled.length > 0) next.delete(block.block)
+    }
+    limited(pageProblem(pageSize(current.values()), pageSize(next.values())))
+  }
+
+  // Names the live blocks left unchanged for several revisions, except those still waiting on the
+  // user. Empty when there is nothing to ask about.
+  outdatedHint(id: string): string {
+    const page = this.page(id)
+    const answered = this.answeredKeys(page)
+    const revision = page.revision ?? 0
+    return outdatedHint(
+      page.blocks.flatMap((ref) => {
+        const source = this.readBlock(id, ref.id)
+        const { interactive } = describeBlock(ref.id, source, { internal: true })
+        if (pendingOf(ref.id, interactive, answered) > 0) return []
+        return [{ id: ref.id, age: revision - (ref.revision ?? 0), source }]
+      }),
+    )
   }
 
   // Archives the block with its comments, then takes it off the page.
@@ -468,6 +585,7 @@ export class Hub {
     const ref = page.blocks.find((b) => b.id === block)
     if (!ref) throw notFound(`block "${block}" in ${id}`)
     this.archive(page, "removed", this.stamp(), [ref])
+    page.revision = (page.revision ?? 0) + 1
     this.touch(page)
     this.changed(id)
   }
@@ -542,6 +660,7 @@ export class Hub {
       summaryLimit(change.summary)
       page.summary = change.summary.trim()
     }
+    this.shelf.agentWrote(page)
     this.store.writePage(page)
     this.changed(id)
     return toWorkstream(page)
@@ -562,6 +681,7 @@ export class Hub {
       )
     }
     page.archived = { at: this.stamp().toISOString(), reason: why }
+    page.snoozed = undefined
     this.store.writePage(page)
     this.changed(id)
     return toWorkstream(page)
@@ -735,6 +855,7 @@ export class Hub {
       }
     }
     await this.desk.flushHeld()
+    this.shelf.start()
     while (this.sends.size > 0) await Promise.all([...this.sends])
   }
 
@@ -1062,9 +1183,83 @@ export class Hub {
       set.add(r.batch)
       picked.set(r.workstream, set)
     }
-    if (opts.pickup !== false)
-      for (const [workstream, batches] of picked) this.pickup(workstream, batches)
+    if (opts.pickup !== false) {
+      for (const [workstream, batches] of picked) {
+        this.pickup(workstream, batches)
+        this.settleAnswered(workstream, new Set(found.map((r) => r.block)))
+      }
+    }
     return { responses: found, cursor: found.at(-1)?.id ?? opts.since ?? null }
+  }
+
+  // The agent has read these blocks' responses: each clearly answered question becomes a
+  // Decision (hub/settle.ts). The question as asked is archived, and the send keeps its labels.
+  // Not an agent write: it acknowledges nothing and leaves the page's age as it was.
+  private settleAnswered(id: string, blocks: Set<string | null>): void {
+    for (const { id: block } of this.page(id).blocks) {
+      if (!blocks.has(block)) continue
+      const page = this.page(id)
+      const ref = page.blocks.find((b) => b.id === block) as BlockRef
+      const events = liveEvents(page, this.store.readEvents(id))
+      const responses = events.filter((e): e is Response => e.type === "response")
+      const source = this.readBlock(id, block)
+      const { interactive } = describeBlock(block, source, { internal: true })
+      const settlement = settleBlock({
+        source,
+        interactive,
+        answers: matchingAnswers(responses.filter(isAnswer), block, interactive),
+        responses,
+        openComments: threadsOf(ref, events).some((t) => t.status !== "resolved"),
+      })
+      if (!settlement) continue
+      const { kind } = describeBlock(block, settlement.source, { internal: true })
+      const at = this.stamp()
+      this.store.writeArchive(id, {
+        id: eventId(at),
+        at: at.toISOString(),
+        reason: "settled",
+        blocks: [{ id: block, kind: ref.kind, mdx: source, comments: [] }],
+      })
+      const prepared = { block, kind, source: settlement.source }
+      const was = { version: ref.version, mdx: source }
+      this.place(page, prepared, undefined, at, page.revision ?? 0)
+      this.store.writePage(page)
+      const version = page.blocks.find((b) => b.id === block)?.version ?? was.version
+      const now = { version, mdx: this.readBlock(id, block), at: at.toISOString() }
+      const dir = this.store.dir(id)
+      const reads = carryRead(loadReads(dir), block, was, now)
+      if (reads) saveReads(dir, reads)
+      for (const batch of this.store.readBatches(id)) {
+        if (!batch.responses.some((r) => settlement.shown.has(r.id))) continue
+        this.store.writeBatch({
+          ...batch,
+          responses: batch.responses.map((r) => {
+            const shown = settlement.shown.get(r.id)
+            return shown ? { ...r, shown } : r
+          }),
+        })
+      }
+      this.changed(id, undefined, [block])
+    }
+  }
+
+  // The reminder for a tool reply: answered pages this session holds, or owns while no one else
+  // holds them, with no write since. "" when there is nothing new to say.
+  upkeepReminder(session: string): string {
+    const now = this.now().getTime()
+    const found: Unupdated[] = []
+    for (const id of this.store.listIds()) {
+      try {
+        const page = this.store.readPage(id)
+        if (page.archived || page.state === "finished" || page.state === "blocked") continue
+        if ((this.freshHolder(page) ?? page.owner) !== session) continue
+        const since = unupdatedSince(this.store.readBatches(id), now)
+        if (since) found.push({ id, since })
+      } catch {
+        // An unreadable page is already logged by list(); a reply must not fail for it.
+      }
+    }
+    return this.reminders.next(session, found, now)
   }
 
   // Asks the agent of a stale workstream for an update. It is woken the way answers wake it: the
@@ -1136,7 +1331,7 @@ export class Hub {
       .at(-1) as string
     return staleOf({
       state: page.state,
-      archived: page.archived !== undefined,
+      archived: page.archived !== undefined || page.snoozed !== undefined,
       turn,
       lastAgentWrite,
       batches: this.store.readBatches(page.id),
@@ -1156,6 +1351,7 @@ export class Hub {
       blocks: page.blocks.map((ref) => this.blockView(page, ref, events)),
       events,
       notes: notesOf(events),
+      changes: pageChanges(this.pageText(page), loadReads(this.store.dir(id))),
       archives: this.store.readArchives(id).map(summaryOf),
       undelivered: this.store
         .readBatches(id)
@@ -1183,8 +1379,13 @@ export class Hub {
 
   // Stores a picture an agent uploads (put_asset). The returned name goes in <Image asset=>.
   putAsset(id: string, name: string, base64: string): string {
-    this.page(id)
-    return storeUpload(this.store.assetDir(id), name, base64)
+    const page = this.page(id)
+    const asset = storeUpload(this.store.assetDir(id), name, base64)
+    if (this.shelf.agentWrote(page)) {
+      this.store.writePage(page)
+      this.changed(id)
+    }
+    return asset
   }
 
   private page(id: string): Page {
@@ -1196,6 +1397,7 @@ export class Hub {
   // True when the write acknowledged a send, which changes Home's pending-send count.
   private touch(page: Page): boolean {
     page.updatedAt = this.stamp().toISOString()
+    this.shelf.agentWrote(page)
     this.store.writePage(page)
     return this.wroteAgent(page.id)
   }
@@ -1203,6 +1405,8 @@ export class Hub {
   // The agent wrote to the page: every send it was woken for is acknowledged by this write.
   private wroteAgent(id: string): boolean {
     this.writes.set(id, (this.writes.get(id) ?? 0) + 1)
+    const page = this.store.readPage(id)
+    if (this.shelf.agentWrote(page)) this.store.writePage(page)
     return this.acknowledge(id)
   }
 
@@ -1236,12 +1440,19 @@ export class Hub {
   }
 
   // `blocks` names the blocks that were added or changed; the viewer marks them.
-  private changed(id: string, batch?: Change["batch"], blocks?: string[], home = true): void {
+  private changed(
+    id: string,
+    batch?: Change["batch"],
+    blocks?: string[],
+    home = true,
+    quiet = false,
+  ): void {
     for (const listener of this.listeners)
       listener({
         workstream: id,
         home,
         batch,
+        ...(quiet ? { quiet } : {}),
         ...(blocks && blocks.length > 0 ? { blocks } : {}),
       })
   }
@@ -1314,9 +1525,12 @@ export class Hub {
   // Returns true when the block is new or its content changed (the viewer marks it).
   private place(
     page: Page,
-    block: Prepared,
+    block: Pick<Prepared, "block" | "kind" | "source">,
     after?: string | null,
     at: Date = this.stamp(),
+    revision = 0,
+    // The ref a reset took off, when it puts the same text back: its version stays.
+    kept?: BlockRef,
   ): boolean {
     const stamp = at.toISOString()
     const existing = page.blocks.find((b) => b.id === block.block)
@@ -1335,11 +1549,11 @@ export class Hub {
       kind: block.kind,
       since: existing ? existing.since : stamp,
       ...(changed ? { changed } : {}),
-      createdAt: existing ? existing.createdAt : stamp,
-      updatedAt: existing && !edited ? existing.updatedAt : stamp,
-      version,
+      createdAt: existing?.createdAt ?? kept?.createdAt ?? stamp,
+      updatedAt: existing && !edited ? existing.updatedAt : (kept?.updatedAt ?? stamp),
+      version: kept?.version ?? version,
+      revision: existing && !edited ? (existing.revision ?? 0) : revision,
     }
-    if (edited && before !== undefined) this.store.writePrevBlock(page.id, block.block, before)
     const index =
       block.block === "finished"
         ? rest.length
@@ -1407,8 +1621,6 @@ export class Hub {
     const block = ref.id
     const mdx = this.readBlock(page.id, block)
     const described = describeBlock(block, mdx, { internal: true })
-    const previous = ref.version > 1 ? this.store.readPrevBlock(page.id, block) : undefined
-    const source = previous === undefined ? undefined : this.readBlock(page.id, block)
     const answers = matchingAnswers(
       liveEvents(page, events).filter((e): e is Response => e.type === "response" && isAnswer(e)),
       block,
@@ -1442,7 +1654,6 @@ export class Hub {
       version: ref.version,
       createdAt: ref.createdAt,
       updatedAt: ref.updatedAt,
-      ...(previous !== undefined && source !== undefined ? { previous, source } : {}),
       threads: threadsOf(ref, events),
     }
   }
@@ -1482,6 +1693,27 @@ export class Hub {
       }
     }
     return null
+  }
+
+  // One key per question still open on the page, for Snooze to tell a new one by.
+  private openQuestions(page: Page): string[] {
+    const answered = this.answeredKeys(page)
+    return page.blocks.flatMap((b) => {
+      const { interactive } = describeBlock(b.id, this.readBlock(page.id, b.id), { internal: true })
+      if (!interactive || pendingOf(b.id, interactive, answered) === 0) return []
+      if (interactive.type !== "asks") return [b.id]
+      return interactive.asks
+        .filter((a) => !answered.has(answerKeyNow(b.id, a.id, interactive)))
+        .map((a) => `${b.id}/${a.id}`)
+    })
+  }
+
+  // A word to the agent that carries no answers: the lease holder, else the owner.
+  private async tellAgent(page: Page, text: string): Promise<void> {
+    const session = this.freshHolder(page) ?? (await this.currentOwner(page))
+    if (!session) return
+    const result = await this.wakeSafely(session, text)
+    if (!result.delivered) console.warn(`status-hub: ${page.id}: ${result.reason}`)
   }
 
   // Needs you: one per unanswered Ask or ActionRequired, and one per unanswered question of a group.
@@ -1572,7 +1804,7 @@ function notesOf(events: HubEvent[]): Notification[] {
 }
 
 function toWorkstream(page: Page): Workstream {
-  const { blocks: _blocks, ...rest } = page
+  const { blocks: _blocks, revision: _revision, ...rest } = page
   return rest
 }
 

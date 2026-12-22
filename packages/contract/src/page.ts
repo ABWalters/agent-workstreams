@@ -1,0 +1,134 @@
+// The page and a shell that owns the composer. The shell holds the reply, its pictures and the
+// sender; the page holds answers, ticks and comments. Nothing typed into the composer crosses.
+
+// What the page says about itself, for the shell's composer.
+export type PageState = {
+  // The page needs the whole screen: one of its own fields is focused, or a comment sheet is open.
+  hidden: boolean
+  finished: boolean
+  // Open questions and actions.
+  open: number
+  // Nothing at all on the page needs you.
+  clear: boolean
+  // The page's drafts.
+  counts: { answers: number; done: number; left: number; comments: number }
+  // A picture of an answer is still uploading.
+  uploading: boolean
+  // The send still in its hold, and those the hub could not deliver.
+  held: string | null
+  undelivered: string[]
+  next: { id: string; title: string; needs: number; question: string | null } | null
+}
+
+// The page's drafts as they travel: the shape of the core's page half.
+export type PageDrafts = {
+  answers?: Record<string, { choice: string[]; text: string; images?: string[] }>
+  done?: string[]
+  left?: string[]
+  comments?: {
+    id: string
+    block: string
+    quote?: string
+    anchor?: string
+    text: string
+    images?: string[]
+    at: string
+  }[]
+  seen?: Record<string, string>
+}
+
+export type PageCommand =
+  // Jump to the first open question; show the pending comments.
+  | { type: "answer" }
+  | { type: "comments" }
+  // Each is answered by a "page.result" with the same seq.
+  | { type: "take"; seq: number }
+  | { type: "clear"; seq: number; drafts: PageDrafts }
+  | { type: "restore"; seq: number; drafts: PageDrafts }
+  // A batch was sent, undone or delivered again: read the page anew.
+  | { type: "sent" }
+  // The items the hub refused, to mark on their blocks; none clears the marks.
+  | {
+      type: "rejected"
+      items: { kind: string; block?: string }[]
+      errors: { index: number; error: string }[]
+    }
+
+export type PageResult = { seq: number; drafts?: PageDrafts; refused?: string }
+
+// The event the shell raises on the page's window.
+export const COMMAND_EVENT = "workstreams:command"
+
+type Check = (value: unknown) => boolean
+const string: Check = (v) => typeof v === "string"
+const number: Check = (v) => typeof v === "number" && Number.isFinite(v)
+const boolean: Check = (v) => typeof v === "boolean"
+const record = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v)
+const shape =
+  (fields: Record<string, Check>): Check =>
+  (v) =>
+    record(v) && Object.entries(fields).every(([name, check]) => check(v[name]))
+const list =
+  (check: Check): Check =>
+  (v) =>
+    Array.isArray(v) && v.every(check)
+const maybe =
+  (check: Check): Check =>
+  (v) =>
+    v === undefined || check(v)
+const orNull =
+  (check: Check): Check =>
+  (v) =>
+    v === null || check(v)
+const values =
+  (check: Check): Check =>
+  (v) =>
+    record(v) && Object.values(v).every(check)
+
+const DRAFTS = shape({
+  answers: maybe(values(shape({ choice: list(string), text: string }))),
+  done: maybe(list(string)),
+  left: maybe(list(string)),
+  comments: maybe(list(shape({ id: string, block: string, text: string, at: string }))),
+  seen: maybe(values(string)),
+})
+
+const STATE = shape({
+  hidden: boolean,
+  finished: boolean,
+  open: number,
+  clear: boolean,
+  counts: shape({ answers: number, done: number, left: number, comments: number }),
+  uploading: boolean,
+  held: orNull(string),
+  undelivered: list(string),
+  next: orNull(shape({ id: string, title: string, needs: number, question: orNull(string) })),
+})
+
+export const parsePageState = (value: unknown): PageState | null =>
+  STATE(value) ? (value as PageState) : null
+
+const RESULT = shape({ seq: number, drafts: maybe(DRAFTS), refused: maybe(string) })
+
+export const parsePageResult = (value: unknown): PageResult | null =>
+  RESULT(value) ? (value as PageResult) : null
+
+const COMMANDS: Record<PageCommand["type"], Check> = {
+  answer: () => true,
+  comments: () => true,
+  take: shape({ seq: number }),
+  clear: shape({ seq: number, drafts: DRAFTS }),
+  restore: shape({ seq: number, drafts: DRAFTS }),
+  sent: () => true,
+  rejected: shape({
+    items: list(shape({ kind: string })),
+    errors: list(shape({ index: number, error: string })),
+  }),
+}
+
+export function parseCommand(value: unknown): PageCommand | null {
+  if (!record(value) || typeof value.type !== "string") return null
+  if (!Object.hasOwn(COMMANDS, value.type)) return null
+  return COMMANDS[value.type as PageCommand["type"]](value) ? (value as PageCommand) : null
+}

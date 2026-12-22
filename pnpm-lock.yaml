@@ -184,6 +184,12 @@ importers:
       '@opencode/client':
         specifier: 2.6.6
         version: 2.6.6(effect@4.1.0)(solid-js@1.9.20)
+      '@status-hub/contract':
+        specifier: workspace:*
+        version: link:packages/contract
+      '@status-hub/core':
+        specifier: workspace:*
+        version: link:packages/core
       lucide-solid:
         specifier: ^1.94.0
         version: 1.94.0(solid-js@1.9.20)
@@ -251,6 +257,17 @@ importers:
       vite-plugin-solid:
         specifier: 2.11.17
         version: 2.11.17(solid-js@1.9.20)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0))
+
+  packages/contract: {}
+
+  packages/core:
+    dependencies:
+      '@status-hub/contract':
+        specifier: workspace:*
+        version: link:../contract
+      '@tanstack/query-core':
+        specifier: 5.108.9
+        version: 5.108.9
 
 packages:
 
@@ -795,6 +812,9 @@ packages:
     resolution: {integrity: sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==}
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
+
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
 
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
@@ -2242,6 +2262,8 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
       vite: 8.4.5(@types/node@26.6.12)(jiti@2.7.0)
+
+  '@tanstack/query-core@5.108.9': {}
 
   '@types/babel__core@7.20.5':
     dependencies:

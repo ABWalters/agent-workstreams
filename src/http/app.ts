@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join, normalize } from "node:path"
 import { BatchError, HubError } from "../hub/errors.ts"
 import type { Hub } from "../hub/hub.ts"
+import { parseReadRequest } from "../hub/reads.ts"
 import { createEvents, type Timing } from "../mcp/events.ts"
 import { mcpHandler } from "../mcp/handler.ts"
 import type { Push } from "../push/push.ts"
@@ -51,6 +52,8 @@ function upload(body: Record<string, unknown>): { name: string; base64: string }
   }
   return { name: body.name, base64: body.base64 }
 }
+
+const READS_LIMIT = 64 * 1024
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
 
@@ -218,6 +221,25 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     return json(res, 404, { error: "no such route" })
   }
   const id = parts[1]
+  // What the user has read, shared by every device.
+  if (parts[2] === "reads" && parts.length === 3) {
+    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
+    const request = parseReadRequest(await readJson(req, READS_LIMIT))
+    if (!request) return json(res, 400, { error: "send action open, all, read or unread" })
+    hub.markRead(id, request)
+    res.writeHead(204)
+    res.end()
+    return
+  }
+  // The user's Snooze, Archive, End snooze, Restore and Undo.
+  if (parts[2] === "shelf" && parts.length === 3) {
+    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
+    const { action, until } = await readJson(req, 1024)
+    hub.shelf.act(id, String(action), until)
+    res.writeHead(204)
+    res.end()
+    return
+  }
   if (req.method === "GET" && parts.length === 2) return json(res, 200, hub.view(id))
   if (req.method === "GET" && parts[2] === "archive" && parts[3] && parts.length === 4) {
     return json(res, 200, hub.archiveView(id, parts[3]))

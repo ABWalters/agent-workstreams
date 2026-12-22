@@ -8,7 +8,7 @@ import type {
   Option,
   StepSpec,
   TreeNode,
-} from "../shared/types.ts"
+} from "@status-hub/contract"
 import { fenceNode } from "./code.ts"
 import { type Node as GfmNode, resolveGfm } from "./gfm.ts"
 import { componentLimit, type Written } from "./limits.ts"

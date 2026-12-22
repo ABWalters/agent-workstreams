@@ -1,27 +1,18 @@
-// The one queue for every transient notice (the Sent toast, undelivered, dropped drafts). One shows
-// at a time; the rest wait in order. Module state, so any part of the page can announce.
+// The notice queue (packages/core/src/notices.ts) as Solid accessors. Module state, so any part of
+// the page can announce.
+import type { Notice } from "@status-hub/core"
 import { createSignal } from "solid-js"
+import { notices } from "./platform.ts"
 
-export type NoticeAction = { label: string; href?: string; run?: () => void }
-export type Notice = { id: number; text: string; ms: number; actions: NoticeAction[] }
+export { NOTICE_MS, type Notice, type NoticeAction } from "@status-hub/core"
 
-const [queue, setQueue] = createSignal<Notice[]>([])
-let nextId = 1
+const [queue, setQueue] = createSignal<Notice[]>(notices.getSnapshot())
+notices.subscribe(() => setQueue(() => notices.getSnapshot()))
 
 export const current = (): Notice | null => queue()[0] ?? null
 export const queued = (): number => queue().length - 1
 
-export function notify(input: Omit<Notice, "id">): number {
-  const id = nextId++
-  setQueue((q) => [...q, { ...input, id }])
-  return id
-}
-
-export function dismiss(id: number): void {
-  setQueue((q) => q.filter((n) => n.id !== id))
-}
-
+export const notify = notices.notify
+export const dismiss = notices.dismiss
 // Test seam: an empty queue.
-export function clearNotices(): void {
-  setQueue([])
-}
+export const clearNotices = notices.clear

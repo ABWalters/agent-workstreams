@@ -33,6 +33,17 @@ const config: ExpoConfig = {
     },
   },
   plugins: [
+    "expo-router",
+    "expo-font",
+    "expo-sqlite",
+    "@react-native-community/datetimepicker",
+    [
+      "expo-image-picker",
+      {
+        photosPermission: "Attaches pictures to your messages.",
+        cameraPermission: "Takes photos to attach to replies.",
+      },
+    ],
     [
       "expo-audio",
       {

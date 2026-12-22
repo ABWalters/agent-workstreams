@@ -1,0 +1,99 @@
+// Home's controller: it reads the hub, keeps the reading current and holds the user's choices. A
+// view renders `getSnapshot()` and calls the commands; it decides nothing itself.
+import { QueryClient, QueryObserver } from "@tanstack/query-core"
+import { type HomeReading, readHome } from "./compat.ts"
+import { deriveHome, type HomeSnapshot, type HomeTab, type Link, parseRoute } from "./home-model.ts"
+import { coalesce, connectLive } from "./live.ts"
+import { STALE_RECHECK_MS } from "./nudge.ts"
+import type { Ports } from "./ports.ts"
+import { keepRows } from "./rows.ts"
+import { FILTER_KEY, initialSessions } from "./session-filter.ts"
+import { createStore } from "./store.ts"
+
+export type HomeController = ReturnType<typeof createHome>
+
+export function createHome(
+  ports: Ports,
+  // Where the user arrived: the address's query and hash (an app passes empty strings).
+  at: { search: string; hash: string },
+  // How re-reads asked for close together become one.
+  frame?: (cb: () => void) => unknown,
+) {
+  let data: HomeReading | undefined
+  let picked = initialSessions(at.search, ports.storage)
+  let route = parseRoute(at.hash)
+  let link: Link = { offline: false, readAt: null }
+  const derive = () => deriveHome(data, picked, route, link)
+  const store = createStore<HomeSnapshot>(derive())
+  const render = () => store.set(derive())
+
+  const client = new QueryClient()
+  const observer = new QueryObserver<HomeReading>(client, {
+    queryKey: ["home"],
+    queryFn: async () => readHome(await ports.transport.getHome()),
+    retry: false,
+    networkMode: "always",
+    // A re-read keeps each unchanged row's object, so the row is not remounted.
+    structuralSharing: (prev, next) => {
+      const before = prev as HomeReading | undefined
+      const after = next as HomeReading
+      return { ...after, home: keepRows(before?.home, after.home, (e) => e.workstream.id) }
+    },
+  })
+  // Cancelling first: a read already under way may predate the write that asks for this one.
+  const refresh = () => {
+    void client.cancelQueries({ queryKey: ["home"] }).then(() => observer.refetch())
+  }
+
+  return {
+    getSnapshot: store.getSnapshot,
+    subscribe: store.subscribe,
+    refresh,
+    // Reads Home and keeps it current. Returns the stop.
+    start() {
+      const off = observer.subscribe((result) => {
+        const offline = result.isError
+        const readAt = result.dataUpdatedAt || link.readAt
+        const same = result.data === data && offline === link.offline
+        link = { offline, readAt }
+        // A failed read keeps what was here.
+        data = result.data ?? data
+        if (!same) render()
+      })
+      // A write re-reads Home only when it can change Home's list. A lost connection always re-reads.
+      const reread = coalesce(refresh, frame)
+      const disconnect = connectLive(
+        {
+          change: (change) => {
+            if (change.home) reread()
+          },
+          resync: reread,
+        },
+        ports,
+      )
+      // Time passing changes which workstreams are stale, and no write says so: read now and then.
+      const tick = setInterval(refresh, STALE_RECHECK_MS)
+      return () => {
+        clearInterval(tick)
+        disconnect()
+        off()
+        client.clear()
+      }
+    },
+    // The session filter: which main chats' workstreams Home shows, remembered on this device.
+    chooseSessions(ids: string[]) {
+      picked = ids
+      ports.storage.set(FILTER_KEY, JSON.stringify(ids))
+      render()
+    },
+    choose(tab: HomeTab) {
+      route = { ...route, tab }
+      render()
+    },
+    // The address changed under us (back, forward, a link).
+    navigate(hash: string) {
+      route = parseRoute(hash)
+      render()
+    },
+  }
+}

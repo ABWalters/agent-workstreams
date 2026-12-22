@@ -1,0 +1,14 @@
+{
+  "name": "@status-hub/core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@status-hub/contract": "workspace:*",
+    "@tanstack/query-core": "5.108.9"
+  }
+}

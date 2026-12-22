@@ -3,8 +3,8 @@
 // calls it directly.
 import { existsSync } from "node:fs"
 import { join } from "node:path"
+import type { Holder, KnownSession, RequestView, SessionsResponse } from "@status-hub/contract"
 import { IMAGE_NAME, imageList } from "../shared/images.ts"
-import type { Holder, KnownSession, RequestView, SessionsResponse } from "../shared/types.ts"
 import { storeUpload } from "./assets.ts"
 import { HubError } from "./errors.ts"
 import type { RootOf } from "./owner.ts"

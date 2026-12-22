@@ -2,19 +2,12 @@
 // undo countdown (Sending…), then says the send is with the agent, or that it was not delivered.
 // It leaves when the agent first writes (the receipt line replaces it). No spinner: it never claims
 // the agent is working, only how long the send has been with it.
+
+import type { BlockView, SentSend } from "@status-hub/contract"
+import { agentWords, clock, items } from "@status-hub/core"
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { pendingSends } from "../../shared/sent.ts"
-import type { BlockView, SentSend } from "../../shared/types.ts"
-import {
-  agentWords,
-  clock,
-  items,
-  keptLine,
-  markHeld,
-  type SentLine,
-  sentDay,
-  sentLines,
-} from "../sent.ts"
+import { keptLine, markHeld, type SentLine, sentDay, sentLines } from "../sent.ts"
 import { HoldRing } from "./HoldRing.tsx"
 import { Pictures } from "./Pictures.tsx"
 import { SentGlyph, SentWord } from "./SentGlyph.tsx"

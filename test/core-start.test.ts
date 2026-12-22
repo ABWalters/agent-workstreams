@@ -1,0 +1,116 @@
+import { describe, expect, test } from "bun:test"
+import type { HomeResponse, KnownSession } from "@status-hub/contract"
+import { createHome, createStart, type Ports, readHome } from "@status-hub/core"
+
+// Starting a workstream and reading an older hub, as a client without a DOM drives them.
+
+const session = (id: string, status: KnownSession["status"] = "online") =>
+  ({ id, title: id, project: "p", directory: "/w/p", lastSeen: null, status }) as KnownSession
+
+function client(saved: Record<string, string> = {}, refuse: string | null = null) {
+  const stored = new Map(Object.entries(saved))
+  const sent: unknown[] = []
+  const transport = {
+    getSessions: async () => ({
+      sessions: [session("a"), session("b"), session("old", "gone")],
+      lastUsed: "a",
+    }),
+    postRequest: async (input: unknown) => {
+      if (refuse) throw new Error(refuse)
+      sent.push(input)
+    },
+    upload: async (name: string) => `up-${name}`,
+  } as unknown as Ports["transport"]
+  const storage = {
+    get: (k: string) => stored.get(k) ?? null,
+    set: (k: string, v: string) => void stored.set(k, v),
+  }
+  return { start: createStart({ storage, transport }), sent, storage, transport }
+}
+
+describe("starting a workstream", () => {
+  test("goes to the last session used, and keeps the draft for the next client", async () => {
+    const { start, storage, transport } = client()
+    await start.load()
+    start.setText("compare hoses")
+    expect(start.getSnapshot()).toMatchObject({ chosen: { id: "a" }, fromDefault: true })
+    const again = createStart({ storage, transport })
+    expect(again.getSnapshot().draft.text).toBe("compare hoses")
+  })
+
+  test("a chosen session that has ended is not replaced by another", async () => {
+    const { start } = client()
+    await start.load()
+    start.pick("old")
+    start.setText("x")
+    expect(start.getSnapshot()).toMatchObject({ chosen: undefined, canStart: false })
+    expect(await start.submit()).toBe(false)
+  })
+
+  test("sends text and pictures, then clears the message and keeps the recipient", async () => {
+    const { start, sent } = client()
+    await start.load()
+    start.pick("b")
+    await start.attach("photo.jpg", "AA==")
+    expect(await start.submit()).toBe(true)
+    expect(sent).toEqual([{ to: "b", text: "", images: ["up-photo.jpg"] }])
+    expect(start.getSnapshot().draft).toEqual({ text: "", to: "b" })
+  })
+
+  test("a refusal keeps the draft and says why", async () => {
+    const { start } = client({}, "the session is busy")
+    await start.load()
+    start.setText("x")
+    expect(await start.submit()).toBe(false)
+    expect(start.getSnapshot()).toMatchObject({
+      error: "the session is busy",
+      draft: { text: "x" },
+    })
+  })
+})
+
+describe("a hub older than the client", () => {
+  const old = {
+    home: [{ workstream: { id: "w", state: "active" } }],
+    sessions: [],
+    requests: [],
+  } as unknown as HomeResponse
+
+  test("offers neither Snooze and Archive nor unread marks, and counts nothing unread", () => {
+    const read = readHome(old)
+    expect(read.features).toEqual({ shelf: false, reads: false })
+    expect(read.home[0]?.changes).toEqual({ opened: true, fresh: 0, updated: 0 })
+  })
+
+  test("offers them once the hub sends them", () => {
+    expect(readHome({ ...old, home: [], away: [] }).features).toEqual({ shelf: true, reads: true })
+  })
+
+  test("a failed read says offline and keeps what was read", async () => {
+    let down = false
+    const home = createHome(
+      {
+        storage: { get: () => null, set: () => {} },
+        transport: {
+          getHome: async () => {
+            if (down) throw new Error("no route")
+            return { ...old, home: [] }
+          },
+        } as unknown as Ports["transport"],
+        network: { onOnline: () => () => {} },
+        focus: { isFocused: () => true, onFocus: () => () => {} },
+      },
+      { search: "", hash: "" },
+    )
+    const stop = home.start()
+    const settled = () => new Promise((done) => setTimeout(done, 10))
+    expect(home.getSnapshot().loading).toBe(true)
+    await settled()
+    down = true
+    home.refresh()
+    await settled()
+    expect(home.getSnapshot()).toMatchObject({ offline: true, loading: false })
+    expect(home.getSnapshot().readAt).toBeGreaterThan(0)
+    stop()
+  })
+})

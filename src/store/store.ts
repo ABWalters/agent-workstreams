@@ -25,9 +25,10 @@ import type {
   HubEvent,
   Response,
   Workstream,
-} from "../shared/types.ts"
+} from "@status-hub/contract"
 
-export type Page = Workstream & { blocks: BlockRef[]; holder?: Holder | null }
+// `revision` counts the writes that changed the page's blocks.
+export type Page = Workstream & { blocks: BlockRef[]; holder?: Holder | null; revision?: number }
 
 // Writes `data` to a temp file beside `path`, then renames it over `path`.
 export function writeAtomic(path: string, data: string | Buffer): void {
@@ -114,16 +115,6 @@ export class Store {
     this.blockFile(id, `${block}.mdx`, mdx)
   }
 
-  // The MDX a block had before its last change: one level, replaced on each change.
-  readPrevBlock(id: string, block: string): string | undefined {
-    const path = join(this.dir(id), "blocks", `${block}.prev.mdx`)
-    return existsSync(path) ? readFileSync(path, "utf8") : undefined
-  }
-
-  writePrevBlock(id: string, block: string, mdx: string): void {
-    this.blockFile(id, `${block}.prev.mdx`, mdx)
-  }
-
   private blockFile(id: string, name: string, mdx: string): void {
     const dir = join(this.dir(id), "blocks")
     mkdirSync(dir, { recursive: true })
@@ -132,7 +123,6 @@ export class Store {
 
   removeBlock(id: string, block: string): void {
     rmSync(join(this.dir(id), "blocks", `${block}.mdx`), { force: true })
-    rmSync(join(this.dir(id), "blocks", `${block}.prev.mdx`), { force: true })
   }
 
   readArchives(id: string): Archive[] {

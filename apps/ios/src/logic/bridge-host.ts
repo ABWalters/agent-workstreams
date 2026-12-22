@@ -4,13 +4,16 @@ import {
   type BridgeReply,
   type BridgeRequest,
   CAPABILITIES,
+  type Capability,
   parseRequest,
   READY_EVENT,
   REPLY_EVENT,
-} from "../../../../src/shared/bridge.ts"
+} from "../../../../packages/contract/src/bridge.ts"
+import { COMMAND_EVENT, type PageCommand } from "../../../../packages/contract/src/page.ts"
 import { isHubPage } from "./links.ts"
 
-const MAX_MESSAGE = 4096
+// Room for a composer state with a long reply in it.
+const MAX_MESSAGE = 128_000
 
 export type Incoming =
   | { kind: "request"; request: BridgeRequest }
@@ -39,7 +42,11 @@ export function receive(
 
 // Run in the main frame after each load. `window.origin` is "null" in a sandboxed document even
 // when its URL is on the hub, so such a page gets nothing.
-export function bootstrapScript(secret: string, origin: string): string {
+export function bootstrapScript(
+  secret: string,
+  origin: string,
+  capabilities: readonly Capability[] = CAPABILITIES,
+): string {
   return `(function () {
   if (window.top !== window || window.origin !== ${JSON.stringify(origin)}) return
   var shim = window.ReactNativeWebView
@@ -50,7 +57,7 @@ export function bootstrapScript(secret: string, origin: string): string {
   Object.defineProperty(window, "workstreamsNative", {
     configurable: true,
     value: Object.freeze({
-      capabilities: Object.freeze(${JSON.stringify(CAPABILITIES)}),
+      capabilities: Object.freeze(${JSON.stringify(capabilities)}),
       send: function (message) { send(stringify({ secret: secret, message: message })) },
     }),
   })
@@ -60,4 +67,9 @@ export function bootstrapScript(secret: string, origin: string): string {
 
 export function replyScript(answer: BridgeReply, origin: string): string {
   return `if (window.origin === ${JSON.stringify(origin)}) window.dispatchEvent(new CustomEvent(${JSON.stringify(REPLY_EVENT)}, { detail: ${JSON.stringify(answer)} })); true;`
+}
+
+// A tap on the app's composer, raised in the page.
+export function commandScript(command: PageCommand, origin: string): string {
+  return `if (window.origin === ${JSON.stringify(origin)}) window.dispatchEvent(new CustomEvent(${JSON.stringify(COMMAND_EVENT)}, { detail: ${JSON.stringify(command)} })); true;`
 }

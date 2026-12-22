@@ -3,7 +3,6 @@ import {
   askKeyIntent,
   nextOpen,
   openingSelection,
-  REVIEW,
   reselect,
   type StepState,
   stepLabel,
@@ -40,9 +39,9 @@ describe("the selection when the questions change", () => {
     expect(reselect(before, ["a", "c"], "b")).toBe("c")
   })
 
-  test("a removed last question falls back to the one before it, then to Review", () => {
+  test("a removed last question falls back to the one before it, then to nothing", () => {
     expect(reselect(before, ["a", "b"], "c")).toBe("b")
-    expect(reselect(before, [], "c")).toBe(REVIEW)
+    expect(reselect(before, [], "c")).toBe("")
   })
 
   test("a reorder keeps the selection on its question", () => {
@@ -52,16 +51,12 @@ describe("the selection when the questions change", () => {
   test("an added question leaves the selection where it was", () => {
     expect(reselect(before, ["a", "x", "b", "c"], "b")).toBe("b")
   })
-
-  test("Review is never moved", () => {
-    expect(reselect(before, ["a"], REVIEW)).toBe(REVIEW)
-  })
 })
 
 describe("the step a group opens on", () => {
-  test("the first open question, or Review when none is open", () => {
+  test("the first open question, or the first when none is open", () => {
     expect(openingSelection(["a", "b"], states({ a: "sent" }))).toBe("b")
-    expect(openingSelection(["a", "b"], states({ a: "sent", b: "drafted" }))).toBe(REVIEW)
+    expect(openingSelection(["a", "b"], states({ a: "sent", b: "drafted" }))).toBe("a")
   })
 
   test("a sent answer wins over a draft on the same question", () => {

@@ -10,7 +10,7 @@ afterAll(() => dom.restore())
 test("typing a reply keeps the same Send button and does not replay its entrance", async () => {
   const { createMemo } = await import("solid-js")
   const { render } = await import("solid-js/web")
-  const { barState } = await import("../src/ui/bar.ts")
+  const { composerModel } = await import("@status-hub/core")
   const { Dock } = await import("../src/ui/Dock.tsx")
   const { createDrafts } = await import("../src/ui/drafts.ts")
   const drafts = createDrafts("dock", null)
@@ -21,23 +21,23 @@ test("typing a reply keeps the same Send button and does not replay its entrance
   document.body.append(container)
   const dispose = render(() => {
     // As on the page: a new state object for every change to the drafts.
-    const state = createMemo(() =>
-      barState({
+    const model = createMemo(() =>
+      composerModel({
         open: 0,
         counts: drafts.counts(),
         finished: false,
         failed: false,
-        hasNext: false,
+        next: null,
+        clear: true,
       }),
     )
     return (
       <Dock
         drafts={drafts}
         sending={false}
-        state={state()}
+        model={model()}
         next={null}
         clear
-        open={0}
         onAnswer={() => {}}
         onSend={() => {}}
       />

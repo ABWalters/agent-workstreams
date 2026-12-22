@@ -1,8 +1,10 @@
 // The Nudge button: asks the agent of an idle workstream for an update. A quiet pill, 44 px tall;
 // after a tap it reads "Nudged 00:12" and stays disabled until the hub would take another.
+
+import type { NudgeView, Stale } from "@status-hub/contract"
+import { nudgeButton } from "@status-hub/core"
 import { createSignal, onCleanup } from "solid-js"
-import type { NudgeView, Stale } from "../../shared/types.ts"
-import { nudgeButton, postNudge } from "../nudge.ts"
+import { nudge } from "../platform.ts"
 
 const TONE = {
   idle: "border-border-strong text-foreground",
@@ -38,7 +40,7 @@ export function NudgeButton(props: {
     setBusy(true)
     setError("")
     try {
-      setSent(await postNudge(props.workstream))
+      setSent(await nudge(props.workstream))
       props.onDone?.()
     } catch (e) {
       setError((e as Error).message)

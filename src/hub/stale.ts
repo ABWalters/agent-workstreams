@@ -1,6 +1,12 @@
 // When a workstream counts as stale, and what a nudge says. Pure, so the hub, Home and the tests
 // read one rule. The two numbers below are the only knobs (the hub options override them).
-import type { Batch, Stale, Turn, WorkstreamState } from "../shared/types.ts"
+import {
+  type Batch,
+  idleWords,
+  type Stale,
+  type Turn,
+  type WorkstreamState,
+} from "@status-hub/contract"
 
 // No agent write for this long, while the agent owns the turn, makes a workstream stale.
 export const STALE_MINUTES = 30
@@ -40,13 +46,6 @@ export function staleOf(input: StaleInput): Stale | null {
   const age = input.now - Date.parse(since)
   if (!(age >= input.thresholdMs)) return null
   return { since, minutes: Math.floor(age / MINUTE) }
-}
-
-// "12 min", "2 h", "1 d": how long, in the largest whole unit.
-export function idleWords(minutes: number): string {
-  if (minutes < 60) return `${Math.max(1, minutes)} min`
-  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h`
-  return `${Math.floor(minutes / (60 * 24))} d`
 }
 
 // What the agent is woken with. Short and imperative; it names the workstream and the idle time and

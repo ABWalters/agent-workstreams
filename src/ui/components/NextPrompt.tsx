@@ -2,8 +2,9 @@
 // a cobalt action (cobalt is the colour of what needs you), with a count badge and its first
 // question. When nothing else needs you it says so and offers Back to Home. Used under the reply
 // box, on the Sent card after a send, and in the D1 panel.
+
+import { type NextWorkstream, nextHref } from "@status-hub/core"
 import { Show } from "solid-js"
-import { type NextWorkstream, nextHref } from "../next.ts"
 import { Icon } from "./ui.tsx"
 
 export function NextPrompt(props: {

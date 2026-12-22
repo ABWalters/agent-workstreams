@@ -185,7 +185,7 @@ export function createAttachments(options: {
 }
 
 // Composers of a workstream holding pictures that are not ready. A whole-page Send (the Dock, the
-// Asks Review button) reads it, so it cannot post an answer without the picture it is waiting for.
+// composer) reads it, so it cannot post an answer without the picture it is waiting for.
 const [holds, setHolds] = createSignal<Record<string, number>>({})
 
 export const uploadsBlocked = (scope: string | null) => scope !== null && (holds()[scope] ?? 0) > 0

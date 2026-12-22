@@ -1,26 +1,33 @@
-// The one snackbar: a pill at the bottom of the viewport, centred, showing the head of the notice
-// queue. It holds while hovered or focused, dismisses on Escape and lifts above the reply box when
-// the box is in the way. A wrapper centres it, so the pill's own motion never fights the centring.
-import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js"
+// The one snackbar: a pill centred at the bottom of the page, showing the head of the notice queue
+// (snackbar.ts). It sits just above the bottom composer, so the composer never covers it, and it
+// follows the composer as the keyboard opens, the text grows or the page scrolls. Without a composer
+// it stays at the bottom edge, above the keyboard and the home-indicator inset. It holds while
+// hovered or focused, and dismisses on Escape or after NOTICE_MS.
+import { createEffect, createSignal, on, onCleanup, onMount, Show } from "solid-js"
 import { Portal } from "solid-js/web"
-import { current, dismiss, type Notice } from "../snackbar.ts"
+import { current, dismiss, NOTICE_MS, type Notice } from "../snackbar.ts"
 import { Icon } from "./ui.tsx"
 
 const EDGE = 24
 const GAP = 12
-const PILL_HEIGHT = 56
+
+// The CSS `bottom` of the pill. Above the composer's top edge when there is one: the composer's
+// rectangle already includes the keyboard lift, so no separate term is needed. Otherwise the edge
+// inset, the home-indicator inset and the keyboard inset (`--kb`).
+export function bottomFor(composerTop: number | undefined, viewportHeight: number): string {
+  if (composerTop === undefined) {
+    return `calc(${EDGE}px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px))`
+  }
+  return `${Math.max(EDGE, viewportHeight - composerTop + GAP)}px`
+}
 
 export function Snackbar(props: { anchor?: () => HTMLElement | undefined }) {
-  const [lift, setLift] = createSignal(EDGE)
+  const [bottom, setBottom] = createSignal(bottomFor(undefined, 0))
   const [held, setHeld] = createSignal(false)
 
-  // Above the reply box when it reaches into the notice's band; otherwise at the edge.
   const measure = () => {
     const box = props.anchor?.()
-    if (!box) return setLift(EDGE)
-    const r = box.getBoundingClientRect()
-    const inBand = r.bottom > window.innerHeight - EDGE - PILL_HEIGHT
-    setLift(inBand ? Math.max(EDGE, window.innerHeight - r.top + GAP) : EDGE)
+    setBottom(bottomFor(box?.getBoundingClientRect().top, window.innerHeight))
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -29,11 +36,12 @@ export function Snackbar(props: { anchor?: () => HTMLElement | undefined }) {
   // The hold timer. A new notice starts its full hold; hover or focus stops the clock and keeps
   // what was left.
   createEffect(
-    on([current, held], ([n, h], prev) => {
+    on([current, held], ([n, hovered], prev) => {
+      const h = hovered && !n?.undo
       if (prev && prev[0]?.id === n?.id) {
         if (h) remaining = Math.max(0, remaining - (Date.now() - started))
       } else if (n) {
-        remaining = n.ms
+        remaining = NOTICE_MS
       }
       clearTimeout(timer)
       if (!n || h) return
@@ -44,17 +52,27 @@ export function Snackbar(props: { anchor?: () => HTMLElement | undefined }) {
 
   onMount(() => {
     measure()
+    const vv = window.visualViewport
     const esc = (e: KeyboardEvent) => {
       const n = current()
       if (n && e.key === "Escape") dismiss(n.id)
     }
+    // The composer grows as text is typed, so the pill follows its height too.
+    const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure)
+    const box = props.anchor?.()
+    if (box) resized?.observe(box)
     window.addEventListener("scroll", measure, { passive: true })
     window.addEventListener("resize", measure)
+    vv?.addEventListener("resize", measure)
+    vv?.addEventListener("scroll", measure)
     document.addEventListener("keydown", esc)
     onCleanup(() => {
       clearTimeout(timer)
+      resized?.disconnect()
       window.removeEventListener("scroll", measure)
       window.removeEventListener("resize", measure)
+      vv?.removeEventListener("resize", measure)
+      vv?.removeEventListener("scroll", measure)
       document.removeEventListener("keydown", esc)
     })
   })
@@ -62,17 +80,19 @@ export function Snackbar(props: { anchor?: () => HTMLElement | undefined }) {
   return (
     <Portal>
       <Show when={current()} keyed>
-        {(n) => <Pill notice={n} lift={lift()} onHold={setHeld} />}
+        {(n) => <Pill notice={n} bottom={bottom()} onHold={setHeld} />}
       </Show>
     </Portal>
   )
 }
 
-function Pill(props: { notice: Notice; lift: number; onHold: (on: boolean) => void }) {
+function Pill(props: { notice: Notice; bottom: string; onHold: (on: boolean) => void }) {
+  // A pill replaced under the pointer gets no mouseleave.
+  onCleanup(() => props.onHold(false))
   return (
     <div
       class="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
-      style={{ bottom: `${props.lift}px` }}
+      style={{ bottom: props.bottom }}
     >
       <div
         role="status"
@@ -87,30 +107,20 @@ function Pill(props: { notice: Notice; lift: number; onHold: (on: boolean) => vo
       >
         <Icon name="check" />
         <span class="whitespace-nowrap">{props.notice.text}</span>
-        <For each={props.notice.actions}>
-          {(action) =>
-            action.href ? (
-              <a
-                href={action.href}
-                onClick={() => dismiss(props.notice.id)}
-                class="inline-flex h-9 shrink-0 items-center rounded-pill bg-overlay-muted px-4 font-semibold text-overlay-foreground no-underline"
-              >
-                {action.label}
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  action.run?.()
-                  dismiss(props.notice.id)
-                }}
-                class="inline-flex h-9 shrink-0 items-center rounded-pill bg-overlay-muted px-4 font-semibold text-overlay-foreground"
-              >
-                {action.label}
-              </button>
-            )
-          }
-        </For>
+        <Show when={props.notice.action} keyed>
+          {(action) => (
+            <button
+              type="button"
+              onClick={() => {
+                action.run()
+                dismiss(props.notice.id)
+              }}
+              class="inline-flex h-9 shrink-0 items-center rounded-pill bg-overlay-muted px-4 font-semibold text-overlay-foreground"
+            >
+              {action.label}
+            </button>
+          )}
+        </Show>
       </div>
     </div>
   )

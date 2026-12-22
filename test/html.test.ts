@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createServer, type Server } from "node:http"
+import type { TreeNode } from "@status-hub/contract"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
-import type { TreeNode } from "../src/shared/types.ts"
 import { tempHub } from "./support.ts"
 
 let server: Server

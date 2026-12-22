@@ -3,7 +3,7 @@
 // left "held"), only when it was routed to that subscription, and only until the agent has read it
 // with get_responses. An undone batch is never visible. The payload carries ids and a count, never
 // the answers: the agent reads those with get_responses.
-import type { Batch } from "../shared/types.ts"
+import type { Batch } from "@status-hub/contract"
 
 export type AnswersEvent = {
   eventId: string

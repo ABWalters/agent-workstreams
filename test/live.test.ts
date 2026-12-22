@@ -1,13 +1,12 @@
 import { describe, expect, test } from "bun:test"
-import type { Change } from "../src/ui/api.ts"
+import type { Change } from "@status-hub/core"
 import {
   coalesce,
   connectLive,
-  type EventSourceLike,
-  type LiveEnv,
+  type StreamLike as EventSourceLike,
+  keepRows,
   readsFor,
-} from "../src/ui/live.ts"
-import { keepRows } from "../src/ui/rows.ts"
+} from "@status-hub/core"
 
 // A stream the test drives by hand: it emits events, fails, and reopens like a browser's.
 class FakeStream implements EventSourceLike {
@@ -56,20 +55,38 @@ function target() {
   }
 }
 
+const listen = (on: ReturnType<typeof target>, type: string) => (listener: () => void) => {
+  on.addEventListener(type, listener)
+  return () => on.removeEventListener(type, listener)
+}
+
 function harness(withStream = true) {
   const streams: FakeStream[] = []
   const document = Object.assign(target(), { visibilityState: "visible" })
   const window = target()
-  const env: LiveEnv = {
-    openStream: withStream
-      ? (url) => {
-          const stream = new FakeStream(url)
-          streams.push(stream)
-          return stream
+  const env = {
+    network: {
+      openStream: withStream
+        ? (url: string) => {
+            const stream = new FakeStream(url)
+            streams.push(stream)
+            return stream
+          }
+        : undefined,
+      onOnline: listen(window, "online"),
+    },
+    focus: {
+      isFocused: () => document.visibilityState === "visible",
+      onFocus: (listener: () => void) => {
+        const offs = [
+          listen(document, "visibilitychange")(listener),
+          listen(window, "pageshow")(listener),
+        ]
+        return () => {
+          for (const off of offs) off()
         }
-      : undefined,
-    document,
-    window,
+      },
+    },
   }
   const calls = { changes: [] as Change[], resyncs: 0 }
   const disconnect = connectLive(

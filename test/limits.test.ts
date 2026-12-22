@@ -115,8 +115,8 @@ describe("write-time limits on workstream fields", () => {
       const ws = fixture.hub.create({ title: "Limits", owner: null })
       const at = chars(LIMITS.summary)
       const over = chars(LIMITS.summary + 1)
-      expect(() => fixture.hub.setState(ws.id, "waiting", at)).not.toThrow()
-      expect(() => fixture.hub.setState(ws.id, "waiting", over)).toThrow(
+      expect(() => fixture.hub.setState(ws.id, "active", at)).not.toThrow()
+      expect(() => fixture.hub.setState(ws.id, "active", over)).toThrow(
         `the limit is ${LIMITS.summary}`,
       )
       expect(() => fixture.hub.finish(ws.id, over)).toThrow(`the limit is ${LIMITS.summary}`)

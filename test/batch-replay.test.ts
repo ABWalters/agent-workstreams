@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
+import { newBatchId } from "@status-hub/contract"
 import { HubError } from "../src/hub/errors.ts"
 import type { Change } from "../src/hub/hub.ts"
-import { newBatchId } from "../src/shared/batch-id.ts"
 import { tempHub } from "./support.ts"
 
 // A viewer that loses the answer to a POST sends the same batch again. These tests replay the
@@ -142,7 +142,7 @@ describe("what a change says about Home", () => {
     hub.subscribe((change) => changes.push(change))
 
     hub.putBlock("replay", "note", "Some text")
-    hub.setState("replay", "waiting")
+    hub.setState("replay", "active")
     hub.putBlock("replay", "note", "New text")
 
     expect(changes.map((c) => c.home)).toEqual([false, true, true])

@@ -1,0 +1,53 @@
+import { expect, test } from "bun:test"
+import type { PageState } from "@status-hub/contract"
+import { createReply, replyView, type StoragePort, type TransportPort } from "@status-hub/core"
+
+function memory() {
+  const map = new Map<string, string>()
+  const port: StoragePort = { get: (k) => map.get(k) ?? null, set: (k, v) => void map.set(k, v) }
+  return { map, port }
+}
+
+const page: PageState = {
+  hidden: false,
+  finished: false,
+  open: 0,
+  clear: true,
+  counts: { answers: 0, done: 0, left: 0, comments: 0 },
+  uploading: false,
+  held: null,
+  undelivered: [],
+  next: null,
+}
+
+const make = (storage: StoragePort) =>
+  createReply({ workstream: "ws", storage, transport: {} as TransportPort })
+
+test("typing is saved a moment later, or at once when the app is put away", () => {
+  const { map, port } = memory()
+  const reply = make(port)
+  reply.type("hel")
+  reply.type("hello")
+  expect(map.size).toBe(0)
+  reply.save()
+  expect(make(port).drafts.getSnapshot().reply).toBe("hello")
+})
+
+test("the view names the next action from the page's counts and the reply", () => {
+  const reply = make(memory().port)
+  const view = (written: boolean) =>
+    replyView(reply.getSnapshot(), reply.sender.getSnapshot(), written)
+  expect(view(false)).toBeNull()
+  reply.receive({ v: 1, id: "1", type: "page.state", payload: page })
+  expect(view(false)?.model.primary.action).toBe("home")
+  expect(view(true)?.model.primary.label).toBe("Send reply")
+})
+
+test("a quote from the page and dictation go into the reply", () => {
+  const reply = make(memory().port)
+  reply.receive({ v: 1, id: "1", type: "reply.quote", payload: { quote: "this" } })
+  reply.insert("yes", null)
+  expect(reply.drafts.getSnapshot().reply).toBe('"this" yes')
+  reply.undoDictation()
+  expect(reply.drafts.getSnapshot().reply).toBe('"this" ')
+})

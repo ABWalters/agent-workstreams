@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
+import type { SentSend } from "@status-hub/contract"
 import type { JSX } from "solid-js"
-import type { SentSend } from "../src/shared/types.ts"
 import { installDom } from "../testing/dom.ts"
 
 // The next prompt runs in a browser: a happy-dom window stands in for it.

@@ -1,8 +1,23 @@
 # AGENTS.md
 
 This is a public repo: never commit personal details, machine paths, host names, secrets or
-private project names. Scope: this repo only. It is the status hub, one Bun and Solid app. Read `README.md` for what it
+private project names. Scope: this repo only. It is the status hub, one Bun and Solid app, with shared packages for other
+clients. Read `README.md` for what it
 does and how to run it, and `DESIGN.md` for the visual rules.
+
+## Layers
+
+- `packages/contract`: wire types, ids and the native bridge schema. No dependencies. `apps/ios`
+  imports its files by path.
+- `packages/core`: the headless logic every client shares (controllers with
+  `getSnapshot`/`subscribe`/commands, mutations, business rules; TanStack Query core for server
+  state). No Solid, React or DOM: the platform comes in through `src/ports.ts`.
+- `src/ui`: Solid views and the browser's side of the ports (`platform.ts`).
+- New features in an area that has moved (Home, Snooze and Archive, the Activity rows, nudges, the
+  bottom bar and next-workstream rules, the live connection, notices, starting a workstream) put their logic in the core,
+  with a scenario test against it; the view only renders and calls commands. Views never call
+  `fetch` or name an `/api/` path (`scripts/lint-core.ts`). The page, the reply composer and dictation have
+  not moved yet; do not widen the script's list of exceptions.
 
 ## Work
 

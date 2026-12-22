@@ -1,22 +1,33 @@
 // One block on the page, with its comment layer: the gutter "+" on hover, a text selection that
-// offers Comment or Quote in reply, the box under the block when Comment or "+" opens it, pending
-// comments as drafts, the sent thread, and the block's own rejection message after a failed send.
-import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import type { BlockView } from "../shared/types.ts"
+// offers Comment or Quote in reply, the box that Comment or "+" opens, pending comments as drafts,
+// the sent thread, and the block's own rejection message after a failed send. A block of several
+// pieces (parts.ts) takes comments piece by piece, and shows each under its piece.
+
+import type { BlockView } from "@status-hub/contract"
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
+import { partKey, partWord } from "../shared/anchor.ts"
 import type { Actions } from "./actions.ts"
-import { MarkBar, MarkLabel, WordDiff } from "./components/Changes.tsx"
+import type { Mark } from "./changes.ts"
+import { ChangeMark, ComparedWith } from "./components/ChangeMark.tsx"
 import { ComposeBox, PendingComment, SentThread } from "./components/Comments.tsx"
+import { ReadOnlyBlock } from "./components/ReadOnlyBlock.tsx"
+import type { SectionState } from "./components/Section.tsx"
 import { BlockChips } from "./components/TouchComment.tsx"
 import { Icon } from "./components/ui.tsx"
 import type { Drafts } from "./drafts.ts"
+import { foldsFor } from "./folds.ts"
+import { type Part, partsOf } from "./parts.ts"
 import { markQuote, quoteInReply } from "./quote.ts"
 import { Blocks } from "./render/Tree.tsx"
-import type { Unseen } from "./seen.ts"
-import { isTap, OWN_TAP, type PageUi } from "./target.ts"
+import { changedSince, holds, type Section, sectionsOf } from "./sections.ts"
+import { REVEAL } from "./sent.ts"
+import { isTap, OWN_TAP, type PageUi, partAt } from "./target.ts"
+import { treeDiff } from "./tree-diff.ts"
 
-type Selected = { quote: string; range: Range; x: number; y: number }
+type Selected = { quote: string; anchor?: string; range: Range; x: number; y: number }
 
 const MENU_HALF_WIDTH = 120
+const FOLD_LEVEL = "status-hub:fold-level"
 
 export function BlockFrame(props: {
   workstream: string
@@ -28,12 +39,11 @@ export function BlockFrame(props: {
   ui: PageUi
   coarse: boolean
   error?: string
-  // The change mark, when this block is new or updated and not yet seen.
-  mark?: Unseen
+  // The change mark, when this block is new or updated since the user last read it.
+  mark?: Mark
   // Set for a block that arrived or changed while the page is open: plays the arrival motion.
   arrival?: "new" | "updated"
-  // Called once the block has been half in view for 1.5 s (after its mark fades).
-  onSeen?: () => void
+  onUnread?: () => void
   // A finished page is read only: no gutter "+", no selection menu, no line comments. Comments that
   // exist stay readable.
   readOnly?: boolean
@@ -41,9 +51,18 @@ export function BlockFrame(props: {
   let content!: HTMLDivElement
   let menu: HTMLDivElement | undefined
   let root!: HTMLDivElement
-  const [fading, setFading] = createSignal(false)
-  const [diff, setDiff] = createSignal(false)
-  const changed = () => props.mark?.state === "updated" && props.block.previous !== undefined
+  const [diffOpen, setDiffOpen] = createSignal(false)
+  const before = () => (diffOpen() ? props.mark?.before : undefined)
+  const diff = createMemo(() => {
+    const old = before()
+    return old ? treeDiff(old.tree, props.block.tree) : null
+  })
+  // The changes shown inside the block, or null when they are not (closed, or shown apart).
+  const inline = () => {
+    const d = diff()
+    return d && !d.heavy ? d.tree : null
+  }
+  const apart = () => (inline() ? undefined : before())
   const [selected, setSelected] = createSignal<Selected | null>(null)
   const [quoted, setQuoted] = createSignal<Range | null>(null)
   const compose = () => props.drafts.state().compose
@@ -62,30 +81,61 @@ export function BlockFrame(props: {
     ])
   const stale = (at: string) => props.block.changed !== null && at < props.block.changed
 
-  // A marked block counts as seen once half of it has been in view for 1.5 s; its mark then fades.
-  createEffect(() => {
-    if (!props.mark || fading()) return
-    let dwell: ReturnType<typeof setTimeout> | undefined
-    let fade: ReturnType<typeof setTimeout> | undefined
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry && entry.intersectionRatio >= 0.5) {
-          dwell ??= setTimeout(() => {
-            setFading(true)
-            fade = setTimeout(() => props.onSeen?.(), 600)
-          }, 1500)
-        } else {
-          clearTimeout(dwell)
-          dwell = undefined
-        }
-      },
-      { threshold: [0.5] },
+  const parts = createMemo(() => partsOf(inline() ?? props.block.tree))
+  const keys = createMemo(() => new Set([...parts().values()].map((p) => partKey(p.anchor))))
+  // Where a comment shows: under its piece, or (null) under the block, which also takes the ones
+  // whose piece is gone or may no longer be the same after a change.
+  const place = (anchor: string | undefined, old = false) => {
+    const key = partKey(anchor)
+    return !old && key && keys().has(key) ? key : null
+  }
+
+  const sections = createMemo(() => sectionsOf(props.block.tree, props.block))
+  const folds = foldsFor(props.workstream)
+  const foldId = (s: Section) => `${props.block.id}/${s.key}`
+  const all = () => [...sections().byHeading.values()]
+  const fold = (list: Section[], close: boolean) =>
+    folds.set(
+      list.map((s) => ({ id: foldId(s), hashes: s.hashes })),
+      close,
     )
-    io.observe(root)
+  const sectionState = (s: Section): SectionState => {
+    const stored = s.foldable ? folds.get(foldId(s)) : undefined
+    const inside = holds(s, parts())
+    const writing = open() && inside(compose()?.anchor)
+    return {
+      closed: !!stored && !writing,
+      comments: props.block.threads.filter((t) => inside(t.anchor)).length,
+      pending: pending().filter((c) => inside(c.anchor)).length,
+      updated: stored ? changedSince(s, stored) : 0,
+    }
+  }
+  // A changed section that is still closed has not been read, so the block keeps its mark.
+  const unread = () => all().filter((s) => sectionState(s).closed && sectionState(s).updated > 0)
+
+  // Shift-click closes or opens every heading of that level on the page.
+  const toggle = (s: Section, shift: boolean) => {
+    const close = !sectionState(s).closed
+    if (!shift) return fold([s], close)
+    document.dispatchEvent(new window.CustomEvent(FOLD_LEVEL, { detail: [s.level, close] }))
+  }
+  onMount(() => {
+    const onLevel = (e: Event) => {
+      const [level, close] = (e as CustomEvent<[number, boolean]>).detail
+      fold(
+        all().filter((s) => s.foldable && s.level === level),
+        close,
+      )
+    }
+    // A jump to this block opens what changed inside it.
+    const onReveal = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === props.block.id) fold(unread(), false)
+    }
+    document.addEventListener(FOLD_LEVEL, onLevel)
+    document.addEventListener(REVEAL, onReveal)
     onCleanup(() => {
-      io.disconnect()
-      clearTimeout(dwell)
-      clearTimeout(fade)
+      document.removeEventListener(FOLD_LEVEL, onLevel)
+      document.removeEventListener(REVEAL, onReveal)
     })
   })
 
@@ -132,12 +182,16 @@ export function BlockFrame(props: {
       Math.max(rect.left + rect.width / 2, MENU_HALF_WIDTH),
       window.innerWidth - MENU_HALF_WIDTH,
     )
-    setSelected({ quote: text.slice(0, 500), range: range.cloneRange(), x, y: rect.top })
+    const at = range.commonAncestorContainer
+    const el = at instanceof Element ? at : at.parentElement
+    if (el?.closest("[data-notes]")) return
+    const { anchor } = partAt(el)
+    setSelected({ quote: text.slice(0, 500), anchor, range: range.cloneRange(), x, y: rect.top })
   }
 
   const comment = (s: Selected) => {
     setQuoted(s.range)
-    props.drafts.startCompose(props.block.id, s.quote)
+    props.drafts.startCompose(props.block.id, s.quote, s.anchor)
     setSelected(null)
     window.getSelection()?.removeAllRanges()
   }
@@ -162,8 +216,83 @@ export function BlockFrame(props: {
     if (el.closest(OWN_TAP) || !content.contains(el)) return
     if (window.getSelection()?.toString().trim()) return
     const current = props.ui.target()
-    props.ui.setTarget(current?.block === props.block.id ? null : { block: props.block.id })
+    const part = partAt(el)
+    // Between the pieces of a block there is nothing to pick.
+    if (parts().size > 0 && !part.anchor) return props.ui.setTarget(null)
+    const same = current?.block === props.block.id && current.anchor === part.anchor
+    props.ui.setTarget(same ? null : { block: props.block.id, ...part })
   }
+
+  // The comments at one place: a piece's key, or null for the block's own.
+  const notes = (key: string | null) => {
+    const drafted = createMemo(() => pending().filter((c) => place(c.anchor, stale(c.at)) === key))
+    const sent = createMemo(() =>
+      props.block.threads.filter((t) => place(t.anchor, t.status === "outdated") === key),
+    )
+    const composing = () => open() && place(compose()?.anchor) === key
+    return (
+      <Show when={drafted().length > 0 || sent().length > 0 || (!props.coarse && composing())}>
+        <div data-notes class="text-body">
+          <Show
+            when={!props.coarse}
+            fallback={
+              <BlockChips
+                pending={drafted()}
+                threads={sent()}
+                onOpen={() => props.ui.openThread({ block: props.block.id })}
+              />
+            }
+          >
+            <div class="mt-3 flex flex-col gap-2">
+              <For each={drafted()}>
+                {(c) => (
+                  <PendingComment
+                    comment={c}
+                    stale={stale(c.at)}
+                    scope={props.workstream}
+                    onEdit={() => props.drafts.startEdit(c.id)}
+                    onRemove={() => props.drafts.removeComment(c.id)}
+                  />
+                )}
+              </For>
+              <Show when={composing()}>
+                <ComposeBox
+                  quote={compose()?.quote}
+                  anchor={compose()?.anchor}
+                  text={compose()?.text ?? ""}
+                  onText={(t) => props.drafts.setComposeText(t)}
+                  images={compose()?.images ?? []}
+                  onImages={(names) => props.drafts.setComposeImages(names)}
+                  scope={props.workstream}
+                  editing={compose()?.editing !== undefined}
+                  onCancel={() => props.drafts.cancelCompose()}
+                  onAdd={() => props.drafts.addComment()}
+                />
+              </Show>
+              <SentThread items={sent()} scope={props.workstream} />
+            </div>
+          </Show>
+        </div>
+      </Show>
+    )
+  }
+
+  const tools = (part: Part) => (
+    <>
+      <Show when={!props.coarse && !props.readOnly}>
+        <span aria-hidden="true" class="part-bridge" />
+        <button
+          type="button"
+          aria-label={`Comment on this ${partWord(part.kind)}`}
+          onClick={() => props.drafts.startCompose(props.block.id, part.lead, part.anchor)}
+          class="part-add flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-float"
+        >
+          <Icon name="plus" class="size-3.5" />
+        </button>
+      </Show>
+      {notes(partKey(part.anchor))}
+    </>
+  )
 
   return (
     // The row's hover box includes the gutter to its left, so moving onto the "+" keeps it shown.
@@ -172,17 +301,22 @@ export function BlockFrame(props: {
       class={`group/block relative -ml-10 pl-10 ${props.arrival === "new" ? "block-enter" : ""} ${props.arrival ? "block-flash" : ""}`}
       id={`block-${props.block.id}`}
       data-block={props.block.id}
-      data-mark={props.mark?.state ?? ""}
+      data-mark={props.mark && !props.mark.read ? props.mark.kind : ""}
+      data-change={props.block.id}
+      data-read-hold={unread().length > 0 ? "" : undefined}
     >
       <Show when={props.mark}>
         {(m) => (
-          <>
-            <MarkBar fading={fading()} />
-            <MarkLabel mark={m()} at={props.block.updatedAt} fading={fading()} />
-          </>
+          <ChangeMark
+            mark={m()}
+            at={props.block.updatedAt}
+            diffOpen={diffOpen()}
+            onDiff={() => setDiffOpen(!diffOpen())}
+            onUnread={() => props.onUnread?.()}
+          />
         )}
       </Show>
-      <Show when={!props.coarse && !props.readOnly}>
+      <Show when={!props.coarse && !props.readOnly && parts().size === 0}>
         <button
           type="button"
           aria-label="Comment on this block"
@@ -196,27 +330,58 @@ export function BlockFrame(props: {
       <div
         ref={content}
         class={`block-body min-w-0 ${props.coarse ? "-mx-2 rounded-md px-2" : ""}`}
-        data-targeted={props.ui.target()?.block === props.block.id}
+        classList={{ "change-apart": !!apart() }}
+        data-targeted={props.ui.target()?.block === props.block.id && !props.ui.target()?.anchor}
         onMouseUp={onMouseUp}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
       >
-        <Blocks
-          node={props.block.tree}
-          ctx={{
-            workstream: props.workstream,
-            block: props.block,
-            actions: props.actions,
-            assetUrl: props.assetUrl,
-            lines: props.readOnly
-              ? undefined
-              : {
-                  commented,
-                  comment: (anchor, quote) =>
-                    props.drafts.startCompose(props.block.id, quote, anchor),
-                },
-          }}
-        />
+        <Show when={apart()}>
+          {(old) => (
+            <div class="min-w-0 text-muted-foreground">
+              <p class="text-caption font-semibold">Before</p>
+              <ReadOnlyBlock
+                workstream={props.workstream}
+                block={old()}
+                assetUrl={props.assetUrl}
+              />
+            </div>
+          )}
+        </Show>
+        <div class={apart() ? "min-w-0" : "contents"}>
+          <Show when={apart()}>
+            <p class="text-caption font-semibold text-agent-ink">Now</p>
+          </Show>
+          <Blocks
+            node={inline() ?? props.block.tree}
+            ctx={{
+              folds: {
+                sections: sections(),
+                state: sectionState,
+                toggle,
+                open: (s) => fold([s], false),
+              },
+              parts: {
+                map: parts(),
+                targeted: (part) =>
+                  props.ui.target()?.block === props.block.id &&
+                  props.ui.target()?.anchor === part.anchor,
+                tools,
+              },
+              workstream: props.workstream,
+              block: props.block,
+              actions: props.actions,
+              assetUrl: props.assetUrl,
+              lines: props.readOnly
+                ? undefined
+                : {
+                    commented,
+                    comment: (anchor, quote) =>
+                      props.drafts.startCompose(props.block.id, quote, anchor),
+                  },
+            }}
+          />
+        </div>
       </div>
       <Show when={selected()}>
         {(s) => (
@@ -246,66 +411,13 @@ export function BlockFrame(props: {
           </div>
         )}
       </Show>
-      <Show when={changed()}>
-        <div class="mt-2">
-          <button
-            type="button"
-            onClick={() => setDiff(!diff())}
-            class="inline-flex h-7 items-center rounded-pill border border-border-strong bg-card px-3 text-caption text-foreground"
-          >
-            {diff() ? "Hide changes" : "Show changes"}
-          </button>
-          <Show when={diff()}>
-            <div class="mt-2 rounded-md border border-border bg-card p-3">
-              <WordDiff previous={props.block.previous ?? ""} current={props.block.source ?? ""} />
-            </div>
-          </Show>
-        </div>
+      <Show when={diffOpen()}>
+        <ComparedWith since={props.mark?.since} />
       </Show>
       <Show when={props.error}>
         <p class="mt-2 text-small text-destructive">{props.error}</p>
       </Show>
-      <Show when={props.coarse}>
-        <Show when={pending().length > 0 || props.block.threads.length > 0}>
-          <BlockChips
-            pending={pending()}
-            threads={props.block.threads}
-            onOpen={() => props.ui.openThread({ block: props.block.id })}
-          />
-        </Show>
-      </Show>
-      <Show
-        when={!props.coarse && (pending().length > 0 || open() || props.block.threads.length > 0)}
-      >
-        <div class="mt-3 flex flex-col gap-2">
-          <For each={pending()}>
-            {(c) => (
-              <PendingComment
-                comment={c}
-                stale={stale(c.at)}
-                scope={props.workstream}
-                onEdit={() => props.drafts.startEdit(c.id)}
-                onRemove={() => props.drafts.removeComment(c.id)}
-              />
-            )}
-          </For>
-          <Show when={open()}>
-            <ComposeBox
-              quote={compose()?.quote}
-              anchor={compose()?.anchor}
-              text={compose()?.text ?? ""}
-              onText={(t) => props.drafts.setComposeText(t)}
-              images={compose()?.images ?? []}
-              onImages={(names) => props.drafts.setComposeImages(names)}
-              scope={props.workstream}
-              editing={compose()?.editing !== undefined}
-              onCancel={() => props.drafts.cancelCompose()}
-              onAdd={() => props.drafts.addComment()}
-            />
-          </Show>
-          <SentThread items={props.block.threads} scope={props.workstream} />
-        </div>
-      </Show>
+      {notes(null)}
     </div>
   )
 }

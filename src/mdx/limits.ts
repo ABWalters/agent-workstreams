@@ -29,6 +29,9 @@ export const LIMITS = {
   // Markdown blocks: a warning, not an error, above either size.
   markdownChars: 1500,
   markdownLines: 25,
+  // A whole page: live blocks, and the prose of all of them together.
+  pageBlocks: 20,
+  pageChars: 12000,
 } as const
 
 // What the agent should do when a value is over its limit. The error adds the help pointer.
@@ -154,6 +157,43 @@ export function proseOf(source: string): string {
     .split("\n")
     .filter((line) => !/^\s*\|.*\|\s*$/.test(line))
     .join("\n")
+}
+
+// What a reader sees of a block's MDX: prose without Html previews, inline SVG or tag syntax.
+// The text of question=, title=, label= and reason= is shown, so it stays.
+export function visibleProse(source: string): string {
+  return proseOf(source)
+    .replace(/<Html\b[^>]*?(?:\/>|>[\s\S]*?<\/Html>)/g, "")
+    .replace(/<\/?[A-Za-z][\w-]*((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'))?)*)\s*\/?>/g, (_tag, attrs) =>
+      [...String(attrs).matchAll(/\b(?:question|title|label|reason)=(?:"([^"]*)"|'([^']*)')/g)]
+        .map((m) => m[1] ?? m[2])
+        .join(" "),
+    )
+}
+
+export type PageSize = { blocks: number; chars: number }
+
+export function pageSize(sources: Iterable<string>): PageSize {
+  const size = { blocks: 0, chars: 0 }
+  for (const source of sources) {
+    size.blocks += 1
+    size.chars += length(visibleProse(source).trim())
+  }
+  return size
+}
+
+// The problem with a write that takes a page from `before` to `after`, or null. Only growth past a
+// limit is refused, so a page already over it can still be read, edited smaller and cleared.
+export function pageProblem(before: PageSize, after: PageSize): string | null {
+  const tooMany = after.blocks > LIMITS.pageBlocks && after.blocks > before.blocks
+  const tooLong = after.chars > LIMITS.pageChars && after.chars > before.chars
+  if (!tooMany && !tooLong) return null
+  return (
+    `the page would have ${after.blocks} live blocks and ${after.chars} characters of prose; ` +
+    `the limit is ${LIMITS.pageBlocks} blocks and ${LIMITS.pageChars} characters. ` +
+    "Nothing was saved. Remove blocks (remove_block, or put_blocks with reset: true), settle " +
+    "answered questions (a Decision with actedOn=) or shorten blocks, then send again."
+  )
 }
 
 // A soft warning for a Markdown block over the size limits. Null when it is within both.

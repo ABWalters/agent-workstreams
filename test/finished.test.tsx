@@ -79,6 +79,7 @@ function view(state: string) {
     archives: [{ id: "a1", at: "2026-12-21T11:00:00Z", reason: "rewrite", blocks: 3 }],
     turn: { turn: state === "finished" ? "none" : "agent", since: null },
     undelivered: [],
+    changes: { opened: true, entries: [] },
     holder: null,
     sends: [
       {

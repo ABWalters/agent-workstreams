@@ -6,7 +6,7 @@ let cleanup: () => void = () => {}
 afterEach(() => cleanup())
 
 describe("block changes", () => {
-  test("a new block has a version and no previous MDX", () => {
+  test("a new block has a version", () => {
     const fixture = tempHub()
     cleanup = fixture.cleanup
     fixture.hub.create({ title: "Changes", owner: null })
@@ -15,10 +15,9 @@ describe("block changes", () => {
     const view = fixture.hub.block("changes", "intro")
     expect(view.version).toBeGreaterThan(0)
     expect(view.createdAt).toBe(view.updatedAt)
-    expect(view.previous).toBeUndefined()
   })
 
-  test("an update bumps the version and keeps the previous MDX, one level", () => {
+  test("an update bumps the version and keeps the creation time", () => {
     const fixture = tempHub()
     cleanup = fixture.cleanup
     fixture.hub.create({ title: "Changes", owner: null })
@@ -31,7 +30,6 @@ describe("block changes", () => {
 
     expect(second.version).toBeGreaterThan(first.version)
     expect(third.version).toBeGreaterThan(second.version)
-    expect(third.previous).toBe("Second text.")
     expect(third.createdAt).toBe(first.createdAt)
   })
 
@@ -45,7 +43,19 @@ describe("block changes", () => {
     const after = fixture.hub.block("changes", "intro")
 
     expect(after.version).toBe(before.version)
-    expect(after.previous).toBeUndefined()
+  })
+
+  test("a reset that puts the same text back keeps its version", () => {
+    const fixture = tempHub()
+    cleanup = fixture.cleanup
+    fixture.hub.create({ title: "Changes", owner: null })
+    fixture.hub.putBlock("changes", "intro", "Same text.")
+    const before = fixture.hub.block("changes", "intro")
+    fixture.hub.putBlocks("changes", [{ id: "intro", mdx: "Same text." }], true)
+    const after = fixture.hub.block("changes", "intro")
+
+    expect(after.version).toBe(before.version)
+    expect(after.updatedAt).toBe(before.updatedAt)
   })
 
   test("the change event names the blocks added or changed", () => {

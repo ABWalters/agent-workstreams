@@ -82,3 +82,24 @@ describe("length limits over MCP", () => {
     expect(text(result)).toContain('See help with topic "limits".')
   })
 })
+
+describe("old blocks over MCP", () => {
+  test("a write result asks about a block left unchanged", async () => {
+    await call("create_workstream", { title: "Old" })
+    await call("put_block", { workstream: "old", id: "intro", mdx: "Background" })
+    for (let n = 0; n < 4; n++) {
+      await call("put_block", { workstream: "old", id: "progress", mdx: `Round ${n}` })
+    }
+    const result = await call("notify", { workstream: "old", text: "Still going" })
+    expect(text(result)).toContain('intro ("Background")')
+  })
+})
+
+describe("page upkeep over MCP", () => {
+  test("waiting on an empty page is an error that points at asking", async () => {
+    await call("create_workstream", { title: "Idle" })
+    const result = await call("set_state", { workstream: "idle", state: "waiting" })
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('See help with topic "asking".')
+  })
+})

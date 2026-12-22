@@ -1,4 +1,4 @@
-// The step strip of an Asks group: a numbered circle per question and, on the page, a Review pill.
+// The step strip of an Asks group: a numbered circle per question.
 // It is a tablist with one tab stop; the arrow keys are handled by AskStack. A step says its state in
 // words (aria-label) and by its mark, so colour is never the only cue.
 import { createEffect, For, on } from "solid-js"
@@ -8,7 +8,6 @@ import { Icon } from "./ui.tsx"
 export type Step = {
   id: string
   number: number
-  review: boolean
   state: StepState
   changed: boolean
   label: string
@@ -68,25 +67,17 @@ export function AskSteps(props: {
               data-state={step.state}
               data-changed={step.changed ? "" : undefined}
               onClick={() => props.onPick(step.id)}
-              class={`relative flex h-10 min-w-9 shrink-0 items-center justify-center rounded-md ${step.review ? "px-2.5" : "w-9"}`}
+              class="relative flex h-10 w-9 min-w-9 shrink-0 items-center justify-center rounded-md"
             >
-              {step.review ? (
-                <span
-                  class={`inline-flex h-6 items-center rounded-pill border px-2.5 text-caption font-medium ${current() ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-card text-foreground"}`}
-                >
-                  Review
-                </span>
-              ) : (
-                <span
-                  class={`flex size-6.5 items-center justify-center rounded-full border text-caption font-semibold tabular-nums ${current() ? "border-primary bg-primary text-primary-foreground" : MARK[step.state]}`}
-                >
-                  {step.state !== "open" && !current() ? (
-                    <Icon name="check" class="size-3.5" />
-                  ) : (
-                    step.number
-                  )}
-                </span>
-              )}
+              <span
+                class={`flex size-6.5 items-center justify-center rounded-full border text-caption font-semibold tabular-nums ${current() ? "border-primary bg-primary text-primary-foreground" : MARK[step.state]}`}
+              >
+                {step.state !== "open" && !current() ? (
+                  <Icon name="check" class="size-3.5" />
+                ) : (
+                  step.number
+                )}
+              </span>
               {step.changed ? (
                 <span
                   aria-hidden="true"

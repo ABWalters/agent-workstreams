@@ -1,16 +1,12 @@
 // The Updates feed as a rail: a serif heading, a time column, dots coloured by tone, your own
 // actions as a ring. The latest three show; the rest fold behind "Show N earlier".
+import { clock, type FeedItem, type Tone } from "@status-hub/core"
 import { createSignal, For, Show } from "solid-js"
 import { Icon } from "./ui.tsx"
 
-export type Tone = "neutral" | "attention" | "done" | "you"
-export type FeedItem = { at: string; tone: Tone; text: string; meta?: string }
+export { clock, type FeedItem, type Tone }
 
 const SHOWN = 3
-
-export function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-}
 
 export const DOT: Record<Tone, string> = {
   neutral: "bg-tone-neutral-bar",

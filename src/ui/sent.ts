@@ -1,20 +1,14 @@
-// The words and lines of the Sent card, its receipt and Home's line. Pure, so the tests read them
+// The words and lines of the Sent card and its receipt. Pure, so the tests read them
 // without rendering. Times are local, as the rest of the viewer shows them.
+
+import type { BlockView, Option, Response } from "@status-hub/contract"
+import { clock } from "@status-hub/core"
 import { anchorLabel } from "../shared/anchor.ts"
-import type { BlockView, Option, Response, SentSummary } from "../shared/types.ts"
-import { idleLine } from "./nudge.ts"
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
 export type SentLine = { label: string; text: string; images?: string[]; workstream?: string }
-
-// How long the agent has had the send, in words: "for 12 min", or "no reply in 14 h" after an hour.
-export function agentWords(since: string, now: number): string {
-  const minutes = Math.max(1, Math.floor((now - Date.parse(since)) / MINUTE))
-  if (minutes < 60) return `with the agent for ${minutes} min`
-  return `no reply in ${Math.floor(minutes / 60)} h`
-}
 
 // The card's heading after an hour: the day the send was made, then the wait.
 export function sentDay(since: string, now: number): string {
@@ -25,23 +19,6 @@ export function sentDay(since: string, now: number): string {
   if (sent.toDateString() === today.toDateString()) return `Sent at ${clock(since)}`
   if (sent.toDateString() === yesterday.toDateString()) return "Sent yesterday"
   return `Sent ${sent.toLocaleDateString([], { month: "short", day: "numeric" })}`
-}
-
-export function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-}
-
-export function items(n: number): string {
-  return n === 1 ? "1 item" : `${n} items`
-}
-
-// Home's line for a workstream whose send is pending.
-export function sentLine(summary: SentSummary, now: number): string {
-  // A send with no items says nothing was sent: it is only a quiet workstream.
-  if (summary.items === 0) return idleLine(summary.since, now)
-  if (summary.phase === "hold") return `Sending ${items(summary.items)}…`
-  if (summary.phase === "failed") return `Not delivered · ${items(summary.items)} kept`
-  return `Sent ${items(summary.items)} · ${agentWords(summary.since, now)}`
 }
 
 // What a send contained, one line each, read against the page as it was (option labels, questions).
@@ -60,11 +37,14 @@ function lineOf(item: Response, blocks: BlockView[]): SentLine {
     const ask = askOf(block, item.question)
     const labels = (ask?.options ?? []).map((o: Option) => [o.id, o.label] as const)
     const chosen = (item.choice ?? []).map((id) => labels.find(([o]) => o === id)?.[1] ?? id)
-    const answer = [chosen.join(", "), item.text].filter(Boolean).join(" · ")
-    return { label: "Answer", text: `${ask?.question ?? "Question"} → ${answer}` }
+    const picked = item.shown?.labels ?? chosen
+    const answer = [picked.join(", "), item.text].filter(Boolean).join(" · ")
+    const question = item.shown?.question ?? ask?.question ?? "Question"
+    return { label: "Answer", text: `${question} → ${answer}` }
   }
   if (item.kind === "done") {
-    const label = block?.interactive?.type === "action" ? block.interactive.label : undefined
+    const live = block?.interactive?.type === "action" ? block.interactive.label : undefined
+    const label = item.shown?.question ?? live
     return { label: "Done", text: label ? `Marked “${label}” done` : "Marked a step done" }
   }
   if (item.kind === "leave") {

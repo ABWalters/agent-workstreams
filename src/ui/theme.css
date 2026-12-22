@@ -188,9 +188,35 @@ body {
   position: sticky;
   top: 1.5rem;
 }
+/* Home's list is the page's middle. With an empty feed nothing is kept for the rail; with one, a wide
+   screen puts the rail beside the centred list instead of centring the two together. */
+.home-grid:not(.with-rail) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.home-grid:not(.with-rail),
+.top-bar:has(~ .home-grid:not(.with-rail)),
+.home-grid:not(.with-rail) ~ .start-dock > div {
+  width: min(100%, calc(var(--container-column) + 4rem));
+}
+@media (min-width: 1560px) {
+  .home-grid.with-rail {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) var(--container-column) minmax(0, 1fr);
+  }
+  .home-grid.with-rail > :first-child {
+    grid-column: 2;
+  }
+  .home-grid.with-rail > .rail-sticky {
+    width: var(--width-rail);
+  }
+  .top-bar:has(~ .home-grid.with-rail),
+  .home-grid.with-rail ~ .start-dock > div {
+    width: calc(var(--container-column) + 4rem);
+  }
+}
 /* A workstream page: one reading column (and the reply box under it). From 760 px it keeps 80 px
    clear of the right edge for the Needs-you stops; the sliver sits in the margin on a phone. From
-   1024 px the column sits 40 px from the left. */
+   1024 px the left side keeps the same, so the column is centred. */
 .page-single {
   box-sizing: border-box;
   width: 100%;
@@ -204,7 +230,7 @@ body {
 }
 @media (min-width: 1024px) {
   .page-single {
-    padding-left: 2.5rem;
+    padding-left: var(--edge-gutter);
   }
 }
 .page-column {
@@ -456,21 +482,6 @@ body {
   border-radius: 5px;
   color: var(--foreground);
 }
-.sliver-clear {
-  padding: 8px 14px;
-  border: 1px solid var(--tone-done-bar);
-  border-radius: var(--radius-pill);
-  background: var(--tone-done);
-  font-size: var(--text-ui);
-  font-weight: 600;
-  animation: sliver-out 300ms ease-in 1300ms forwards;
-}
-@keyframes sliver-out {
-  to {
-    transform: translateX(120%);
-    opacity: 0;
-  }
-}
 @media (min-width: 760px) {
   .sliver {
     right: max(16px, calc(env(safe-area-inset-right) + 16px));
@@ -517,9 +528,6 @@ body {
   .activity-disc {
     transition: none;
   }
-  .sliver-clear {
-    animation: none;
-  }
 }
 /* The composer floats over the bottom of the reading column; the fade keeps text readable. */
 .dock {
@@ -543,8 +551,30 @@ body {
   left: 0.5rem;
 }
 
-.block-body > :first-child {
+.block-body > :first-child,
+.block-body > .part:first-child > :first-child {
   margin-top: 0 !important;
+}
+
+/* A block of several pieces has a "+" per piece, in the same gutter. Only the innermost piece under
+   the pointer shows it; the bridge keeps the piece hovered on the way there. */
+:root .part-add {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  left: calc(0.5rem - var(--indent, 2.5rem));
+  opacity: 0;
+}
+.part:hover:not(:has(.part:hover)) > .part-add,
+:root .part-add:focus-visible {
+  opacity: 1;
+}
+.part-bridge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: var(--indent, 2.5rem);
 }
 
 /* The Finished check draws in once, then stays. Under reduced motion it is simply shown. */
@@ -611,11 +641,6 @@ body {
 /* The text a comment quotes stays marked while its comment box is open. */
 ::highlight(status-hub-quote) {
   background-color: var(--secondary);
-}
-
-/* A change mark fades out over 600 ms once its block is seen. */
-.mark-fade {
-  transition: opacity 600ms ease-out;
 }
 
 /* The grain orb (components/Orb.tsx, colours from orb.ts). Swirl and drift turn, waiting breathes,
@@ -789,7 +814,7 @@ html {
 }
 @media (min-width: 1024px) {
   .page-single {
-    padding-left: max(2.5rem, env(safe-area-inset-left));
+    padding-left: max(var(--edge-gutter), env(safe-area-inset-left));
   }
 }
 .page-grid {
@@ -797,6 +822,20 @@ html {
 }
 .dock {
   padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+/* The keyboard covers the page's end: room below, so its last question can scroll above it. */
+.page-single > .page-column {
+  padding-bottom: var(--kb, 0px);
+}
+
+/* A phone has no width to spare: half the side margin. */
+@media (max-width: 599px) {
+  .top-bar,
+  .page-grid,
+  .page-single {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
 }
 
 /* A finger, not a pointer: no hover, so nothing may need one; every control has a 44 px hit area
@@ -996,7 +1035,25 @@ html {
   padding: 0 max(2rem, env(safe-area-inset-left)) calc(1rem + env(safe-area-inset-bottom))
     max(2rem, env(safe-area-inset-right));
 }
+/* The home indicator's inset is space enough on its own, and the pill lines up with the cards. */
+@media (max-width: 599px) {
+  .start-dock > div {
+    padding: 0 max(1rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-right));
+  }
+}
 .start-box {
   pointer-events: auto;
   max-width: var(--container-column);
+}
+
+/* Typing on a touch screen means the keyboard is up and covers the home indicator, so its inset
+   is no longer wanted under the composer. */
+@media (pointer: coarse) {
+  .dock:has(textarea:focus) {
+    padding-bottom: 0.5rem;
+  }
+  .start-dock:has(textarea:focus) > div {
+    padding-bottom: 0.5rem;
+  }
 }

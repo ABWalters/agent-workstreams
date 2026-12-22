@@ -31,7 +31,7 @@ describe("Home sessions", () => {
     hub.putBlock("one", "decide", ask) // needs you
     hub.create({ title: "Two", id: "two", owner: "ses_alpha" })
     hub.create({ title: "Three", id: "three", owner: "ses_beta" })
-    hub.setState("three", "waiting")
+    hub.setState("three", "blocked")
 
     const { sessions } = await hub.home()
 

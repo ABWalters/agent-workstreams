@@ -1,10 +1,10 @@
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { type BatchItem, fingerprintOf } from "@status-hub/contract"
 import { Hub } from "../src/hub/hub.ts"
 import type { RootOf } from "../src/hub/owner.ts"
 import type { WakeResult } from "../src/hub/wake.ts"
-import { type BatchItem, fingerprintOf } from "../src/shared/types.ts"
 import { Store } from "../src/store/store.ts"
 
 export type Woken = { session: string; text: string }

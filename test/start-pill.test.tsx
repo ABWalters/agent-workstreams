@@ -5,7 +5,7 @@ import type {
   KnownSession,
   RequestView,
   SessionsResponse,
-} from "../src/shared/types.ts"
+} from "@status-hub/contract"
 import { installDom } from "../testing/dom.ts"
 
 let dom: ReturnType<typeof installDom>
@@ -235,7 +235,7 @@ describe("the waiting card", () => {
         needsYou: 0,
         latestNote: null,
         question: null,
-        blocks: [],
+        changes: { opened: false, fresh: 0, updated: 0 },
         sent: null,
       } as unknown as HomeEntry,
     ]
@@ -248,8 +248,7 @@ describe("the waiting card", () => {
     expect(container.textContent).toContain("New")
 
     // Once the user has opened it, it is a plain card in its tab: not at the top, no New.
-    const { writeSeen } = await import("../src/ui/seen.ts")
-    writeSeen("elevation-chart", {})
+    ;(state.home[0] as HomeEntry).changes = { opened: true, fresh: 0, updated: 0 }
     dispose?.()
     document.body.innerHTML = ""
     await mount()

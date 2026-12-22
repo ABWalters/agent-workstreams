@@ -3,14 +3,7 @@
 // and version, so a changed question gets a mark, and it saves the place in sessionStorage so a
 // live re-render or a reload keeps it.
 import { createEffect, createMemo, createSignal, untrack } from "solid-js"
-import {
-  nextOpen,
-  openingSelection,
-  REVIEW,
-  reselect,
-  type StepState,
-  stepState,
-} from "./ask-stack.ts"
+import { nextOpen, openingSelection, reselect, type StepState, stepState } from "./ask-stack.ts"
 
 // A changed question: its wording before the change, and whether the user had a pick on it then.
 export type Changed = { was: string; hadDraft: boolean }
@@ -20,8 +13,6 @@ type Saved = { selected: string; seen: Record<string, Seen>; changed: Record<str
 export type Question = { id: string; question: string }
 export type SelectionInput = {
   blockId: string
-  // Whether the group has a Review step (the page does; a chat card does not).
-  review: boolean
   questions: () => Question[]
   fingerprint: (id: string) => string | undefined
   drafted: (id: string) => boolean
@@ -56,12 +47,11 @@ function save(block: string, saved: Saved) {
 export function createAskSelection(input: SelectionInput) {
   const saved = load(input.blockId)
   const ids = () => input.questions().map((q) => q.id)
-  const order = () => (input.review ? [...ids(), REVIEW] : ids())
   const stateOf = (id: string): StepState => stepState(input.sent(id), input.drafted(id))
 
   const remembered = saved.selected ?? ""
   const [selected, setSelected] = createSignal<string>(
-    order().includes(remembered) ? remembered : openingSelection(ids(), stateOf),
+    ids().includes(remembered) ? remembered : openingSelection(ids(), stateOf),
   )
   // Which way the last move went: the panel slides in from that side.
   const [dir, setDir] = createSignal<"fwd" | "back">("fwd")
@@ -113,7 +103,7 @@ export function createAskSelection(input: SelectionInput) {
     for (const id of ids()) {
       const now = input.sent(id)
       if (now && wasSent[id] === false && untrack(selected) === id) {
-        go(nextOpen(ids(), stateOf, id) ?? (input.review ? REVIEW : id))
+        go(nextOpen(ids(), stateOf, id) ?? id)
       }
       wasSent[id] = now
     }
@@ -122,10 +112,6 @@ export function createAskSelection(input: SelectionInput) {
   createEffect(() => save(input.blockId, { selected: selected(), seen, changed: changed() }))
 
   function label(id: string): string {
-    if (id === REVIEW) {
-      const sent = ids().filter((i) => stateOf(i) !== "open").length
-      return `Review: ${sent} of ${ids().length} ready`
-    }
     const at = ids().indexOf(id)
     const q = input.questions()[at]
     return q ? `Question ${at + 1} of ${ids().length}: ${q.question}` : ""
@@ -134,8 +120,8 @@ export function createAskSelection(input: SelectionInput) {
   // Moves the selection. A move that stays put does nothing. Returns whether it moved.
   function go(to: string): boolean {
     const cur = untrack(selected)
-    if (to === cur || !order().includes(to)) return false
-    const list = order()
+    if (to === cur || !ids().includes(to)) return false
+    const list = ids()
     setDir(list.indexOf(to) > list.indexOf(cur) ? "fwd" : "back")
     setMoved(true)
     const marks = untrack(changed)
@@ -155,13 +141,12 @@ export function createAskSelection(input: SelectionInput) {
     moved,
     changed,
     announce,
-    order,
     ids,
     stateOf,
     go,
     select: go,
     step(delta: -1 | 1) {
-      const list = order()
+      const list = ids()
       const at = list.indexOf(untrack(selected))
       const to = list[at + delta]
       return to === undefined ? false : go(to)

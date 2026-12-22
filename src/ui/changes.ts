@@ -1,0 +1,130 @@
+// The page's marks. The hub says what is unread and what keeps a lasting mark; this adds what was
+// read during this visit: its badge shows with a tick for a while and then goes, and a removed
+// block's line stays until the page is left (or the app was hidden for half an hour).
+
+import type { ChangeEntry, PageChanges } from "@status-hub/contract"
+import { type Accessor, createMemo, createSignal, onCleanup } from "solid-js"
+import { postReads } from "./api.ts"
+import { watchReading } from "./reading.ts"
+
+export const BADGE_MS = 4000
+export const FADE_MS = 600
+const AWAY_MS = 30 * 60_000
+
+// `badge` is "shown", "leaving" (fading out) or "gone"; a lasting mark of an earlier visit is gone.
+export type Mark = ChangeEntry & { badge: "shown" | "leaving" | "gone" }
+
+export function createChanges(
+  workstream: string,
+  server: Accessor<PageChanges | undefined>,
+  covered: () => boolean,
+) {
+  const [visit, setVisit] = createSignal<ReadonlyMap<string, Mark>>(new Map())
+  const [newPage, setNewPage] = createSignal(false)
+  const held = new Set<string>()
+  const timers = new Set<ReturnType<typeof setTimeout>>()
+
+  const change = (id: string, mark: (old: Mark | undefined) => Mark | undefined) =>
+    setVisit((map) => {
+      const next = new Map(map)
+      const value = mark(map.get(id))
+      if (value) next.set(id, value)
+      return next
+    })
+
+  const marks = createMemo<Record<string, Mark>>(() => {
+    const out: Record<string, Mark> = {}
+    for (const entry of server()?.entries ?? []) {
+      out[entry.id] = { ...entry, badge: entry.read ? "gone" : "shown" }
+    }
+    for (const [id, mine] of visit()) {
+      const theirs = out[id]
+      // A later edit of a block read in this visit is unread again.
+      if (theirs && !theirs.read && theirs.version !== mine.version) continue
+      out[id] = mine
+    }
+    return out
+  })
+  const unread = createMemo(() => Object.values(marks()).filter((m) => !m.read))
+
+  const later = (ms: number, run: () => void) => {
+    const timer = setTimeout(() => {
+      timers.delete(timer)
+      run()
+    }, ms)
+    timers.add(timer)
+  }
+  const fade = (id: string) => {
+    const badge = (to: Mark["badge"]) =>
+      change(id, (m) => (m?.read ? { ...m, badge: to } : undefined))
+    later(BADGE_MS, () => {
+      badge("leaving")
+      later(FADE_MS, () => badge("gone"))
+    })
+  }
+
+  const read = (ids: string[]) => {
+    const list = ids.flatMap((id) => {
+      const mark = marks()[id]
+      return mark && !mark.read ? [mark] : []
+    })
+    if (list.length === 0) return
+    for (const mark of list) {
+      held.delete(mark.id)
+      change(mark.id, () => ({ ...mark, read: true, badge: "shown" }))
+      fade(mark.id)
+    }
+    const items = list.map(({ id, version }) => ({ id, version }))
+    void postReads(workstream, { action: "read", items })
+  }
+
+  const markUnread = (id: string) => {
+    const mark = marks()[id]
+    if (!mark) return
+    held.add(id)
+    change(id, () => ({ ...mark, read: false, badge: "shown" }))
+    void postReads(workstream, { action: "unread", ids: [id] })
+  }
+
+  let away = 0
+  const onVisibility = () => {
+    if (document.visibilityState !== "visible") away = Date.now()
+    else if (away && Date.now() - away >= AWAY_MS) {
+      setVisit(new Map())
+      setNewPage(false)
+    }
+  }
+  document.addEventListener("visibilitychange", onVisibility)
+  const stop = watchReading({
+    unread: () => unread().map((m) => m.id),
+    held: () => held,
+    release: (id) => held.delete(id),
+    covered,
+    read,
+  })
+  onCleanup(() => {
+    stop()
+    document.removeEventListener("visibilitychange", onVisibility)
+    for (const timer of timers) clearTimeout(timer)
+  })
+
+  return {
+    marks,
+    unread,
+    newPage,
+    read,
+    markUnread,
+    readAll: () => read(unread().map((m) => m.id)),
+    // Records a first visit. `quiet` reads everything, for a finished page, which shows no marks.
+    open(changes: PageChanges, quiet: boolean) {
+      if (!changes.opened) {
+        if (!quiet) setNewPage(true)
+        void postReads(workstream, { action: "open" })
+      } else if (quiet && changes.entries.some((e) => !e.read)) {
+        void postReads(workstream, { action: "all" })
+      }
+    },
+  }
+}
+
+export type Changes = ReturnType<typeof createChanges>

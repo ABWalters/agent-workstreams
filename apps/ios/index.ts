@@ -1,4 +1,3 @@
-import { registerRootComponent } from "expo"
-import { App } from "./src/ui/App.tsx"
-
-registerRootComponent(App)
+// The polyfill has to be in place before anything makes an id.
+import "./src/native/polyfills.ts"
+import "expo-router/entry"
