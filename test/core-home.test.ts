@@ -34,6 +34,7 @@ function client(home: HomeEntry[], saved: Record<string, string> = {}) {
       home,
       sessions: [{ id: "ses_a", title: "Garden" }],
       requests: [],
+      away: [],
     } as unknown as HomeResponse,
     calls: [] as string[],
     refuse: null as string | null,

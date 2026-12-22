@@ -1,4 +1,4 @@
-// Swipe a card to put it away (or bring it back). Offered only when the hub has Snooze and Archive.
+// Swipe a card to put it away (or bring it back).
 import type { HomeEntry } from "@status-hub/contract"
 import type { SFSymbol } from "expo-symbols"
 import { type ReactNode, useRef } from "react"
@@ -6,16 +6,14 @@ import { Pressable, StyleSheet, View } from "react-native"
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable"
-import { useHub, useStore } from "../ui/hub.tsx"
+import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
 import { chooseSnooze, shelve } from "./actions.ts"
 
 export function Swipe({ entry, children }: { entry: HomeEntry; children: ReactNode }) {
   const hub = useHub()
-  const { features } = useStore(hub.home)
   const row = useRef<SwipeableMethods>(null)
-  if (!features.shelf) return children
   const w = entry.workstream
   const run = (work: () => void) => () => {
     row.current?.close()

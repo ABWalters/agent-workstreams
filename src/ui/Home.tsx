@@ -17,7 +17,6 @@ import {
 } from "@status-hub/core"
 import { For, onCleanup, onMount, Show } from "solid-js"
 import { ActivityDot } from "./components/ActivityDot.tsx"
-import { AppSettings } from "./components/AppSettings.tsx"
 import { AwayLinks, AwayList } from "./components/Away.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
 import { Orb } from "./components/Orb.tsx"
@@ -128,7 +127,6 @@ export function Home() {
           </aside>
         </Show>
       </div>
-      <AppSettings />
       <StartPill onSent={reread} />
       <Snackbar anchor={() => document.querySelector<HTMLElement>(".start-box") ?? undefined} />
     </>

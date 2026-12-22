@@ -55,7 +55,7 @@ export function List({ open, onOpen }: Props) {
       {!away && state.tab === "needs" && !!state.elsewhere && (
         <T style={styles.muted}>{state.elsewhere}</T>
       )}
-      {!away && state.features.shelf && (
+      {!away && (
         <View style={styles.foot}>
           {(["snoozed", "archived"] as const).map((view) => (
             <Pressable

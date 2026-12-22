@@ -51,7 +51,6 @@ export default function Page() {
       <PageView
         key={loads}
         path={`/w/${id}`}
-        nativeMenu={!!workstream && state.features.shelf}
         onHome={home}
         onPage={(next) => router.replace({ pathname: "/w/[id]", params: { id: next } })}
       />

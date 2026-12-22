@@ -1,9 +1,9 @@
 // What the user asked to have started, until the agent does.
 import type { RequestView } from "@status-hub/contract"
-import { requestModel } from "@status-hub/core"
+import { requestModel, uploadUrl } from "@status-hub/core"
 import { router } from "expo-router"
 import { useEffect, useState } from "react"
-import { StyleSheet, View } from "react-native"
+import { Image, StyleSheet, View } from "react-native"
 import { useHub } from "../ui/hub.tsx"
 import { Button, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
@@ -36,6 +36,18 @@ export function RequestCard({ request }: { request: RequestView }) {
       </T>
       <T style={styles.to}>To {request.toTitle}</T>
       {!!request.text && <T numberOfLines={2}>{request.text}</T>}
+      {!!request.images?.length && (
+        <View style={styles.row}>
+          {request.images.map((name) => (
+            <Image
+              key={name}
+              accessibilityLabel="Attached image"
+              source={{ uri: uploadUrl(hub.origin, name) }}
+              style={styles.thumb}
+            />
+          ))}
+        </View>
+      )}
       <View style={styles.row}>
         {held && (
           <Button
@@ -69,4 +81,5 @@ const styles = StyleSheet.create({
   context: { fontFamily: font.serifMedium, fontSize: 18, color: color.mutedForeground },
   to: { color: color.mutedForeground, fontSize: 13 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  thumb: { width: 56, height: 56, borderRadius: 10 },
 })

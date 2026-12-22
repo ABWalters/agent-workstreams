@@ -3,10 +3,10 @@ import {
   type DisplayKind,
   displayStatus,
   type HomeEntry,
+  type HomeResponse,
   needsYou,
   type WorkstreamState,
 } from "@status-hub/contract"
-import type { HomeReading } from "./compat.ts"
 import { sentLine } from "./sent-line.ts"
 import { filterEntries } from "./session-filter.ts"
 
@@ -116,11 +116,14 @@ const IDLE_WORD: Record<HomeTab, string> = {
 }
 
 export function deriveHome(
-  data: HomeReading | undefined,
+  read: HomeResponse | undefined,
   picked: string[],
   route: { tab: HomeTab; awayView: AwayView | null },
   link: Link = { offline: false, readAt: null },
 ) {
+  // A hub from before Snooze, Archive and read marks sends no away list: nothing of it is shown.
+  const outdated = !!read && read.away === undefined
+  const data = outdated ? undefined : read
   const all = data?.home ?? []
   const sessions = data?.sessions ?? []
   const every = filterEntries(all, picked)
@@ -152,9 +155,8 @@ export function deriveHome(
     all,
     ...link,
     // Nothing has been read yet, and nothing has failed.
-    loading: !data && !link.offline,
-    // What this hub can do. Until it has answered, nothing is offered.
-    features: data?.features ?? { shelf: false, reads: false },
+    loading: !read && !link.offline,
+    outdated,
     sessions,
     requests: data?.requests ?? [],
     fresh,

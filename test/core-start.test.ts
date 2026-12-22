@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { HomeResponse, KnownSession } from "@status-hub/contract"
-import { createHome, createStart, type Ports, readHome } from "@status-hub/core"
+import { createHome, createStart, type Ports } from "@status-hub/core"
 
 // Starting a workstream and reading an older hub, as a client without a DOM drives them.
 
@@ -108,14 +108,36 @@ describe("a hub older than the client", () => {
     requests: [],
   } as unknown as HomeResponse
 
-  test("offers neither Snooze and Archive nor unread marks, and counts nothing unread", () => {
-    const read = readHome(old)
-    expect(read.features).toEqual({ shelf: false, reads: false })
-    expect(read.home[0]?.changes).toEqual({ opened: true, fresh: 0, updated: 0 })
+  const read = async (data: unknown) => {
+    const home = createHome(
+      {
+        storage: { get: () => null, set: () => {} },
+        transport: { getHome: async () => data } as unknown as Ports["transport"],
+        network: { openStream: () => stream(), onOnline: () => () => {} },
+        focus: { isFocused: () => true, onFocus: () => () => {} },
+      },
+      { search: "", hash: "" },
+    )
+    const stop = home.start()
+    await Bun.sleep(10)
+    const snapshot = home.getSnapshot()
+    stop()
+    return snapshot
+  }
+  const stream = () => ({
+    readyState: 0,
+    onopen: null,
+    onerror: null,
+    addEventListener: () => {},
+    close: () => {},
   })
 
-  test("offers them once the hub sends them", () => {
-    expect(readHome({ ...old, home: [], away: [] }).features).toEqual({ shelf: true, reads: true })
+  test("is reported as outdated, with nothing of it shown", async () => {
+    expect(await read(old)).toMatchObject({ outdated: true, loading: false, all: [] })
+  })
+
+  test("is not outdated once it sends the away list", async () => {
+    expect(await read({ ...old, home: [], away: [] })).toMatchObject({ outdated: false })
   })
 
   test("a failed read says offline and keeps what was read", async () => {

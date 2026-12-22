@@ -31,22 +31,21 @@ export function pageMenu(
   workstream: Workstream,
   { reload, after }: { reload: () => void; after: () => void },
 ) {
-  const { features } = hub.home.getSnapshot()
-  const items: [string, () => void][] = [["Reload page", reload]]
-  if (features.shelf) {
-    const choices = shelfChoices(workstream)
-    const back = (action: "end" | "restore") => () => void shelve(hub, workstream.id, action)
-    items.push([choices.snooze, () => chooseSnooze(hub, workstream.id, after)])
-    if (choices.end) items.push(["End snooze", back("end")])
-    if (choices.restore) items.push(["Restore", back("restore")])
-    if (choices.archive) {
-      items.push([
-        "Archive",
-        async () => {
-          if (await shelve(hub, workstream.id, "archive")) after()
-        },
-      ])
-    }
+  const choices = shelfChoices(workstream)
+  const back = (action: "end" | "restore") => () => void shelve(hub, workstream.id, action)
+  const items: [string, () => void][] = [
+    ["Reload page", reload],
+    [choices.snooze, () => chooseSnooze(hub, workstream.id, after)],
+  ]
+  if (choices.end) items.push(["End snooze", back("end")])
+  if (choices.restore) items.push(["Restore", back("restore")])
+  if (choices.archive) {
+    items.push([
+      "Archive",
+      async () => {
+        if (await shelve(hub, workstream.id, "archive")) after()
+      },
+    ])
   }
   ActionSheetIOS.showActionSheetWithOptions(
     { options: [...items.map(([label]) => label), "Cancel"], cancelButtonIndex: items.length },

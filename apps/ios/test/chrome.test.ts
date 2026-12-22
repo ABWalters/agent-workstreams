@@ -14,6 +14,13 @@ describe("a link inside a page", () => {
     expect(move(at("/p/abc"), "/p/abc")).toEqual({ to: "stay" })
   })
 
+  test("no other part of the hub loads in the web view", () => {
+    for (const path of ["/#snoozed", "/?sessions=a", "/index.html", "/card.html", "/w/a/b"]) {
+      expect(move(at(path), "/w/garden")).toEqual({ to: "home" })
+    }
+    expect(move(at("/w/garden?archive=1"), "/w/garden")).toEqual({ to: "stay" })
+  })
+
   test("a push redirect opens the native workstream screen", () => {
     expect(move(at("/w/garden"), "/p/abc")).toEqual({ to: "page", id: "garden" })
   })
