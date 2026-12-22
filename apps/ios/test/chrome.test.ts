@@ -9,9 +9,12 @@ describe("a link inside a page", () => {
     expect(move(at("/w/kite"), "/w/garden")).toEqual({ to: "page", id: "kite" })
   })
 
-  test("the page itself, its anchors and a push redirect stay", () => {
+  test("the page itself and its anchors stay", () => {
     expect(move(at("/w/garden#ask"), "/w/garden")).toEqual({ to: "stay" })
-    expect(move(at("/w/garden"), "/p/abc")).toEqual({ to: "stay" })
-    expect(move(at("/"), "/p/abc")).toEqual({ to: "home" })
+    expect(move(at("/p/abc"), "/p/abc")).toEqual({ to: "stay" })
+  })
+
+  test("a push redirect opens the native workstream screen", () => {
+    expect(move(at("/w/garden"), "/p/abc")).toEqual({ to: "page", id: "garden" })
   })
 })

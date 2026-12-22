@@ -92,9 +92,7 @@ export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Pro
         if (decision === "external") openOutside(request.url)
         if (decision !== "allow") return false
         if (full || !top) return true
-        // Once a notice's address has led to its workstream, that is the page shown.
-        const at = path.startsWith("/p/") && id ? `/w/${id}` : path
-        const next = move(request.url, at)
+        const next = move(request.url, path)
         if (next.to === "home") onHome?.()
         if (next.to === "page") onPage?.(next.id)
         return next.to === "stay"
