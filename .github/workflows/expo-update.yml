@@ -54,4 +54,5 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: >-
           pnpm dlx eas-cli@28.5.0 update --channel expo-go --platform ios
+          --environment preview
           --message "main ${GITHUB_SHA::7}" --non-interactive
