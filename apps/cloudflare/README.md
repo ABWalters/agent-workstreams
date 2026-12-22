@@ -35,7 +35,7 @@ pnpm test    # local workerd, no credentials
 
 ## Deploying (not done; needs the owner)
 
-1. A Cloudflare account and a domain on it, then a route for `PUBLIC_ORIGIN` in `wrangler.jsonc`.
+1. A Cloudflare account. `PUBLIC_ORIGIN` is the Worker's free `workers.dev` address; a domain is needed only to send the login email.
 2. An email provider and an `EmailSender` for it (`src/auth/email.ts`), with the domain's DNS
    records and any API key as a secret.
 3. `wrangler d1 create status-hub-auth`, its id in `wrangler.jsonc`, then
