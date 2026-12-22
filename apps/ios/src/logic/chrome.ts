@@ -35,12 +35,14 @@ export const pageMenuScript = (native: boolean) => `(function () {
 
 export type Move = { to: "stay" } | { to: "home" } | { to: "page"; id: string }
 
-// Where a link in the page leads. A pushed notice's address (/p/...) redirects, so it stays.
+// Where a link in the page leads. A pushed notice's address (/p/...) redirects, so that stays.
 export function move(url: string, current: string): Move {
   const target = toUrl(url)
   if (!target) return { to: "stay" }
-  if (current.startsWith("/p/") || target.pathname === current) return { to: "stay" }
+  if (target.pathname === current) return { to: "stay" }
   if (target.pathname === "/") return { to: "home" }
+  // Not yet known which workstream a notice leads to.
+  if (current.startsWith("/p/")) return { to: "stay" }
   const id = /^\/w\/([^/]+)\/?$/.exec(target.pathname)?.[1]
   return id && isWorkstreamId(id) ? { to: "page", id } : { to: "stay" }
 }

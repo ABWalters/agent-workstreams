@@ -22,6 +22,7 @@ import {
 } from "react"
 import { AppState } from "react-native"
 import { createPorts } from "../native/ports.ts"
+import { register } from "../native/push.ts"
 
 function createHub(origin: string) {
   const ports = createPorts(origin)
@@ -70,6 +71,7 @@ export function HubProvider(props: {
 }) {
   const hub = useMemo(() => createHub(props.origin), [props.origin])
   useEffect(() => hub.home.start(), [hub])
+  useEffect(() => void register(hub.origin), [hub])
   useEffect(() => {
     const listening = AppState.addEventListener("change", (state) => {
       for (const reply of hub.replies.values()) {
