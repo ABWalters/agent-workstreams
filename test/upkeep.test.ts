@@ -56,6 +56,18 @@ describe("settling answered questions", () => {
     expect(view.sends[0]?.ackedAt).toBeNull()
   })
 
+  test("an answer still in its Undo window settles nothing", async () => {
+    const group = `<Asks>\n${ask('id="one" question="One?"')}\n${ask('id="two" question="Two?"')}\n</Asks>`
+    fixture.hub.putBlock("page", "q", group)
+    await send([answer({ question: "one" })])
+    const holding = new Hub(new Store(fixture.root), fixture.wake, { holdMs: 60_000 })
+    const held = submitSeen(holding, "page", [answer({ question: "two" })])
+    expect(holding.responses({ workstream: "page" }).responses).toHaveLength(1)
+    expect(source()).toContain("<Asks")
+    holding.undoBatch(held.id)
+    expect(source()).toContain("<Asks")
+  })
+
   test("a settled answer is read only if the question was read as it was", async () => {
     const unread = () => fixture.hub.view("page").changes.entries.filter((e) => !e.read)
     fixture.hub.putBlock("page", "q", ASK)

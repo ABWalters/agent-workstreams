@@ -39,8 +39,9 @@ export function createChanges(
     }
     for (const [id, mine] of visit()) {
       const theirs = out[id]
-      // A later edit of a block read in this visit is unread again.
-      if (theirs && !theirs.read && theirs.version !== mine.version) continue
+      // A later edit or removal of a block read in this visit is unread again.
+      const later = theirs?.version !== mine.version || theirs?.kind !== mine.kind
+      if (theirs && !theirs.read && later) continue
       out[id] = mine
     }
     return out

@@ -33,6 +33,17 @@
   },
   "overrides": [
     {
+      "includes": ["apps/ios/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": "off",
+            "useReactNativePlatformComponents": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/**"],
       "linter": {
         "rules": {

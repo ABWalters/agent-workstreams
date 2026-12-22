@@ -1196,6 +1196,13 @@ export class Hub {
   // Decision (hub/settle.ts). The question as asked is archived, and the send keeps its labels.
   // Not an agent write: it acknowledges nothing and leaves the page's age as it was.
   private settleAnswered(id: string, blocks: Set<string | null>): void {
+    const now = this.now().toISOString()
+    const held = new Set(
+      this.store
+        .readBatches(id)
+        .filter((b) => b.state === "held" && b.holdUntil > now)
+        .map((b) => b.id),
+    )
     for (const { id: block } of this.page(id).blocks) {
       if (!blocks.has(block)) continue
       const page = this.page(id)
@@ -1211,7 +1218,9 @@ export class Hub {
         responses,
         openComments: threadsOf(ref, events).some((t) => t.status !== "resolved"),
       })
-      if (!settlement) continue
+      // A response still in its Undo window leaves the question open.
+      const pending = responses.some((r) => r.block === block && held.has(r.batch))
+      if (!settlement || pending) continue
       const { kind } = describeBlock(block, settlement.source, { internal: true })
       const at = this.stamp()
       this.store.writeArchive(id, {
