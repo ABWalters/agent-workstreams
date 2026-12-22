@@ -10,6 +10,8 @@ export type TreeDiff = { tree: TreeNode; heavy: boolean }
 const CONTAINERS = new Set(["root", "list", "listItem", "table", "tableRow", "blockquote"])
 // Above this many comparisons a pair of runs is shown as replaced, not compared word by word.
 const MAX_CELLS = 4_000_000
+// Pairing rows or items costs far more for each pair, so a long table is shown before and after.
+const MAX_BLOCK_PAIRS = 40_000
 
 class Opaque extends Error {}
 
@@ -50,6 +52,7 @@ const opaque = (node: TreeNode) =>
 // Aligns two runs of blocks by likeness, then compares each pair. Cells pair by position.
 function diffBlocks(a: TreeNode[], b: TreeNode[], cells: boolean, count: Count): TreeNode[] {
   if (cells && a.length === b.length) return b.map((n, i) => diffNode(a[i]!, n, count))
+  if (a.length * b.length > MAX_BLOCK_PAIRS) throw new Opaque()
   return align(a, b, likeness).map((op) => {
     if (op.kind === "same") return diffNode(op.value[0]!, op.value[1]!, count)
     const node = op.value[0]!

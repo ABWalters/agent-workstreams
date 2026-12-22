@@ -448,9 +448,10 @@ export class Hub {
     const revision = (page.revision ?? 0) + 1
     const marked = prepared.source.trim() !== "" && this.place(page, prepared, after, at, revision)
     if (marked || removed) page.revision = revision
+    const away = page.archived !== undefined
     const acked = this.touch(page)
     const ended = this.shelf.newQuestions(id)
-    const home = marked || prepared.source.trim() === "" || acked || ended
+    const home = marked || prepared.source.trim() === "" || acked || ended || away
     this.changed(id, undefined, marked ? [block] : [], home)
     return { kind: prepared.kind, interactive: prepared.interactive, warnings: prepared.warnings }
   }
@@ -518,12 +519,13 @@ export class Hub {
       }
     }
     if (changed) page.revision = revision
+    const away = page.archived !== undefined
     const acked = this.touch(page)
     const ended = this.shelf.newQuestions(id)
-    // A reset, a removal, a placed block or an acknowledged send can change Home's counts and
-    // list; nothing else does.
-    const home =
-      cleared || prepared.some((b) => b.source.trim() === "") || marked.length > 0 || acked || ended
+    // A reset, a removal, a placed block, an acknowledged send or a return from the archive can
+    // change Home's counts and list; nothing else does.
+    const removed = cleared || prepared.some((b) => b.source.trim() === "")
+    const home = removed || marked.length > 0 || acked || ended || away
     this.changed(id, undefined, marked, home)
     return prepared.map(({ block, kind, warnings }) => ({ id: block, kind, warnings }))
   }

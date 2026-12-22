@@ -46,3 +46,14 @@ describe("changes shown in place", () => {
     expect(diff("```\nold\n```", "```\nnew\n```")).toBeNull()
   })
 })
+
+test("a very long list is not paired item by item", () => {
+  const list = (word: string) => ({
+    type: "root",
+    children: Array.from({ length: 300 }, (_, i) => ({
+      type: "paragraph",
+      children: [{ type: "text", value: `${word} ${i}` }],
+    })),
+  })
+  expect(treeDiff(list("old"), list("new"))).toBeNull()
+})
