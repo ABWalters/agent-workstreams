@@ -707,6 +707,7 @@ export class Hub {
       throw new HubError(`confirm must equal the workstream id "${id}"; nothing was deleted`)
     }
     for (const batch of this.store.readBatches(id)) this.cancelHold(batch.id)
+    this.shelf.forget(id)
     this.store.removeWorkstream(id)
     this.changed(id)
   }

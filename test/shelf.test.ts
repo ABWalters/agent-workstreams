@@ -52,6 +52,17 @@ function fixture(tellMs = 20) {
   return { hub, root, woken, pushed, push, home }
 }
 
+describe("deleting", () => {
+  test("a snoozed workstream leaves no timer behind", async () => {
+    const { hub, woken } = fixture()
+    hub.shelf.act("bed", "snooze", later(30))
+    hub.archiveWorkstream("bed", "done", true)
+    hub.deleteWorkstream("bed", "bed")
+    await wait(60)
+    expect(woken).toEqual([])
+  })
+})
+
 describe("snooze", () => {
   test("leaves Home, ignores updates and questions already open, and pushes nothing", async () => {
     const { hub, pushed, push, home, woken } = fixture()

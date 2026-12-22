@@ -137,6 +137,12 @@ export class Shelf {
     this.deps.changed(page.id, true)
   }
 
+  // A deleted workstream takes its timer and its Undo with it.
+  forget(id: string): void {
+    this.disarm(id)
+    this.before.delete(id)
+  }
+
   private disarm(id: string): void {
     clearTimeout(this.timers.get(id))
     this.timers.delete(id)
@@ -145,6 +151,7 @@ export class Shelf {
   // Does what is due for one workstream, and sets a timer for what is not.
   private arm(id: string): void {
     this.disarm(id)
+    if (!this.deps.store.has(id)) return
     const page = this.deps.store.readPage(id)
     const tell = page.archived?.tell
     const due = tell ?? page.snoozed?.until
