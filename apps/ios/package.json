@@ -35,6 +35,7 @@
   "devDependencies": {
     "@types/bun": "1.5.0",
     "@types/react": "~19.3.0",
+    "eas-cli": "28.5.0",
     "expo-doctor": "^1.0.0",
     "typescript": "~6.0.0"
   }

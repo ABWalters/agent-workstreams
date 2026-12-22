@@ -8,7 +8,7 @@ bun = "1.4.5"
 [tasks.ci]
 description = "Install, typecheck, test, lint and build: the checks CI runs"
 run = [
-  "pnpm install --frozen-lockfile",
+  "pnpm install --frozen-lockfile --ignore-scripts",
   "pnpm run typecheck",
   "pnpm test",
   "pnpm run lint",
@@ -19,7 +19,7 @@ run = [
 description = "The native app's own checks; not part of ci, since it has its own dependencies"
 dir = "apps/ios"
 run = [
-  "pnpm install --frozen-lockfile",
+  "pnpm install --frozen-lockfile --ignore-scripts",
   "pnpm run typecheck",
   "pnpm test",
 ]

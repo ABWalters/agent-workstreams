@@ -9,4 +9,13 @@ from stored content, or reading files outside the allowed folders) privately, wi
 [GitHub private vulnerability reporting](https://github.com/ABWalters/agent-workstreams/security/advisories/new).
 Do not open a public issue for it.
 
+## Publishing the iOS app
+
+[`expo-update.yml`](.github/workflows/expo-update.yml) is the only workflow that uses a secret,
+`EXPO_TOKEN`. It runs for `main` only, in the `expo` environment, with actions pinned by commit.
+Keep the token in that environment, use an Expo robot user with a limited role, and see
+[`apps/ios/README.md`](apps/ios/README.md#security).
+
+## Support
+
 This is a personal project maintained on a best-effort basis. Only the latest `main` is supported.
