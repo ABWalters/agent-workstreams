@@ -1,0 +1,63 @@
+# Publishes the iOS shell to the maintainer's own Expo project, where Expo Go can open it.
+# Set up: apps/ios/README.md. Never run this for pull requests: it holds a token.
+name: expo-update
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/ios/**
+      - src/shared/**
+      - src/store/ids.ts
+      - .github/workflows/expo-update.yml
+  workflow_dispatch:
+
+concurrency:
+  group: expo-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # A manual run from another branch must not replace what main published.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # Limited to main in the repository settings; holds EXPO_TOKEN.
+    environment: expo
+    timeout-minutes: 20
+    env:
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EAS_OWNER: ${{ vars.EAS_OWNER }}
+      WORKSTREAMS_EXPO_GO: "1"
+    steps:
+      - id: setup
+        env:
+          HAS_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" = true ] && [ -n "$EAS_PROJECT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing published. Set the EXPO_TOKEN secret and the EAS_PROJECT_ID variable (apps/ios/README.md)."
+          fi
+      - if: steps.setup.outputs.ready
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.setup.outputs.ready
+        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          # A token job restores no cache that another run wrote.
+          cache: false
+      - if: steps.setup.outputs.ready
+        run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: apps/ios
+      - if: steps.setup.outputs.ready
+        working-directory: apps/ios
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: >-
+          ./node_modules/.bin/eas update --channel expo-go --platform ios
+          --environment preview
+          --message "main ${GITHUB_SHA::7}" --non-interactive
