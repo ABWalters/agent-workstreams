@@ -2,15 +2,81 @@
 
 A thin Expo shell around the hub's web app: a web view plus haptics, push notices and
 `workstreams://w/<id>` links. It is its own package: the hub's install, build and `mise run ci`
-never touch it. For internal TestFlight only; each build expires after 90 days.
+never touch it. It runs in Expo Go (no Apple account) or as your own build through TestFlight.
 
-## Before you start
+## On an iPhone or iPad with Expo Go
+
+Install Expo Go from the App Store. It runs
+[one Expo SDK at a time](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/): this app
+is on SDK 58, so it stops opening once the store version moves on, until the app is upgraded.
+
+You need a free Expo account, and the hub reachable from the phone over **https** (with that host
+name in `STATUS_HUB_ALLOWED_HOSTS`). Sign in to the same account in Expo Go. On first launch, type
+the hub's address.
+
+What differs from your own build:
+
+- `workstreams://w/<id>` links do not open: the scheme belongs to your own build.
+- The icon, name and permission prompts are Expo Go's.
+- Push notices would arrive as Expo Go's and need `EAS_PROJECT_ID`. Not tried. Without the id,
+  turning them on reports an error.
+
+Nothing here has been tried on a real iPhone or iPad yet.
+
+### Now, from a computer running Linux
+
+```bash
+cd apps/ios
+pnpm install --frozen-lockfile
+npx expo login        # once, the same account as in Expo Go
+REACT_NATIVE_PACKAGER_HOSTNAME=<computer's private network IP> pnpm start
+```
+
+Over a VPN, use the address the computer has on it. Scan the QR code with the Camera app; port 8081
+must be open to the phone. On the same LAN, plain `pnpm start` will do; otherwise try
+`pnpm start --tunnel`. This works only while the command runs.
+
+### After each merge to main
+
+[`expo-update.yml`](../../.github/workflows/expo-update.yml) publishes an
+[Expo Update](https://docs.expo.dev/eas-update/introduction/) when the app or the shared code changes
+on `main`. Expo Go then opens it without your computer. It only opens projects
+[you own, or your organisation does](https://expo.dev/changelog/expo-go-loading-changes-may-2026).
+Set it up once:
+
+1. Create the project and note the id it prints:
+
+   ```bash
+   cd apps/ios
+   pnpm install --frozen-lockfile
+   pnpm dlx eas-cli@latest login
+   pnpm dlx eas-cli@latest init    # prefix EAS_OWNER=<organisation> if it is not your own account
+   ```
+
+   It may say it cannot write to the TypeScript config. That is expected.
+2. Create an access token at <https://expo.dev/settings/access-tokens>.
+3. In the GitHub repository, under Settings → Secrets and variables → Actions, add:
+   - secret `EXPO_TOKEN`: the token;
+   - variable `EAS_PROJECT_ID`: the id;
+   - variable `EAS_OWNER`: only if the project belongs to an organisation.
+4. Make sure Actions are enabled (Settings → Actions → General).
+5. Run it once: Actions → expo-update → Run workflow, on `main`.
+6. Make a QR code by opening this address, with your id:
+   `https://qr.expo.dev/eas-update?projectId=<id>&runtimeVersion=exposdk:58.0.0&channel=expo-go`.
+   Scan it with the iPhone or iPad's Camera app. The same link loads the newest update every time
+   you open it again.
+
+Without the token or the id the workflow publishes nothing and says so in its log.
+
+## Before a TestFlight build
+
+For internal testing only; each build expires after 90 days.
 
 - An Expo account and a paid Apple Developer account.
 - The hub reachable from the phone over **https**, with that host name in
   `STATUS_HUB_ALLOWED_HOSTS`, and a hub version that includes the push routes.
 
-## Set up once (Linux)
+## Set up TestFlight once (Linux)
 
 ```bash
 cd apps/ios
@@ -73,14 +139,14 @@ neither: they ship with the hub.
 ```bash
 pnpm dlx eas-cli@latest device:create    # register the phone or iPad
 pnpm dlx eas-cli@latest build --platform ios --profile development
-pnpm start                               # then open the installed build
+pnpm start:dev-client                    # then open the installed build
 ```
 
 ## Checks
 
 ```bash
 mise run ios            # from the repo root: install, typecheck, test
-pnpm doctor             # here: expo-doctor
+pnpm run doctor         # here: expo-doctor
 pnpm bundle             # here: bundles the JavaScript for iOS, no account needed
 ```
 

@@ -4,6 +4,9 @@ import type { ExpoConfig } from "expo/config"
 const bundleId = process.env.WORKSTREAMS_BUNDLE_ID ?? "com.example.workstreams"
 const projectId = process.env.EAS_PROJECT_ID
 const owner = process.env.EAS_OWNER
+// Expo Go only asks for updates published for its SDK. Real builds take only updates that fit
+// their native code, so the two never receive each other's.
+const forExpoGo = process.env.WORKSTREAMS_EXPO_GO === "1"
 
 const config: ExpoConfig = {
   name: "Workstreams",
@@ -15,7 +18,7 @@ const config: ExpoConfig = {
   orientation: "default",
   userInterfaceStyle: "light",
   icon: "./assets/icon.png",
-  runtimeVersion: { policy: "fingerprint" },
+  runtimeVersion: { policy: forExpoGo ? "sdkVersion" : "fingerprint" },
   ...(projectId ? { updates: { url: `https://u.expo.dev/${projectId}` } } : {}),
   ios: {
     bundleIdentifier: bundleId,
