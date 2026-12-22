@@ -52,6 +52,19 @@ function fixture(tellMs = 20) {
   return { hub, root, woken, pushed, push, home }
 }
 
+describe("attaching", () => {
+  test("a picture the user attaches leaves the workstream archived", () => {
+    const { hub } = fixture()
+    hub.shelf.act("bed", "archive")
+    hub.attachAsset(
+      "bed",
+      "a.svg",
+      btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'),
+    )
+    expect(hub.view("bed").workstream.archived).toBeDefined()
+  })
+})
+
 describe("deleting", () => {
   test("a snoozed workstream leaves no timer behind", async () => {
     const { hub, woken } = fixture()

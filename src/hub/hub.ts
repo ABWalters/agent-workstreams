@@ -1387,10 +1387,16 @@ export class Hub {
     return existsSync(path) ? path : undefined
   }
 
+  // Stores a picture the user attaches to a reply. Nothing is sent yet, so the page stays as it is.
+  attachAsset(id: string, name: string, base64: string): string {
+    this.page(id)
+    return storeUpload(this.store.assetDir(id), name, base64)
+  }
+
   // Stores a picture an agent uploads (put_asset). The returned name goes in <Image asset=>.
   putAsset(id: string, name: string, base64: string): string {
     const page = this.page(id)
-    const asset = storeUpload(this.store.assetDir(id), name, base64)
+    const asset = this.attachAsset(id, name, base64)
     if (this.shelf.agentWrote(page)) {
       this.store.writePage(page)
       this.changed(id)

@@ -173,7 +173,7 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     if (req.method !== "POST") return json(res, 405, { error: "use POST" })
     if (!isWorkstreamId(parts[1])) throw new HubError(`"${parts[1]}" is not a workstream id`)
     const { name, base64 } = upload(await readJson(req, UPLOAD_LIMIT))
-    return json(res, 201, { asset: hub.putAsset(parts[1], name, base64) })
+    return json(res, 201, { asset: hub.attachAsset(parts[1], name, base64) })
   }
   if (parts[0] === "uploads") {
     if (req.method === "GET" && parts[1] && parts.length === 2) {
