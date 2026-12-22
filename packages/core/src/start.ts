@@ -27,6 +27,8 @@ type State = {
   draft: StartDraft
   data: SessionsResponse | null
   busy: boolean
+  // Pictures still on their way to the hub.
+  uploading: number
   error: string | null
   // Rises when something (Undo) wants the composer open.
   opens: number
@@ -54,7 +56,7 @@ function derive(s: State) {
     chosen,
     fromDefault: chosen !== undefined && chosen.id === lastUsed,
     ended: own && !selectable(own) ? own : undefined,
-    canStart: !!chosen && written && !s.busy,
+    canStart: !!chosen && written && !s.busy && s.uploading === 0,
   }
 }
 
@@ -66,6 +68,7 @@ export function createStart({ storage, transport }: Pick<Ports, "storage" | "tra
     draft: read(storage.get(KEY)),
     data: null,
     busy: false,
+    uploading: 0,
     error: null,
     opens: 0,
   }
@@ -106,12 +109,15 @@ export function createStart({ storage, transport }: Pick<Ports, "storage" | "tra
     },
     // Uploads one picture and adds it to the draft.
     async attach(name: string, base64: string) {
+      set({ uploading: state.uploading + 1 })
       try {
         const asset = await transport.upload(name, base64)
         set({ error: null })
         edit({ images: [...(state.draft.images ?? []), asset] })
       } catch (error) {
         set({ error: (error as Error).message })
+      } finally {
+        set({ uploading: state.uploading - 1 })
       }
     },
     // True when the hub took it. The choice stays: it is the last session used.

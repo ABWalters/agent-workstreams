@@ -57,6 +57,16 @@ describe("starting a workstream", () => {
     expect(start.getSnapshot().draft).toEqual({ text: "", to: "b" })
   })
 
+  test("waits for a picture that is still uploading", async () => {
+    const { start } = client()
+    await start.load()
+    start.setText("x")
+    const uploading = start.attach("photo.jpg", "AA==")
+    expect(start.getSnapshot().canStart).toBe(false)
+    await uploading
+    expect(start.getSnapshot().canStart).toBe(true)
+  })
+
   test("a refusal keeps the draft and says why", async () => {
     const { start } = client({}, "the session is busy")
     await start.load()

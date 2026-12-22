@@ -1,4 +1,4 @@
-import { insertAt } from "@status-hub/core"
+import { insertAt, uploadUrl } from "@status-hub/core"
 import { router } from "expo-router"
 import { useRef, useState } from "react"
 import { Image, Pressable, StyleSheet, TextInput, View } from "react-native"
@@ -76,7 +76,7 @@ export function StartForm({ onPick }: { onPick: () => void }) {
             accessibilityLabel="Remove picture"
             onPress={() => hub.start.setImages(state.images.filter((n) => n !== name))}
           >
-            <Image source={{ uri: `${hub.origin}/api/uploads/${name}` }} style={styles.thumb} />
+            <Image source={{ uri: uploadUrl(hub.origin, name) }} style={styles.thumb} />
           </Pressable>
         ))}
       </View>

@@ -3,7 +3,7 @@
 // Every navigation goes through `decide`; the library's own allow-list is opened up because it
 // would otherwise launch whatever it refuses, even for a frame.
 
-import { createStore, type Reply, type ReplyState } from "@status-hub/core"
+import { assetsUrl, createStore, type Reply, type ReplyState } from "@status-hub/core"
 import { getRandomBytes } from "expo-crypto"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
@@ -166,7 +166,7 @@ export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Pro
               <NativeComposer
                 key={reply.workstream}
                 reply={reply}
-                assets={`${origin}/api/workstreams/${id ?? reply.workstream}/assets`}
+                assets={assetsUrl(origin, id ?? reply.workstream)}
                 onHome={() => onHome?.()}
                 onPage={(next) => onPage?.(next)}
               />
