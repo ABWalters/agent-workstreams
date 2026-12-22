@@ -42,6 +42,8 @@ export function createChanges(
       // A later edit or removal of a block read in this visit is unread again.
       const later = theirs?.version !== mine.version || theirs?.kind !== mine.kind
       if (theirs && !theirs.read && later) continue
+      // The hub ended the round this was read in. Only a removed block's line stays for the visit.
+      if (!theirs && mine.read && mine.kind !== "removed") continue
       out[id] = mine
     }
     return out
