@@ -122,7 +122,7 @@ function fault(message: string): never {
 // Returns the canonical SVG, or the first problem found. Pure. The output is canonical again:
 // canonicalSvg(out) gives out back.
 export function canonicalSvg(source: string): SvgResult {
-  if (Buffer.byteLength(source, "utf8") > MAX_SVG_BYTES) {
+  if (new TextEncoder().encode(source).length > MAX_SVG_BYTES) {
     return { problem: `svg is over ${MAX_SVG_BYTES / 1024} KB` }
   }
   try {

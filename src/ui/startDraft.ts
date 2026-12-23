@@ -2,14 +2,13 @@
 // shared by the pill and the waiting card (Undo puts a request back here).
 import { createStart, type StartDraft } from "@status-hub/core"
 import { createSignal } from "solid-js"
-import { storage, transport } from "./platform.ts"
+import { storage, transport, tray } from "./platform.ts"
 
 export type { StartDraft }
 
-export const start = createStart({ storage, transport })
+export const start = createStart({ storage, transport }, { tray, retryMs: 5000 })
 const [state, setState] = createSignal(start.getSnapshot())
 start.subscribe(() => setState(() => start.getSnapshot()))
 
 export { state }
 export const setDraft = start.setDraft
-export const restore = start.restore

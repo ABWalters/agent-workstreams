@@ -2,7 +2,7 @@
 // request from a private network, because the hub has no sign-in.
 import type { IncomingMessage } from "node:http"
 import type { SettingsResponse } from "@status-hub/contract"
-import { HubError } from "../hub/errors.ts"
+import { HubError } from "@status-hub/rules"
 import type { Push } from "../push/push.ts"
 import type { SettingsStore } from "../settings/store.ts"
 import type { VoiceKey } from "../settings/voice-key.ts"

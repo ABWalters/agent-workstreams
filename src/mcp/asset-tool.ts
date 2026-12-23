@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs"
 import { extname } from "node:path"
 import type { McpServer } from "@modelcontextprotocol/server"
+import { HubError } from "@status-hub/rules"
 import { z } from "zod"
-import { HubError } from "../hub/errors.ts"
 import type { Hub } from "../hub/hub.ts"
 import { textResult } from "./card.ts"
 

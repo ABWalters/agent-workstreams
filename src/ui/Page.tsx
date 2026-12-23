@@ -1,4 +1,4 @@
-import type { BatchItem, BlockView } from "@status-hub/contract"
+import type { BatchItem, BlockView, SentSend } from "@status-hub/contract"
 import { displayStatus, newBatchId } from "@status-hub/contract"
 import {
   attentionItems,
@@ -11,6 +11,8 @@ import {
   STALE_RECHECK_MS,
   shortcutFor,
   undeliveredBlocks,
+  withAnswered,
+  withOutgoing,
 } from "@status-hub/core"
 // One workstream page. Everything you do here is a draft until the composer's one Send, which posts
 // a single batch. A rejected batch keeps the drafts and marks each bad item at its block. A sent one
@@ -68,7 +70,7 @@ import { storage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
-import { createPageSender } from "./sender.ts"
+import { createPageSender } from "./sends.ts"
 import { foldSegments, REVEAL } from "./sent.ts"
 import "./shelf.css"
 import { notify } from "./snackbar.ts"
@@ -130,19 +132,38 @@ export function Page(props: { id: string }) {
       return after === id
     })
   }
+  // What is on its way, from this page's sender or the shell's.
+  const [fromShell, setFromShell] = createSignal<{ outgoing: SentSend[]; gone: string[] }>({
+    outgoing: [],
+    gone: [],
+  })
+  let sentFrom = 0
+  const sender = createPageSender(
+    drafts,
+    () => view()?.workstream.title ?? "",
+    () => {
+      haptic("success")
+      setOpen(false)
+      void refetch()
+    },
+  )
+  const sends = () => withOutgoing(view()?.sends ?? [], shell() ? fromShell() : sender.state())
+  // The blocks with what is on its way counted as answered.
+  const settled = createMemo(() => withAnswered(view()?.blocks ?? [], sends()))
   // What needs you here, in page order: the edge navigator (C18) reads this list.
   const attention = createMemo(() => {
     const v = view()
     if (!v || v.workstream.state === "finished") return []
     return attentionItems({
-      blocks: v.blocks,
+      blocks: settled(),
       drafts: drafts.state(),
       undelivered: undeliveredBlocks(v.undelivered, v.events),
     })
   })
   const dropped = () => dropNotice(props.id)
   // Blocks are split into runs: those that need you stay out of the fold, the rest fold.
-  const needsYou = (block: BlockView) => pendingCount(block) > 0
+  const needsYou = (block: BlockView) =>
+    pendingCount(settled().find((b) => b.id === block.id) ?? block) > 0
   // A finished page is read only: nothing needs you, so every block folds under the Finished card.
   const isFinished = () => view()?.workstream.state === "finished"
   const segments = () =>
@@ -159,7 +180,6 @@ export function Page(props: { id: string }) {
 
   // The Sent card's phase: hold, waiting or failed while a send is pending; receipt after the agent
   // has written; null when there is nothing to show.
-  const sends = () => view()?.sends ?? []
   const phase = (): SentPhase | null => sentPhase(sends())
   const pendingPhase = (): Exclude<SentPhase, "receipt"> | null => {
     const p = phase()
@@ -171,11 +191,6 @@ export function Page(props: { id: string }) {
     const p = pendingPhase()
     return p === "hold" || p === "waiting" || view()?.workstream.state === "finished"
   }
-  const sender = createPageSender(drafts, () => {
-    haptic("success")
-    setOpen(false)
-    void refetch()
-  })
   const sending = () => sender.state().sending
   createEffect(() => {
     if (!coarse()) return
@@ -294,13 +309,22 @@ export function Page(props: { id: string }) {
     }),
   )
 
-  const send = () => sender.send()
+  const send = () => {
+    sentFrom = window.scrollY
+    return sender.send()
+  }
+  // Everything is back: where you were, too.
+  const undone = () => {
+    void refetch()
+    setTimeout(() => window.scrollTo?.(0, sentFrom))
+  }
   const undo = async (send: string) => {
     await sender.undo(send)
-    void refetch()
+    undone()
   }
   // Sends every undelivered send again. Their items stay on the page.
   const retry = async () => {
+    if (sends().some((s) => s.unsent)) return sender.flush()
     setRetrying(true)
     await sender.redeliver(
       sends()
@@ -320,8 +344,8 @@ export function Page(props: { id: string }) {
       open: openHere(),
       counts: drafts.counts(),
       finished: view()?.workstream.state === "finished",
-      failed: pendingPhase() === "failed",
-      sent: replied(sends()),
+      failed: pendingPhase() === "failed" || sends().some((s) => s.unsent),
+      sent: replied(sends()) && !sends().some((s) => s.unsent),
       next: next(),
       clear: attention().length === 0,
     }),
@@ -340,7 +364,18 @@ export function Page(props: { id: string }) {
         fallback={<p class="px-8 py-6 text-small text-muted-foreground">Loading…</p>}
       >
         {(v) => {
-          const display = () => displayStatus(v().workstream.state, v().turn)
+          const display = () => {
+            const phase = pendingPhase()
+            const sent = !finished() && (phase === "hold" || phase === "waiting")
+            const turn = v().turn
+            const mine = sent && !sends().some((s) => s.unsent)
+            return displayStatus(
+              v().workstream.state,
+              mine && turn.turn === "you"
+                ? { turn: "agent", since: sends().at(-1)?.at ?? null }
+                : turn,
+            )
+          }
           const sinceTime = () => {
             const since = display().since
             return since ? clock(since) : undefined
@@ -438,11 +473,10 @@ export function Page(props: { id: string }) {
                           blocks={v().blocks}
                           phase={p()}
                           busy={retrying()}
-                          onUndo={(send) =>
+                          onRetry={() => (shell() ? tell("sent.retry") : void retry())}
+                          onEdit={(send) =>
                             shell() ? tell("sent.undo", { send }) : void undo(send)
                           }
-                          onRetry={() => (shell() ? tell("sent.retry") : void retry())}
-                          onHoldEnd={() => void refetch()}
                         />
                       )}
                     </Show>
@@ -496,20 +530,9 @@ export function Page(props: { id: string }) {
                     </Show>
                   </div>
                   <div class="dock mt-6 pt-10 pb-5">
-                    <Show when={!finished() && sender.state().error}>
-                      <p class="mb-2 text-small text-destructive">
-                        {sender.state().error}
-                        <Show when={sender.state().unsent}>
-                          {" "}
-                          <button
-                            type="button"
-                            class="text-link"
-                            onClick={() => void sender.flush()}
-                          >
-                            Retry
-                          </button>
-                        </Show>
-                      </p>
+                    {/* An unsent one is the Sent card's to say. */}
+                    <Show when={!finished() && !sender.state().unsent && sender.state().error}>
+                      <p class="mb-2 text-small text-destructive">{sender.state().error}</p>
                     </Show>
                     <Show when={!finished() && problems().general.length > 0}>
                       <p class="mb-2 text-small text-destructive">
@@ -548,7 +571,10 @@ export function Page(props: { id: string }) {
                             covered={!!ui.thread() || !!drafts.state().compose}
                             onAnswer={answerFirst}
                             onComments={() => ui.openThread("all")}
-                            onSent={() => {
+                            onSent={(c) => {
+                              if (c.outgoing) {
+                                setFromShell({ outgoing: c.outgoing, gone: c.gone ?? [] })
+                              }
                               setOpen(false)
                               void refetch()
                             }}
@@ -569,7 +595,12 @@ export function Page(props: { id: string }) {
                         />
                       </Show>
                     </div>
-                    <Snackbar anchor={() => composerBox} />
+                    <Snackbar
+                      anchor={() => composerBox}
+                      here={props.id}
+                      sends={!shell()}
+                      onUndone={undone}
+                    />
                   </div>
                 </div>
               </div>

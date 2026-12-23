@@ -1,9 +1,9 @@
 // A fenced code block: a number column that opens a comment on that line, long blocks folded to
 // their first lines. A shell block is a terminal: prompts in place of numbers, and Copy takes the
 // commands only. Tokens are text nodes, never markup.
+import { type Tok, tokText } from "@status-hub/pages/code-model"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { codeAnchor } from "../../shared/anchor.ts"
-import { type Tok, tokText } from "../../shared/code-model.ts"
 import { isShell, readShell } from "../shell.ts"
 import { CodeScroll, CodeShell } from "./CodeShell.tsx"
 

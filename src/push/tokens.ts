@@ -5,7 +5,7 @@
 import { createHmac, randomBytes } from "node:crypto"
 import { readFileSync, renameSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { HubError } from "../hub/errors.ts"
+import { HubError } from "@status-hub/rules"
 
 export const MAX_TOKENS = 5
 const TOKEN = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,100}\]$/

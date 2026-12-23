@@ -21,7 +21,7 @@ export type BridgeRequest =
   | { v: 1; id: string; type: "page.result"; payload: PageResult }
   // Words of the page to quote in the reply.
   | { v: 1; id: string; type: "reply.quote"; payload: { quote: string } }
-  // Undo and Retry tapped on the page's Sent card.
+  // Edit and Retry tapped on the page's Sent card.
   | { v: 1; id: string; type: "sent.undo"; payload: { send: string } }
   | { v: 1; id: string; type: "sent.retry"; payload: Record<string, never> }
 export type RequestType = BridgeRequest["type"]

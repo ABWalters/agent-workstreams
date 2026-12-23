@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { BlockError, describeBlock } from "../src/mdx/mdx.ts"
-import { MAX_DIAGRAM_CHARS } from "../src/mdx/mermaid.ts"
-import { unsafeSvg } from "../src/shared/diagram.ts"
+import { unsafeSvg } from "@status-hub/pages/diagram"
+import { BlockError, describeBlock } from "@status-hub/pages/mdx"
+import { MAX_DIAGRAM_CHARS } from "@status-hub/pages/mermaid"
 
 const fence = (source: string) => `Flow in short:\n\n\`\`\`mermaid\n${source}\n\`\`\`\n`
 

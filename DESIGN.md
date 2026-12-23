@@ -146,8 +146,7 @@ quote, callout, collapsible section, diagram, picture or card. A block of one pi
 2. Click the "+" or select text: a comment box opens under the piece (selection quoted). The comment
    carries the piece's kind, number, heading and opening words to the agent. Comments on a whole
    block, or on a piece that has gone or changed, show under the block.
-3. **Add comment** holds it as pending (dashed, "Pending" pill, editable); **Send now** sends it
-   alone.
+3. **Add comment** holds it as pending (dashed, "Pending" pill, editable).
 4. Pending comments ride in the reply composer: a "N pending" chip and one ember Send ("Send 2
    comments", or "Send reply + 2 comments" once you type). One Send is one wake.
 5. Sent comments become an inline thread under the block; the agent replies in place. The foot
@@ -232,8 +231,25 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   answers, 1 comment and your reply"). Counts change in place without a move.
 - The reply bar is the Composer (see above): attach, mic, send. The "N pending" chip is its header.
 - The agent's draft (C15) is the composer prefilled: "Agent's draft · To <workstream>".
-- After a send on a page, no toast: the Sent card takes the top of the content and holds the undo
-  (see Sent card).
+- Every send says **Sent** on tap (see Sends). The Sent card takes the top of the content.
+
+## Sends: at once, with undo
+
+- **On tap** the card, the status, the composer and the drafts all change, before the hub answers.
+  The hub holds the send for the Undo time plus one second, then gives it to the agent.
+- **One snackbar** (`SendPill` on the web, `SendSnack` in the app, which draws it alone there): a
+  tick inside a ring that empties once over the hold, "Sent 2 answers and a reply" (more than two
+  kinds: "Sent 4 items"; away from the page: "Sent to <title>") and **Undo**. No number; reduced
+  motion shows the seconds instead of the ring. It sits above the message box and follows from page
+  to page. Z undoes on the web when not typing; Escape or a swipe puts it away and changes nothing
+  about the send. Hovering does not stop the ring. A screen reader hears it once.
+- **Undo** restores everything that was sent, ahead of anything typed since; away from the page it
+  takes you back. Each send keeps its own time, and the snackbar shows the newest.
+- **Closing never cancels.** A send the hub never had is saved on the device and posted again.
+- **Looked sent but was not:** once the ring is empty the card says "Not sent yet. No connection."
+  with **Try now** and **Edit**; elsewhere the snackbar says "Not sent: <title>" for 6 s. A refusal
+  brings everything back; an Undo that arrives too late says so.
+- Cards in a chat take no replies, so they have no Undo.
 
 ## Notices: one snackbar
 
@@ -288,11 +304,11 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   next-workstream prompt (or "All clear").
 - **Sent:** the Finished card's sibling, at the top of a page. Serif "Sent." with the wait in muted
   words ("With the agent for 12 min."), then what was sent, one line each, and "Delivered to the
-  session". The undo hold is its countdown ring ("Sending… Undo for 5 s."). A send that could not
+  session". While held it reads the same, with "Sent at 10:45" below (Undo is in the snackbar). A send that could not
   be delivered shows an alert, "Not delivered", the items kept and "Try again". The card stays
   until the agent first writes after the send; then it is one receipt line. The cobalt stamp under
-  "Sent." is drawn once, when the hold ends in that page; reload shows the word plain. It is
-  decoration, never a link. Reduced motion shows the stamp whole and the ring as a number only.
+  "Sent." is drawn once in that page; reload shows the word plain. It is
+  decoration, never a link. Reduced motion shows the stamp whole.
 - **Nudge:** a quiet pill, `min-h-11`, hairline border (`border-strong`), no fill: "Idle 2 h · Nudge".
   It sits under the summary on a stale Home card and beside the status pill on a stale page, never
   in the bottom bar. After a tap it reads "Nudged 00:12" in muted text and is disabled until the

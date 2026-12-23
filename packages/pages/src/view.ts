@@ -1,0 +1,191 @@
+// A block as the viewer shows it, from its MDX and the events that count for it. Pure: each hub
+// reads the two from its own storage.
+import {
+  type BlockRef,
+  type BlockView,
+  type GroupedAsk,
+  type HubEvent,
+  type Interactive,
+  type Notification,
+  type QuestionState,
+  type Resolution,
+  type Response,
+  storedAnswerKey,
+  type Thread,
+  type ThreadStatus,
+} from "@status-hub/contract"
+import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
+import { describeBlock } from "./mdx.ts"
+
+// `live` is liveEvents(blocks, events), worked out once for a whole page.
+export function blockView(
+  ref: BlockRef,
+  mdx: string,
+  live: HubEvent[],
+  events: HubEvent[],
+): BlockView {
+  const block = ref.id
+  const described = describeBlock(block, mdx, { internal: true })
+  const answers = matchingAnswers(
+    live.filter((e): e is Response => e.type === "response" && isAnswer(e)),
+    block,
+    described.interactive,
+  )
+  const single = answers.filter((e) => e.question === undefined)
+  const questions =
+    described.interactive?.type === "asks"
+      ? questionStates(described.interactive.asks, answers)
+      : undefined
+  const left = new Set(
+    live
+      .filter((e): e is Response => e.type === "response" && e.kind === "leave")
+      .filter((e) => e.block === block)
+      .map((e) => e.step),
+  )
+  const steps = described.steps.map((step) => ({ ...step, out: left.has(step.id) }))
+  const fingerprint = currentFingerprint(described.interactive)
+  return {
+    id: block,
+    kind: ref.kind,
+    tree: described.tree,
+    interactive: described.interactive,
+    ...(steps.length > 0 ? { steps } : {}),
+    answered: questions ? questions.every((q) => q.answered) : single.length > 0,
+    chosen: single.at(-1)?.choice ?? [],
+    ...(single.at(-1)?.skipped ? { skipped: true } : {}),
+    ...(single.at(-1)?.text ? { text: single.at(-1)?.text } : {}),
+    ...(questions ? { questions } : {}),
+    ...(fingerprint ? { fingerprint } : {}),
+    changed: ref.changed ?? null,
+    version: ref.version,
+    createdAt: ref.createdAt,
+    updatedAt: ref.updatedAt,
+    threads: threadsOf(ref, events),
+  }
+}
+
+// The events that count for the page as it is now. A response to a block counts only from the time
+// that block was put on the page, so an earlier block with the same id cannot answer for a new one.
+export function liveEvents(blocks: BlockRef[], events: HubEvent[]): HubEvent[] {
+  const since = new Map(blocks.map((b) => [b.id, b.since ?? ""]))
+  return events.filter(
+    (e) =>
+      e.type !== "response" ||
+      e.block === null ||
+      (since.has(e.block) && e.at >= (since.get(e.block) ?? "")),
+  )
+}
+
+// The comments written on this instance of a block.
+export function instanceComments(ref: BlockRef, events: HubEvent[]): Response[] {
+  return events.filter(
+    (e): e is Response =>
+      e.type === "response" &&
+      e.kind === "comment" &&
+      e.block === ref.id &&
+      e.at >= (ref.since ?? ""),
+  )
+}
+
+// A thread is resolved once a resolve covers it; otherwise outdated when its block changed after it.
+export function threadsOf(ref: BlockRef, events: HubEvent[]): Thread[] {
+  const resolves = events.filter(
+    (e): e is Resolution => e.type === "resolve" && (e.block === null || e.block === ref.id),
+  )
+  return instanceComments(ref, events).map((c) => {
+    const status: ThreadStatus = resolves.some((r) => r.id > c.id)
+      ? "resolved"
+      : ref.changed && c.at < ref.changed
+        ? "outdated"
+        : "current"
+    return {
+      id: c.id,
+      at: c.at,
+      text: c.text ?? "",
+      ...(c.images?.length ? { images: c.images } : {}),
+      ...(c.quote ? { quote: c.quote } : {}),
+      ...(c.anchor ? { anchor: c.anchor } : {}),
+      status,
+    }
+  })
+}
+
+// Progress notes, newest first. Events are appended in order, so reversing keeps time order.
+export function notesOf(events: HubEvent[]): Notification[] {
+  return events.filter((e): e is Notification => e.type === "notification").reverse()
+}
+
+export function isAnswer(event: Response): boolean {
+  return event.kind === "answer" || event.kind === "done"
+}
+
+// The keys of the answers on the page (see answerKey). An answer with no fingerprint cannot be
+// matched to an Ask, so it counts for nothing.
+export function answerKeys(events: HubEvent[]): Set<string> {
+  return new Set(
+    events
+      .filter((e): e is Response => e.type === "response" && isAnswer(e) && e.block !== null)
+      .map((e) => storedAnswerKey(e.block as string, e.question, e.fingerprint ?? "")),
+  )
+}
+
+// The answers that still match the Ask on the page. An answer to an earlier version of an Ask
+// (different question text, options or labels) does not count, so the question is open again.
+export function matchingAnswers(
+  answers: Response[],
+  block: string,
+  interactive: Interactive | null,
+): Response[] {
+  return answers.filter(
+    (e) =>
+      e.block === block &&
+      e.fingerprint !== undefined &&
+      e.fingerprint === currentFingerprint(interactive, e.question),
+  )
+}
+
+// The "block/step" keys of the steps the user has left out, as the batch check reads them.
+export function leftKeys(events: HubEvent[]): Set<string> {
+  return new Set(
+    events
+      .filter((e): e is Response => e.type === "response" && e.kind === "leave")
+      .map((e) => `${e.block}/${e.step}`),
+  )
+}
+
+export function pendingOf(
+  block: string,
+  interactive: Interactive | null,
+  answered: Set<string>,
+): number {
+  if (!interactive) return 0
+  if (interactive.type === "asks") {
+    return interactive.asks.filter((a) => !answered.has(answerKeyNow(block, a.id, interactive)))
+      .length
+  }
+  return answered.has(answerKeyNow(block, undefined, interactive)) ? 0 : 1
+}
+
+// The key an answer must be filed under to count for this Ask today.
+export function answerKeyNow(
+  block: string,
+  question: string | undefined,
+  interactive: Interactive,
+): string {
+  return storedAnswerKey(block, question, currentFingerprint(interactive, question) ?? "")
+}
+
+// The last answer to each question of a group, in the order the group declares them.
+function questionStates(asks: GroupedAsk[], answers: Response[]): QuestionState[] {
+  return asks.map((ask) => {
+    const last = answers.filter((e) => e.question === ask.id).at(-1)
+    return {
+      id: ask.id,
+      answered: last !== undefined,
+      chosen: last?.choice ?? [],
+      ...(last?.skipped ? { skipped: true } : {}),
+      ...(last?.text ? { text: last.text } : {}),
+      fingerprint: askFingerprint(ask),
+    }
+  })
+}

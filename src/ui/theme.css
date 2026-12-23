@@ -717,6 +717,29 @@ body {
     transform: translateY(0);
   }
 }
+.snack-run {
+  animation-name: snack-drain;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes snack-drain {
+  to {
+    stroke-dashoffset: var(--len);
+  }
+}
+.snack-secs {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snack-arc,
+  .snack-tick {
+    display: none;
+  }
+  .snack-secs {
+    display: block;
+  }
+}
+
 .snackbar-enter {
   animation: status-hub-snackbar-in 150ms ease-out;
 }
@@ -797,9 +820,6 @@ body {
   .fold-body,
   .fold-body:not(.open) > .fold-inner {
     transition: none;
-  }
-  .hold-ring {
-    display: none;
   }
 }
 

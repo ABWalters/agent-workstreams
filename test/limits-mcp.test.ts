@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createServer, type Server } from "node:http"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
+import { LIMITS } from "@status-hub/pages/limits"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
-import { LIMITS } from "../src/mdx/limits.ts"
 import { tempHub } from "./support.ts"
 
 // The limits as an agent meets them over MCP: an over-limit write is an error that points at the

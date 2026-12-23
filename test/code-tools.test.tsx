@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { describeBlock } from "../src/mdx/mdx.ts"
+import { describeBlock } from "@status-hub/pages/mdx"
 import { installDom } from "../testing/dom.ts"
 
 // The code block's tools, as a reader uses them: wrap, copy, the terminal frame and full size.

@@ -3,8 +3,8 @@
 import { rmSync } from "node:fs"
 import { join } from "node:path"
 import type { VoiceKeyState } from "@status-hub/contract"
+import { HubError } from "@status-hub/rules"
 import { openAiTranscriber, type Transcriber, type VoiceConfig } from "../http/voice.ts"
-import { HubError } from "../hub/errors.ts"
 import { readJsonFile, writeJsonFile } from "./file.ts"
 
 type Stored = { key: string; changedAt: string }

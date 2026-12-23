@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createServer, type Server } from "node:http"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
+import { BatchError } from "@status-hub/rules"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
-import { BatchError } from "../src/hub/errors.ts"
 import { requestPrompt } from "../src/hub/requests.ts"
 import { tempHub } from "./support.ts"
 

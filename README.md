@@ -3,11 +3,15 @@
 Status pages that AI agents keep up to date, and that you answer from a browser or phone. The app
 is called **Workstreams**; the package and service are named `status-hub`.
 
-> **Warning: there is no authentication.** Anyone who can reach the port can read every page,
-> answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
+> **Warning: the local server has no authentication.** Anyone who can reach the port can read every
+> page, answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
 > expose it to the public internet.
 
 ![Home on a phone](docs/design/2026-12-21-home-needs-you/shots/before-home-clear-390.webp)
+
+There are two ways to run it. This readme is about the **local server**, for private use on your
+own machine. A **hosted** Cloudflare mode behind sign-in is being built in
+[`apps/cloudflare`](apps/cloudflare/README.md); it is partial and not deployed.
 
 ## Quickstart
 
@@ -151,9 +155,10 @@ comment on a page, plus any free reply, submitted at once. A batch is all or not
     only for the Ask it answered: it stores a fingerprint of the question and its options, so
     editing either reopens the question. If any item fails, nothing is stored and the response is
     `400` with `items: [{ index, error }]`, `index` being the item's position in the body.
-- On success the response is `201` with `{ batch, holdUntil }`. The items are stored at once and
+- On success the response is `201` with `{ batch, holdUntil, holdMs }` (`holdMs`
+  is what is left of the hold, for a client whose clock differs). The items are stored at once and
   show in `get_responses` with their `batch` id.
-- **Undo:** `DELETE /api/batches/:id` before `holdUntil` removes the batch's items and cancels its
+- **Undo:** `DELETE /api/batches/:id` before `holdUntil`, or up to a second after it, removes the batch's items and cancels its
   wake. It returns `204`. Undoing an undone batch returns `204` again. After the hold, for a batch
   that was sent, it returns `409`.
 - **Hear of it:** after the hold (`STATUS_HUB_HOLD_MS`, default 5000) the batch goes to one agent
@@ -230,7 +235,8 @@ button reads "Nudged 00:12" and is disabled. Nudges show in the page's Updates (
   any session that called): title and folder from the local OpenCode server (cached), last seen from
   the last hub call, and `online`, `gone` or `unknown`. `lastUsed` is the last recipient. A gone
   session stays in the list and cannot be chosen.
-- `POST /api/requests` `{ to, text, subject? }` holds a message for `STATUS_HUB_HOLD_MS` (undo with
+- `POST /api/requests` `{ id?, to, text, subject? }` (`id` is `req_` and a ULID; the same id again
+  returns the stored request) holds a message for `STATUS_HUB_HOLD_MS` (undo with
   `DELETE /api/requests/:id`), then wakes the session: "Please start a workstream based on this
   message", with a request id. The session calls `create_workstream` with `request`; the new
   workstream carries that id and Home's waiting card turns into it. States: held, waiting,
