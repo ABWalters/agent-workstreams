@@ -1,8 +1,10 @@
 // A workstream's page over a storage port: agents write blocks, the owner reads the view. The
 // block rules are @status-hub/pages; this decides what a whole write does to a page.
 import type {
+  Batch,
   HomeResponse,
   Interactive,
+  SentSend,
   Turn,
   Workstream,
   WorkstreamView,
@@ -17,6 +19,25 @@ import type { AnswerStore, PageStore, StoredBlock } from "./ports.ts"
 
 const questionOf = (i: Interactive): string =>
   i.type === "ask" ? i.question : i.type === "action" ? i.label : (i.asks[0]?.question ?? i.title)
+
+// What the viewer's Sent card shows. Here a send is acknowledged once the agent has read it. There
+// is no Undo yet, so a held send is shown as sent.
+function sendsOf(batches: Batch[]): SentSend[] {
+  const live = batches.filter((b) => b.state !== "undone").sort((a, b) => a.seq - b.seq)
+  const newestRead = live.filter((b) => b.pickedAt).at(-1)
+  return live
+    .filter((b) => !b.pickedAt || b.id === newestRead?.id)
+    .map((b) => ({
+      id: b.id,
+      at: b.at,
+      state: b.state === "held" ? "sent" : b.state,
+      holdUntil: null,
+      sentAt: b.sentAt ?? null,
+      ackedAt: b.pickedAt ?? null,
+      noListener: b.state === "undelivered",
+      items: b.responses,
+    }))
+}
 
 export type PagesService = ReturnType<typeof createPagesService>
 
@@ -135,7 +156,7 @@ export function createPagesService(
         changes: { opened: false, entries: [] },
         archives: [],
         undelivered: batches.filter((b) => b.state === "undelivered").map((b) => b.id),
-        sends: [],
+        sends: sendsOf(batches),
         holder: null,
         stale: null,
         nudges: [],
