@@ -4,6 +4,7 @@ import { DurableObject } from "cloudflare:workers"
 import type { CreateWorkstreamBody, ReplyBatchBody } from "@status-hub/contract"
 import { createAnswersService, createPagesService, HubError, type Result } from "@status-hub/rules"
 import { createHubMcp } from "../mcp/server.ts"
+import { sendBudget } from "../storage/send-budget.ts"
 import { sqliteStore } from "../storage/sqlite-store.ts"
 import type { Env } from "./env.ts"
 
@@ -16,6 +17,7 @@ export class HubObject extends DurableObject<Env> {
   private readonly hub = createAnswersService(this.store, {
     holdMs: this.env.HOLD_MS ? Number(this.env.HOLD_MS) : undefined,
   })
+  private readonly sends = sendBudget(this.ctx.storage.sql)
   private readonly pages = createPagesService(this.store)
   private readonly mcp = createHubMcp(this.hub, this.pages, {
     pageUrl: (id) => `${this.env.PUBLIC_ORIGIN}/w/${id}`,
@@ -26,6 +28,11 @@ export class HubObject extends DurableObject<Env> {
     const principal = request.headers.get(PRINCIPAL_HEADER)
     if (!principal) return new Response("Forbidden", { status: 403 })
     return this.mcp(request, principal)
+  }
+
+  // A stranger's request asks too, and records nothing, so both take the same path.
+  takeSend(owner: boolean): boolean {
+    return owner && this.sends()
   }
 
   list() {

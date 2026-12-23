@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "dev": "wrangler dev --env dev",
+    "revoke-all": "wrangler d1 execute DB --remote --env=\"\" --file scripts/revoke-all.sql",
     "build": "wrangler deploy --dry-run --env=\"\" --outdir dist && node scripts/check-bundle.mjs dist",
     "migration": "bun scripts/gen-migration.ts > migrations/0001_auth.sql"
   },
