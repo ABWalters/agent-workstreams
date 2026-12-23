@@ -2,6 +2,7 @@
 // drafts and which blocks were not delivered; the list comes back in page order.
 // An item leaves the list once you answer, draft or tick it, so the list ticks off live.
 import { answerKey, type BlockView, type HubEvent, type TreeNode } from "@status-hub/contract"
+import { written } from "./draft-batch.ts"
 import type { Stored } from "./draft-shapes.ts"
 
 export type AttentionKind = "question" | "action" | "draft" | "outdated" | "undelivered"
@@ -73,15 +74,13 @@ export function undeliveredBlocks(undelivered: string[], events: HubEvent[]): st
 
 function hasAnswerDraft(drafts: Stored, block: string, question?: string): boolean {
   const draft = drafts.answers[answerKey(block, question)]
-  return !!draft && (draft.choice.length > 0 || draft.text.trim() !== "")
+  return !!draft && written(draft)
 }
 
 // Any unsent draft on the block: an answer (its Ask or one question), a tick or a comment.
 function hasAnyDraft(drafts: Stored, block: string): boolean {
   const answered = Object.entries(drafts.answers).some(
-    ([key, draft]) =>
-      (key === block || key.startsWith(`${block}/`)) &&
-      (draft.choice.length > 0 || draft.text.trim() !== ""),
+    ([key, draft]) => (key === block || key.startsWith(`${block}/`)) && written(draft),
   )
   return answered || drafts.done.includes(block) || drafts.comments.some((c) => c.block === block)
 }

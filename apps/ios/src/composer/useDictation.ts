@@ -12,7 +12,7 @@ const WORDS = {
   missing: "No microphone was found. Use the keyboard's dictation key.",
 }
 
-export function useDictation(onText: (text: string) => void) {
+export function useDictation(onText: (text: string, send: boolean) => void) {
   const { ports } = useHub()
   const mic = useMic()
   const insert = useRef(onText)
@@ -30,7 +30,7 @@ export function useDictation(onText: (text: string) => void) {
           return () => clearInterval(timer)
         },
         online: () => true,
-        onText: (text) => insert.current(text),
+        onText: (text, send) => insert.current(text, send),
       }),
     [mic, ports],
   )

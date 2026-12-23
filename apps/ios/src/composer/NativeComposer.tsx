@@ -10,6 +10,7 @@ import { Glass, Icon, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
 import { Actions } from "./Actions.tsx"
 import { DictationStrip } from "./DictationStrip.tsx"
+import { RecordingBar } from "./RecordingBar.tsx"
 import { ReplyField } from "./ReplyField.tsx"
 import { Thumbs } from "./Thumbs.tsx"
 import { useDictation } from "./useDictation.ts"
@@ -36,9 +37,11 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
   )
   const [focused, setFocused] = useState(false)
   const caret = useRef<{ start: number; end: number } | null>(null)
-  const into = useDictation((words) => {
-    const at = reply.insert(words, caret.current)
+  const into = useDictation((words, send) => {
+    // Sending: after what was typed, then the normal Send (staged answers and pictures with it).
+    const at = reply.insert(words, send ? null : caret.current)
     caret.current = { start: at, end: at }
+    if (send) void reply.send()
   })
   const view = replyView(state, sender, typed || images.length > 0)
   if (!view) return null
@@ -100,7 +103,15 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
         )}
         <Thumbs reply={reply} images={images} uploads={state.uploads} base={assets} />
         {!!view.error && <T style={styles.error}>{view.error}</T>}
-        <View style={[styles.tools, !expanded && styles.beside, !model.reply && styles.alone]}>
+        {recording && <RecordingBar into={into} />}
+        <View
+          style={[
+            styles.tools,
+            !expanded && styles.beside,
+            !model.reply && styles.alone,
+            recording && styles.hidden,
+          ]}
+        >
           {expanded && model.reply && (
             <>
               <Tool
@@ -109,8 +120,8 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
                 onPress={() => choosePicture(reply.addPicture)}
               />
               <Tool
-                icon={recording ? "stop.circle.fill" : "mic"}
-                label={recording ? "Stop recording" : "Dictate"}
+                icon="mic"
+                label="Dictate"
                 disabled={into.state.phase === "transcribing"}
                 onPress={into.toggle}
               />
@@ -118,8 +129,8 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
           )}
           <Actions
             model={model}
-            disabled={view.disabled}
-            busy={sender.sending || state.uploads.length > 0}
+            disabled={view.disabled || into.state.sendNext}
+            busy={sender.sending || state.uploads.length > 0 || into.state.sendNext}
             compact={!expanded && model.reply}
             onPrimary={primary}
             onSend={post}
@@ -150,6 +161,7 @@ const styles = StyleSheet.create({
   tools: { flexDirection: "row", alignItems: "center" },
   beside: { flexShrink: 1 },
   alone: { flex: 1 },
+  hidden: { display: "none" },
   tool: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
   sent: { flexDirection: "row", gap: 14, paddingHorizontal: 8, paddingBottom: 6 },
   meta: { fontSize: 13, color: color.mutedForeground },

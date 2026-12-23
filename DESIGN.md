@@ -16,6 +16,9 @@ One visual language for the viewer and the chat cards. Mocks: `design/mockups.ht
 - **One Send.** On the page, every answer, tick, comment and reply is a draft (kept in localStorage
   per workstream) until the composer's single Send posts one batch. An Asks group adds no send of
   its own. A chat card has no page Send; each of its questions is sent on its own.
+- **One recording row.** While recording, the composer's tools give way to one pill: discard (X),
+  a live wave and the time, stop (writes the text, muted) and, where the composer sends, stop and
+  send (filled ink arrow). All 44 px. Reduced motion holds the wave still.
 - **Restricted MDX only**, listed in `src/mdx/mdx.ts`.
 
 ## One status, one orb
@@ -248,6 +251,9 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
 
 - **Ask:** serif question, options as rows with a radio, agent recommendation in ember, ink
   primary naming the choice; answered shows a filled circle and "You chose … · woke the agent".
+- **Skip:** every open Ask has a quiet "Skip" link under its options. It drafts "Skipped" (with
+  "Undo skip") and sends with the page's Send; a chat card sends it at once. A skip counts as
+  handled and reads "Skipped" once sent.
 - **Asks group:** one question at a time. A numbered step strip sits above it: a circle per question.
   A step is open (ring and number), drafted (grey fill and
   check), sent (white and check), or changed (cobalt dot); the state is also said in words. Back and

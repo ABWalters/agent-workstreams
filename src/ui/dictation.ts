@@ -148,7 +148,7 @@ function browserMic(env: DictationEnv, Recorder: RecorderClass) {
 }
 
 export function createDictation(options: {
-  onText: (text: string) => void
+  onText: (text: string, send: boolean) => void
   env?: Partial<DictationEnv>
 }) {
   const env = { ...browserEnv(), ...options.env }
@@ -185,8 +185,10 @@ export function createDictation(options: {
     levels: () => state().levels,
     message: () => state().message,
     notice: () => state().notice,
+    sendNext: () => state().sendNext,
     start: core.start,
     stop: () => core.stop(),
+    send: core.send,
     cancel: core.cancel,
     retry: core.retry,
     discard: core.discard,
