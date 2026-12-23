@@ -30,6 +30,7 @@ import {
   onCleanup,
   onMount,
   Show,
+  useContext,
 } from "solid-js"
 import { pendingSends, replied, type SentPhase, sentPhase } from "../shared/sent.ts"
 import { pageActions, pendingCount } from "./actions.ts"
@@ -63,6 +64,9 @@ import { ActionBar, CommentSheet, ThreadSheet } from "./components/TouchComment.
 import { clock } from "./components/Updates.tsx"
 import { Icon, Status, stateLabel } from "./components/ui.tsx"
 import { Dock } from "./Dock.tsx"
+import { InDesk } from "./desk/context.ts"
+import { PageContext } from "./desk/PageContext.tsx"
+import { goTo } from "./desk/route.ts"
 import { dismissDropNotice, draftsFor, dropNotice, dropNoticeText, type Stored } from "./drafts.ts"
 import { finishedAt } from "./finished.ts"
 import { coalesce, connectLive } from "./live.ts"
@@ -98,6 +102,7 @@ export function Page(props: { id: string }) {
   // Whether the page is open under the fold. Closed by default; a new send closes it again.
   const [open, setOpen] = createSignal(false)
   let composerBox: HTMLElement | undefined
+  const inDesk = useContext(InDesk)
   // A native shell that draws the composer says so; the page's own bar then steps aside.
   const [shell, setShell] = createSignal(can("drafts"))
   onNative(() => setShell(can("drafts")))
@@ -262,7 +267,7 @@ export function Page(props: { id: string }) {
       const target = next()
       if (shortcutFor(e) !== "workstream" || !target) return
       e.preventDefault()
-      location.assign(nextHref(target))
+      goTo(nextHref(target))
     }
     document.addEventListener("keydown", key)
     // Time passing makes a quiet workstream stale with no write to say so: read again now and then.
@@ -635,6 +640,15 @@ export function Page(props: { id: string }) {
                     onClose={() => ui.openThread(null)}
                   />
                 )}
+              </Show>
+              <Show when={inDesk}>
+                <PageContext
+                  id={props.id}
+                  session={v().session}
+                  items={attention()}
+                  changes={changes}
+                  entries={home()?.home ?? []}
+                />
               </Show>
               <NeedsYouSliver
                 items={attention()}

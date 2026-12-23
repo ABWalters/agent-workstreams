@@ -105,7 +105,7 @@ export function Snackbar(props: {
       >
         {(pill) => (
           <div
-            class="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
+            class="snack-wrap pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
             style={{ bottom: bottom() }}
           >
             <SendPill pill={pill()} here={here()} onUndone={props.onUndone} />
@@ -121,7 +121,7 @@ function Pill(props: { notice: Notice; bottom: string; onHold: (on: boolean) => 
   onCleanup(() => props.onHold(false))
   return (
     <div
-      class="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
+      class="snack-wrap pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
       style={{ bottom: props.bottom }}
     >
       <div

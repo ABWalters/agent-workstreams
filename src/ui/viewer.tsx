@@ -1,9 +1,10 @@
 // The viewer: Home (every workstream, generated from state) and one page per workstream. Both
 // refetch on a server `change` event, so an agent's edit shows without a reload.
-import { Show } from "solid-js"
+import { createMemo, onCleanup, Show } from "solid-js"
 import { render } from "solid-js/web"
 import { ArchivePage } from "./Archive.tsx"
 import { Desk } from "./desk/Desk.tsx"
+import { openId, routeId, watchHistory } from "./desk/route.ts"
 import { useDesk } from "./desk/useDesk.ts"
 import { Home } from "./Home.tsx"
 import { registerPush } from "./native.ts"
@@ -12,21 +13,26 @@ import { reportPresence } from "./presence.ts"
 import { Settings } from "./settings/Settings.tsx"
 import "./theme.css"
 
-function routeId(): string | null {
-  const match = /^\/w\/([^/]+)\/?$/.exec(location.pathname)
-  return match ? decodeURIComponent(match[1] ?? "") : null
-}
-
 function App() {
   const desk = useDesk()
-  const id = routeId()
+  onCleanup(watchHistory())
+  const arrived = routeId()
   const archive = new URLSearchParams(location.search).get("archive")
   if (location.pathname === "/settings") return <Settings />
-  if (id && archive) return <ArchivePage id={id} archive={archive} />
-  if (id) return <Page id={id} />
+  if (arrived && archive) return <ArchivePage id={arrived} archive={archive} />
   return (
-    <Show when={desk()} fallback={<Home />}>
+    <Show when={desk()} fallback={<Phone />}>
       <Desk />
+    </Show>
+  )
+}
+
+function Phone() {
+  // "" is Home: a keyed Show needs a value to build from.
+  const id = createMemo(() => openId() ?? "")
+  return (
+    <Show when={id()} keyed fallback={<Home />}>
+      {(open) => <Page id={open} />}
     </Show>
   )
 }
