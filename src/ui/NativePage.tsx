@@ -54,6 +54,7 @@ export function NativePage(props: {
         comments: counts.comments,
       },
       uploading: uploadsBlocked(props.drafts.workstream),
+      held: null,
       undelivered: props.sends.filter((s) => s.state === "undelivered").map((s) => s.id),
       sent: replied(props.sends),
       next: props.next,

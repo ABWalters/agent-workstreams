@@ -16,6 +16,9 @@ export type PageState = {
   counts: { answers: number; done: number; left: number; comments: number }
   // A picture of an answer is still uploading.
   uploading: boolean
+  // Always null. App bundles from before #31 require the field and drop a state without it, which
+  // leaves them with no composer at all.
+  held: null
   // The sends the hub could not deliver.
   undelivered: string[]
   // Replied, and the agent has not written since. An older hub's page does not say.
