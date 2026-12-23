@@ -13,13 +13,15 @@ import { PRINCIPAL_HEADER } from "./hub-object.ts"
 
 export { HubObject } from "./hub-object.ts"
 
-// Building Better Auth costs database reads, so there is one per environment in an isolate.
+// Building Better Auth costs database reads, so there is one per environment in an isolate. It is
+// shared only once it has started: a request may not wait on a promise that another request made.
 const auths = new WeakMap<Env, Auth>()
-function authFor(env: Env): Auth {
+async function authFor(env: Env): Promise<Auth> {
   const known = auths.get(env)
   if (known) return known
   const sender = __DEV_SENDER__ ? devSender : cloudflareSender(env.EMAIL, env.EMAIL_FROM)
   const auth = createAuth(env, sender, waitUntil)
+  await auth.$context
   auths.set(env, auth)
   return auth
 }
@@ -28,7 +30,7 @@ export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url)
     const path = url.pathname
-    const auth = authFor(env)
+    const auth = await authFor(env)
     const stub = env.HUB.get(env.HUB.idFromName("hub"))
 
     if (path.startsWith("/api/auth/") || path.startsWith("/.well-known/")) {
