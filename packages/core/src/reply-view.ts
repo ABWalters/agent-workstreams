@@ -25,6 +25,7 @@ export function replyView(
     counts: { ...page.counts, reply: written },
     finished: page.finished,
     failed: page.undelivered.length > 0,
+    sent: page.sent ?? false,
     next: page.next,
     clear: page.clear,
   })

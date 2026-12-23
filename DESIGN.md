@@ -213,17 +213,18 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
 - **One bottom bar, one primary action**. The page ends
   in the Composer: the reply field with its tools, the CTA on the right, always in the same
   place. The CTA is the page's only next action; nothing else (Sent card, Needs-you sliver) repeats it.
-  It changes with the state, by `barState` in `src/ui/bar.ts`:
+  It changes with the state, by `barState` in `packages/core/src/bar.ts`:
 
-  | State                                         | CTA                                                 | Beside it          |
-  | --------------------------------------------- | --------------------------------------------------- | ------------------ |
-  | Questions open, nothing staged                | **Answer N** (cobalt): jumps to the first           |                    |
-  | Answers staged, questions remain              | **Next** (cobalt): jumps to the next                | **Send 2 answers** |
-  | Something written, or nothing left to answer  | **Send …** (ink)                                    | "N pending" chip   |
-  | Nothing for you here (held, waiting, receipt) | **Next: <title> · N need you** (cobalt)             |                    |
-  | Nothing for you here or anywhere              | **All clear · Back to Home** (ink)                  |                    |
-  | Finished page                                 | **Next** or **Done · back to Home**; no reply field |                    |
-  | A send was not delivered                      | disabled Send; the retry is on the Sent card        |                    |
+  | State                                          | CTA                                                 | Beside it          |
+  | ---------------------------------------------- | --------------------------------------------------- | ------------------ |
+  | Questions open, nothing staged                 | **Answer N** (cobalt): jumps to the first           |                    |
+  | Answers staged, questions remain               | **Next** (cobalt): jumps to the next                | **Send 2 answers** |
+  | Replied, questions remain (until agent writes) | **Next** or **Home** (as below)                     | **Answer N**       |
+  | Something written, or nothing left to answer   | **Send …** (ink)                                    | "N pending" chip   |
+  | Nothing for you here (held, waiting, receipt)  | **Next: <title> · N need you** (cobalt)             |                    |
+  | Nothing for you here or anywhere               | **All clear · Back to Home** (ink)                  |                    |
+  | Finished page                                  | **Next** or **Done · back to Home**; no reply field |                    |
+  | A send was not delivered                       | disabled Send; the retry is on the Sent card        |                    |
 
   The bar keeps its CTA in the same place in every state, so nothing moves, and the keyboard lifts it
   (`--kb`). A change of CTA blurs the new one in over 200 ms and a press springs (92%, 103%, rest);

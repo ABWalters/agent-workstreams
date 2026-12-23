@@ -134,6 +134,10 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
             compact={!expanded && model.reply}
             onPrimary={primary}
             onSend={post}
+            onAnswer={() => {
+              Keyboard.dismiss()
+              reply.answer()
+            }}
           />
         </View>
       </View>

@@ -17,6 +17,8 @@ export type PageState = {
   // The send still in its hold, and those the hub could not deliver.
   held: string | null
   undelivered: string[]
+  // Replied, and the agent has not written since. An older hub's page does not say.
+  sent?: boolean
   next: { id: string; title: string; needs: number; question: string | null } | null
 }
 
@@ -103,6 +105,7 @@ const STATE = shape({
   uploading: boolean,
   held: orNull(string),
   undelivered: list(string),
+  sent: maybe(boolean),
   next: orNull(shape({ id: string, title: string, needs: number, question: orNull(string) })),
 })
 
