@@ -1,4 +1,4 @@
-// The chat line, end to end: the real tools over MCP, and the view's own script run against a fake
+// The chat card, end to end: the real tools over MCP, and the view's own script run against a fake
 // MCP Apps host.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createServer, type Server } from "node:http"
@@ -30,7 +30,7 @@ beforeAll(async () => {
   )
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done))
   const port = (server.address() as { port: number }).port
-  client = new Client({ name: "line-test", version: "1.0.0" })
+  client = new Client({ name: "card-test", version: "1.0.0" })
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)))
 })
 
@@ -41,14 +41,14 @@ afterAll(async () => {
 })
 
 const call = (name: string, args: Record<string, unknown>) =>
-  client.callTool({ name, arguments: args, _meta: { "ai.opencode/sessionID": "ses_line" } })
-const lineOf = async (name: string, args: Record<string, unknown>) => {
+  client.callTool({ name, arguments: args, _meta: { "ai.opencode/sessionID": "ses_card" } })
+const cardOf = async (name: string, args: Record<string, unknown>) => {
   const result = await call(name, args)
   expect(result.structuredContent).toBeUndefined()
-  return result._meta?.["status-hub/line"]
+  return result._meta?.["status-hub/card"]
 }
 
-describe("which calls show a line", () => {
+describe("which calls show a card", () => {
   test("only the tools that can need the user declare the view", async () => {
     const { tools } = await client.listTools()
     const withView = tools.filter((t) => t._meta?.ui).map((t) => t.name)
@@ -60,33 +60,48 @@ describe("which calls show a line", () => {
   test("a new question or action shows everything waiting; other writes show nothing", async () => {
     await call("create_workstream", { title: "Ship" })
     const at = { workstream: "ship" }
-    expect(await lineOf("put_block", { ...at, id: "progress", mdx: "Hi" })).toBeUndefined()
-    expect(await lineOf("put_block", { ...at, id: "q", mdx: ask("Which?") })).toEqual({
+    expect(await cardOf("put_block", { ...at, id: "progress", mdx: "Hi" })).toBeUndefined()
+    expect(await cardOf("put_block", { ...at, id: "q", mdx: ask("Which?") })).toMatchObject({
       kind: "waiting",
       title: "Ship",
       questions: 1,
       actions: 0,
+      first: "Which?",
+      kinds: ["q"],
+      newBlocks: 0,
       url: `${URL_BASE}/w/ship`,
     })
-    expect(await lineOf("put_block", { ...at, id: "q", mdx: ask("Which?") })).toBeUndefined()
-    expect(await lineOf("put_block", { ...at, id: "q", mdx: ask("Which now?") })).toBeDefined()
-    const more = await lineOf("put_blocks", {
+    expect(await cardOf("put_block", { ...at, id: "q", mdx: ask("Which?") })).toBeUndefined()
+    expect(await cardOf("put_block", { ...at, id: "q", mdx: ask("Which now?") })).toBeDefined()
+    const more = await cardOf("put_blocks", {
       ...at,
       blocks: [{ id: "merge", mdx: action }],
     })
-    expect(more).toMatchObject({ questions: 1, actions: 1 })
+    expect(more).toMatchObject({ questions: 1, actions: 1, first: "Which now?", kinds: ["q", "t"] })
+
+    fixture.hub.markRead("ship", { action: "open" })
+    const after = await cardOf("put_block", { ...at, id: "r", mdx: ask("Where?") })
+    expect(after).toMatchObject({ newBlocks: 1 })
+    await call("remove_block", { ...at, id: "r" })
 
     submitSeen(fixture.hub, "ship", [{ kind: "answer", block: "q", choice: ["a"] }])
-    expect(await lineOf("put_block", { ...at, id: "progress", mdx: "More" })).toBeUndefined()
+    expect(await cardOf("put_block", { ...at, id: "progress", mdx: "More" })).toBeUndefined()
 
-    expect(await lineOf("finish_workstream", at)).toMatchObject({ kind: "finished", title: "Ship" })
+    expect(await cardOf("finish_workstream", at)).toMatchObject({ kind: "finished", title: "Ship" })
+  })
+
+  test("the view carries its own typefaces", async () => {
+    const [view] = (await client.readResource({ uri: "ui://status-hub/card" })).contents
+    const html = (view as { text: string }).text
+    expect(html).not.toMatch(/__SERIF__|__SANS__/)
+    expect(html).not.toMatch(/https?:\/\//)
   })
 })
 
 type Message = { id?: number; method?: string; params?: Record<string, unknown> }
 
 async function mount(hostContext: object, openReply: object = { result: {} }) {
-  const html = await Bun.file(new URL("../src/mcp/line.html", import.meta.url)).text()
+  const html = await Bun.file(new URL("../src/mcp/card.html", import.meta.url)).text()
   const window = new Window()
   const posted: Message[] = []
   const send = (data: object) =>
@@ -108,49 +123,81 @@ async function mount(hostContext: object, openReply: object = { result: {} }) {
     window.ResizeObserver,
   )
   await Bun.sleep(1)
-  const show = (line: object | undefined) =>
+  const show = (card: object | undefined) =>
     send({
       method: "ui/notifications/tool-result",
-      params: line ? { _meta: { "status-hub/line": line } } : {},
+      params: card ? { _meta: { "status-hub/card": card } } : {},
     })
   const byId = (id: string) => window.document.getElementById(id) as unknown as HTMLElement
   return { window, posted, send, show, byId }
 }
 
-const waiting = { kind: "waiting", title: "Ship", questions: 2, actions: 1, url: `${URL_BASE}/w/s` }
+const base = {
+  title: "Ship",
+  url: `${URL_BASE}/w/s`,
+  mix: { core: "cobalt", sweep: "sky", glint: "coral", angle: 40 },
+}
+const waiting = {
+  ...base,
+  kind: "waiting",
+  questions: 2,
+  actions: 1,
+  first: "Which?",
+  kinds: ["q", "q", "t"],
+  newBlocks: 4,
+}
+const finished = {
+  ...base,
+  kind: "finished",
+  summary: "It shipped.",
+  createdAt: "2020-03-04T10:00:00",
+  finishedAt: "2020-03-04T13:10:00",
+}
 
 describe("the view", () => {
-  test("follows the host theme, draws the counts and opens the page through the host", async () => {
+  const moons = (view: Awaited<ReturnType<typeof mount>>) =>
+    [...view.window.document.querySelectorAll(".moon")].map((m) => m.getAttribute("data-kind"))
+
+  test("follows the host theme, says what waits and opens the page through the host", async () => {
     const view = await mount({ theme: "dark" })
     view.show(waiting)
     expect(view.window.document.documentElement.getAttribute("data-theme")).toBe("dark")
-    expect(view.byId("line").hidden).toBe(false)
-    expect(view.byId("counts").textContent).toBe("2 questions, 1 action needed")
+    expect(view.byId("root").hidden).toBe(false)
+    expect(view.byId("badge").textContent).toBe("3 need you")
+    expect(view.byId("what").textContent).toBe("Which?")
+    expect(view.byId("meta").textContent).toBe("and 1 more question, 1 task; 4 new blocks")
+    expect(moons(view)).toEqual(["q", "q", "t"])
     view.byId("open").click()
-    expect(view.posted.at(-1)).toMatchObject({
-      method: "ui/open-link",
-      params: { url: waiting.url },
-    })
+    const opens = view.posted.filter((m) => m.method === "ui/open-link")
+    expect(opens.map((m) => m.params)).toEqual([{ url: waiting.url }])
     view.send({ method: "ui/notifications/host-context-changed", params: { theme: "light" } })
     expect(view.window.document.documentElement.getAttribute("data-theme")).toBe("light")
   })
 
-  test.each([
-    [1, 0, "1 question"],
-    [2, 0, "2 questions"],
-    [0, 1, "1 action needed"],
-    [0, 2, "2 actions needed"],
-    [1, 1, "1 question, 1 action needed"],
-  ])("words %i questions and %i actions", async (questions, actions, words) => {
+  test("one item needs no rest words, and many items stop at eight moons", async () => {
     const view = await mount({})
-    view.show({ ...waiting, questions, actions })
-    expect(view.byId("counts").textContent).toBe(words)
+    view.show({ ...waiting, questions: 1, actions: 0, kinds: ["q"], newBlocks: 0 })
+    expect(view.byId("badge").textContent).toBe("1 needs you")
+    expect(view.byId("meta").textContent).toBe("")
+    view.show({ ...waiting, questions: 9, actions: 3, kinds: Array(12).fill("q") })
+    expect(view.byId("badge").textContent).toBe("12 need you")
+    expect(moons(view)).toHaveLength(8)
+  })
+
+  test("a finished card says so, with the summary and how long it took", async () => {
+    const view = await mount({})
+    view.show(finished)
+    expect(view.byId("badge").hidden).toBe(true)
+    expect(view.byId("what").textContent).toBe("Finished.")
+    expect(view.byId("summary").textContent).toBe("It shipped.")
+    expect(view.byId("meta").textContent).toContain("took 3 h 10 min")
+    expect(moons(view)).toEqual([])
   })
 
   test("a result with nothing to show stays hidden and reports zero height", async () => {
     const view = await mount({ theme: "light" })
     view.show(undefined)
-    expect(view.byId("line").hidden).toBe(true)
+    expect(view.byId("root").hidden).toBe(true)
     const sizes = view.posted.filter((m) => m.method === "ui/notifications/size-changed")
     expect(sizes.at(-1)?.params?.height).toBe(0)
   })
@@ -159,12 +206,10 @@ describe("the view", () => {
     "shows the address when the host will not open it: %o",
     async (refusal) => {
       const view = await mount({}, refusal)
-      view.show({ kind: "finished", title: "Ship", url: waiting.url })
-      expect(view.byId("what").textContent).toBe("Workstream finished")
-      expect(view.byId("counts").textContent).toBe("")
+      view.show(finished)
       view.byId("open").click()
       await Bun.sleep(1)
-      expect(view.byId("open").textContent).toBe(waiting.url)
+      expect(view.byId("meta").textContent).toBe(base.url)
     },
   )
 })

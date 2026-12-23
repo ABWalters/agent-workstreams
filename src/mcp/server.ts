@@ -11,17 +11,18 @@ import { HubError } from "../hub/errors.ts"
 import type { Hub } from "../hub/hub.ts"
 import { LIMITS } from "../mdx/limits.ts"
 import { registerAssetTool } from "./asset-tool.ts"
-import { registerCleanupTools } from "./cleanup-tools.ts"
-import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
 import {
-  LINE_MIME,
-  LINE_UI,
-  LINE_URI,
-  lineResult,
-  readLineView,
+  CARD_MIME,
+  CARD_UI,
+  CARD_URI,
+  cardResult,
+  finishedCard,
+  readCardView,
   textResult,
   watchNeeds,
-} from "./line.ts"
+} from "./card.ts"
+import { registerCleanupTools } from "./cleanup-tools.ts"
+import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
 import { listenHint } from "./listen.ts"
 import { registerHubPrompts } from "./prompts.ts"
 import { remindOnReplies } from "./remind.ts"
@@ -93,15 +94,15 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   }
 
   server.registerResource(
-    "status-hub-line",
-    LINE_URI,
+    "status-hub-card",
+    CARD_URI,
     {
-      mimeType: LINE_MIME,
-      description: "Workstreams chat line",
+      mimeType: CARD_MIME,
+      description: "Workstreams chat card",
       _meta: { ui: { prefersBorder: false } },
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: LINE_MIME, text: readLineView() }],
+      contents: [{ uri: uri.href, mimeType: CARD_MIME, text: readCardView() }],
     }),
   )
 
@@ -176,19 +177,19 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
       description:
         'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Steps, Decision, Decisions, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
       inputSchema: z.object({ workstream: Id, id: Block, mdx: z.string(), after: After }),
-      _meta: LINE_UI,
+      _meta: CARD_UI,
     },
     async ({ workstream, id, mdx, after }, ctx) => {
       lease(ctx, workstream)
       const link = pageUrl(workstream)
-      const { saved: block, line } = watchNeeds(hub, workstream, link, () =>
+      const { saved: block, card } = watchNeeds(hub, workstream, link, () =>
         checked(() => hub.putBlock(workstream, id, mdx, after)),
       )
       const { kind, interactive, warnings } = block
       const saved = interactive
         ? `Block ${id} (${kind}) saved in ${workstream}. Give the user this page to answer: ${link}`
         : `Block ${id} (${kind}) saved in ${workstream}.`
-      return lineResult(line, saved + warningText(warnings) + hint(workstream))
+      return cardResult(card, saved + warningText(warnings) + hint(workstream))
     },
   )
 
@@ -207,19 +208,19 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
           .optional()
           .describe("Archive every current block first, so the page becomes exactly these."),
       }),
-      _meta: LINE_UI,
+      _meta: CARD_UI,
     },
     async ({ workstream, blocks, reset }, ctx) => {
       lease(ctx, workstream)
       const link = pageUrl(workstream)
-      const { saved, line } = watchNeeds(hub, workstream, link, () =>
+      const { saved, card } = watchNeeds(hub, workstream, link, () =>
         checked(() => hub.putBlocks(workstream, blocks, reset === true)),
       )
       const ids = saved.map((b) => b.id).join(", ")
       const archived = reset ? " The previous blocks are in Earlier version." : ""
       const warnings = saved.flatMap((b) => b.warnings)
-      return lineResult(
-        line,
+      return cardResult(
+        card,
         `Saved ${saved.length} blocks in ${workstream}: ${ids}.${archived} Page: ${link}${warningText(warnings)}${hint(workstream)}`,
       )
     },
@@ -315,14 +316,13 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     {
       description: "Mark a workstream finished. No page content needs writing for it.",
       inputSchema: z.object({ workstream: Id, summary: z.string().optional() }),
-      _meta: LINE_UI,
+      _meta: CARD_UI,
     },
     async ({ workstream, summary }, ctx) => {
       lease(ctx, workstream)
       const finished = checked(() => hub.finish(workstream, summary))
-      const { title } = finished
-      const line = { kind: "finished" as const, title, url: pageUrl(workstream) }
-      return lineResult(line, `${title} finished.`)
+      const card = finishedCard(finished, pageUrl(workstream))
+      return cardResult(card, `${finished.title} finished.`)
     },
   )
 
