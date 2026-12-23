@@ -1,8 +1,9 @@
 // A Mermaid diagram from a fenced block, already rendered by the server (mdx/mermaid.ts). The SVG
 // is inserted only if it passes the same check as on the server; otherwise, or when there is no
 // SVG, the diagram's source is shown so the reader still has the content.
+
+import { unsafeSvg } from "@status-hub/pages/diagram"
 import { Show } from "solid-js"
-import { unsafeSvg } from "../../shared/diagram.ts"
 import "./Diagram.css"
 
 export function Diagram(props: { svg?: string; source: string }) {

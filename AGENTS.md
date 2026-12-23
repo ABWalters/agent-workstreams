@@ -14,7 +14,8 @@ The local hub (`src/`, Bun) and the hosted one (`apps/cloudflare/`, Workers) are
 | Folder                                               | Holds                                   | May import                                                 |
 | :--------------------------------------------------- | :-------------------------------------- | :--------------------------------------------------------- |
 | `packages/contract`                                  | wire types, HTTP routes, typed client   | nothing                                                    |
-| `packages/rules`                                     | hub rules and storage ports, no runtime | contract                                                   |
+| `packages/pages`                                     | block checking and views, no runtime    | contract                                                   |
+| `packages/rules`                                     | hub rules and storage ports, no runtime | contract, pages                                            |
 | `packages/mcp`                                       | the shared `answers` event              | rules, contract, the MCP SDK, zod                          |
 | `apps/cloudflare/src/storage`                        | Durable Object SQLite                   | rules, contract                                            |
 | `apps/cloudflare/src/http`, `mcp`, `webhook`, `auth` | adapters                                | rules, contract, their library (`mcp` also `packages/mcp`) |

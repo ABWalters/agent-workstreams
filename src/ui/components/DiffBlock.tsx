@@ -1,13 +1,14 @@
 // A unified diff: one section per file with a status tag and +/- counts, folded when large, with
 // the same line-number comment buttons as code. Paired removed and added lines get word marks.
-import { createMemo, createResource, createSignal, For, Show } from "solid-js"
-import { diffAnchor } from "../../shared/anchor.ts"
+
 import {
   type DiffFileView,
   type DiffRowView,
   diffModel,
   patchText,
-} from "../../shared/code-model.ts"
+} from "@status-hub/pages/code-model"
+import { createMemo, createResource, createSignal, For, Show } from "solid-js"
+import { diffAnchor } from "../../shared/anchor.ts"
 import { type Part, wordDiff } from "../diff.ts"
 import { CodeShell, type LineComments, lineText, Toks } from "./CodeBlock.tsx"
 import { Icon } from "./ui.tsx"

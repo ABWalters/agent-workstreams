@@ -1,6 +1,6 @@
 // Which live blocks the agent has not touched for a while. A page counts a revision for each write
 // that changes its blocks; each block remembers the revision of its last change.
-import { visibleProse } from "../mdx/limits.ts"
+import { visibleProse } from "@status-hub/pages/limits"
 
 export const OUTDATED_REVISIONS = 4
 const LISTED = 5

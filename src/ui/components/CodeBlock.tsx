@@ -1,8 +1,9 @@
 // A fenced code block: title bar with copy and expand, a number column that opens a comment on
 // that line, long blocks folded to their first lines. Tokens are text nodes, never markup.
+
+import { type Tok, tokText } from "@status-hub/pages/code-model"
 import { createSignal, For, type JSX, onCleanup, Show } from "solid-js"
 import { codeAnchor } from "../../shared/anchor.ts"
-import { type Tok, tokText } from "../../shared/code-model.ts"
 import "./code.css"
 
 // How the page lets a code or diff row start a comment, and which anchors already have one.

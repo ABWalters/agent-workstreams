@@ -9,7 +9,12 @@ const RUNTIME = /^cloudflare:/
 
 export const LAYERS: Record<string, Layer> = {
   contract: { dir: "packages/contract/src", layers: [], packages: null },
-  rules: { dir: "packages/rules/src", layers: ["contract"], packages: null },
+  pages: {
+    dir: "packages/pages/src",
+    layers: ["contract"],
+    packages: /^(pele|remark-.*|unified|node:crypto)$/,
+  },
+  rules: { dir: "packages/rules/src", layers: ["contract", "pages"], packages: null },
   "shared-mcp": {
     dir: "packages/mcp/src",
     layers: ["contract", "rules"],
@@ -42,6 +47,7 @@ export const LAYERS: Record<string, Layer> = {
 
 const WORKSPACE: Record<string, string> = {
   "@status-hub/contract": "contract",
+  "@status-hub/pages": "pages",
   "@status-hub/rules": "rules",
   "@status-hub/mcp": "shared-mcp",
 }
@@ -61,7 +67,7 @@ export function checkImports(path: string, source: string): string[] {
     if (spec.startsWith(".")) {
       target = layerOf(new URL(spec, `file:///${path}`).pathname.slice(1)) ?? "outside"
     } else {
-      target = WORKSPACE[spec]
+      target = WORKSPACE[spec.split("/").slice(0, 2).join("/")]
       if (!target && layer.packages?.test(spec)) continue
       target ??= `package ${spec}`
     }
