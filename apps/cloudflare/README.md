@@ -1,6 +1,6 @@
 # Hosted mode (Cloudflare Workers)
 
-A partial, **not yet deployed** hosted version of the hub. It does one round trip: an agent signs
+A partial hosted version of the hub. It does one round trip: an agent signs
 in, creates a workstream and subscribes to `answers`; you reply; the agent is told and reads it.
 Pages, blocks, the viewer, push and dictation are only in the local server.
 
@@ -34,15 +34,16 @@ pnpm dev     # sign-in codes are printed in this terminal
 pnpm test    # local workerd, no credentials
 ```
 
-## Deploying (not done; needs the owner)
+## Deploying
 
 1. A Cloudflare account. `PUBLIC_ORIGIN` is the Worker's free `workers.dev` address; a domain is needed only to send the login email.
 2. A domain on that account onboarded to Cloudflare
    [Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/), which
    adds its DNS records. No API key is needed. Depending on the plan, mail may only go to verified
    destination addresses; then verify `OWNER_EMAIL` as one.
-3. `wrangler d1 create status-hub-auth`, its id in `wrangler.jsonc`, then
-   `wrangler d1 migrations apply DB --remote --env=""`.
+3. `wrangler d1 create status-hub-auth`, its id in an untracked copy of
+   `wrangler.jsonc` (such as `.wrangler/local.jsonc`, with its paths adjusted), then
+   `wrangler d1 migrations apply DB --remote --env="" -c <copy>`. Pass `-c <copy>` below too.
 4. `wrangler secret put` for `PUBLIC_ORIGIN`, `BETTER_AUTH_SECRET`, `OWNER_EMAIL` and `EMAIL_FROM` (an address on that domain).
 5. `wrangler deploy --env=""`, which creates the Worker and the Durable Object. Never deploy
    `--env dev`: it prints sign-in codes to the log.
