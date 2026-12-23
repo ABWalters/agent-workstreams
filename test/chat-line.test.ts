@@ -135,6 +135,18 @@ describe("the view", () => {
     expect(view.window.document.documentElement.getAttribute("data-theme")).toBe("light")
   })
 
+  test.each([
+    [1, 0, "1 question"],
+    [2, 0, "2 questions"],
+    [0, 1, "1 action needed"],
+    [0, 2, "2 actions needed"],
+    [1, 1, "1 question, 1 action needed"],
+  ])("words %i questions and %i actions", async (questions, actions, words) => {
+    const view = await mount({})
+    view.show({ ...waiting, questions, actions })
+    expect(view.byId("counts").textContent).toBe(words)
+  })
+
   test("a result with nothing to show stays hidden and reports zero height", async () => {
     const view = await mount({ theme: "light" })
     view.show(undefined)

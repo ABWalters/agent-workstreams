@@ -41,6 +41,7 @@
   .line[hidden] { display: none; }
   .what, .counts { color: var(--muted); }
   .title { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 600; }
+  .tail { display: flex; flex: 1 0 auto; align-items: center; gap: 6px; }
   .open {
     margin-left: auto;
     padding: 0 0 0 6px;
@@ -52,16 +53,23 @@
     cursor: pointer;
     user-select: text;
   }
-  /* Narrow: the counts already say a line is an update; a finished one keeps its words. */
-  @media (max-width: 519px) { .line:not(.finished) :is(.what, .what + .dot) { display: none; } }
+  /* Narrow: the title wraps, and the counts and Open move under it when they do not fit beside
+     it. The counts already say a line is an update; a finished one keeps its words. */
+  @media (max-width: 519px) {
+    .line { flex-wrap: wrap; row-gap: 0; padding-block: 7px; }
+    .line:not(.finished) .what, .dot { display: none; }
+    .title { white-space: normal; overflow-wrap: anywhere; }
+  }
 </style>
 </head>
 <body>
 <div class="line" id="line" hidden>
   <span class="what" id="what"></span><span class="what dot">·</span>
   <span class="title" id="title"></span>
-  <span class="dot" id="countsDot">·</span><span class="counts" id="counts"></span>
-  <button class="open" id="open" type="button">Open</button>
+  <span class="tail">
+    <span class="dot" id="countsDot">·</span><span class="counts" id="counts"></span>
+    <button class="open" id="open" type="button">Open</button>
+  </span>
 </div>
 <script>
 (() => {
@@ -110,7 +118,9 @@
       const counts = []
       if (!finished && line.questions > 0) counts.push(plural(line.questions, "question"))
       if (!finished && line.actions > 0) counts.push(plural(line.actions, "action"))
-      $("counts").textContent = counts.length ? `${counts.join(", ")} needed` : ""
+      // "1 question", but "1 action needed": only an action reads as something needed.
+      const needed = line.actions > 0 ? " needed" : ""
+      $("counts").textContent = counts.length ? counts.join(", ") + needed : ""
       $("countsDot").hidden = counts.length === 0
       $("open").textContent = "Open"
     }
