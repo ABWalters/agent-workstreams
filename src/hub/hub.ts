@@ -584,12 +584,12 @@ export class Hub {
       if (this.settle(page, block, at)) changed = true
       if (block.source.trim() === "") continue
       const same = previous.get(block.block)
-      const started = same?.ref.kind === "WorkInProgress" && block.kind === "WorkInProgress"
       const kept = same?.source === block.source ? same.ref : undefined
       const placed = this.place(page, block, undefined, at, kept?.revision ?? revision, kept)
-      // A reset that rewords running work does not restart its clock.
+      // A reset that rewords running work, or puts its result in, keeps when it started.
       const ref = page.blocks.find((b) => b.id === block.block)
-      if (started && ref) ref.started = same?.ref.started
+      const restarted = block.kind === "WorkInProgress" && same?.ref.kind !== "WorkInProgress"
+      if (ref && same?.ref.started && !restarted) ref.started = same.ref.started
       if (placed) {
         marked.push(block.block)
         if (!kept) changed = true

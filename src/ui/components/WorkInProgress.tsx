@@ -16,11 +16,8 @@ export function WorkHead(props: {
   nudge: NudgeView | null
   onNudged: () => void
 }) {
-  // "Hand to a session" writes the items into the start box on Home.
   const hand = () => {
-    const items = props.titles.map((t) => `- ${t}`).join("\n")
-    const text = `Please pick up "${props.workstream.title}" (workstream ${props.workstream.id}). This work was in progress when its session ended:\n${items}`
-    start.setText(text)
+    start.handOver(props.workstream, props.titles)
     location.assign("/?start=1")
   }
   return (

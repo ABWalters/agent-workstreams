@@ -520,7 +520,8 @@ function checkAsks(block: string, node: Mdx) {
 
 // One WorkInProgress is a whole block, so its row can be timed, listed and replaced on its own.
 function checkWork(block: string, node: Mdx, parent: string | null, top: Mdx[]) {
-  if (parent !== null || top.length !== 1)
+  // Written on one line it parses inside a paragraph, and would not count as work.
+  if (parent !== null || top.length !== 1 || top[0] !== node)
     fail(block, node, "<WorkInProgress> must be the whole block")
   const kids = node.children ?? []
   if (kids.length > 1 || (kids[0] && kids[0].type !== "paragraph" && kids[0].type !== "text"))

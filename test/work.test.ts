@@ -1,5 +1,6 @@
 // WorkInProgress: it never needs the user, keeps its clock, may stop, and is replaced by a result.
 import { afterEach, expect, test } from "bun:test"
+import { createStart } from "@status-hub/core"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
 import { tempHub } from "./support.ts"
@@ -69,4 +70,25 @@ test("a page holds only a few, each a whole block with a sane expect", () => {
   expect(() => hub.putBlock(ws, "w5", work("Reading."))).toThrow(/limit is 5/)
   expect(() => hub.putBlock(ws, "w0", `Intro\n\n${work("x")}`)).toThrow(/whole block/)
   expect(() => hub.putBlock(ws, "w0", work("x", ' expect="soon"'))).toThrow(/expect=/)
+})
+
+test("a reset that installs the result still reads as an update, and inline is refused", () => {
+  const { hub, ws } = setup()
+  hub.markRead(ws, { action: "open" })
+  hub.putBlock(ws, "w", work("Reading."))
+  hub.putBlocks(ws, [{ id: "w", mdx: "Done: Northfield." }], true)
+  expect(hub.view(ws).changes.entries[0]?.kind).toBe("updated")
+  const inline = '<WorkInProgress title="Reading">Files.</WorkInProgress>'
+  expect(() => hub.putBlock(ws, "x", inline)).toThrow(/whole block/)
+})
+
+test("handing over writes the running work into the start request", () => {
+  const kept = new Map<string, string>()
+  const start = createStart({
+    storage: { get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v) },
+    transport: {} as never,
+  })
+  start.handOver({ id: "open-day", title: "Open day" }, ["Comparing quotes"])
+  expect(start.getSnapshot().draft.text).toContain("workstream open-day")
+  expect(start.getSnapshot().draft.text).toContain("- Comparing quotes")
 })
