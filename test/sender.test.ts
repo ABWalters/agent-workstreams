@@ -32,7 +32,7 @@ function hub() {
       if (error instanceof SendUnanswered) stored.set(id, JSON.stringify(items))
       if (error) throw error
       stored.set(id, JSON.stringify(items))
-      return { batch: id, holdUntil: new Date(Date.now() + 5000).toISOString() }
+      return { batch: id, holdUntil: new Date(Date.now() + 5000).toISOString(), holdMs: 5000 }
     },
     async undoBatch(id) {
       stored.delete(id)
@@ -54,7 +54,7 @@ function hub() {
 function rig(split: boolean, server = hub()) {
   const storage = memory()
   const pageStorage = split ? memory() : storage
-  const state = { reachable: true }
+  const state = { reachable: true, goneAfterTake: false }
   const boot = () => {
     const page = createDraftStore("ws", pageStorage)
     const reply = split ? createDraftStore("ws", storage) : page
@@ -67,7 +67,12 @@ function rig(split: boolean, server = hub()) {
     const near = half(page, pagePart)
     // The page as the app reaches it: it can be gone.
     const remote: DraftSide = {
-      take: async () => (state.reachable ? near.take() : null),
+      take: async () => {
+        if (!state.reachable) return null
+        const taken = await near.take()
+        if (state.goneAfterTake) state.reachable = false
+        return taken
+      },
       clear: async (sent) => state.reachable && near.clear(sent),
       restore: async (sent) => state.reachable && near.restore(sent),
     }
@@ -200,15 +205,14 @@ describe("the page gone or reloaded", () => {
     expect(app.sender.getSnapshot().error).toContain("Nothing was sent")
   })
 
-  test("during the post: its drafts leave once it is back, even after a restart", async () => {
+  test("as it is cleared: its drafts leave once it is back, even after a restart", async () => {
     const r = rig(true)
     const app = r.boot()
     fill(app)
-    r.server.meanwhile(() => {
-      r.state.reachable = false
-    })
+    r.state.goneAfterTake = true
     await app.sender.send()
     expect(app.page.getSnapshot().comments).toHaveLength(1)
+    r.state.goneAfterTake = false
     r.state.reachable = true
     const again = r.boot()
     await again.sender.flush()

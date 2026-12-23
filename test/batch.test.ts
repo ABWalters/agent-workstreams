@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import type { BatchItem } from "@status-hub/contract"
 import { BatchError, HubError } from "@status-hub/rules"
 import { Hub } from "../src/hub/hub.ts"
@@ -216,6 +219,31 @@ describe("grouped asks", () => {
       { kind: "answer", block: "design", question: "home", choice: ["a"] },
       { kind: "answer", block: "design", question: "mark", choice: ["b"] },
     ])
-    expect(needsYou()).toBe(6)
+    // With the agent from the moment it is sent; an Undo gives the turn back.
+    expect(needsYou()).toBe(0)
   })
+})
+
+test("an Undo tapped as the ring ends still counts: the hub holds a little longer", async () => {
+  const clock = { at: Date.parse("2026-12-01T10:00:00Z") }
+  const hub = new Hub(
+    new Store(mkdtempSync(join(tmpdir(), "grace-"))),
+    async () => ({
+      delivered: true,
+    }),
+    { holdMs: 5000, graceMs: 1000, now: () => new Date(clock.at) },
+  )
+  hub.create({ title: "Grace", id: "grace", owner: "root" })
+  const send = () => hub.submitBatch("grace", [{ kind: "reply", text: "hello" }])
+
+  const first = send()
+  expect(Date.parse(first.holdUntil) - clock.at).toBeCloseTo(5000, -1)
+  clock.at += 5500
+  expect(hub.responses({ workstream: "grace" }).responses).toHaveLength(0)
+  hub.undoBatch(first.id)
+
+  const second = send()
+  clock.at += 6000
+  expect(() => hub.undoBatch(second.id)).toThrow(/already sent/)
+  expect(hub.responses({ workstream: "grace" }).responses).toHaveLength(1)
 })

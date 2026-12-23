@@ -54,6 +54,7 @@ export function createHub(
   options: {
     wake?: Waker
     holdMs?: number
+    graceMs?: number
     leaseMs?: number
     staleMinutes?: number
     nudgeCooldownMinutes?: number
@@ -64,6 +65,7 @@ export function createHub(
 ): Hub {
   return new Hub(new Store(root), options.wake ?? openCodeWaker(), {
     holdMs: options.holdMs,
+    graceMs: options.graceMs,
     leaseMs: options.leaseMs,
     staleMinutes: options.staleMinutes,
     nudgeCooldownMinutes: options.nudgeCooldownMinutes,

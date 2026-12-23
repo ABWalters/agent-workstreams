@@ -9,6 +9,7 @@ import {
   createShelfActions,
   createStart,
   createStore,
+  createTray,
   type Reply,
   type Store,
 } from "@status-hub/core"
@@ -28,7 +29,9 @@ import { register } from "../native/push.ts"
 function createHub(origin: string) {
   const ports = createPorts(origin)
   const home = createHome(ports, { search: "", hash: "" })
-  const start = createStart(ports)
+  // Every send, for the snackbar on whatever screen is up.
+  const tray = createTray(ports.storage)
+  const start = createStart(ports, { tray, retryMs: 5000 })
   const notices = createNotices()
   // One composer for each workstream opened, so a send goes on when its page is left.
   const replies = new Map<string, Reply>()
@@ -39,13 +42,27 @@ function createHub(origin: string) {
         workstream,
         storage: ports.storage,
         transport: ports.transport,
+        tray,
+        title: () =>
+          home.getSnapshot().all.find((e) => e.workstream.id === workstream)?.workstream.title ??
+          workstream,
+        retryMs: 5000,
         onSent: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
       })
       replies.set(workstream, found)
     }
     return found
   }
+  // Posts what an earlier moment left unfinished.
+  const resume = () => {
+    for (const e of tray.getSnapshot()) {
+      if (e.kind === "batch" && e.workstream) void reply(e.workstream).sender.flush()
+    }
+    void start.flush()
+  }
   return {
+    tray,
+    resume,
     reply,
     replies,
     origin,
@@ -54,7 +71,7 @@ function createHub(origin: string) {
     start,
     notices,
     shelf: createShelfActions(ports.transport, notices),
-    requests: createRequestActions(ports.transport, start, notices),
+    requests: createRequestActions(ports.transport, notices),
     nudge: createNudger(ports.transport),
     settings: createSettings(ports, notices),
     // The workstream open beside the list on a wide screen.
@@ -73,6 +90,7 @@ export function HubProvider(props: {
 }) {
   const hub = useMemo(() => createHub(props.origin), [props.origin])
   useEffect(() => hub.home.start(), [hub])
+  useEffect(() => hub.resume(), [hub])
   // Each time the app is opened the hub learns this device's zone and whether it wants pushes.
   useEffect(() => {
     const follow = () => {
@@ -87,11 +105,11 @@ export function HubProvider(props: {
   }, [hub])
   useEffect(() => {
     const listening = AppState.addEventListener("change", (state) => {
-      for (const reply of hub.replies.values()) {
-        // Put away: write what was typed. Back: finish what could not be.
-        if (state === "active") void reply.sender.flush()
-        else reply.save()
-      }
+      // Back: finish what could not be. Put away: write what was typed.
+      if (state === "active") {
+        for (const reply of hub.replies.values()) void reply.sender.flush()
+        hub.resume()
+      } else for (const reply of hub.replies.values()) reply.save()
     })
     return () => listening.remove()
   }, [hub])

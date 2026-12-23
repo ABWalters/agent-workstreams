@@ -14,6 +14,7 @@ import {
   rowModel,
   searchWith,
   sentLine,
+  withStarting,
 } from "@status-hub/core"
 import { For, onCleanup, onMount, Show } from "solid-js"
 import { ActivityDot } from "./components/ActivityDot.tsx"
@@ -30,7 +31,9 @@ import { nextFrame, ports, storage } from "./platform.ts"
 import { SessionFilter } from "./SessionFilter.tsx"
 import { TopBar } from "./Shell.tsx"
 import { StartPill } from "./StartPill.tsx"
+import { notSent } from "./sends.ts"
 import { showCarried } from "./shelf.ts"
+import { state as start } from "./startDraft.ts"
 import { useStore } from "./useStore.ts"
 import "./shelf.css"
 
@@ -91,10 +94,10 @@ export function Home() {
                 <For each={state().fresh}>{(entry) => <Row entry={entry} reread={reread} />}</For>
               </div>
             </Show>
-            <For each={state().requests}>
+            <For each={withStarting(state().requests, start())}>
               {(request) => (
                 <div class="mt-5">
-                  <RequestCard request={request} onHoldEnd={() => setTimeout(reread, 600)} />
+                  <RequestCard request={request} />
                 </div>
               )}
             </For>
@@ -266,15 +269,20 @@ function Row(props: { entry: HomeEntry; reread: () => void }) {
             </Show>
           </div>
           <div class="mt-1 flex items-baseline gap-3">
+            <Show when={notSent(w().id)}>
+              {(line) => <p class="min-w-0 flex-1 truncate text-body text-destructive">{line()}</p>}
+            </Show>
             <Show
-              when={props.entry.sent}
+              when={!notSent(w().id) && props.entry.sent}
               fallback={
-                <p
-                  class="min-w-0 flex-1 truncate text-body text-muted-foreground"
-                  title={w().summary}
-                >
-                  {w().summary}
-                </p>
+                <Show when={!notSent(w().id)}>
+                  <p
+                    class="min-w-0 flex-1 truncate text-body text-muted-foreground"
+                    title={w().summary}
+                  >
+                    {w().summary}
+                  </p>
+                </Show>
               }
             >
               {(sent) => (
