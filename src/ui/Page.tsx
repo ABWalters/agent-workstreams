@@ -28,7 +28,7 @@ import {
   onMount,
   Show,
 } from "solid-js"
-import { pendingSends, type SentPhase, sentPhase } from "../shared/sent.ts"
+import { pendingSends, replied, type SentPhase, sentPhase } from "../shared/sent.ts"
 import { pageActions, pendingCount } from "./actions.ts"
 import {
   BatchRejected,
@@ -322,6 +322,7 @@ export function Page(props: { id: string }) {
       counts: drafts.counts(),
       finished: view()?.workstream.state === "finished",
       failed: pendingPhase() === "failed",
+      sent: replied(sends()),
       next: next(),
       clear: attention().length === 0,
     }),

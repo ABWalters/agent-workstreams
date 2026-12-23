@@ -3,6 +3,7 @@
 import type { PageCommand, PageState, SentSend } from "@status-hub/contract"
 import { answerDrafts, type NextWorkstream } from "@status-hub/core"
 import { createEffect, createSignal, onCleanup } from "solid-js"
+import { replied } from "../shared/sent.ts"
 import { uploadsBlocked } from "./attachments.ts"
 import type { Drafts } from "./drafts.ts"
 import { onCommand, tell } from "./native.ts"
@@ -55,6 +56,7 @@ export function NativePage(props: {
       uploading: uploadsBlocked(props.drafts.workstream),
       held: props.sends.find((s) => s.state === "held")?.id ?? null,
       undelivered: props.sends.filter((s) => s.state === "undelivered").map((s) => s.id),
+      sent: replied(props.sends),
       next: props.next,
     }
   }
