@@ -66,6 +66,7 @@ export type Reply = {
   kind: "answer" | "done" | "comment"
   question?: string
   choice?: string[]
+  skipped?: boolean
   text?: string
   quote?: string
   anchor?: string

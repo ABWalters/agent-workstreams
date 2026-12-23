@@ -37,7 +37,7 @@ function lineOf(item: Response, blocks: BlockView[]): SentLine {
     const ask = askOf(block, item.question)
     const labels = (ask?.options ?? []).map((o: Option) => [o.id, o.label] as const)
     const chosen = (item.choice ?? []).map((id) => labels.find(([o]) => o === id)?.[1] ?? id)
-    const picked = item.shown?.labels ?? chosen
+    const picked = item.shown?.labels ?? (item.skipped ? ["Skipped"] : chosen)
     const answer = [picked.join(", "), item.text].filter(Boolean).join(" · ")
     const question = item.shown?.question ?? ask?.question ?? "Question"
     return { label: "Answer", text: `${question} → ${answer}` }

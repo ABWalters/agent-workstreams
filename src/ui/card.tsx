@@ -110,6 +110,7 @@ function BlockCard(props: {
   )
   const [texts, setTexts] = createSignal<Record<string, string>>({})
   const [sent, setSent] = createSignal<Record<string, boolean>>({})
+  const [skipped, setSkipped] = createSignal<Record<string, boolean>>({})
   const send = props.reply(props.ws.id)
   // The last answer that failed, shown on the card until the next one is sent.
   const [failure, setFailure] = createSignal<string | null>(null)
@@ -128,6 +129,7 @@ function BlockCard(props: {
     answer: (_block, question) => ({
       choice: settledAnswer(props.block, question)?.chosen ?? choices()[key(question)] ?? [],
       text: texts()[key(question)] ?? "",
+      skipped: settledAnswer(props.block, question)?.skipped ?? skipped()[key(question)],
       locked: locked(question),
       draft: false,
     }),
@@ -152,6 +154,23 @@ function BlockCard(props: {
           fingerprint: fingerprintOf(props.block, question),
         },
         () => setSent((cur) => ({ ...cur, [key(question)]: true })),
+      )
+    },
+    skip: async (_block, question) => {
+      await attempt(
+        {
+          block: props.block.id,
+          kind: "answer",
+          question,
+          skipped: true,
+          fingerprint: fingerprintOf(props.block, question),
+        },
+        () => {
+          setChoices((cur) => ({ ...cur, [key(question)]: [] }))
+          setTexts((cur) => ({ ...cur, [key(question)]: "" }))
+          setSkipped((cur) => ({ ...cur, [key(question)]: true }))
+          setSent((cur) => ({ ...cur, [key(question)]: true }))
+        },
       )
     },
     done: () => ({ on: locked(), locked: locked(), draft: false }),

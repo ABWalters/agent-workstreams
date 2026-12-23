@@ -10,6 +10,7 @@ export function respondArguments(workstream: string, body: Reply) {
     question: body.question,
     choice: body.choice ?? [],
     text: body.text ?? "",
+    ...(body.skipped ? { skipped: true } : {}),
     ...(body.fingerprint ? { fingerprint: body.fingerprint } : {}),
   }
 }

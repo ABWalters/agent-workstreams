@@ -25,7 +25,9 @@ export const replyPart = ({ reply, replyImages }: Stored): ReplyPart => copy({ r
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-const written = (a: AnswerDraft) => a.choice.length > 0 || !!a.text.trim() || !!a.images?.length
+// Whether an answer draft holds anything to send: a choice, text, a picture or a skip.
+export const written = (a: AnswerDraft) =>
+  !!a.skipped || a.choice.length > 0 || !!a.text.trim() || !!a.images?.length
 
 export function countsOf(s: Stored): Counts {
   return {
@@ -46,6 +48,7 @@ export function batchItems(s: Stored): BatchItem[] {
     const [block, question] = key.split("/")
     const item: BatchItem = { kind: "answer", block: block ?? key, choice: a.choice }
     if (question) item.question = question
+    if (a.skipped) item.skipped = true
     if (a.text.trim()) item.text = a.text.trim()
     if (a.images?.length) item.images = a.images
     const fingerprint = s.seen[key]

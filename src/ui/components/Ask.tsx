@@ -360,7 +360,11 @@ export function AnswerRow(props: {
           {props.ask.question}
         </span>
         <span class="shrink-0 text-small font-medium text-foreground">
-          {labels().length > 0 ? labels().join(", ") : settled().text}
+          {settled().skipped
+            ? "Skipped"
+            : labels().length > 0
+              ? labels().join(", ")
+              : settled().text}
         </span>
         <Show when={labels().length > 0 && settled().text}>
           <span class="min-w-0 truncate text-caption text-muted-foreground">
@@ -567,10 +571,28 @@ function AskBody(props: {
               <b class="font-semibold text-foreground">{view().text}</b>
             </p>
           </Show>
+          <Show when={view().locked && view().skipped}>
+            <p class="flex items-center gap-2 text-small text-muted-foreground">
+              <Icon name="check" /> Skipped
+            </p>
+          </Show>
           <Show when={view().draft && !view().locked}>
             <span class="inline-flex h-6 items-center rounded-pill border border-dashed border-border-strong bg-muted px-2.5 text-caption text-muted-foreground">
-              Draft · sends with your Send
+              {view().skipped ? "Skipped" : "Draft"} · sends with your Send
             </span>
+          </Show>
+          <Show when={!view().locked && props.actions.skip}>
+            <button
+              type="button"
+              data-skip=""
+              onClick={() => {
+                setTyping(false)
+                props.actions.skip?.(props.block, props.question)
+              }}
+              class="min-h-11 text-small text-muted-foreground underline underline-offset-4 sm:min-h-8"
+            >
+              {view().skipped ? "Undo skip" : "Skip"}
+            </button>
           </Show>
         </div>
         <Show when={props.actions.submitAnswer && !view().locked}>

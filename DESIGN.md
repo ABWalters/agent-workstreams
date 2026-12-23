@@ -247,6 +247,9 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
 
 - **Ask:** serif question, options as rows with a radio, agent recommendation in ember, ink
   primary naming the choice; answered shows a filled circle and "You chose … · woke the agent".
+- **Skip:** every open Ask has a quiet "Skip" link under its options. It drafts "Skipped" (with
+  "Undo skip") and sends with the page's Send; a chat card sends it at once. A skip counts as
+  handled and reads "Skipped" once sent.
 - **Asks group:** one question at a time. A numbered step strip sits above it: a circle per question.
   A step is open (ring and number), drafted (grey fill and
   check), sent (white and check), or changed (cobalt dot); the state is also said in words. Back and
