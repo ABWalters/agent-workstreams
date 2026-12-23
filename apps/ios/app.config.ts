@@ -9,6 +9,7 @@ const owner = process.env.EAS_OWNER
 const forExpoGo = process.env.WORKSTREAMS_EXPO_GO === "1"
 
 const config: ExpoConfig = {
+  // The name under the icon. The project slug and the link scheme stay "workstreams".
   name: "Threadwrangler",
   slug: "workstreams",
   ...(owner ? { owner } : {}),

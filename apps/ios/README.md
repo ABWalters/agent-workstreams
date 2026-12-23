@@ -150,7 +150,9 @@ type the hub's address.
 
 ## Ship a change
 
-A change to JavaScript only (nothing native) reaches installed builds without a new build:
+A change to JavaScript only (nothing native) reaches installed builds without a new build. After a
+merge to `main`, `expo-update.yml` publishes it to the `production` channel once the repository
+variable `WORKSTREAMS_BUNDLE_ID` is set to the same id as the build. By hand:
 
 ```bash
 tools/eas/node_modules/.bin/eas update --channel production --environment production --message "..."
