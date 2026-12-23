@@ -67,6 +67,7 @@ import { Dock } from "./Dock.tsx"
 import { InDesk } from "./desk/context.ts"
 import { PageContext } from "./desk/PageContext.tsx"
 import { goTo } from "./desk/route.ts"
+import { sendAndNext } from "./desk/sendNext.ts"
 import { dismissDropNotice, draftsFor, dropNotice, dropNoticeText, type Stored } from "./drafts.ts"
 import { finishedAt } from "./finished.ts"
 import { coalesce, connectLive } from "./live.ts"
@@ -152,6 +153,7 @@ export function Page(props: { id: string }) {
     gone: [],
   })
   let sentFrom = 0
+  let sent: (() => void) | undefined
   const sender = createPageSender(
     drafts,
     () => view()?.workstream.title ?? "",
@@ -159,8 +161,10 @@ export function Page(props: { id: string }) {
       haptic("success")
       setOpen(false)
       void refetch()
+      sent?.()
     },
   )
+  if (inDesk) sent = sendAndNext(props.id, () => void sender.send())
   const sends = () => withOutgoing(view()?.sends ?? [], shell() ? fromShell() : sender.state())
   // The blocks with what is on its way counted as answered.
   const settled = createMemo(() => withAnswered(view()?.blocks ?? [], sends()))

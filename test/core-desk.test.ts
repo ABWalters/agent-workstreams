@@ -4,7 +4,9 @@ import {
   afterLeaving,
   comingBack,
   createHome,
+  createSendNext,
   deriveHome,
+  deskKey,
   deskList,
   deskRow,
   type Ports,
@@ -100,5 +102,28 @@ describe("the desk", () => {
       entry("other", {}, { owner: "z" }),
     ]
     expect(sameSession(entries, "a").map((e) => e.workstream.id)).toEqual(["b"])
+  })
+
+  test("keys do nothing in a field or with a modifier", () => {
+    const page = { tagName: "BODY" }
+    expect(deskKey({ key: "j", target: page })).toEqual({ do: "next" })
+    expect(deskKey({ key: "3", target: page })).toEqual({ do: "pick", index: 2 })
+    expect(deskKey({ key: "0", target: page })).toBeNull()
+    expect(deskKey({ key: "j", target: { tagName: "TEXTAREA" } })).toBeNull()
+    expect(deskKey({ key: "c", metaKey: true, target: page })).toBeNull()
+  })
+
+  test("send and open next moves only when asked", () => {
+    const opened: string[] = []
+    const next = createSendNext({ leaving: () => "/w/b", open: (href) => opened.push(href) })
+    next.sent()
+    next.arm()
+    next.disarm()
+    next.sent()
+    expect(opened).toEqual([])
+    next.arm()
+    next.sent()
+    next.sent()
+    expect(opened).toEqual(["/w/b"])
   })
 })

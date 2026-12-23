@@ -232,3 +232,26 @@ button.desk-item:hover {
     --desk-left: 0px;
   }
 }
+
+/* The keys, at the foot of the right pane. */
+.desk-keys {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-small);
+  color: var(--muted-foreground);
+}
+.desk-keys kbd {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  padding: 0 5px;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font: 500 var(--text-caption) / 1 var(--font-sans);
+}

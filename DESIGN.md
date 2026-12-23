@@ -93,6 +93,13 @@ the right pane lists the page's questions, its unread changes and the session's 
 and the numbered stops are not drawn. Putting a page away opens its neighbour, with Undo. `[` or the
 header button hides the list, and the browser remembers it.
 
+Keys (the right pane names them): `J` and `K` move along the list (beside an open page they open the
+next or previous one), `Enter` opens, `Esc` goes back to Today, `1` to `9` answer the first open
+question, `N` goes to the next one, `R` writes a reply, `⌘↵` or `Ctrl+↵` sends and opens the next
+with Undo, `S` snoozes, `E` archives, `Z` undoes, `C` starts a workstream. A field keeps every key,
+and so does a focused question card (there `J` and `K` step through its group). The Send button does
+not move you on.
+
 ## Activity and Needs you (two indicators, each fact once)
 
 A page's header holds only its bar, the title and the description. There is no "N need you" pill,

@@ -2,7 +2,7 @@
 // right pane what belongs to it
 // (docs/design/2026-12-23-desk). The phone layout is Home.tsx and is left as it is.
 import { afterLeaving, comingBack, deskList, type HomeSnapshot } from "@status-hub/core"
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js"
+import { createSignal, For, onCleanup, Show } from "solid-js"
 import { ActivityDot } from "../components/ActivityDot.tsx"
 import { AwayList } from "../components/Away.tsx"
 import { Snackbar } from "../components/Snackbar.tsx"
@@ -12,6 +12,8 @@ import { Page } from "../Page.tsx"
 import { storage } from "../platform.ts"
 import { useHome } from "../useHome.ts"
 import { InDesk } from "./context.ts"
+import { Hints } from "./Hints.tsx"
+import { useDeskKeys } from "./keys.ts"
 import { ListPane } from "./ListPane.tsx"
 import { moveInPlace, openId, pageHref } from "./route.ts"
 import "./desk.css"
@@ -35,15 +37,10 @@ export function Desk() {
       return next && next !== id ? pageHref(next) : "/"
     }),
   )
-  onMount(() => {
-    const key = (e: KeyboardEvent) => {
-      const typing = (e.target as Element | null)?.closest?.("input, textarea, [contenteditable]")
-      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey || typing) return
-      e.preventDefault()
-      toggle()
-    }
-    document.addEventListener("keydown", key)
-    onCleanup(() => document.removeEventListener("keydown", key))
+  useDeskKeys({
+    ids: () => deskList(state()).map((e) => e.workstream.id),
+    toggleList: toggle,
+    showList: () => hidden() && toggle(),
   })
   return (
     <InDesk.Provider value={true}>
@@ -175,6 +172,17 @@ function Agents(props: { state: HomeSnapshot }) {
           </ul>
         </Show>
       </div>
+      <Hints
+        keys={[
+          ["J K", "move"],
+          ["↵", "open"],
+          ["S", "snooze"],
+          ["E", "archive"],
+          ["C", "start"],
+          ["Z", "undo"],
+          ["[", "list"],
+        ]}
+      />
     </aside>
   )
 }
