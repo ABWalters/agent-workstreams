@@ -145,6 +145,52 @@ describe("a shell that owns the composer", () => {
   })
 })
 
+test("a reply leads on to the next workstream until it is undone or the agent writes", async () => {
+  const ask = {
+    id: "ask",
+    kind: "ask",
+    tree: { type: "root", children: [] },
+    interactive: { type: "ask", question: "Which bed?", options: [{ id: "a", label: "North" }] },
+    answered: false,
+    chosen: [],
+    threads: [],
+    changed: null,
+    version: 1,
+    createdAt: at,
+    updatedAt: at,
+  }
+  const held = {
+    id: "s1",
+    at,
+    state: "held",
+    holdUntil: new Date(Date.now() + 60_000).toISOString(),
+    sentAt: null,
+    ackedAt: null,
+    noListener: false,
+    items: [{ kind: "reply", text: "Looks good" }],
+  }
+  Object.assign(view, { blocks: [ask], sends: [held] })
+  try {
+    const page = open([])
+    const action = (slot: string) => page.host.querySelector(`[data-slot=${slot}]`)
+    await until(() => action("go")?.getAttribute("href") === "/w/kite")
+    expect(action("second")?.textContent).toBe("Answer1")
+    // Undo: the hub forgets the send and the page reads itself again.
+    const fetched = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method !== "DELETE") return fetched(input)
+      Object.assign(view, { sends: [] })
+      return new Response(null, { status: 204 })
+    }) as typeof fetch
+    const buttons = [...page.host.querySelectorAll("button")]
+    buttons.find((b) => b.textContent?.trim() === "Undo")?.click()
+    await until(() => action("go")?.textContent === "Answer1")
+    expect(action("second")).toBeNull()
+  } finally {
+    Object.assign(view, { blocks: [], sends: [] })
+  }
+})
+
 test("a command the contract does not know, or with a wrong shape, is dropped", () => {
   const bad = [null, { type: "open" }, { type: "toString" }, { type: "clear", seq: 1 }]
   for (const command of bad) expect(parseCommand(command)).toBeNull()

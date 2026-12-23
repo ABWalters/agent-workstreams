@@ -1,6 +1,7 @@
 // The bottom bar: the shared Composer (message box, image and mic tools) with one primary action.
 // It works like a capsule foot: the rightmost button (the CTA) changes with the state and keeps its
-// place, and a quiet extra (Send) grows beside it when answers are staged but questions remain. The
+// place, and a quiet second action grows beside it while questions remain: Send what is staged, or
+// Answer once you have replied and the way on leads. The
 // state is `barState` (bar.ts): Answer N → Next (+ Send) → Send → Next: <workstream> → Back to
 // Home. The keyboard lifts it. A finished page has no reply field: only the way on, as a capsule.
 
@@ -69,17 +70,28 @@ export function Dock(props: {
     const blocked = () => own() || uploadsBlocked(props.drafts.workstream)
     return (
       <>
-        <Show when={props.model.extra}>
-          <button
-            type="button"
-            class="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-3 text-ui font-medium text-foreground hover:bg-muted"
-            title={sendTip(counts())}
-            disabled={props.sending || blocked()}
-            onClick={props.onSend}
-          >
-            {props.model.extra}
-            <Icon name="up" class="size-3.5" />
-          </button>
+        <Show when={props.model.secondary}>
+          {(second) => {
+            const sends = () => second().action === "send"
+            return (
+              <button
+                type="button"
+                data-slot="second"
+                class="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-3 text-ui font-medium text-foreground hover:bg-muted"
+                title={sends() ? sendTip(counts()) : undefined}
+                disabled={sends() && (props.sending || blocked())}
+                onClick={() => (sends() ? props.onSend() : props.onAnswer())}
+              >
+                {second().label}
+                <Show when={second().badge !== null}>
+                  <span class="rounded-pill bg-muted px-2 text-caption font-semibold tabular-nums">
+                    {second().badge}
+                  </span>
+                </Show>
+                <Icon name={sends() ? "up" : "down"} class="size-3.5" />
+              </button>
+            )
+          }}
         </Show>
         <Show
           when={kind() === "next" || kind() === "home"}

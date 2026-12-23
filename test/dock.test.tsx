@@ -27,6 +27,7 @@ test("typing a reply keeps the same Send button and does not replay its entrance
         counts: drafts.counts(),
         finished: false,
         failed: false,
+        sent: false,
         next: null,
         clear: true,
       }),
