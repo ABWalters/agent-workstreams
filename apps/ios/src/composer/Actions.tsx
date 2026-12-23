@@ -1,4 +1,4 @@
-// Send beside the primary action, then the primary action itself, which changes with the page.
+// The quiet second action (Send, or Answer after a reply), then the primary action itself, which changes with the page.
 import type { ComposerModel } from "@status-hub/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
@@ -7,10 +7,11 @@ import { color, font } from "../ui/theme.ts"
 type Props = {
   model: ComposerModel
   disabled: boolean
-  // Send beside the primary action cannot be pressed yet.
+  // A Send beside the primary action cannot be pressed yet.
   busy: boolean
   onPrimary: () => void
   onSend: () => void
+  onAnswer: () => void
   // Beside the field: only as wide as the buttons.
   compact: boolean
 }
@@ -22,17 +23,23 @@ const ARROW = {
   home: "house",
 } as const
 
-export function Actions({ model, disabled, busy, onPrimary, onSend, compact }: Props) {
-  const { primary, tone, extra, reply } = model
+export function Actions({ model, disabled, busy, onPrimary, onSend, onAnswer, compact }: Props) {
+  const { primary, tone, secondary, reply } = model
   const ink = tone === "off" ? color.mutedForeground : color.onPrimary
   return (
     <View style={[styles.actions, compact && styles.compact]}>
-      {!!extra && (
-        <Pressable accessibilityRole="button" disabled={busy} onPress={onSend} style={styles.extra}>
+      {!!secondary && (
+        <Pressable
+          accessibilityRole="button"
+          disabled={secondary.action === "send" && busy}
+          onPress={secondary.action === "send" ? onSend : onAnswer}
+          style={styles.extra}
+        >
           <T style={styles.extraText} numberOfLines={1}>
-            {extra}
+            {secondary.label}
+            {secondary.badge === null ? "" : ` ${secondary.badge}`}
           </T>
-          <Icon name="arrow.up" size={14} />
+          <Icon name={ARROW[secondary.action]} size={14} />
         </Pressable>
       )}
       <Pressable

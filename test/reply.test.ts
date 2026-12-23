@@ -16,6 +16,7 @@ const page: PageState = {
   counts: { answers: 0, done: 0, left: 0, comments: 0 },
   uploading: false,
   held: null,
+  sent: false,
   undelivered: [],
   next: null,
 }
@@ -50,4 +51,17 @@ test("a quote from the page and dictation go into the reply", () => {
   expect(reply.drafts.getSnapshot().reply).toBe('"this" yes')
   reply.undoDictation()
   expect(reply.drafts.getSnapshot().reply).toBe('"this" ')
+})
+
+test("after a reply the app leads to the next workstream and keeps Answer beside it", () => {
+  const reply = make(memory().port)
+  const next = { id: "kite", title: "Kite", needs: 1, question: "Which tail?" }
+  const open = { ...page, open: 2, clear: false, next }
+  const view = () => replyView(reply.getSnapshot(), reply.sender.getSnapshot(), false)?.model
+  reply.receive({ v: 1, id: "1", type: "page.state", payload: { ...open, sent: true } })
+  expect(view()?.primary.action).toBe("next")
+  expect(view()?.secondary).toEqual({ action: "answer", label: "Answer", badge: 2 })
+  reply.receive({ v: 1, id: "2", type: "page.state", payload: open })
+  expect(view()?.primary.action).toBe("answer")
+  expect(view()?.secondary).toBeNull()
 })
