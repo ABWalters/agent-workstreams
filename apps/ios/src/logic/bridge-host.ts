@@ -4,7 +4,6 @@ import {
   type BridgeReply,
   type BridgeRequest,
   CAPABILITIES,
-  type Capability,
   parseRequest,
   READY_EVENT,
   REPLY_EVENT,
@@ -42,11 +41,7 @@ export function receive(
 
 // Run in the main frame after each load. `window.origin` is "null" in a sandboxed document even
 // when its URL is on the hub, so such a page gets nothing.
-export function bootstrapScript(
-  secret: string,
-  origin: string,
-  capabilities: readonly Capability[] = CAPABILITIES,
-): string {
+export function bootstrapScript(secret: string, origin: string): string {
   return `(function () {
   if (window.top !== window || window.origin !== ${JSON.stringify(origin)}) return
   var shim = window.ReactNativeWebView
@@ -57,7 +52,7 @@ export function bootstrapScript(
   Object.defineProperty(window, "workstreamsNative", {
     configurable: true,
     value: Object.freeze({
-      capabilities: Object.freeze(${JSON.stringify(capabilities)}),
+      capabilities: Object.freeze(${JSON.stringify(CAPABILITIES)}),
       send: function (message) { send(stringify({ secret: secret, message: message })) },
     }),
   })

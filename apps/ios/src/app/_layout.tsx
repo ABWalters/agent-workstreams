@@ -8,14 +8,15 @@ import { useFonts } from "expo-font"
 import * as Notifications from "expo-notifications"
 import { router, Stack } from "expo-router"
 import { StatusBar } from "expo-status-bar"
-import { useCallback, useEffect, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useState } from "react"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { KeyboardProvider } from "react-native-keyboard-controller"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { pushPath } from "../logic/links.ts"
 import { unregister } from "../native/push.ts"
 import { forgetHub, loadHub, saveHub } from "../native/storage.ts"
-import { HubProvider } from "../ui/hub.tsx"
+import { HubProvider, useHub, useStore } from "../ui/hub.tsx"
+import { Problem } from "../ui/Problem.tsx"
 import { Setup } from "../ui/Setup.tsx"
 import { styles } from "../ui/styles.ts"
 
@@ -54,15 +55,16 @@ export default function Layout() {
           <StatusBar style="dark" />
           {hub ? (
             <HubProvider origin={hub} change={change}>
-              <Pushes />
-              <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: "Back" }}>
-                <Stack.Screen name="index" options={{ title: "" }} />
-                <Stack.Screen name="start" options={{ ...SHEET, title: "Start a workstream" }} />
-                <Stack.Screen name="filter" options={{ ...SHEET, title: "Show sessions" }} />
-                <Stack.Screen name="activity" options={{ ...SHEET, title: "Activity" }} />
-                <Stack.Screen name="snooze" options={{ ...SHEET, title: "Snooze until" }} />
-                <Stack.Screen name="web" options={{ title: "Web version" }} />
-              </Stack>
+              <Gate>
+                <Pushes />
+                <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: "Back" }}>
+                  <Stack.Screen name="index" options={{ title: "" }} />
+                  <Stack.Screen name="start" options={{ ...SHEET, title: "Start a workstream" }} />
+                  <Stack.Screen name="filter" options={{ ...SHEET, title: "Show sessions" }} />
+                  <Stack.Screen name="activity" options={{ ...SHEET, title: "Activity" }} />
+                  <Stack.Screen name="snooze" options={{ ...SHEET, title: "Snooze until" }} />
+                </Stack>
+              </Gate>
             </HubProvider>
           ) : (
             <SafeAreaView style={styles.screen}>
@@ -72,6 +74,23 @@ export default function Layout() {
         </SafeAreaProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>
+  )
+}
+
+// A hub from before the native screens cannot be used: there is no web version to fall back on.
+function Gate({ children }: { children: ReactNode }) {
+  const hub = useHub()
+  const { outdated } = useStore(hub.home)
+  if (!outdated) return children
+  return (
+    <SafeAreaView style={styles.screen}>
+      <Problem
+        title="Update your hub"
+        message="This app needs a newer hub. Update the hub, then try again."
+        onRetry={hub.home.refresh}
+        onChange={hub.change}
+      />
+    </SafeAreaView>
   )
 }
 

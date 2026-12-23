@@ -11,6 +11,8 @@ type Props = {
   busy: boolean
   onPrimary: () => void
   onSend: () => void
+  // Beside the field: only as wide as the buttons.
+  compact: boolean
 }
 
 const ARROW = {
@@ -20,11 +22,11 @@ const ARROW = {
   home: "house",
 } as const
 
-export function Actions({ model, disabled, busy, onPrimary, onSend }: Props) {
+export function Actions({ model, disabled, busy, onPrimary, onSend, compact }: Props) {
   const { primary, tone, extra, reply } = model
   const ink = tone === "off" ? color.mutedForeground : color.onPrimary
   return (
-    <View style={styles.actions}>
+    <View style={[styles.actions, compact && styles.compact]}>
       {!!extra && (
         <Pressable accessibilityRole="button" disabled={busy} onPress={onSend} style={styles.extra}>
           <T style={styles.extraText} numberOfLines={1}>
@@ -67,6 +69,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
+  compact: { flex: 0, flexShrink: 1 },
   extra: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, flexShrink: 1 },
   extraText: { fontFamily: font.medium, flexShrink: 1 },
   primary: {

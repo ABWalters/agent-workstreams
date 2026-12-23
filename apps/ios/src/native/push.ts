@@ -25,7 +25,7 @@ export async function pushToken(): Promise<string> {
   return token()
 }
 
-// Best effort, on connecting to a hub: Home is native, so no web page may ever be opened.
+// Best effort, on connecting to a hub: it must not depend on a page being opened.
 export async function register(origin: string): Promise<void> {
   try {
     await fetch(`${origin}/api/push/tokens`, {

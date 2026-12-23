@@ -1,16 +1,18 @@
 // What the user asked to have started, until the agent does.
 import type { RequestView } from "@status-hub/contract"
-import { requestModel } from "@status-hub/core"
+import { requestModel, uploadUrl } from "@status-hub/core"
 import { router } from "expo-router"
 import { useEffect, useState } from "react"
-import { StyleSheet, View } from "react-native"
+import { Image, Pressable, StyleSheet, View } from "react-native"
 import { useHub } from "../ui/hub.tsx"
 import { Button, T } from "../ui/kit.tsx"
+import { PictureViewer } from "../ui/PictureViewer.tsx"
 import { color, font } from "../ui/theme.ts"
 
 export function RequestCard({ request }: { request: RequestView }) {
   const hub = useHub()
   const [now, setNow] = useState(Date.now)
+  const [picture, setPicture] = useState<string | null>(null)
   const model = requestModel(request, now)
   const held = request.state === "held"
   useEffect(() => {
@@ -36,6 +38,20 @@ export function RequestCard({ request }: { request: RequestView }) {
       </T>
       <T style={styles.to}>To {request.toTitle}</T>
       {!!request.text && <T numberOfLines={2}>{request.text}</T>}
+      {!!request.images?.length && (
+        <View style={styles.row}>
+          {request.images.map((name) => (
+            <Pressable
+              key={name}
+              accessibilityRole="imagebutton"
+              accessibilityLabel="Open attached image"
+              onPress={() => setPicture(uploadUrl(hub.origin, name))}
+            >
+              <Image source={{ uri: uploadUrl(hub.origin, name) }} style={styles.thumb} />
+            </Pressable>
+          ))}
+        </View>
+      )}
       <View style={styles.row}>
         {held && (
           <Button
@@ -59,6 +75,7 @@ export function RequestCard({ request }: { request: RequestView }) {
           />
         )}
       </View>
+      <PictureViewer uri={picture} onClose={() => setPicture(null)} />
     </View>
   )
 }
@@ -69,4 +86,5 @@ const styles = StyleSheet.create({
   context: { fontFamily: font.serifMedium, fontSize: 18, color: color.mutedForeground },
   to: { color: color.mutedForeground, fontSize: 13 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  thumb: { width: 56, height: 56, borderRadius: 10 },
 })

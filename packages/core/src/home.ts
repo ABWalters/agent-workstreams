@@ -1,7 +1,7 @@
 // Home's controller: it reads the hub, keeps the reading current and holds the user's choices. A
 // view renders `getSnapshot()` and calls the commands; it decides nothing itself.
+import type { HomeResponse } from "@status-hub/contract"
 import { QueryClient, QueryObserver } from "@tanstack/query-core"
-import { type HomeReading, readHome } from "./compat.ts"
 import { deriveHome, type HomeSnapshot, type HomeTab, type Link, parseRoute } from "./home-model.ts"
 import { coalesce, connectLive } from "./live.ts"
 import { STALE_RECHECK_MS } from "./nudge.ts"
@@ -19,7 +19,7 @@ export function createHome(
   // How re-reads asked for close together become one.
   frame?: (cb: () => void) => unknown,
 ) {
-  let data: HomeReading | undefined
+  let data: HomeResponse | undefined
   let picked = initialSessions(at.search, ports.storage)
   let route = parseRoute(at.hash)
   let link: Link = { offline: false, readAt: null }
@@ -28,15 +28,15 @@ export function createHome(
   const render = () => store.set(derive())
 
   const client = new QueryClient()
-  const observer = new QueryObserver<HomeReading>(client, {
+  const observer = new QueryObserver<HomeResponse>(client, {
     queryKey: ["home"],
-    queryFn: async () => readHome(await ports.transport.getHome()),
+    queryFn: () => ports.transport.getHome(),
     retry: false,
     networkMode: "always",
     // A re-read keeps each unchanged row's object, so the row is not remounted.
     structuralSharing: (prev, next) => {
-      const before = prev as HomeReading | undefined
-      const after = next as HomeReading
+      const before = prev as HomeResponse | undefined
+      const after = next as HomeResponse
       return { ...after, home: keepRows(before?.home, after.home, (e) => e.workstream.id) }
     },
   })
