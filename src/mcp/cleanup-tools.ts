@@ -5,7 +5,7 @@ import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import type { Hub } from "../hub/hub.ts"
 import { LIST_STATES } from "../hub/lifecycle.ts"
-import { textResult } from "./line.ts"
+import { textResult } from "./card.ts"
 
 const Id = z.string().describe("Workstream id, for example billing-service.")
 

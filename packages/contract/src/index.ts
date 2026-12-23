@@ -2,6 +2,7 @@
 // dependencies and no platform APIs, so any runtime can import it.
 export * from "./batch-id.ts"
 export * from "./bridge.ts"
+export * from "./http.ts"
 export * from "./ids.ts"
 export * from "./page.ts"
 export * from "./reads.ts"

@@ -1,0 +1,49 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "status-hub",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  // Production never contains the dev sender (scripts/check-bundle.mjs checks the build).
+  "define": { "__DEV_SENDER__": "false" },
+  // Secrets, set with `wrangler secret put` and never committed:
+  // PUBLIC_ORIGIN, BETTER_AUTH_SECRET, OWNER_EMAIL, EMAIL_FROM, TURNSTILE_SITE_KEY,
+  // TURNSTILE_SECRET.
+  // Sign-in codes are sent with Cloudflare Email Sending.
+  "send_email": [{ "name": "EMAIL" }],
+  // Per caller, on the sign-in routes only: agents poll /mcp.
+  "ratelimits": [
+    { "name": "AUTH_LIMIT", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "HubObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HubObject"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "status-hub-auth",
+      // Placeholder until the database is created.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "dev": {
+      "define": { "__DEV_SENDER__": "true" },
+      "ratelimits": [
+        { "name": "AUTH_LIMIT", "namespace_id": "7302", "simple": { "limit": 60, "period": 60 } }
+      ],
+      "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "HubObject" }] },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "status-hub-auth-dev",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}

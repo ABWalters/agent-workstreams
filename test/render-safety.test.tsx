@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test"
+import { describeBlock } from "@status-hub/pages/mdx"
 import { Window } from "happy-dom"
-import { describeBlock } from "../src/mdx/mdx.ts"
 
 // The viewer runs in a browser: a happy-dom window stands in for it. These tests check what a
 // hostile block can make the page do, by rendering it and reading the DOM back.
@@ -71,7 +71,7 @@ describe("inline SVG", () => {
     const svg = `<svg onload="alert(1)"><script>alert(2)</script><rect width="5" height="5"/></svg>`
     render(() => <Image svg={svg} alt="hostile" />, container as unknown as Element)
     expect(container.querySelector("script")).toBeNull()
-    expect(container.querySelector("svg")).toBeNull()
+    expect(container.querySelector("svg:not(.lucide)")).toBeNull()
     const img = container.querySelector("img")
     expect(img?.getAttribute("src")?.startsWith("data:image/svg+xml")).toBe(true)
     expect(img?.getAttribute("alt")).toBe("hostile")

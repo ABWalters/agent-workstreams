@@ -6,23 +6,25 @@ import { McpServer } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
 import { STATES } from "@status-hub/contract"
+import { LIMITS } from "@status-hub/pages/limits"
+import { HubError } from "@status-hub/rules"
 import { z } from "zod"
-import { HubError } from "../hub/errors.ts"
 import type { Hub } from "../hub/hub.ts"
-import { LIMITS } from "../mdx/limits.ts"
 import { registerAssetTool } from "./asset-tool.ts"
-import { registerCleanupTools } from "./cleanup-tools.ts"
-import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
 import {
-  LINE_MIME,
-  LINE_UI,
-  LINE_URI,
-  lineResult,
-  readLineView,
+  CARD_MIME,
+  CARD_UI,
+  CARD_URI,
+  cardResult,
+  finishedCard,
+  readCardView,
   textResult,
   watchNeeds,
-} from "./line.ts"
+} from "./card.ts"
+import { registerCleanupTools } from "./cleanup-tools.ts"
+import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
 import { listenHint } from "./listen.ts"
+import { registerPanelTool } from "./panel-tool.ts"
 import { registerHubPrompts } from "./prompts.ts"
 import { remindOnReplies } from "./remind.ts"
 
@@ -33,6 +35,8 @@ export type McpOptions = {
   skills?: SkillsExtension
   // The page address for a workstream, as people open it. Tool results carry it.
   pageUrl?: (workstream: string) => string
+  // The side panel's address for one session.
+  panelUrl?: (session: string) => string
   // The `answers` event layer, shared by every server this process makes (see events.ts).
   events?: EventsExtension
 }
@@ -51,11 +55,11 @@ const PEEK =
   "With peek: true the call only reads: it does not renew your lease, so it does not take answers from the agent working on the workstream. Use it to look at a workstream you do not own."
 const Peek = z.boolean().optional().describe("Read without renewing the lease.")
 
-export const INSTRUCTIONS = `Threadwrangler: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a workstream first.
+export const INSTRUCTIONS = `Threadwrangler: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a workstream.
 
-Answers arrive as an "answers" event: subscribe when you open a workstream (help topic "listening"), then read them with get_responses. Images in replies: get_asset. Nudges: help "nudges".
+Answers arrive as an "answers" event: subscribe when you open a workstream (help topic "listening"), read with get_responses. Images: get_asset. Nudges: help "nudges".
 
-Write GitHub-flavoured Markdown, linking every reference, for a reader new to the work: help topic "markdown". Be brief: topic "limits".
+Write GFM for a new reader, linking references: help "markdown". Be brief: help "limits". Asked to show them beside the chat: open panel_url in the side panel.
 
 Skills: "workstreams" (skill://workstreams/SKILL.md) and "workstream-cleanup" (skill://workstream-cleanup/SKILL.md); without MCP skills, use the prompts of the same names. Syntax and MDX rules: help.
 
@@ -93,15 +97,15 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   }
 
   server.registerResource(
-    "status-hub-line",
-    LINE_URI,
+    "status-hub-card",
+    CARD_URI,
     {
-      mimeType: LINE_MIME,
-      description: "Threadwrangler chat line",
+      mimeType: CARD_MIME,
+      description: "Threadwrangler chat card",
       _meta: { ui: { prefersBorder: false } },
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: LINE_MIME, text: readLineView() }],
+      contents: [{ uri: uri.href, mimeType: CARD_MIME, text: readCardView() }],
     }),
   )
 
@@ -124,6 +128,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   )
 
   registerCleanupTools(server, hub)
+  registerPanelTool(server, hub, options.panelUrl)
 
   server.registerTool(
     "create_workstream",
@@ -174,21 +179,21 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     "put_block",
     {
       description:
-        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Steps, Decision, Decisions, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
+        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Message (an email or chat message to approve: help topic "messages"), Steps, Decision, Decisions, WorkInProgress, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
       inputSchema: z.object({ workstream: Id, id: Block, mdx: z.string(), after: After }),
-      _meta: LINE_UI,
+      _meta: CARD_UI,
     },
     async ({ workstream, id, mdx, after }, ctx) => {
       lease(ctx, workstream)
       const link = pageUrl(workstream)
-      const { saved: block, line } = watchNeeds(hub, workstream, link, () =>
+      const { saved: block, card } = watchNeeds(hub, workstream, link, () =>
         checked(() => hub.putBlock(workstream, id, mdx, after)),
       )
       const { kind, interactive, warnings } = block
       const saved = interactive
         ? `Block ${id} (${kind}) saved in ${workstream}. Give the user this page to answer: ${link}`
         : `Block ${id} (${kind}) saved in ${workstream}.`
-      return lineResult(line, saved + warningText(warnings) + hint(workstream))
+      return cardResult(card, saved + warningText(warnings) + hint(workstream))
     },
   )
 
@@ -207,19 +212,19 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
           .optional()
           .describe("Archive every current block first, so the page becomes exactly these."),
       }),
-      _meta: LINE_UI,
+      _meta: CARD_UI,
     },
     async ({ workstream, blocks, reset }, ctx) => {
       lease(ctx, workstream)
       const link = pageUrl(workstream)
-      const { saved, line } = watchNeeds(hub, workstream, link, () =>
+      const { saved, card } = watchNeeds(hub, workstream, link, () =>
         checked(() => hub.putBlocks(workstream, blocks, reset === true)),
       )
       const ids = saved.map((b) => b.id).join(", ")
       const archived = reset ? " The previous blocks are in Earlier version." : ""
       const warnings = saved.flatMap((b) => b.warnings)
-      return lineResult(
-        line,
+      return cardResult(
+        card,
         `Saved ${saved.length} blocks in ${workstream}: ${ids}.${archived} Page: ${link}${warningText(warnings)}${hint(workstream)}`,
       )
     },
@@ -315,21 +320,20 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     {
       description: "Mark a workstream finished. No page content needs writing for it.",
       inputSchema: z.object({ workstream: Id, summary: z.string().optional() }),
-      _meta: LINE_UI,
+      _meta: CARD_UI,
     },
     async ({ workstream, summary }, ctx) => {
       lease(ctx, workstream)
       const finished = checked(() => hub.finish(workstream, summary))
-      const { title } = finished
-      const line = { kind: "finished" as const, title, url: pageUrl(workstream) }
-      return lineResult(line, `${title} finished.`)
+      const card = finishedCard(finished, pageUrl(workstream))
+      return cardResult(card, `${finished.title} finished.`)
     },
   )
 
   server.registerTool(
     "get_responses",
     {
-      description: `Read the user's answers, done clicks and comments, oldest first. Pass since = the last cursor to get only new ones; call help with topic "responses" for the fields. ${ROUTING} ${PEEK}`,
+      description: `Read the user's answers, done clicks, message approvals and comments, oldest first. Pass since = the last cursor to get only new ones; call help with topic "responses" for the fields. ${ROUTING} ${PEEK}`,
       inputSchema: z.object({
         workstream: z.string().optional().describe("Limit to one workstream."),
         since: z.string().optional().describe("Cursor from a previous call."),

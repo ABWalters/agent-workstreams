@@ -49,6 +49,8 @@ export type BlockRef = {
   version: number
   // The page revision of the block's last change.
   revision?: number
+  // When this block became a WorkInProgress. Kept when the result replaces it.
+  started?: string
 }
 
 export type Notification = { type: "notification"; id: string; at: string; text: string }
@@ -73,6 +75,16 @@ export type BatchItem =
       fingerprint?: string
     }
   | { kind: "done"; block: string; fingerprint?: string }
+  // What the user decided on a <Message>. `edit` is their changed text (approve and sent only);
+  // `text` is the note that goes with a rejection.
+  | {
+      kind: "message"
+      block: string
+      decision: MessageDecision
+      edit?: MessageContent
+      text?: string
+      fingerprint?: string
+    }
   // A proposed step left out of the plan. Including it again is only a draft being dropped.
   | { kind: "leave"; block: string; step: string }
   | {
@@ -84,6 +96,48 @@ export type BatchItem =
       images?: string[]
     }
   | { kind: "reply"; text?: string; images?: string[] }
+
+export const MESSAGE_DECISIONS = ["approve", "reject", "skip", "sent"] as const
+// "sent" is the user saying they sent it themselves.
+export type MessageDecision = (typeof MESSAGE_DECISIONS)[number]
+
+// The words and recipient of a message: what an approval covers, with its type and app.
+export type MessageContent = { to: string; subject?: string; body: string }
+
+export type MessageSpec = MessageContent & {
+  channel: "email" | "chat"
+  app?: string
+  link?: string
+  send: "agent" | "user"
+  // Written by the agent: when it sent it, or why it could not.
+  sent?: string
+  failed?: string
+}
+
+//   waiting  no decision yet            changed  approved once, but the draft is another now
+//   approved with the agent             failed   the agent could not send it: it is the user's
+//   rejected, skipped                   sent     by the agent, or by the user
+export type MessageStatus =
+  | "waiting"
+  | "changed"
+  | "approved"
+  | "failed"
+  | "rejected"
+  | "skipped"
+  | "sent"
+
+export type MessageState = {
+  status: MessageStatus
+  // The decided text (the user's edits included), or the draft when there is no decision.
+  content: MessageContent
+  edited: boolean
+  // When the user decided, or when the agent says it sent.
+  at?: string
+  by?: "agent" | "user"
+  note?: string
+  // For "changed": what was approved before.
+  previous?: MessageContent
+}
 
 // A stored item. Every item of one submission carries the same batch id.
 export type Response = {
@@ -101,6 +155,13 @@ export type Response = {
   // Set on an answer the user skipped, so it reads apart from a question still unanswered.
   skipped?: boolean
   text?: string
+  // A decision on a message. `message` is exactly what was approved (send that, nothing else);
+  // `approved` is its fingerprint; `current` (set on read) is false once the draft has changed.
+  decision?: MessageDecision
+  message?: MessageSpec
+  approved?: string
+  edited?: boolean
+  current?: boolean
   // Pictures the user attached, as asset names in this workstream: read one with get_asset.
   images?: string[]
   quote?: string
@@ -150,6 +211,8 @@ export type Batch = {
 // A workstream that has gone quiet while the agent owns the turn: `since` is when the agent last
 // wrote (or when it was handed the user's send), `minutes` how long ago that was when read.
 export type Stale = { since: string; minutes: number }
+
+export type Stopped = { why: "ended" | "quiet"; at: string }
 
 // The user's last nudge of a workstream, and what became of it. `retryAt` is when the user may
 // nudge again; null after a failed one, which may be retried at once.
@@ -203,6 +266,7 @@ export type Interactive =
   | ({ type: "ask" } & AskSpec)
   | { type: "asks"; title: string; asks: GroupedAsk[] }
   | { type: "action"; label: string; body: string }
+  | ({ type: "message" } & MessageSpec)
 
 // One line of a <Steps> plan. `id` comes from the line's content, so it survives reordering.
 export type StepSpec = { id: string; text: string; owner?: string; when?: string }
@@ -256,6 +320,10 @@ export type BlockView = {
   questions?: QuestionState[]
   // The current fingerprint of the block's Ask or ActionRequired (a group has one per question).
   fingerprint?: string
+  // Set on a WorkInProgress: when it started, and its rough length ("30 min").
+  work?: { started: string; expect?: string }
+  // Set on a <Message>.
+  message?: MessageState
   // The steps of a <Steps> block; `out` is set once the user has left the step out.
   steps?: (StepSpec & { out: boolean })[]
   changed: string | null
@@ -299,6 +367,8 @@ export type WorkstreamView = {
   sends: SentSend[]
   holder: Holder | null
   stale: Stale | null
+  // Set when the page shows work that may have stopped: its session ended, or it has gone quiet.
+  stopped: Stopped | null
   // Every nudge, oldest first: the Updates feed lists them.
   nudges: NudgeView[]
 }
@@ -315,6 +385,8 @@ export type SentSend = {
   // Not delivered because no agent is subscribed to the workstream: the batch waits for one.
   noListener: boolean
   items: Response[]
+  // Set by a client only: the ring has run out and the hub never answered the send.
+  unsent?: boolean
 }
 
 // A workstream's pending sends, as Home shows them. Null when nothing is waiting on the agent.
@@ -362,6 +434,10 @@ export type KnownSession = {
   status: SessionStatus
   workstreams: number
 }
+// The session a page belongs to (its owner's main chat). Null in PageResponse when it has none.
+export type PageSession = Pick<KnownSession, "id" | "title" | "project" | "status">
+export type PageResponse = WorkstreamView & { session: PageSession | null }
+
 export type SessionsResponse = { sessions: KnownSession[]; lastUsed: string | null }
 
 // A "start a workstream" request: held (undo is open), waiting (delivered, no workstream yet),
@@ -381,6 +457,8 @@ export type RequestView = {
   images: string[]
   sentAt: string | null
   reason: string | null
+  // Set by a client only: the hub never answered the message.
+  unsent?: boolean
 }
 
 export type HomeResponse = {

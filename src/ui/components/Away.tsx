@@ -11,17 +11,20 @@ import {
   snoozedOf,
 } from "@status-hub/core"
 import { createSignal, For, Show } from "solid-js"
+import { pageHref } from "../panel.ts"
 import { SessionFilter } from "../SessionFilter.tsx"
 import { shelve } from "../shelf.ts"
 import { Orb } from "./Orb.tsx"
 import { ShelfIcon } from "./ShelfIcon.tsx"
 import { ShelfMenu } from "./ShelfMenu.tsx"
 
-export function AwayLinks(props: { entries: HomeEntry[] }) {
+// `base` is Home's address, for a list that also stands beside an open page. `snoozed={false}` where
+// Snoozed is a pill already (the side panel).
+export function AwayLinks(props: { entries: HomeEntry[]; base?: string; snoozed?: boolean }) {
   const Link = (p: { view: AwayView; label: string; count: number }) => (
     <Show when={p.count > 0}>
       <a
-        href={`#${p.view}`}
+        href={`${props.base ?? ""}#${p.view}`}
         class="inline-flex min-h-11 items-center gap-2 text-muted-foreground no-underline hover:text-foreground"
       >
         <ShelfIcon name={p.view === "snoozed" ? "clock" : "box"} />
@@ -32,7 +35,9 @@ export function AwayLinks(props: { entries: HomeEntry[] }) {
   )
   return (
     <div class="mt-2 flex gap-5 text-small">
-      <Link view="snoozed" label="Snoozed" count={snoozedOf(props.entries).length} />
+      <Show when={props.snoozed !== false}>
+        <Link view="snoozed" label="Snoozed" count={snoozedOf(props.entries).length} />
+      </Show>
       <Link view="archived" label="Archived" count={archivedOf(props.entries).length} />
     </div>
   )
@@ -108,7 +113,7 @@ export function AwayList(props: {
   )
 }
 
-function AwayRow(props: { entry: HomeEntry; reread: () => void }) {
+export function AwayRow(props: { entry: HomeEntry; reread: () => void }) {
   const [menu, setMenu] = createSignal(false)
   const w = () => props.entry.workstream
   const who = () => {
@@ -128,7 +133,7 @@ function AwayRow(props: { entry: HomeEntry; reread: () => void }) {
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2.5">
             <a
-              href={`/w/${w().id}`}
+              href={pageHref(w().id)}
               class="min-w-0 truncate text-strong font-semibold text-foreground no-underline"
             >
               {w().title}

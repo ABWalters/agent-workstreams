@@ -4,8 +4,8 @@
 // question in it is clear. A skip is clear: it reads "Skipped". Anything else stays for the agent. Pure: the hub stores the result.
 
 import type { Interactive, Response } from "@status-hub/contract"
-import { LIMITS } from "../mdx/limits.ts"
-import { parseMdx } from "../mdx/parse.ts"
+import { LIMITS } from "@status-hub/pages/limits"
+import { parseMdx } from "@status-hub/pages/parse"
 
 type Node = {
   type: string
@@ -33,7 +33,8 @@ export type SettleInput = {
 
 export function settleBlock(input: SettleInput): Settlement | null {
   const { source, interactive, answers, responses, openComments } = input
-  if (!interactive || openComments) return null
+  // A message stays a message: the page draws what was decided on it.
+  if (!interactive || interactive.type === "message" || openComments) return null
   const replied = new Set(responses.filter((r) => r.kind === "reply").map((r) => r.batch))
   const shown = new Map<string, Shown>()
 

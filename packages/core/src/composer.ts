@@ -1,6 +1,6 @@
 // The reply composer's words: the one primary action (bar.ts decides which) and what each client
 // writes on it. The web's Dock and the app's native composer both read this.
-import { type BarInput, type BarKind, type BarTone, barState, staged } from "./bar.ts"
+import { type BarInput, type BarKind, type BarTone, barState } from "./bar.ts"
 import type { Counts } from "./draft-shapes.ts"
 import type { NextWorkstream } from "./next.ts"
 
@@ -8,6 +8,10 @@ import type { NextWorkstream } from "./next.ts"
 export function sendLabel(c: Counts): string {
   const parts: string[] = []
   if (c.answers) parts.push(`${c.answers} ${c.answers === 1 ? "answer" : "answers"}`)
+  if (c.approvals) parts.push(`${c.approvals} ${c.approvals === 1 ? "approval" : "approvals"}`)
+  if (c.rejections) parts.push(`${c.rejections} ${c.rejections === 1 ? "rejection" : "rejections"}`)
+  if (c.skips) parts.push(`${c.skips} ${c.skips === 1 ? "skip" : "skips"}`)
+  if (c.marked) parts.push(`${c.marked} marked sent`)
   if (c.done) parts.push(`${c.done} done`)
   if (c.left) parts.push(`${c.left} left out`)
   if (c.comments) parts.push(`${c.comments} ${c.comments === 1 ? "comment" : "comments"}`)
@@ -37,8 +41,8 @@ export type ComposerModel = {
     badge: number | null
     disabled: boolean
   }
-  // Send beside the primary action: answers are staged, questions remain.
-  extra: string | null
+  // The quiet second action, when questions remain: Send what is staged, or Answer after a reply.
+  secondary: { action: "send" | "answer"; label: string; badge: number | null } | null
 }
 
 export function composerModel(
@@ -66,6 +70,11 @@ export function composerModel(
           : bar.kind === "step"
             ? primary("answer", "Next")
             : primary("home", homeWords(input.finished, input.clear).short),
-    extra: bar.extra && staged(input.counts) > 0 ? sendLabel(input.counts) : null,
+    secondary:
+      bar.extra === "send"
+        ? { action: "send", label: sendLabel(input.counts), badge: null }
+        : bar.extra === "answer"
+          ? { action: "answer", label: "Answer", badge: input.open }
+          : null,
   }
 }

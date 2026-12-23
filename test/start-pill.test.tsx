@@ -11,6 +11,7 @@ import { installDom } from "../testing/dom.ts"
 let dom: ReturnType<typeof installDom>
 let Home: typeof import("../src/ui/Home.tsx").Home
 let render: typeof import("solid-js/web").render
+let forgetSends: typeof import("../src/ui/sends.ts").forgetSends
 let setDraft: typeof import("../src/ui/startDraft.ts").setDraft
 let dispose: (() => void) | undefined
 let container: HTMLElement
@@ -18,6 +19,7 @@ let container: HTMLElement
 beforeAll(async () => {
   dom = installDom()
   Home = (await import("../src/ui/Home.tsx")).Home
+  forgetSends = (await import("../src/ui/sends.ts")).forgetSends
   render = (await import("solid-js/web")).render
   setDraft = (await import("../src/ui/startDraft.ts")).setDraft
 })
@@ -29,6 +31,7 @@ afterEach(() => {
   dispose?.()
   dispose = undefined
   setDraft({ text: "", to: null })
+  forgetSends()
   dom.win.localStorage.clear()
   document.body.innerHTML = ""
 })
@@ -82,7 +85,7 @@ function hub(initial: Partial<HomeResponse> = {}, sessions: SessionsResponse = S
     if (path === "/api/home") return Response.json(state)
     if (path === "/api/sessions") return Response.json(sessions)
     if (path === "/api/requests" && method === "POST") {
-      return Response.json({ request: "req_new", holdUntil: "" }, { status: 201 })
+      return Response.json({ request: "req_new", holdUntil: "", holdMs: 1 }, { status: 201 })
     }
     if (method === "DELETE") return new Response(null, { status: 204 })
     return new Response("{}", { status: 404 })
@@ -120,6 +123,14 @@ const startButton = () => button("Start") as HTMLButtonElement
 const compose = () => container.querySelector("textarea") as HTMLTextAreaElement
 
 describe("the Home pill", () => {
+  test("stays closed until it is tapped, also once the sessions are read", async () => {
+    const { calls } = hub()
+    await mount()
+    await until(() => calls.some((c) => c.path === "/api/sessions"))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(container.querySelector("textarea")).toBeNull()
+  })
+
   test("opens with the last session used, named in words, and Start needs a message", async () => {
     hub()
     await mount()
@@ -144,7 +155,7 @@ describe("the Home pill", () => {
     await until(() => !startButton().disabled)
     startButton().click()
     await until(() => calls.some((c) => c.path === "/api/requests"))
-    expect(calls.find((c) => c.path === "/api/requests")?.body).toEqual({
+    expect(calls.find((c) => c.path === "/api/requests")?.body).toMatchObject({
       to: "ses_a",
       text: "",
       images: ["0123456789ab.jpg"],
@@ -189,7 +200,7 @@ describe("the Home pill", () => {
     await until(() => !startButton().disabled)
     startButton().click()
     await until(() => calls.some((c) => c.method === "POST" && c.path === "/api/requests"))
-    expect(calls.find((c) => c.path === "/api/requests")?.body).toEqual({
+    expect(calls.find((c) => c.path === "/api/requests")?.body).toMatchObject({
       to: "ses_a",
       text: "Add an elevation chart",
     })
@@ -197,15 +208,18 @@ describe("the Home pill", () => {
     expect(container.textContent).toContain("Start a workstream")
   })
 
-  test("Undo on the sending card withdraws the request and puts the message back in the pill", async () => {
-    const { calls } = hub({
-      requests: [request({ state: "held", holdUntil: new Date(Date.now() + 4000).toISOString() })],
-    })
+  test("Undo on the snackbar withdraws the message and puts it back in the pill", async () => {
+    const { calls } = hub()
     await mount()
-    await until(() => !!button("Undo"))
-    expect(container.textContent).toContain("Sending")
-    button("Undo")?.click()
-    await until(() => calls.some((c) => c.method === "DELETE" && c.path === "/api/requests/req_1"))
+    await open()
+    type(compose(), "Add an elevation chart")
+    await until(() => !startButton().disabled)
+    startButton().click()
+    const undo = () => document.body.querySelector<HTMLButtonElement>("[data-send] button")
+    await until(() => !!undo())
+    expect(document.body.textContent).toContain("Sent to Offline map tiles")
+    undo()?.click()
+    await until(() => calls.some((c) => c.method === "DELETE"))
     await until(() => compose()?.value === "Add an elevation chart")
     expect(container.querySelector('button[aria-label^="To Offline map tiles"]')).not.toBeNull()
   })

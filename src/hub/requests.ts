@@ -5,9 +5,9 @@
 import { mkdirSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { RequestState } from "@status-hub/contract"
+import { HubError, notFound } from "@status-hub/rules"
 import { eventId } from "../store/ids.ts"
 import { writeAtomic } from "../store/store.ts"
-import { HubError, notFound } from "./errors.ts"
 import type { WakeResult, Waker } from "./wake.ts"
 
 export const MAX_REQUEST_TEXT = 8000
@@ -41,6 +41,7 @@ export class Requests {
     root: string,
     private readonly wake: Waker,
     private readonly holdMs: () => number,
+    private readonly graceMs: () => number,
     private readonly emit: (change: RequestChange) => void,
     private readonly now: () => Date = () => new Date(),
   ) {
@@ -80,8 +81,15 @@ export class Requests {
     )
   }
 
-  // Stores the request and holds the wake for holdMs. The caller has checked `to`.
-  submit(input: { to: string; text: string; subject?: string; images?: string[] }): RequestRecord {
+  // Stores the request and holds the wake for holdMs. The caller has checked `to`. With `id`, one
+  // the viewer made: the same id again gets the request already stored.
+  submit(input: {
+    id?: string
+    to: string
+    text: string
+    subject?: string
+    images?: string[]
+  }): RequestRecord {
     const text = input.text.trim()
     const images = input.images ?? []
     if (!text && images.length === 0) throw new HubError("write a message first")
@@ -95,7 +103,7 @@ export class Requests {
     this.last = Math.max(this.now().getTime(), this.last + 1)
     const at = new Date(this.last)
     const record: RequestRecord = {
-      id: `req_${eventId(at)}`,
+      id: input.id ?? `req_${eventId(at)}`,
       at: at.toISOString(),
       holdUntil: new Date(at.getTime() + this.holdMs()).toISOString(),
       state: "held",
@@ -111,10 +119,20 @@ export class Requests {
     return record
   }
 
+  // The request a viewer's id already made, if any; an id the user took back is refused.
+  repeat(id: string): RequestRecord | undefined {
+    if (!/^req_[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) throw new HubError(`"${id}" is not a request id`)
+    const record = this.get(id)
+    if (record?.state === "undone") throw new HubError(`request "${id}" was undone`, 409)
+    return record
+  }
+
   // Removes a request that is still in its hold. Nothing is sent.
   undo(id: string): void {
     const record = this.need(id)
-    if (record.state !== "held" || this.now() >= new Date(record.holdUntil)) {
+    if (record.state === "undone") return
+    const over = this.now().getTime() - this.graceMs() >= Date.parse(record.holdUntil)
+    if (record.state !== "held" || over) {
       throw new HubError(`request "${id}" was already sent; it can no longer be undone`, 409)
     }
     this.cancel(id)
@@ -170,7 +188,7 @@ export class Requests {
   private hold(id: string): void {
     this.holds.set(
       id,
-      setTimeout(() => void this.send(id), Math.max(0, this.holdMs())),
+      setTimeout(() => void this.send(id), Math.max(0, this.holdMs() + this.graceMs())),
     )
   }
 

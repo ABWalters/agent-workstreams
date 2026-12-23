@@ -1,0 +1,266 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Side panel</title><style>@font-face{font-family:"Newsreader";font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2")}:root{--background:#fff;--card:#fff;--foreground:oklch(.22 .008 70);--muted:#f4f4f5;--muted-foreground:#6b6e76;--border:#e4e4e7;--border-strong:#d4d4d8;--primary:oklch(.21 .006 70);--primary-foreground:oklch(.985 .003 85);--agent:oklch(.503 .192 272);--agent-foreground:oklch(.99 .004 85);--agent-soft:oklch(.945 .022 268);--agent-ink:oklch(.42 .16 272);--tone-neutral-bar:oklch(.72 .01 70);--tone-done-bar:oklch(.62 .06 160);--scrim:oklch(.2 .01 70/.18);--shadow-card:0 1px 2px oklch(.2 .01 70/.04);--shadow-float:0 1px 2px oklch(.2 .01 70/.06),0 10px 28px oklch(.2 .01 70/.1);--serif:"Newsreader","Iowan Old Style",Georgia,serif;--sans:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fafafa;color:var(--foreground);font:400 15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--agent);outline-offset:2px}
+svg{display:block;flex:none}
+p,h1,h2,h3,h4,ul,ol{margin:0}
+/* board */
+.board{max-width:1180px;margin:0 auto;padding:32px 16px 96px}
+.board>h1{font:600 36px/1.1 var(--serif);letter-spacing:-.01em;margin-bottom:10px}
+.board em{font-style:normal;color:var(--muted-foreground);font-weight:400}
+.lede{font:400 19px/1.45 var(--serif);color:var(--muted-foreground);max-width:62ch}
+.board section{margin-top:72px}
+.board section>h2{font:500 30px/1.15 var(--serif);margin-bottom:8px}
+.var{margin-top:56px}
+.var>h3{font:500 23px/1.25 var(--serif);margin-bottom:4px}
+.note{color:var(--muted-foreground);max-width:72ch}
+.note b,.facts b{color:var(--foreground);font-weight:600}
+.rec{font:500 13px/1 var(--sans);color:var(--foreground);border:1.5px solid var(--primary);border-radius:99px;padding:4px 10px;margin-left:10px;display:inline-block;vertical-align:4px}
+.row{display:flex;flex-wrap:wrap;gap:28px 24px;margin-top:22px;align-items:flex-start}
+.cell{min-width:0;max-width:100%}
+.cap{font-size:13px;line-height:1.45;color:var(--muted-foreground);margin-top:10px;max-width:60ch}
+.cap b{color:var(--foreground);font-weight:600}
+.facts{border-collapse:collapse;width:100%;margin-top:20px;background:#fff}
+.facts th,.facts td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--border);font-size:14px;line-height:1.5}
+.facts th{font-weight:600}
+.facts,.facts td,.facts th{background:transparent}
+.tw{overflow-x:auto}
+.decide{margin-top:26px;border-top:1px solid var(--border-strong)}
+.decide li{padding:14px 0;border-bottom:1px solid var(--border);max-width:none}
+.decide{padding:0 0 0 1.2em}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 14px;align-items:center}
+.seg{display:inline-flex;background:#ededef;border-radius:99px;padding:3px;max-width:100%;overflow-x:auto}
+.seg button{height:34px;padding:0 13px;border-radius:99px;font:500 13px/1 var(--sans);color:var(--muted-foreground);white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--foreground);box-shadow:var(--shadow-card)}
+.ctl a{color:var(--agent-ink);font-size:13px}
+.scroll{overflow-x:auto}
+/* frame */
+.fr{position:relative;background:#fff;border:1px solid var(--border-strong);border-radius:14px;overflow:hidden;isolation:isolate}
+.fr.w390{border-radius:34px}
+.solo .fr{border:0;border-radius:0}
+.board{max-width:1240px}
+.board ol.decide li b{font-weight:600}
+.strip{display:flex;gap:24px;overflow-x:auto;padding:4px 2px 18px;margin-top:18px;align-items:flex-start}
+.strip .cell{flex:none;max-width:none}
+.strip .cap{max-width:340px}
+.sm{font:600 14px/1.3 var(--sans);margin-top:28px}
+.good{margin-top:8px}
+.fr{height:720px;border-radius:12px;display:flex;flex-direction:column;background:var(--background);color:var(--foreground);container:p/inline-size;font:400 15px/1.55 var(--sans)}
+.solo{margin:0;padding:0}.solo .fr{height:100vh}
+.dark{color-scheme:dark;--background:oklch(.185 .004 286);--card:oklch(.222 .004 286);--foreground:oklch(.95 .004 286);--muted:oklch(.275 .004 286);--muted-foreground:oklch(.73 .004 286);--border:oklch(.315 .004 286);--border-strong:oklch(.42 .004 286);--primary:oklch(.95 .004 286);--primary-foreground:oklch(.2 .004 286);--agent:oklch(.56 .19 272);--agent-foreground:oklch(.99 .004 85);--agent-soft:oklch(.3 .06 272);--agent-ink:oklch(.81 .095 272);--destructive:oklch(.74 .14 27);--shadow-card:none;--shadow-float:0 0 0 1px oklch(1 0 0/.04),0 12px 32px oklch(0 0 0/.45);--dot:oklch(.7 .16 272);--tone-done-bar:oklch(.72 .08 160)}
+:root{--destructive:oklch(.55 .16 27);--dot:var(--agent)}
+.top{flex:none;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 6px 0 16px}
+.top .who{min-width:0;flex:1}
+.top .who b,.top .who span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .who b{font:600 14px/1.35 var(--sans)}.top .who span{font-size:12px;line-height:1.3;color:var(--muted-foreground)}
+.ib{width:44px;height:44px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted-foreground);flex:none;text-decoration:none}
+.ib:hover{color:var(--foreground)}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font:500 14px/1 var(--sans);color:var(--muted-foreground);margin-left:-4px}
+.body{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 24px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+.big{font:600 26px/1.15 var(--serif);letter-spacing:-.01em}.big span{font-weight:500;color:var(--muted-foreground)}
+.gl{display:flex;gap:7px;align-items:center;font:600 13px/1.3 var(--sans);margin:22px 0 8px}.gl i{font-style:normal;font-weight:400;color:var(--muted-foreground)}
+.rows{display:flex;flex-direction:column;gap:8px}
+.w{display:flex;gap:12px;width:100%;border:1px solid var(--border);border-radius:18px;background:var(--card);padding:13px 14px;box-shadow:var(--shadow-card)}
+.w:hover{border-color:var(--border-strong)}
+.w>.orb+span{min-width:0;flex:1}
+.w .l{display:flex;align-items:baseline;gap:10px}
+.w .t{font:600 15px/1.35 var(--sans);flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.w time,.tm{font-size:13px;color:var(--muted-foreground);font-variant-numeric:tabular-nums;flex:none}
+.w .s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:var(--muted-foreground)}
+.w .l+.l{align-items:center;margin-top:3px;min-height:24px}
+.w .o{display:block;font-size:12px;color:var(--muted-foreground);margin-top:2px}
+.bdg{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border:1px solid var(--dot);border-radius:99px;font:400 12px/1 var(--sans);color:var(--agent-ink);white-space:nowrap;flex:none}
+.bdg.q{border:0;padding:0}
+.d{width:8px;height:8px;border-radius:9px;background:var(--dot);flex:none}.d.ink{background:var(--foreground)}.d.bad{background:var(--destructive)}.d.done{background:var(--tone-done-bar)}
+.pill{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px;border-radius:99px;background:var(--muted);font:400 12px/1 var(--sans);white-space:nowrap}
+.bdg .long{display:none}
+@container p (min-width:440px){.bdg .long{display:inline}.big{font-size:30px}.body{padding-inline:24px}.top{padding-left:24px;padding-right:14px}.dock{padding-inline:24px!important}}
+.orb{width:24px;height:24px;border-radius:50%;flex:none;margin-top:1px}.orb.s{width:16px;height:16px;margin:0}
+.more{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;font-size:13px;color:var(--muted-foreground);margin-top:12px}
+.more u,.lk{color:var(--foreground);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:4px}
+.more>span{flex:1}
+.fold{display:flex;align-items:center;gap:6px;min-height:44px;font:600 13px/1 var(--sans);margin-top:10px}.fold i{font-style:normal;font-weight:400;color:var(--muted-foreground)}
+.dock{flex:none;padding:8px 16px 14px;background:var(--background)}
+.start{display:flex;align-items:center;gap:8px;width:100%;height:52px;border:1px solid var(--border);border-radius:99px;padding:0 16px 0 20px;background:var(--card);box-shadow:var(--shadow-float);color:var(--muted-foreground)}
+.start span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp{border:1px solid var(--border);border-radius:18px;background:var(--card);padding:12px;box-shadow:var(--shadow-float)}
+.cmp:focus-within{border-color:var(--border-strong)}
+.cmp .to{font-size:13px;line-height:1.4;color:var(--muted-foreground);padding:2px 4px 8px;border-bottom:1px solid var(--border);margin-bottom:8px;overflow-wrap:anywhere}.cmp .to b{color:var(--foreground);font-weight:600}
+.cmp textarea{display:block;width:100%;border:0;outline:0;resize:none;background:none;color:inherit;font:400 16px/1.45 var(--sans);padding:2px 4px;min-height:52px}
+.cmp textarea::placeholder{color:var(--muted-foreground);opacity:1}
+.cmp.tall textarea{min-height:300px}
+.tools{display:flex;align-items:center;margin-top:4px;gap:2px;margin-left:-4px}.tools>s{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 17px;border-radius:99px;font:600 14px/1 var(--sans);white-space:nowrap;border:1px solid transparent;flex:none;text-decoration:none;color:inherit}
+.btn.ag{background:var(--agent);color:var(--agent-foreground)}.btn.in{background:var(--primary);color:var(--primary-foreground)}.btn.ou{border-color:var(--border-strong);background:var(--card)}.btn.gh{color:var(--muted-foreground);padding:0 11px}
+.btn:disabled{opacity:.45;cursor:default}
+.th{display:flex;gap:10px;padding:8px 4px 6px}.th span{position:relative;width:64px;height:64px;border-radius:10px;border:1px solid var(--border);background:linear-gradient(170deg,#a8c7d9 0 38%,#7d9b78 39% 62%,#4d6a55 63%)}
+.th button{position:absolute;top:-12px;right:-12px;width:44px;height:44px;display:grid;place-items:center}.th button i{width:24px;height:24px;border-radius:99px;display:grid;place-items:center;background:var(--card);border:1px solid var(--border-strong)}
+.recb{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:99px;padding:4px;margin-top:8px}
+.recb .ib{background:var(--muted);color:var(--foreground)}.recb .ib.go{background:var(--primary);color:var(--primary-foreground)}
+.wave{flex:1;min-width:0;height:32px;display:flex;align-items:center;justify-content:flex-end;gap:2px;overflow:hidden}.wave i{width:2px;flex:none;border-radius:2px;background:var(--foreground)}
+.err{font-size:13px;line-height:1.45;color:var(--destructive);padding:4px 4px 6px}
+.rq{border:1px solid var(--border);border-radius:18px;background:var(--card);padding:14px;margin-top:14px}
+.rq .h{display:flex;gap:12px;align-items:center}.rq h3{font:500 19px/1.25 var(--serif)}.rq h3 span{color:var(--muted-foreground)}
+.rq .m{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rq .f{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;margin-top:10px;font-size:13px;line-height:1.4;color:var(--muted-foreground);flex-wrap:wrap}
+.rq .f .btn{color:var(--foreground)}.rq .f .btn.in{color:var(--primary-foreground)}.rq .f .btn.ag{color:var(--agent-foreground)}
+.ring,.gly{width:36px;height:36px;flex:none;display:grid;place-items:center;position:relative;font:600 13px/1 var(--sans)}.ring svg{position:absolute;inset:0;transform:rotate(-90deg);color:var(--dot)}
+.gly{border:1px solid var(--border);border-radius:99px;color:var(--agent-ink)}.gly.bad{color:var(--destructive)}
+.pg h1{font:600 27px/1.14 var(--serif);letter-spacing:-.01em;margin:4px 0 10px;overflow-wrap:anywhere}
+.pg .sum{color:var(--muted-foreground);margin:10px 0 20px}.pg h2{font:500 21px/1.25 var(--serif);margin:24px 0 6px}
+.ask{border:1px solid var(--border);border-radius:18px;padding:16px;margin-top:20px;background:var(--card)}
+.ask .k{font-size:12px;color:var(--muted-foreground);display:flex;justify-content:space-between}
+.ask h3{font:500 20px/1.28 var(--serif);margin:6px 0 10px}
+.op{display:flex;gap:11px;width:100%;padding:11px 0;border-top:1px solid var(--border);min-height:44px}.op>i{width:18px;height:18px;border:1.5px solid var(--border-strong);border-radius:99px;margin-top:2px;flex:none}.op[aria-checked=true]>i{border:6px solid var(--primary)}
+.op b{display:block;font:600 14px/1.4 var(--sans)}.op span span{display:block;font-size:13px;line-height:1.4;color:var(--muted-foreground)}
+.sliver{position:absolute;right:0;top:43%;width:10px;padding:7px 3px;border-radius:9px 0 0 9px;background:var(--agent);display:grid;gap:5px}.sliver i{width:4px;height:4px;border-radius:9px;background:var(--agent-foreground)}
+.blank{padding-top:18px}.blank p{color:var(--muted-foreground);margin-top:8px}.blank .btn{margin-top:18px}
+.over{border:1px solid var(--border);border-radius:18px;padding:14px;background:var(--card)}.over b{font-weight:600}.over p{font-size:14px;line-height:1.5;color:var(--muted-foreground);margin-top:2px}.over .btn{margin-top:12px}
+/* B */
+.fl{border-bottom:1px solid var(--border)}.fl .w{border:0;border-radius:0;box-shadow:none;background:none;padding:13px 0}
+.fl .w svg{color:var(--muted-foreground);align-self:center}.fl .peek{padding:0 0 16px 36px;font-size:14px}.peek ul{margin:8px 0 12px;padding:0 0 0 16px}.peek li{margin:4px 0}.peek p{color:var(--muted-foreground)}
+/* C */
+.sw{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:44px}.sw b{font:600 14px/1.3 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu{position:absolute;z-index:3;left:8px;right:8px;top:54px;max-height:calc(100% - 70px);overflow:auto;border:1px solid var(--border);border-radius:18px;background:var(--card);box-shadow:var(--shadow-float);padding:4px 14px 10px}
+.menu .fl:last-child{border:0}.menu .nw{display:flex;gap:12px;align-items:center;min-height:52px;width:100%;font:600 15px/1 var(--sans);border-bottom:1px solid var(--border)}
+.veil{position:absolute;z-index:2;inset:56px 0 0;background:var(--scrim)}.dark .veil{background:oklch(0 0 0/.5)}
+/* context */
+.app{display:flex;width:1180px;height:720px;border:1px solid var(--border-strong);border-radius:12px;overflow:hidden;background:#fff}
+.app .chat{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 44px 20px;border-right:1px solid var(--border-strong)}.chat .hd{font-weight:600;font-size:14px;line-height:52px}
+.chat .me{align-self:flex-end;background:var(--muted);border-radius:16px;padding:9px 15px;margin:20px 0}.chat .ag{max-width:52ch}.chat code{font:13px ui-monospace,monospace;background:var(--muted);padding:2px 6px;border-radius:5px}
+.chat .in2{margin-top:auto;border:1px solid var(--border-strong);border-radius:12px;padding:13px 15px;color:var(--muted-foreground)}
+.app .side{width:420px;display:flex;flex-direction:column}.url{height:52px;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid var(--border)}.url span{flex:1;background:var(--muted);border-radius:8px;padding:5px 12px;font-size:12px;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.url{flex:none}.side>div{flex:1;min-height:0;display:flex}.app .fr{border:0;border-radius:0;height:100%;width:100%!important}
+@media(max-width:600px){.board>h1{font-size:30px}.facts{min-width:560px}}
+</style><body><main class="board">
+<h1>Side panel. <em>Workstreams next to the session.</em></h1>
+<p class="lede">An agent opens one address in the app’s browser panel. You see this session’s workstreams and can send it a new one. All names and content here are invented.</p>
+<ol class="decide">
+<li><b>Which direction?</b> I recommend A, a list that opens into the page. You can answer without leaving the panel, and it reuses the most of what exists.</li>
+<li><b>Whose workstreams?</b> I recommend this session’s, with one line for what needs you elsewhere.</li>
+<li><b>Dark mode?</b> Threadwrangler is light only today. I recommend that the panel follows the system, so it does not glare inside a dark app.</li>
+</ol>
+<section><h2>In place</h2><p class="note">Direction A at 420 px, beside the session that opened it. The address carries the session, so there is no recipient to choose.</p>
+<div class="scroll" style="margin-top:20px"><div class="app"><div class="chat"><p class="hd">Trail app: offline maps</p><p class="me">Open my workstreams next to this</p><p class="ag">Opened in the side panel. Two workstreams need you: map downloads and battery drain.</p><p class="in2">Message the agent</p></div><div class="side"><p class="url"><span>hub.example/panel?to=ses_example</span></p><div data-f="A list 420"></div></div></div></div></section>
+<section><h2>Try it</h2><p class="note">Every frame on this page works. In this one you can also pick the state. Press Start to see the five second undo, the wait, then the new workstream.</p>
+<div class="ctl" id="ctl"><div class="seg" data-o="v"><button value="A">A. List</button><button value="B">B. Write first</button><button value="C">C. One page</button></div><div class="seg" data-o="w"><button value="360">360</button><button value="520">520</button></div><div class="seg" data-o="t"><button value="light">Light</button><button value="dark">Dark</button></div>
+<div class="seg" data-o="s"><button value="list">List</button><button value="page">Opened</button><button value="next">Answered</button><button value="other">Other session</button><button value="compose">Writing</button><button value="rec">Recording</button><button value="mic">Mic blocked</button><button value="held">Undo</button><button value="wait">Waiting</button><button value="new">Started</button><button value="stale">Still waiting</button><button value="fail">Not delivered</button><button value="empty">Empty</button><button value="ended">Ended</button><button value="unknown">Unknown</button></div></div>
+<div class="scroll"><div id="try" data-f="A list 360"></div></div></section>
+<section><h2>The three directions</h2>
+<div class="tw"><table class="facts"><tr><th></th><th>A. List, then page</th><th>B. Write first</th><th>C. One page at a time</th></tr>
+<tr><td><b>Shows</b></td><td>This session. Others behind one line</td><td>Every session in one list</td><td>One workstream. This session’s in a menu</td></tr>
+<tr><td><b>Order</b></td><td>Needs you, with agent, finished (closed)</td><td>Needs you, then the rest. Finished is left out</td><td>Opens on the first that needs you</td></tr>
+<tr><td><b>Opening one</b></td><td>The page fills the panel</td><td>The row unfolds: status and questions, no answers</td><td>Pick it from the menu</td></tr>
+<tr><td><b>Getting back</b></td><td>“Workstreams”, or the browser’s Back</td><td>Close the row</td><td>Open the menu again</td></tr>
+<tr><td><b>Writing</b></td><td>A pill at the bottom that opens</td><td>A box that is always open, at the top</td><td>“+” gives a full-height blank page</td></tr></table></div>
+<div class="var"><h3>A. List, then page<span class=rec>Recommended</span></h3><p class="note"><b>Good:</b> you can answer in the panel, and the list stays short. <b>Cost:</b> one tap in and one tap back, and the list is hidden while a page is open.</p><div class="strip" tabindex="0" aria-label="List, then page"><div class="cell"><div data-f="A list 360"></div><p class="cap"><b>The list</b> </p></div><div class="cell"><div data-f="A page 360"></div><p class="cap"><b>Opened</b> </p></div><div class="cell"><div data-f="A compose 360"></div><p class="cap"><b>Writing</b> </p></div><div class="cell"><div data-f="A held 360"></div><p class="cap"><b>Sent, with undo</b> </p></div></div></div><div class="var"><h3>B. Write first</h3><p class="note"><b>Good:</b> no tap before you type, and you never lose your place. <b>Cost:</b> answering means leaving the panel, and other sessions’ work crowds this one’s.</p><div class="strip" tabindex="0" aria-label="Write first"><div class="cell"><div data-f="B list 360"></div><p class="cap"><b>The list</b> </p></div><div class="cell"><div data-f="B page 360"></div><p class="cap"><b>A row unfolded</b> </p></div><div class="cell"><div data-f="B compose 360"></div><p class="cap"><b>Writing</b> </p></div><div class="cell"><div data-f="B held 360"></div><p class="cap"><b>Sent, with undo</b> </p></div></div></div><div class="var"><h3>C. One page at a time</h3><p class="note"><b>Good:</b> the most room for reading and answering. <b>Cost:</b> what else needs you is behind a menu, and it opens on a page you may not want.</p><div class="strip" tabindex="0" aria-label="One page at a time"><div class="cell"><div data-f="C page 360"></div><p class="cap"><b>Opens here</b> </p></div><div class="cell"><div data-f="C list 360"></div><p class="cap"><b>The menu</b> </p></div><div class="cell"><div data-f="C compose 360"></div><p class="cap"><b>Writing</b> </p></div><div class="cell"><div data-f="C held 360"></div><p class="cap"><b>Sent, with undo</b> </p></div></div></div></section>
+<section><h2>Direction A, every state</h2><p class="note">At 360 px, the narrowest size.</p><h3 class="sm">Reading and answering</h3><div class="strip" tabindex="0" aria-label="Reading and answering"><div class="cell"><div data-f="A next 360"></div><p class="cap"><b>Answered.</b> The main button leads to the next one that needs you.</p></div><div class="cell"><div data-f="A list 360 light all"></div><p class="cap"><b>Other sessions shown.</b> Grouped by session, below this one’s.</p></div><div class="cell"><div data-f="A other 360"></div><p class="cap"><b>A page from another session.</b> The reply box names who gets it.</p></div></div><h3 class="sm">Writing</h3><div class="strip" tabindex="0" aria-label="Writing"><div class="cell"><div data-f="A rec 360"></div><p class="cap"><b>Recording.</b> Discard, wave, stop, send.</p></div><div class="cell"><div data-f="A mic 360"></div><p class="cap"><b>Microphone blocked.</b> The text you typed stays.</p></div></div><h3 class="sm">After Start</h3><div class="strip" tabindex="0" aria-label="After Start"><div class="cell"><div data-f="A wait 360"></div><p class="cap"><b>Waiting.</b> Delivered, no workstream yet.</p></div><div class="cell"><div data-f="A new 360"></div><p class="cap"><b>Started.</b> The new workstream takes the card’s place until you open it.</p></div><div class="cell"><div data-f="A stale 360"></div><p class="cap"><b>Still waiting after 15 min.</b> </p></div><div class="cell"><div data-f="A fail 360"></div><p class="cap"><b>Not delivered.</b> </p></div></div><h3 class="sm">No list, or no recipient</h3><div class="strip" tabindex="0" aria-label="No list, or no recipient"><div class="cell"><div data-f="A empty 360"></div><p class="cap"><b>Empty.</b> </p></div><div class="cell"><div data-f="A ended 360"></div><p class="cap"><b>Session ended.</b> No message box. The list stays readable.</p></div><div class="cell"><div data-f="A unknown 360"></div><p class="cap"><b>Unknown or missing session.</b> No list and no message box.</p></div></div></section>
+<section><h2>Wider and dark</h2><p class="note">At 520 px badges get their words back and the margins grow. The dark colours are a proposal.</p><h3 class="sm">520 px</h3><div class="strip" tabindex="0" aria-label="520"><div class="cell"><div data-f="A list 520"></div><p class="cap"><b>List</b> </p></div><div class="cell"><div data-f="A page 520"></div><p class="cap"><b>Opened</b> </p></div><div class="cell"><div data-f="A compose 520"></div><p class="cap"><b>Writing</b> </p></div></div><h3 class="sm">Dark, 360 px</h3><div class="strip" tabindex="0" aria-label="Dark"><div class="cell"><div data-f="A list 360 dark"></div><p class="cap"><b>List</b> </p></div><div class="cell"><div data-f="A page 360 dark"></div><p class="cap"><b>Opened</b> </p></div><div class="cell"><div data-f="A compose 360 dark"></div><p class="cap"><b>Writing</b> </p></div><div class="cell"><div data-f="A held 360 dark"></div><p class="cap"><b>Undo</b> </p></div><div class="cell"><div data-f="A fail 360 dark"></div><p class="cap"><b>Not delivered</b> </p></div></div><h3 class="sm">B and C in dark, 520 px</h3><div class="strip" tabindex="0" aria-label="B and C dark"><div class="cell"><div data-f="B list 520 dark"></div><p class="cap"><b>B</b> </p></div><div class="cell"><div data-f="C page 520 dark"></div><p class="cap"><b>C</b> </p></div></div></section>
+<section><h2>Rules for A</h2><div class="tw"><table class="facts">
+<tr><th>Address</th><td><code>/panel?to=&lt;session&gt;</code>. An opened workstream has its own address under the panel, so reload and Back work.</td></tr>
+<tr><th>Recipient</th><td>Named in the header and again above the message. It cannot be changed here. A missing or unknown session never falls back to the last one used.</td></tr>
+<tr><th>Replies</th><td>On an opened page, the reply goes to the session that runs that workstream. If that is another session, the box says so.</td></tr>
+<tr><th>Drafts</th><td>Kept per session, apart from the draft on Home, so two panels never swap text.</td></tr>
+<tr><th>Needs you</th><td>New questions move a workstream to the first group. The list waits while you point at it or write. The browser tab title starts with the count.</td></tr>
+<tr><th>After answering</th><td>The main button leads to the next workstream in this session that needs you, then back to the list.</td></tr>
+<tr><th>Undo</th><td>Five seconds, as on Home. It puts the text and pictures back in the box.</td></tr>
+<tr><th>Voice</th><td>Uses the recording row from the open voice change: discard, wave, stop, send. The app’s panel must allow the microphone. This is not tested yet.</td></tr>
+<tr><th>Left out</th><td>Settings, snooze, archive, the session filter and the Activity dot. The corner link opens the full view.</td></tr>
+</table></div></section>
+</main>
+<script>(()=>{const P={plus:'M5 12h14M12 5v14',back:'M19 12H5M12 19l-7-7 7-7',ext:'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',x:'M18 6 6 18M6 6l12 12',up:'m5 12 7-7 7 7M12 19V5',down:'m6 9 6 6 6-6',chev:'m9 18 6-6-6-6',undo:'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',alert:'M12 8v4M12 16h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',mic:'M12 19v3M19 10v2a7 7 0 0 1-14 0v-2M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3',img:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M21 15l-3.1-3.1a2 2 0 0 0-2.8 0L6 21M11 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0'}
+const I=(n,z=16)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
+const SQ='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" rx="2" fill="currentColor"/></svg>'
+const ME='Trail app: offline maps',MSG='Let people pick a trail and save its map before they leave home. Start with the download screen in this sketch.'
+const W=[
+{id:'maps',t:'Offline map downloads',s:'Which zoom levels should download?',at:'10:42',n:2,k:'needs',c:['#4352cf','#5db3f2','#33c2ae'],q:['Which zoom levels should download by default?','Can downloads use mobile data?'],p:'Downloads now resume after the app is closed. A 20 km trail takes 38 MB at the middle setting.'},
+{id:'gps',t:'Battery drain on long hikes',s:'Approve the lower GPS rate',at:'10:18',n:1,k:'needs',c:['#262c8a','#8b6cf0','#ff8a6b'],q:['Can we record a point every 5 seconds, not every second?'],p:'The lower rate used 31% less battery on a six hour test walk. The recorded line looks the same at normal zoom.'},
+{id:'chart',t:'Elevation chart redraw',s:'Testing the new chart on 40 routes',at:'10:31',u:3,k:'agent',c:['#8b6cf0','#4352cf','#5db3f2'],q:[],p:'The new chart draws 40 test routes. Two steep ones still clip at the top, and the agent is fixing those now.'},
+{id:'photo',t:'Crash when a photo is added',s:'Waiting for the signing key',at:'09:50',k:'blocked',c:['#5db3f2','#262c8a','#33c2ae'],q:[],p:'The fix is written. A test build needs the signing key first.'},
+{id:'share',t:'Share a route as a link',s:'Links open in the app and on the web',at:'Mon',k:'done',c:['#5db3f2','#8b6cf0','#ff8a6b'],q:[],p:'Links open in the app and on the web.'},
+{id:'units',t:'Metric and imperial units',s:'Follows the phone setting',at:'Sun',k:'done',c:['#4352cf','#8b6cf0','#5db3f2'],q:[],p:'Units follow the phone setting.'},
+{id:'menu',o:'Bakery site',t:'Spring menu page',s:'Pick one of two layouts',at:'10:05',n:1,k:'needs',c:['#8b6cf0','#5db3f2','#ff8a6b'],q:['Which layout should the menu use?'],p:'Both layouts are ready to look at with the real spring menu.'},
+{id:'vat',o:'Invoice tool',t:'VAT rounding',s:'Round per line or per invoice?',at:'09:12',n:1,k:'needs',c:['#262c8a','#5db3f2','#33c2ae'],q:['Should we round per line or per invoice?'],p:'The two methods differ by a cent on about one invoice in twelve.'},
+{id:'spam',o:'Bakery site',t:'Order form spam',s:'Trying a hidden field first',at:'09:58',k:'agent',c:['#4352cf','#5db3f2','#ff8a6b'],q:[],p:'A hidden field stopped most of the spam in the first hour.'}]
+const NEW={id:'pick',t:'Save a trail before you go',s:'Reading the sketch, then a first screen',at:'10:47',nw:1,k:'agent',c:['#4352cf','#5db3f2','#8b6cf0'],q:[],p:'The agent is reading your sketch. The first screen comes next.'}
+const OPT={maps:[['Middle','Paths and names. 38 MB for 20 km. The agent suggests this.'],['High','Every contour line. 140 MB for 20 km.'],['Ask each time','One more tap before each download.']],menu:[['Photos first','Large pictures, prices below. The agent suggests this.'],['Plain list','Everything on one screen.']],vat:[['Per line','Matches the printed receipts. The agent suggests this.'],['Per invoice','One rounding, at the total.']],d:[['Yes','The agent suggests this.'],['No, keep it as it is','Nothing changes.']]}
+const orb=(w,s='')=>`<span class="orb ${s}" style="background:radial-gradient(circle at 28% 24%,#dfe8ff99,transparent 34%),radial-gradient(circle at 24% 30%,${w[1]},transparent 62%),radial-gradient(circle at 80% 76%,${w[2]},transparent 55%),${w[0]}"></span>`
+const BR=['#4352cf','#5db3f2','#8b6cf0']
+const esc=t=>t.replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'})[c])
+const need=n=>`<span class="bdg" aria-label="${n} need you"><i class="d"></i>${n}<span class="long">${n==1?'needs':'need'} you</span></span>`
+const tag=w=>w.n?need(w.n):w.nw?'<span class="bdg"><i class="d"></i>New</span>':w.k=='blocked'?'<span class="pill"><i class="d bad"></i>Blocked</span>':w.u?`<span class="bdg q"><i class="d"></i>${w.u} updated</span>`:''
+const card=(w,o,act='open',end='')=>`<button class="w" data-a="${act}" data-id="${w.id}">${orb(w.c)}<span><span class="l"><span class="t">${w.t}</span><time>${w.at}</time></span><span class="l"><span class="s">${w.s}</span>${tag(w)}</span>${o&&w.o?`<span class="o">${w.o}</span>`:''}</span>${end}</button>`
+const now=(x,w)=>(x.done||(x.s=='next'?['maps']:[])).includes(w.id)?{...w,k:'agent',n:0,at:'10:46',s:'Your answers are with the agent'}:w
+const mine=x=>[...(x.s=='new'?[NEW]:[]),...W.filter(w=>!w.o)].map(w=>now(x,w))
+const cnt=x=>mine(x).filter(w=>w.k=='needs').length
+const head=x=>{const n=cnt(x),a=mine(x).filter(w=>w.k=='agent'||w.k=='blocked').length;return `${n?`${n} need${n==1?'s':''} you.`:'Nothing needs you.'} <span>${a} with agent.</span>`}
+const st=w=>w.k=='needs'?'<span class="pill"><i class="d"></i>Waiting on you</span>':w.k=='blocked'?'<span class="pill"><i class="d bad"></i>Blocked</span>':w.k=='done'?'<span class="pill"><i class="d done"></i>Finished</span>':`<span class="pill"><i class="d ink"></i>With agent · since ${w.at}</span>`
+const ext=`<a class="ib" href="#" data-a="none" aria-label="Open the full view" title="Open the full view">${I('ext',18)}</a>`
+const top=(x,ended)=>`<header class="top">${orb(BR,'s')}<div class="who"><b title="${ME}">${ME}</b><span>${ended?'Session ended':'trail-app'}</span></div>${ext}</header>`
+const wave=()=>'<span class="wave" aria-hidden="true">'+Array.from({length:70},(_,i)=>`<i style="height:${Math.round(12+76*Math.abs(Math.sin(i*.9)*Math.sin(i*.23+1)))}%"></i>`).join('')+'</span>'
+const rec=()=>`<div class="recb"><button class="ib" data-a="disc" aria-label="Discard recording">${I('x',20)}</button>${wave()}<span class="tm">0:14</span><button class="ib" data-a="stop" aria-label="Stop and write the text">${SQ}</button><button class="ib go" data-a="start" aria-label="Stop and send">${I('up',20)}</button></div>`
+const tools=(x,r)=>x.s=='rec'?rec():`<div class="tools"><button class="ib" data-a="pic" aria-label="Attach image">${I('img',20)}</button><button class="ib" data-a="mic" aria-label="Dictate">${I('mic',20)}</button><s></s>${r}</div>`
+function composer(x,o={}){const full=x.s=='compose',t=x.text??(full||x.s=='mic'?MSG:''),pic=x.pic??full
+return `<section class="cmp ${o.tall?'tall':''}" aria-label="Start a workstream"><p class="to">To <b>${ME}</b></p>${x.s=='mic'?`<p class="err" role="alert">The microphone is blocked in this panel. Allow it in the app's site settings, or type.</p>`:''}<textarea rows="${o.rows||3}" aria-label="Message" placeholder="What should the agent work on?">${esc(t)}</textarea>${pic?`<div class="th"><span role="img" aria-label="Sketch of a trail"><button data-a="nopic" aria-label="Remove image"><i>${I('x',14)}</i></button></span></div>`:''}${tools(x,`${o.close?'<button class="btn gh" data-a="close">Close</button>':''}<button class="btn ag" data-a="start" ${t||pic?'':'disabled'}>Start ${I('up')}</button>`)}</section>`}
+function reply(x,w){if(w.k=='done')return `<div class="dock"><button class="btn in" style="width:100%" data-a="back">Done · back to Workstreams</button></div>`
+const a=x.ans||0,open=(w.n||0)-a,nx=mine(x).find(w=>w.k=='needs'),r=x.s=='next'?(nx?`<button class="btn ag" data-a="nextw">Next: ${nx.t.split(' ').slice(0,2).join(' ')}…</button>`:`<button class="btn in" data-a="back">All clear · back</button>`):w.n?(a?`<button class="btn ou" data-a="send">Send ${a}</button>`+(open>0?'&nbsp;<button class="btn ag" data-a="nq">Next</button>':''):`<button class="btn ag" data-a="nq">Answer ${w.n}</button>`):`<button class="btn in" data-a="none" disabled>Send</button>`
+return `<div class="dock"><section class="cmp" aria-label="Reply">${w.o?`<p class="to">To <b>${w.o}</b>, not this session</p>`:''}<textarea rows="1" style="min-height:30px" aria-label="Reply" placeholder="Reply on this workstream…"></textarea>${tools({s:''},r)}</section></div>`}
+function page(x,w){const i=Math.min(x.qi||0,w.q.length-1),o=OPT[w.id]&&i==0?OPT[w.id]:OPT.d,sent=x.s=='next'
+return `<div class="body pg"><h1>${w.t}</h1>${st(sent?{k:'agent',at:'10:46'}:w)}<p class="sum">${sent?'Your answers are with the agent':w.s}</p>${sent?`<div class="rq"><div class="h"><span class="gly">${I('up')}</span><h3>Sent. <span>With the agent.</span></h3></div><p class="m">${w.q.length==1?'1 answer':w.q.length+' answers'} delivered to the session.</p></div>`:''}<h2>Where it stands</h2><p>${w.p}</p>${w.q.length&&!sent?`<div class="ask"><p class="k"><span>Question ${i+1} of ${w.q.length}</span></p><h3>${w.q[i]}</h3><div role="radiogroup" aria-label="${w.q[i]}">${o.map((q,j)=>`<button class="op" role="radio" aria-checked="${(x.pick||{})[i]===j}" data-a="pick" data-j="${j}"><i></i><span><b>${q[0]}</b><span>${q[1]}</span></span></button>`).join('')}</div></div>`:''}</div>${w.q.length&&!sent?`<div class="sliver" aria-hidden="true">${'<i></i>'.repeat(w.q.length)}</div>`:''}${reply(x,w)}`}
+function req(x){const m=`<p class="m">${esc(x.text||MSG)}</p>`,C=(g,f,c,foot)=>`<section class="rq" aria-live="polite"><div class="h">${g}<h3>${f} <span>${c}</span></h3></div>${m}<div class="f">${foot}</div></section>`,G=b=>`<span class="gly ${b?'bad':''}">${I(b?'alert':'up')}</span>`,L=2*Math.PI*14,n=x.sec??4
+if(x.s=='held')return C(`<span class="ring"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="14" opacity=".2"/><circle cx="18" cy="18" r="14" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-n/5)}"/></svg>${n}</span>`,'Sending…',`Undo for ${n} s.`,`<span style="flex:1">Nothing has gone out yet.</span><button class="btn ou" data-a="undo">${I('undo')} Undo</button>`)
+if(x.s=='wait')return C(G(),'Sent.','Waiting for the workstream.','<span>Delivered to this session at 10:46</span>')
+if(x.s=='stale')return C(G(),'Still waiting.','The session may be busy.','<span>Delivered at 10:46, 16 min ago</span><button class="btn ou" data-a="start">Send again</button>')
+if(x.s=='fail')return C(G(1),'Not delivered.','The session could not be woken.','<span>Your message is kept.</span><button class="btn ag" data-a="start">Try again</button>')
+return ''}
+const REQ=['held','wait','stale','fail']
+const unknown=()=>`<header class="top">${orb(BR,'s')}<div class="who"><b>Threadwrangler</b></div>${ext}</header><div class="body blank"><h1 class="big">We can’t find this session.</h1><p>The link may be old or cut short. Ask the agent to open the panel again.</p><p>You can’t write here, because we don’t know who should get the message.</p><a class="btn ou" href="#" data-a="none">Show all workstreams ${I('ext')}</a></div>`
+const over=x=>`<div class="over" role="status"><b>This session has ended.</b><p>It can’t take new work. ${x.v=='C'?'Its workstreams stay readable.':'You can still read its workstreams.'}</p><a class="btn ou" href="#" data-a="none">Choose another session ${I('ext')}</a></div>`
+const empty=`<div class="blank"><h1 class="big">Nothing here yet.</h1><p>Write what you want done. This session starts a workstream for it, and it shows here.</p></div>`
+function A(x){const w=[...W,NEW].find(w=>w.id==x.id)
+if(['page','other','next'].includes(x.s))return `<header class="top"><button class="back" data-a="back">${I('back')} Workstreams</button><span style="flex:1"></span>${ext}</header>`+page(x,now(x.s=='next'?{}:x,w||W[x.s=='other'?6:0]))
+const l=mine(x),g=k=>l.filter(w=>k.includes(w.k)&&!w.nw),e=x.s=='empty',en=x.s=='ended',open=['compose','rec','mic'].includes(x.s)
+const grp=(t,ws)=>!ws.length?'':`<h2 class="gl">${t} <i>${ws.length}</i></h2><div class="rows">${ws.map(w=>card(w)).join('')}</div>`
+const oth=W.filter(w=>w.o)
+return top(x,en)+`<div class="body">${e?empty:`<h1 class="big">${head(x)}</h1>`}${req(x)}${x.s=='new'?`<div class="rows" style="margin-top:14px">${card(NEW)}</div>`:''}${e?'':grp('Needs you',g(['needs']))+grp('With agent',g(['agent','blocked']))+`<button class="fold" data-a="fin" aria-expanded="${!!x.fin}">Finished <i>2</i> ${I(x.fin?'down':'chev')}</button>${x.fin?`<div class="rows">${g(['done']).map(w=>card(w)).join('')}</div>`:''}`}
+${x.all?['Bakery site','Invoice tool'].map(s=>`<h2 class="gl">${s}</h2><div class="rows">${oth.filter(w=>w.o==s).map(w=>card(w)).join('')}</div>`).join('')+'<button class="more" data-a="all"><u>Show only this session</u></button>':`<button class="more" data-a="all"><span>2 need you in other sessions</span><u>Show</u></button>`}</div><div class="dock">${en?over(x):open?composer(x,{close:1}):`<button class="start" data-a="openc"><span>${x.text?esc(x.text):'Start a workstream…'}</span>${I('plus')}</button>`}</div>`}
+function B(x){const e=x.s=='empty',en=x.s=='ended',l=[...(x.s=='new'?[NEW]:[]),...(e?W.filter(w=>w.o):W.filter(w=>w.k!='done'))].map(w=>now(x,w)),r={needs:0,agent:1,blocked:1}
+l.sort((a,b)=>(b.nw||0)-(a.nw||0)||r[a.k]-r[b.k]);const id=x.id||(x.s=='page'?'maps':x.s=='other'?'menu':'')
+return top(x,en)+`<div class="body">${en?over(x):REQ.includes(x.s)?req(x).replace('margin-top:14px','')+`<button class="more" data-a="openc"><span></span><u>Write another</u></button>`:composer(x,{rows:2})}<h2 class="gl">All workstreams <i>${l.length}</i></h2>${e?'<p class="cap" style="margin:0 0 4px">None from this session yet.</p>':''}${l.map(w=>`<div class="fl">${card(w.o?w:{...w,o:'This session'},1,'peek',I(id==w.id?'down':'chev'))}${id==w.id?`<div class="peek"><p>${w.p}</p>${w.q.length?`<ul>${w.q.map(q=>`<li>${q}</li>`).join('')}</ul>`:'<br>'}<a class="btn ou" href="#" data-a="none">${w.n?`Answer ${w.n} in the full view`:'Open the full view'} ${I('ext')}</a></div>`:''}</div>`).join('')}</div>`}
+function C(x){const comp=['compose','rec','mic','empty'].includes(x.s),rq=REQ.includes(x.s),w=x.s=='new'?NEW:[...W,NEW].find(w=>w.id==x.id)||W[x.s=='other'?6:0],m=x.s=='list'||x.menu
+const name=comp||rq?'New workstream':w.t
+const h=`<header class="top"><button class="sw" data-a="menu" aria-expanded="${!!m}">${orb(BR,'s')}<b>${name}</b>${I('down')}</button>${x.s=='empty'||!cnt(x)?'':need(cnt(x))}${comp||rq?'':`<button class="ib" data-a="openc" aria-label="New workstream">${I('plus',20)}</button>`}${ext}</header>`
+const menu=m?`<div class="veil" data-a="menu"></div><div class="menu"><button class="nw" data-a="openc">${I('plus',20)} New workstream</button>${mine(x).map(w=>`<div class="fl">${card(w)}</div>`).join('')}<button class="more" data-a="none"><span>2 need you in other sessions</span><u>Show</u></button></div>`:''
+return h+(comp?`<div class="body">${x.s=='empty'?empty+'<br>':''}${composer(x,{tall:x.s!='empty',rows:x.s=='empty'?4:10})}</div>`:rq?`<div class="body">${req(x)}<button class="more" data-a="nextw"><span>${cnt(x)} need you</span><u>Go to the first</u></button></div>`:x.s=='ended'?page(x,w).replace(/<div class="dock">[\s\S]*$/,'')+`<div class="dock">${over(x)}</div>`:page(x,w))+menu}
+const V={A,B,C}
+function draw(el){const x=el.x,b=el.querySelector('.body'),y=b&&x.keep?b.scrollTop:0;el.className='fr'+(x.t=='dark'?' dark':'');el.style.width=x.w+'px';el.innerHTML=x.s=='unknown'?unknown():V[x.v](x);x.keep=0;const n=el.querySelector('.body');if(y&&n)n.scrollTop=y}
+function set(x,o){Object.assign(x,o)}
+function act(el,a,d){const x=el.x,go=(s,o={})=>set(x,{s,id:null,menu:0,...o}),v=x.v
+clearTimeout(el.tm)
+if(a=='none')return
+if(a=='open')go(W.find(w=>w.id==d.id&&w.o)?'other':'page',{id:d.id,qi:0,pick:{},ans:0})
+if(a=='peek')set(x,{id:x.id==d.id?'':d.id,s:x.s=='page'||x.s=='other'?'list':x.s,keep:1})
+if(a=='back')go('list');if(a=='all')set(x,{all:!x.all,keep:1});if(a=='fin')set(x,{fin:!x.fin,keep:1})
+if(a=='menu')set(x,x.s=='list'?{s:'page',menu:0}:{menu:!x.menu})
+if(a=='openc')go(v=='B'?'list':'compose',{text:x.text||'',pic:x.pic||false});if(a=='close')go('list')
+if(a=='pic')set(x,{pic:true});if(a=='nopic')set(x,{pic:false})
+if(a=='mic'&&el.querySelector('[aria-label="Start a workstream"]'))set(x,{s:'rec',text:x.text??'',pic:x.pic??false})
+if(a=='disc')go(v=='B'?'list':'compose',{text:x.text||'',pic:x.pic||false});if(a=='stop')go(v=='B'?'list':'compose',{text:MSG,pic:x.pic||false})
+if(a=='start')go('held',{text:x.text||MSG,sec:5});if(a=='undo')go(v=='B'?'list':'compose',{text:x.text})
+if(a=='pick'){const i=x.qi||0;x.pick={...x.pick,[i]:+d.j};x.ans=Object.keys(x.pick).length;x.keep=1}
+if(a=='nq'){if(x.ans)x.qi=(x.qi||0)+1;x.keep=1}
+if(a=='send'){const i=x.id||(x.s=='other'?'menu':'maps');x.done=[...(x.done||[]),i];x.id=i;x.s='next'}if(a=='nextw')go('page',{id:(mine(x).find(w=>w.k=='needs')||W[0]).id,qi:0,pick:{},ans:0})
+draw(el);if(a=='nq')el.querySelector('.ask')?.scrollIntoView({block:'nearest'});if(a=='openc')el.querySelector('textarea')?.focus({preventScroll:true})
+if(x.s=='held')tick(el)}
+function tick(el){el.tm=setTimeout(()=>{const x=el.x;if(x.s=='held'){if(--x.sec>0){draw(el);return tick(el)}x.s='wait';draw(el);return tick(el)}if(x.s=='wait'){x.s='new';x.text='';x.pic=false;x.id=null;draw(el)}},el.x.s=='wait'?4000:1000)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const el=b.closest('.fr');if(!el)return;e.preventDefault();act(el,b.dataset.a,b.dataset)})
+document.addEventListener('input',e=>{const c=e.target.closest('[aria-label="Start a workstream"]');if(!c)return;const x=c.closest('.fr').x;x.text=e.target.value;if(x.pic==null)x.pic=!!c.querySelector('.th');c.querySelector('.btn.ag').disabled=!x.text.trim()&&!x.pic})
+const mk=(el,f)=>{const [v,s,w,t,o]=f.split(' ');el.x={v,s,w:+w,t:t||'light',...(o=='all'?{all:1}:{})};draw(el)}
+const q=new URLSearchParams(location.search)
+if(q.get('v')){document.body.className='solo';document.body.innerHTML='<div class="fr"></div>';mk(document.querySelector('.fr'),`${q.get('v')} ${q.get('s')} ${innerWidth} ${q.get('t')||'light'} ${q.get('o')||''}`);document.querySelector('.fr').style.width='100%'}
+else{document.querySelectorAll('[data-f]').forEach(h=>{const e=document.createElement('div');h.append(e);mk(e,h.dataset.f)})
+const T=document.querySelector('#try .fr'),C0=document.querySelector('#ctl');const sync=()=>C0.querySelectorAll('[data-o]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(T.x[g.dataset.o])==b.value)))
+C0.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;clearTimeout(T.tm);const x=T.x,o=b.parentNode.dataset.o;T.x={v:x.v,s:x.s,w:x.w,t:x.t,[o]:o=='w'?+b.value:b.value};if(T.x.v=='B'&&T.x.s=='next')T.x.s='list';draw(T);sync()});sync();T.addEventListener('click',()=>setTimeout(sync))}
+})()</script></body></html>

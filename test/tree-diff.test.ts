@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { TreeNode } from "@status-hub/contract"
-import { describeBlock } from "../src/mdx/mdx.ts"
+import { describeBlock } from "@status-hub/pages/mdx"
 import { treeDiff } from "../src/ui/tree-diff.ts"
 
 const tree = (mdx: string) => describeBlock("b", mdx, { internal: true }).tree

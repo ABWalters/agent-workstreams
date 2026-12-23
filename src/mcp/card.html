@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workstream</title>
+<style>
+  :root {
+    color-scheme: light;
+    --card: #fff;
+    --fg: oklch(0.22 0.008 70);
+    --mut: #63666e;
+    --bd: #e4e4e7;
+    --bds: #d4d4d8;
+    --ag: oklch(0.503 0.192 272);
+    --agi: oklch(0.42 0.16 272);
+    --done: oklch(0.55 0.07 160);
+    --shadow: 0 1px 2px rgb(20 16 10 / 0.05);
+    --glow: 0.2;
+    --serif: "Orbit Serif", Georgia, serif;
+    --sans: "Orbit Sans", var(--font-sans, system-ui), sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --card: oklch(0.225 0.005 70);
+    --fg: oklch(0.95 0.004 85);
+    --mut: oklch(0.735 0.008 80);
+    --bd: oklch(0.32 0.005 70);
+    --bds: oklch(0.42 0.006 70);
+    --ag: oklch(0.68 0.15 272);
+    --agi: oklch(0.81 0.1 272);
+    --done: oklch(0.74 0.09 160);
+    --shadow: none;
+    --glow: 0.26;
+  }
+  html, body { margin: 0; overflow: hidden; background: transparent; }
+  .k {
+    container-type: inline-size;
+    max-width: 720px;
+    padding: 1px 0 3px;
+    color: var(--fg);
+    font: 400 14.5px/1.45 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .k[hidden], [hidden] { display: none !important; }
+  .card {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 18px;
+    align-items: center;
+    padding: 16px 20px 16px 16px;
+    overflow: hidden;
+    border: 1px solid var(--bd);
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+  .card:hover { border-color: var(--bds); }
+  .glow {
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: -60px;
+    width: 300px;
+    height: 230px;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    filter: blur(34px);
+    opacity: var(--glow);
+  }
+  .orbit { width: 112px; height: 104px; overflow: visible; }
+  .body { min-width: 0; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .title { padding-top: 2px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .badge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 10px;
+    border: 1px solid var(--ag);
+    border-radius: 99px;
+    color: var(--agi);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ag);
+  }
+  .main { margin: 7px 0 0; font: 400 20px/1.28 var(--serif); }
+  .meta, .summary { color: var(--mut); }
+  .foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 8px;
+    font-size: 13.5px;
+  }
+  .meta { min-width: 0; overflow-wrap: anywhere; }
+  .meta.address { user-select: all; cursor: text; }
+  .open {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--agi);
+    font: 600 14px/1.45 var(--sans);
+    cursor: pointer;
+  }
+  .card:hover .open { text-decoration: underline; text-underline-offset: 3px; }
+  .open:focus-visible { outline: 2px solid var(--ag); outline-offset: 3px; }
+  @container (max-width: 480px) {
+    .card {
+      grid-template-columns: 68px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      padding: 14px 14px 13px 10px;
+    }
+    .orbit { width: 72px; height: 67px; margin-top: 2px; }
+    .head { flex-direction: column; gap: 6px; }
+    .main { font-size: 18px; }
+    .foot { align-items: flex-end; }
+  }
+  /* Once, on arrival: the ring draws, the moons land, then the orb breathes. */
+  @media (prefers-reduced-motion: no-preference) {
+    .breathe { animation: breathe 4s ease-in-out infinite; transform-origin: 48px 45px; }
+    .ring { stroke-dasharray: 100; animation: draw 0.8s ease-out both; }
+    .moon {
+      animation: pop 0.32s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+      animation-delay: calc(0.45s + var(--i) * 70ms);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .tick { stroke-dasharray: 100; animation: draw 0.35s ease-out 0.45s both; }
+  }
+  @keyframes breathe { 50% { transform: scale(1.035); } }
+  @keyframes draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  @keyframes pop { from { opacity: 0; transform: scale(0.3); } }
+</style>
+</head>
+<body>
+<div class="k" id="root" hidden>
+  <div class="card" id="card">
+    <span class="glow" id="glow" aria-hidden="true"></span>
+    <svg class="orbit" id="orbit" viewBox="0 0 96 90" fill="none" aria-hidden="true"></svg>
+    <div class="body">
+      <div class="head">
+        <span class="title clamp" id="title"></span>
+        <span class="badge" id="badge"></span>
+      </div>
+      <p class="main clamp" id="main"><span id="what"></span> <span class="summary" id="summary"></span></p>
+      <div class="foot">
+        <span class="meta" id="meta"></span>
+        <button class="open" id="open" type="button"></button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id)
+  const pending = new Map()
+  let nextId = 1
+  let url = ""
+  let ready = false
+  let height = -1
+
+  const post = (message) => window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*")
+  const request = (method, params) =>
+    new Promise((resolve, reject) => {
+      const id = nextId++
+      pending.set(id, { resolve, reject })
+      post({ id, method, params })
+    })
+
+  // Font bytes in hand are not a fetch, so a host's content security policy does not apply.
+  for (const [family, data, weight] of [
+    ["Orbit Serif", "__SERIF__", "200 800"],
+    ["Orbit Sans", "__SANS__", "100 900"],
+  ]) {
+    try {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+      document.fonts.add(new FontFace(family, bytes, { weight }))
+    } catch {
+      // The fallback face reads fine.
+    }
+  }
+
+  const report = () => {
+    if (!ready) return
+    const box = document.body.getBoundingClientRect()
+    const next = Math.ceil(box.height)
+    if (next === height) return
+    height = next
+    post({ method: "ui/notifications/size-changed", params: { width: box.width, height } })
+  }
+
+  const theme = (value) => {
+    document.documentElement.dataset.theme = value
+  }
+  theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+  const applyContext = (context) => {
+    if (context?.theme) theme(context.theme)
+    const font = context?.styles?.variables?.["--font-sans"]
+    if (font) document.documentElement.style.setProperty("--font-sans", font)
+  }
+
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`
+
+  // The workstream's own orb (the colours and mix rule of the app), circled by one moon per open
+  // item: solid for a question, hollow for a task. Eight at most; the badge has the number.
+  const TINT = {
+    cobalt: "#4352cf", indigo: "#262c8a", sky: "#5db3f2", violet: "#8b6cf0",
+    ice: "#dfe8ff", teal: "#33c2ae", coral: "#ff8a6b", ink: "#1f2330",
+  }
+  const orbit = ({ core, sweep, glint, angle }, kinds, finished) => {
+    const blob = (name) =>
+      `<radialGradient id="${name}"><stop offset="0" stop-color="${TINT[name]}"/>` +
+      `<stop offset=".55" stop-color="${TINT[name]}" stop-opacity=".75"/>` +
+      `<stop offset="1" stop-color="${TINT[name]}" stop-opacity="0"/></radialGradient>`
+    const shown = kinds.slice(0, 8)
+    const moons = shown
+      .map((kind, i) => {
+        const at = shown.length === 1 ? 38 : 14 + i * (152 / (shown.length - 1))
+        const rad = (at * Math.PI) / 180
+        const x = (48 + 42 * Math.cos(rad)).toFixed(1)
+        const y = (45 + 13 * Math.sin(rad)).toFixed(1)
+        const solid = kind !== "t"
+        return (
+          `<circle class="moon" data-kind="${kind}" style="--i:${i}" cx="${x}" cy="${y}" ` +
+          `r="${shown.length > 5 ? 4.2 : 5.6}" stroke-width="2" ` +
+          `fill="var(${solid ? "--ag" : "--card"})" stroke="var(${solid ? "--card" : "--ag"})"/>`
+        )
+      })
+      .join("")
+    const stroke = `var(${finished ? "--done" : "--ag"})`
+    const ring = (sweepFlag, width, opacity) =>
+      `<path class="ring" pathLength="100" d="M6 45a42 13 0 0 ${sweepFlag} 84 0" ` +
+      `stroke="${stroke}" stroke-width="${width}" opacity="${opacity}"/>`
+    const check = finished
+      ? `<g transform="translate(62 54) scale(.46)"><circle cx="28" cy="28" r="26" ` +
+        `fill="var(--card)" stroke="var(--done)" stroke-width="5"/><path class="tick" ` +
+        `pathLength="100" d="M18 29l7 7 13-15" stroke="var(--fg)" stroke-width="5.5" ` +
+        `stroke-linecap="round" stroke-linejoin="round"/></g>`
+      : ""
+    return `<defs>${[...new Set([sweep, glint, "ice"])].map(blob).join("")}
+      <clipPath id="body"><circle cx="48" cy="45" r="27"/></clipPath>
+      <linearGradient id="shade" x1=".15" y1=".1" x2=".85" y2=".95">
+        <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+        <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#1f2330" stop-opacity=".38"/>
+      </linearGradient>
+      <filter id="grain" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="7"/>
+        <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.4 1.1"/>
+        <feComposite in2="SourceGraphic" operator="in"/>
+      </filter></defs>
+      <g transform="rotate(-20 48 45)">${ring(1, 2, 0.4)}</g>
+      <g class="${finished ? "" : "breathe"}"><g clip-path="url(#body)">
+        <circle cx="48" cy="45" r="27" fill="${TINT[core]}"/>
+        <g transform="rotate(${angle} 48 45)">
+          <circle cx="34" cy="33" r="29" fill="url(#${sweep})"/>
+          <circle cx="64" cy="57" r="25" fill="url(#${glint})"/>
+          <circle cx="56" cy="26" r="18" fill="url(#ice)" opacity=".55"/>
+        </g>
+        <circle cx="48" cy="45" r="27" fill="url(#shade)"/>
+        <rect width="96" height="90" fill="#fff" filter="url(#grain)" opacity=".2"/>
+      </g></g>
+      <g transform="rotate(-20 48 45)">${ring(0, 2.4, 1)}${moons}</g>${check}`
+  }
+
+  // "16:40", with the day when it was not today, then how long the workstream took.
+  const when = ({ createdAt, finishedAt }) => {
+    const at = new Date(finishedAt)
+    let text = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    if (at.toDateString() !== new Date().toDateString())
+      text = `${at.toLocaleDateString([], { day: "numeric", month: "short" })}, ${text}`
+    const minutes = Math.round((at - new Date(createdAt)) / 60000)
+    if (!(minutes > 0)) return text
+    const [days, hours, mins] = [(minutes / 1440) | 0, ((minutes / 60) | 0) % 24, minutes % 60]
+    const took = days
+      ? [`${days} d`, hours && `${hours} h`]
+      : [hours && `${hours} h`, mins && `${mins} min`]
+    return `${text}, took ${took.filter(Boolean).join(" ")}`
+  }
+
+  // What waits beyond the question shown, then what is new on the page.
+  const rest = ({ kinds, newBlocks }) => {
+    const others = kinds.slice(1)
+    const questions = others.filter((k) => k === "q").length
+    const messages = others.filter((k) => k === "m").length
+    const tasks = others.length - questions - messages
+    const more = [
+      questions && plural(questions, "more question"),
+      tasks && plural(tasks, "task"),
+      messages && plural(messages, "message") + " to approve",
+    ].filter(Boolean)
+    return [
+      more.length ? `and ${more.join(", ")}` : "",
+      newBlocks ? plural(newBlocks, "new block") : "",
+    ]
+      .filter(Boolean)
+      .join("; ")
+  }
+
+  const draw = (card) => {
+    $("root").hidden = !card
+    if (card) {
+      url = card.url
+      const finished = card.kind === "finished"
+      const count = finished ? 0 : card.questions + card.actions + card.messages
+      $("title").textContent = card.title
+      $("title").title = card.title
+      $("badge").hidden = finished
+      $("badge").textContent = `${count} ${count === 1 ? "needs" : "need"} you`
+      $("what").textContent = finished ? "Finished." : card.first
+      $("summary").textContent = finished ? card.summary : ""
+      $("meta").textContent = finished ? when(card) : rest(card)
+      $("meta").classList.remove("address")
+      $("orbit").innerHTML = orbit(card.mix, finished ? [] : card.kinds, finished)
+      const { core, sweep, glint } = card.mix
+      $("glow").style.background =
+        `linear-gradient(120deg, ${TINT[sweep]}, ${TINT[core]} 55%, ${TINT[glint]})`
+      $("open").innerHTML =
+        'Open <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M8 7h9v9M17 7L7 17"/></svg>'
+    }
+    report()
+  }
+
+  const open = () => {
+    // The sandbox cannot open a tab itself. If the host will not, show the address to copy.
+    const showAddress = () => {
+      $("meta").textContent = url
+      $("meta").classList.add("address")
+      report()
+    }
+    request("ui/open-link", { url }).then((result) => result?.isError && showAddress(), showAddress)
+  }
+
+  // The whole card opens the page; the button is what the keyboard reaches.
+  $("card").addEventListener("click", (event) => {
+    if (!event.target.closest?.(".address")) open()
+  })
+
+  window.addEventListener("message", ({ data }) => {
+    if (!data || typeof data !== "object") return
+    const { id, method, params } = data
+    if (method === undefined) {
+      const waiting = pending.get(id)
+      pending.delete(id)
+      if (data.error) waiting?.reject(data.error)
+      else waiting?.resolve(data.result)
+    } else if (method === "ui/notifications/tool-result") {
+      draw(params?.isError ? null : params?._meta?.["status-hub/card"])
+    } else if (method === "ui/notifications/tool-cancelled") {
+      draw(null)
+    } else if (method === "ui/notifications/host-context-changed") {
+      applyContext(params)
+    } else if (id !== undefined) {
+      post({ id, result: {} })
+    }
+  })
+
+  new ResizeObserver(report).observe(document.body)
+  request("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "status-hub-card", version: "0.1.0" },
+    appCapabilities: {},
+  }).then((result) => {
+    applyContext(result?.hostContext)
+    post({ method: "ui/notifications/initialized", params: {} })
+    ready = true
+    report()
+  })
+})()
+</script>
+</body>
+</html>

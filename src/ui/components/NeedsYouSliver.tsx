@@ -33,7 +33,8 @@ export function NeedsYouSliver(props: {
   covered: boolean
   finished: boolean
 }) {
-  const stops = () => props.items.filter((i) => i.kind === "question" || i.kind === "action")
+  const stops = () =>
+    props.items.filter((i) => i.kind === "question" || i.kind === "action" || i.kind === "message")
   const wide = useWide()
   const [open, setOpen] = createSignal(false)
   const [active, setActive] = createSignal<string | null>(null)

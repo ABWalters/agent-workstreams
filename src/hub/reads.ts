@@ -11,7 +11,7 @@ import type {
   ReadCounts,
   ReadRequest,
 } from "@status-hub/contract"
-import { describeBlock } from "../mdx/mdx.ts"
+import { describeBlock } from "@status-hub/pages/mdx"
 import type { ReadRecord, Snapshot } from "../store/reads.ts"
 
 // Bounds on the text kept beyond the page itself (the page has its own size limits).
@@ -34,12 +34,13 @@ function unreadOf(page: PageText, record: ReadRecord): Unread[] {
   const live = new Set(page.blocks.map((b) => b.id))
   const changed = page.blocks.flatMap((ref): Unread[] => {
     const last = record.blocks[ref.id]
-    if (!last) return [{ id: ref.id, kind: "new", version: ref.version }]
+    if (ref.kind === "WorkInProgress") return []
+    if (!last) return [{ id: ref.id, kind: ref.started ? "updated" : "new", version: ref.version }]
     if (last.version === ref.version || last.mdx === page.text(ref.id)) return []
     return [{ id: ref.id, kind: "updated", version: ref.version }]
   })
   const removed = Object.entries(record.blocks)
-    .filter(([id]) => !live.has(id))
+    .filter(([id, last]) => !live.has(id) && !/^\s*<WorkInProgress\b/.test(last.mdx))
     .map(([id, last]): Unread => ({ id, kind: "removed", version: last.version }))
   return [...changed, ...removed]
 }

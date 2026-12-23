@@ -6,8 +6,8 @@ import type { SenderState } from "./sender.ts"
 export type ReplyView = {
   model: ComposerModel
   disabled: boolean
-  // A send in its hold (Undo), or one that did not get through (Retry).
-  sent: { phase: "hold"; id: string } | { phase: "failed" } | null
+  // A send that did not get through (Retry).
+  failed: boolean
   error: string | null
   comments: number
 }
@@ -24,7 +24,8 @@ export function replyView(
     open: page.open,
     counts: { ...page.counts, reply: written },
     finished: page.finished,
-    failed: page.undelivered.length > 0,
+    failed: page.undelivered.length > 0 || sender.unsent,
+    sent: !sender.unsent && ((page.sent ?? false) || sender.outgoing.length > 0),
     next: page.next,
     clear: page.clear,
   })
@@ -33,11 +34,7 @@ export function replyView(
     model,
     disabled:
       model.primary.disabled || sender.sending || (model.primary.action === "send" && uploading),
-    sent: page.held
-      ? { phase: "hold", id: page.held }
-      : sender.unsent || page.undelivered.length > 0
-        ? { phase: "failed" }
-        : null,
+    failed: sender.unsent || page.undelivered.length > 0,
     error: sender.error ?? reply.problem,
     comments: page.counts.comments,
   }

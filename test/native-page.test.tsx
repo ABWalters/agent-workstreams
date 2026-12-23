@@ -14,12 +14,14 @@ import { installDom } from "../testing/dom.ts"
 let dom: ReturnType<typeof installDom>
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
+let forgetSends: typeof import("../src/ui/sends.ts").forgetSends
 let dispose: (() => void) | undefined
 const realFetch = globalThis.fetch
 
 beforeAll(async () => {
   dom = installDom("http://hub.test/w/ws")
   Page = (await import("../src/ui/Page.tsx")).Page
+  forgetSends = (await import("../src/ui/sends.ts")).forgetSends
   render = (await import("solid-js/web")).render
 })
 afterAll(() => dom.restore())
@@ -28,6 +30,7 @@ afterEach(() => {
   globalThis.fetch = realFetch
   window.workstreamsNative = undefined
   document.body.innerHTML = ""
+  forgetSends()
   localStorage.clear()
 })
 
@@ -128,6 +131,14 @@ describe("a shell that owns the composer", () => {
     expect(page.app.drafts.getSnapshot().reply).toBe("")
   })
 
+  // The hub is updated before the apps on people's phones are.
+  test("an app from before #31 still reads the page's state, so it keeps its composer", async () => {
+    const page = open(["drafts"])
+    await until(() => page.app.getSnapshot().page !== null)
+    // Its parser takes a string or null here, and nothing else.
+    expect(page.app.getSnapshot().page?.held).toBeNull()
+  })
+
   test("a field of the page takes the screen", async () => {
     const page = open(["drafts"])
     await until(() => page.app.getSnapshot().page !== null)
@@ -143,6 +154,41 @@ describe("a shell that owns the composer", () => {
     await until(() => page.host.querySelector("[data-bar]") !== null)
     expect(page.app.getSnapshot().page).toBeNull()
   })
+})
+
+test("a reply leads on to the next workstream while it is held", async () => {
+  const ask = {
+    id: "ask",
+    kind: "ask",
+    tree: { type: "root", children: [] },
+    interactive: { type: "ask", question: "Which bed?", options: [{ id: "a", label: "North" }] },
+    answered: false,
+    chosen: [],
+    threads: [],
+    changed: null,
+    version: 1,
+    createdAt: at,
+    updatedAt: at,
+  }
+  const held = {
+    id: "s1",
+    at,
+    state: "held",
+    holdUntil: new Date(Date.now() + 60_000).toISOString(),
+    sentAt: null,
+    ackedAt: null,
+    noListener: false,
+    items: [{ kind: "reply", text: "Looks good" }],
+  }
+  Object.assign(view, { blocks: [ask], sends: [held] })
+  try {
+    const page = open([])
+    const action = (slot: string) => page.host.querySelector(`[data-slot=${slot}]`)
+    await until(() => action("go")?.getAttribute("href") === "/w/kite")
+    expect(action("second")?.textContent).toBe("Answer1")
+  } finally {
+    Object.assign(view, { blocks: [], sends: [] })
+  }
 })
 
 test("a command the contract does not know, or with a wrong shape, is dropped", () => {

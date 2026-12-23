@@ -9,8 +9,10 @@ import type {
   Notification,
   NudgeView,
   PageChanges,
+  PageSession,
   SentSend,
   Stale,
+  Stopped,
   Turn,
   Workstream,
 } from "@status-hub/contract"
@@ -27,7 +29,9 @@ export type View = {
   changes: PageChanges
   archives: ArchiveSummary[]
   stale: Stale | null
+  stopped: Stopped | null
   nudges: NudgeView[]
+  session: PageSession | null
 }
 
 export function getArchive(workstream: string, archive: string): Promise<ArchiveView> {

@@ -2,6 +2,7 @@
 // the composer's Send); a read-only view shows the record. `question` names one Ask of an Asks
 // group; a single Ask leaves it out.
 import { type BlockView, fingerprintOf } from "@status-hub/contract"
+import type { MessageDraft } from "@status-hub/core"
 import { uploadsBlocked } from "./attachments.ts"
 import { type Drafts, sendableCount, sendLabel } from "./drafts.ts"
 
@@ -47,6 +48,10 @@ export function pageActions(drafts: Drafts): Actions {
       }
     },
     // Each draft records the Ask version on the page now, so the hub can tell a stale answer.
+    message: {
+      get: (block) => drafts.messageFor(block.id),
+      set: (block, draft) => drafts.setMessage(block.id, draft, fingerprintOf(block)),
+    },
     pick: (block, option, multi, question) =>
       drafts.pick(block.id, option, multi, question, fingerprintOf(block, question)),
     other: (block, question) =>
@@ -96,6 +101,11 @@ export type Actions = {
     scope: string
     get(block: BlockView, question?: string): string[]
     set(block: BlockView, names: string[], question?: string): void
+  }
+  // The draft on a <Message>. Absent where the view only reads.
+  message?: {
+    get(block: BlockView): MessageDraft | undefined
+    set(block: BlockView, draft: MessageDraft | null): void
   }
   done(block: BlockView): DoneView
   toggleDone(block: BlockView): void

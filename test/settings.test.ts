@@ -51,6 +51,7 @@ function fixture(start = "2026-12-16T23:00:00Z") {
   // What a start of the hub builds; calling it again is a restart over the same files.
   const boot = () => {
     const store = new SettingsStore(root, defaults, now)
+    if (!store.chosen().notify) store.patch({ notify: { needs: true } })
     const push = new Push(root, hub, provider, now, () => store.get())
     cleanups.push(() => push.close())
     return { store, push }

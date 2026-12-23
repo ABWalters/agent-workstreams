@@ -16,6 +16,15 @@ const ASK = `<Ask question="Ship the secret project?">
   <Option id="no">No</Option>
 </Ask>`
 
+const NEEDS_ON = () => ({
+  quietDays: [],
+  windows: [],
+  zone: "UTC",
+  pauseUntil: null,
+  skipUntil: null,
+  after: "summary" as const,
+  notify: { needs: true, finished: false },
+})
 const cleanups: (() => void)[] = []
 afterEach(() => {
   for (const done of cleanups.splice(0)) done()
@@ -37,7 +46,7 @@ function fixture() {
       return { done: tickets, gone: tickets.filter((t) => dead.has(t.slice(2))) }
     },
   }
-  const push = new Push(root, hub, provider, () => clock)
+  const push = new Push(root, hub, provider, () => clock, NEEDS_ON)
   const later = (minutes: number) => {
     clock += minutes * 60_000
   }
@@ -72,7 +81,7 @@ describe("push", () => {
 
     // Answered, then asked again: news once more.
     submitSeen(hub, id, [{ kind: "answer", block: "q", choice: ["yes"] }])
-    later(5)
+    later(30)
     hub.putBlock(id, "again", ASK)
     await push.settled()
     expect(sent).toHaveLength(2)
@@ -97,7 +106,7 @@ describe("push", () => {
     await push.settled()
     expect(push.tokens.list()).toEqual([token(2)])
     dead.add(token(2))
-    later(20)
+    later(30)
     ask(hub, "Two")
     await push.settled()
     expect(push.tokens.list()).toEqual([])

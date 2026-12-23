@@ -1,22 +1,29 @@
-// The core's notices, one at a time, with Undo.
+// The one snackbar: a send that can still be taken back, else the core's notices, one at a time. A
+// notice's own Undo goes first.
 import { NOTICE_MS } from "@status-hub/core"
 import { useEffect } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
+import { Ring } from "./Ring.tsx"
+import { SendSnack, useSendPill } from "./SendSnack.tsx"
 
-export function Snack() {
+// `sends` is false where the page's composer shows them.
+export function Snack({ here = null, sends = true }: { here?: string | null; sends?: boolean }) {
   const hub = useHub()
+  const pill = useSendPill(here)
   const notice = useStore(hub.notices)[0]
   useEffect(() => {
     if (!notice) return
     const timer = setTimeout(() => hub.notices.dismiss(notice.id), NOTICE_MS)
     return () => clearTimeout(timer)
   }, [notice, hub])
+  if (sends && pill && !notice?.undo) return <SendSnack pill={pill} here={here} />
   if (!notice) return null
   return (
     <View style={styles.snack} accessibilityRole="alert">
+      {notice.undo && <Ring key={notice.id} left={NOTICE_MS} ms={NOTICE_MS} />}
       <T style={styles.text}>{notice.text}</T>
       {notice.action && (
         <Pressable
@@ -38,6 +45,7 @@ const styles = StyleSheet.create({
   snack: {
     flexDirection: "row",
     gap: 16,
+    alignItems: "center",
     alignSelf: "center",
     marginBottom: 8,
     marginHorizontal: 16,

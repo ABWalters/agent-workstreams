@@ -2,8 +2,8 @@
 // ends either) and Archive (until restored, or until the agent writes). Both only change the page record.
 // The Hub calls the hooks `agentWrote`, `replied` and `newQuestions`; the viewer calls `act`.
 import { UNTIL_REPLY } from "@status-hub/contract"
+import { HubError, notFound } from "@status-hub/rules"
 import type { Page, Store } from "../store/store.ts"
-import { HubError, notFound } from "./errors.ts"
 
 // How long after the user archives the agent is told: the 6 s Undo window and one spare second.
 export const TELL_MS = 7000

@@ -1,6 +1,6 @@
 # Threadwrangler design (v2)
 
-One visual language for the viewer and the chat line. Mocks: `design/mockups.html` (screens) and
+One visual language for the viewer and the chat card. Mocks: `design/mockups.html` (screens) and
 `design/board.html` (components and Updates variants). Tokens: `design/tokens.css`, in
 `src/ui/theme.css`. Earlier exploration boards (rejected options, plans, shots) are in
 `docs/design/`.
@@ -11,9 +11,8 @@ One visual language for the viewer and the chat line. Mocks: `design/mockups.htm
   `--muted`, `--border`, `--destructive`) plus the `--state-*` colours. No arbitrary values;
   `bun run lint:design` still enforces it.
 - **Colour is never the only cue.** Every status pill has a dot and a word.
-- **Chat only points at the page.** A single slim line says what is waiting, or that a workstream
-  finished, with "Open". Nothing is answered in chat. It is `src/mcp/line.html`, which takes the
-  host's theme variables, with its own fallbacks for a light or dark host.
+- **Chat only points at the page.** One card (`src/mcp/card.html`), only when something needs you
+  or on finish. Nothing is answered in chat: the card and its "Open" open the page. See Chat card.
 - **One Send.** On the page, every answer, tick, comment and reply is a draft (kept in localStorage
   per workstream) until the composer's single Send posts one batch. An Asks group adds no send of
   its own.
@@ -21,6 +20,18 @@ One visual language for the viewer and the chat line. Mocks: `design/mockups.htm
   a live wave and the time, stop (writes the text, muted) and, where the composer sends, stop and
   send (filled ink arrow). All 44 px. Reduced motion holds the wave still.
 - **Restricted MDX only**, listed in `src/mdx/mdx.ts`.
+
+## Chat card
+
+"Orbit": a Home row with the workstream's own orb (the `core/orb-mix` colours), grown to 112 px,
+with the title, a "N need you" badge, the first open question or task in serif, what else waits
+and how many blocks are new, and "Open". One moon circles the orb per open item, solid for a
+question and hollow for a task, eight at most. Finished: a green ring and check, "Finished." with
+the summary, the time and how long it took. Title and question stop at two lines, so it never
+scrolls. Under 480 px the orb shrinks and the badge moves under the title. Once on arrival the
+ring draws and the moons land, then the orb breathes; reduced motion shows it still. It has its
+own light and dark colours, following the host's theme, and carries Newsreader and Hanken Grotesk
+inside the document, because a sandboxed view cannot load them.
 
 ## One status, one orb
 
@@ -42,7 +53,8 @@ One visual language for the viewer and the chat line. Mocks: `design/mockups.htm
 - **Content reads on white.** Page and card surfaces are white (`--background`, `--card`); `--muted`
   `#f4f4f5` is the only grey fill, for pills and tracks. No page or section has a tinted fill: tint
   belongs to state marks (a pill, a change mark, a tone bar), never to a panel. Ink is warm grey
-  text (`--muted-foreground` `#6b6e76` on white). The `.dark` block stays unused.
+  text (`--muted-foreground` `#6b6e76` on white). The `.dark` block stays unused. The side panel
+  (`/panel`) is the exception: it follows a dark system, with its own values in `theme.css`.
 - **Serif carries meaning, sans runs the UI.** Newsreader for the brief headline, page title,
   block headings, the "Today" heading and questions (`--text-display`, `-title`, `-heading`,
   `-lede`). Hanken Grotesk for body, rows and controls. Body text is never serif.
@@ -67,9 +79,31 @@ One visual language for the viewer and the chat line. Mocks: `design/mockups.htm
   Idle is the finished work. A card never holds a question, option or Send: it links to the
   workstream, where questions are answered.
 
+## The desk (wide screens, web)
+
+From 860 px Home is the desk (`src/ui/desk/`); below that it is the phone layout, which the desk
+does not change. The list stays on the left (brand, tabs, filter, one 49 px row per workstream with
+bold for unread, the start composer at its foot), the middle column shows Today, and from 1280 px a
+right pane shows what is with the agent and what is coming back. The panes are fixed and the middle
+scrolls with the window. Widths: 320 px list from 860, 340 and 300 from 1280, 440 and 440 from
+1640. Pane edges are 1 px borders; no pane is tinted.
+
+A row opens its page in the middle without a reload, and the list stays where it is. The page keeps
+its own one bar (without the brand, which the list has) and scrolls with the window. From 1280 px
+the right pane lists the page's questions, its unread changes and the session's other workstreams,
+and the numbered stops are not drawn. Putting a page away opens its neighbour, with Undo. `[` or the
+header button hides the list, and the browser remembers it.
+
+Keys (the right pane names them): `J` and `K` move along the list (beside an open page they open the
+next or previous one), `Enter` opens, `Esc` goes back to Today, `1` to `9` answer the first open
+question, `N` goes to the next one, `R` writes a reply, `⌘↵` or `Ctrl+↵` sends and opens the next
+with Undo, `S` snoozes, `E` archives, `Z` undoes, `C` starts a workstream. A field keeps every key,
+and so does a focused question card (there `J` and `K` step through its group). The Send button does
+not move you on.
+
 ## Activity and Needs you (two indicators, each fact once)
 
-The header holds only "‹ Threadwrangler", the title and one status pill. There is no "N need you" pill,
+A page's header holds only its bar, the title and the description. There is no "N need you" pill,
 no "N updated · Mark all seen" chip and no edge cards. Two indicators carry those facts, and what
 changed on a page is marked on the page itself (Changes, below).
 
@@ -97,8 +131,36 @@ changed on a page is marked on the page itself (Changes, below).
   Activity card is open. It is absent on a finished page. When the last question is answered it
   leaves with no pill. A polite live region (not visible) says "New question: ..." and "All clear".
   Reduced motion drops the slides and fades.
-- **Phone top row.** A page's top row is one "‹ Threadwrangler" link (back and brand in one); from 640 px
-  it is the brand and the page keeps "All workstreams".
+- **Queue.** Everything that needs you, in the order Next reads it. A page keeps its place when
+  you answer it.
+- **Phone top row.** A page's bar keeps the dot's corner free.
+
+## Top bar and the owning session
+
+- The top bar sits in the same column as the content under it: Home's width on Home, the reading
+  column on a page, its earlier versions and Settings.
+- A workstream page has one bar, never two rows: back and brand, status pill (not on a finished page), the owning session
+  ("title · project", truncated; "ended" or "status unknown" stays visible; else "No session"),
+  previous and next in the queue (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Below it come the title, then the description. On a phone the brand is its mark,
+  the pill sits over the session name, has no time and "New page" is left out. The native app draws
+  back, previous, next and the menu itself,
+  and keeps the status and the session.
+
+## Message
+
+An email or chat draft is a card, like a question, because it needs you: recipient always in full,
+then subject and text, and one line saying who will send it. Approve (primary), Edit, Reject and
+Skip stage a decision for the page's one Send. Edits and later changes are marked word by word.
+Where the agent cannot send, the primary button opens your own app. Sent, rejected and skipped
+messages become one row with Show.
+
+## Work in progress
+
+A plain list between rules, never a card: title, one line, and the time running at the right. A
+spinner that stands still under reduced motion. It asks nothing, takes no comments and shows no
+change mark; the result that replaces it shows as Updated. When it may have stopped, the spinner
+stops, the time becomes a start time and one line over the list offers Nudge, or "Hand to a
+session" when the session has ended.
 
 ## Changes since you last read
 
@@ -135,8 +197,7 @@ quote, callout, collapsible section, diagram, picture or card. A block of one pi
 2. Click the "+" or select text: a comment box opens under the piece (selection quoted). The comment
    carries the piece's kind, number, heading and opening words to the agent. Comments on a whole
    block, or on a piece that has gone or changed, show under the block.
-3. **Add comment** holds it as pending (dashed, "Pending" pill, editable); **Send now** sends it
-   alone.
+3. **Add comment** holds it as pending (dashed, "Pending" pill, editable).
 4. Pending comments ride in the reply composer: a "N pending" chip and one ember Send ("Send 2
    comments", or "Send reply + 2 comments" once you type). One Send is one wake.
 5. Sent comments become an inline thread under the block; the agent replies in place. The foot
@@ -202,17 +263,18 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
 - **One bottom bar, one primary action**. The page ends
   in the Composer: the reply field with its tools, the CTA on the right, always in the same
   place. The CTA is the page's only next action; nothing else (Sent card, Needs-you sliver) repeats it.
-  It changes with the state, by `barState` in `src/ui/bar.ts`:
+  It changes with the state, by `barState` in `packages/core/src/bar.ts`:
 
-  | State                                         | CTA                                                 | Beside it          |
-  | --------------------------------------------- | --------------------------------------------------- | ------------------ |
-  | Questions open, nothing staged                | **Answer N** (cobalt): jumps to the first           |                    |
-  | Answers staged, questions remain              | **Next** (cobalt): jumps to the next                | **Send 2 answers** |
-  | Something written, or nothing left to answer  | **Send …** (ink)                                    | "N pending" chip   |
-  | Nothing for you here (held, waiting, receipt) | **Next: <title> · N need you** (cobalt)             |                    |
-  | Nothing for you here or anywhere              | **All clear · Back to Home** (ink)                  |                    |
-  | Finished page                                 | **Next** or **Done · back to Home**; no reply field |                    |
-  | A send was not delivered                      | disabled Send; the retry is on the Sent card        |                    |
+  | State                                          | CTA                                                 | Beside it          |
+  | ---------------------------------------------- | --------------------------------------------------- | ------------------ |
+  | Questions open, nothing staged                 | **Answer N** (cobalt): jumps to the first           |                    |
+  | Answers staged, questions remain               | **Next** (cobalt): jumps to the next                | **Send 2 answers** |
+  | Replied, questions remain (until agent writes) | **Next** or **Home** (as below)                     | **Answer N**       |
+  | Something written, or nothing left to answer   | **Send …** (ink)                                    | "N pending" chip   |
+  | Nothing for you here (held, waiting, receipt)  | **Next: <title> · N need you** (cobalt)             |                    |
+  | Nothing for you here or anywhere               | **All clear · Back to Home** (ink)                  |                    |
+  | Finished page                                  | **Next** or **Done · back to Home**; no reply field |                    |
+  | A send was not delivered                       | disabled Send; the retry is on the Sent card        |                    |
 
   The bar keeps its CTA in the same place in every state, so nothing moves, and the keyboard lifts it
   (`--kb`). A change of CTA blurs the new one in over 200 ms and a press springs (92%, 103%, rest);
@@ -220,8 +282,25 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   answers, 1 comment and your reply"). Counts change in place without a move.
 - The reply bar is the Composer (see above): attach, mic, send. The "N pending" chip is its header.
 - The agent's draft (C15) is the composer prefilled: "Agent's draft · To <workstream>".
-- After a send on a page, no toast: the Sent card takes the top of the content and holds the undo
-  (see Sent card).
+- Every send says **Sent** on tap (see Sends). The Sent card takes the top of the content.
+
+## Sends: at once, with undo
+
+- **On tap** the card, the status, the composer and the drafts all change, before the hub answers.
+  The hub holds the send for the Undo time plus one second, then gives it to the agent.
+- **One snackbar** (`SendPill` on the web, `SendSnack` in the app, which draws it alone there): a
+  tick inside a ring that empties once over the hold, "Sent 2 answers and a reply" (more than two
+  kinds: "Sent 4 items"; away from the page: "Sent to <title>") and **Undo**. No number; reduced
+  motion shows the seconds instead of the ring. It sits above the message box and follows from page
+  to page. Z undoes on the web when not typing; Escape or a swipe puts it away and changes nothing
+  about the send. Hovering does not stop the ring. A screen reader hears it once.
+- **Undo** restores everything that was sent, ahead of anything typed since; away from the page it
+  takes you back. Each send keeps its own time, and the snackbar shows the newest.
+- **Closing never cancels.** A send the hub never had is saved on the device and posted again.
+- **Looked sent but was not:** once the ring is empty the card says "Not sent yet. No connection."
+  with **Try now** and **Edit**; elsewhere the snackbar says "Not sent: <title>" for 6 s. A refusal
+  brings everything back; an Undo that arrives too late says so.
+- Cards in a chat take no replies, so they have no Undo.
 
 ## Notices: one snackbar
 
@@ -276,11 +355,11 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   next-workstream prompt (or "All clear").
 - **Sent:** the Finished card's sibling, at the top of a page. Serif "Sent." with the wait in muted
   words ("With the agent for 12 min."), then what was sent, one line each, and "Delivered to the
-  session". The undo hold is its countdown ring ("Sending… Undo for 5 s."). A send that could not
+  session". While held it reads the same, with "Sent at 10:45" below (Undo is in the snackbar). A send that could not
   be delivered shows an alert, "Not delivered", the items kept and "Try again". The card stays
   until the agent first writes after the send; then it is one receipt line. The cobalt stamp under
-  "Sent." is drawn once, when the hold ends in that page; reload shows the word plain. It is
-  decoration, never a link. Reduced motion shows the stamp whole and the ring as a number only.
+  "Sent." is drawn once in that page; reload shows the word plain. It is
+  decoration, never a link. Reduced motion shows the stamp whole.
 - **Nudge:** a quiet pill, `min-h-11`, hairline border (`border-strong`), no fill: "Idle 2 h · Nudge".
   It sits under the summary on a stale Home card and beside the status pill on a stale page, never
   in the bottom bar. After a tap it reads "Nudged 00:12" in muted text and is disabled until the
@@ -293,6 +372,20 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   send does not fold the page. A jump from the Needs-you sliver opens the fold. The agent's first write ends the fold.
   A closed fold paints nothing: no heading, gutter mark or change mark of the folded blocks shows
   over the pill or the time.
+
+## Code, terminal and diff blocks
+
+- **Icon tools** in the title bar, each with a name, a tooltip and a 44 px target on touch: wrap,
+  copy, expand or collapse, and on a diff fold all. Copy shows a tick only when something was
+  copied; otherwise it says "Copy failed".
+- **Long lines.** Prose (md, txt) and shell wrap; other code scrolls, and a fade with an arrow on
+  the right says there is more. The wrap button overrides either.
+- **Shell** (`sh`, `bash`, `zsh`, `shell`, `console`) is a terminal: the one dark surface in the
+  light product (`--terminal*`). A `$` marks each command, not continuations, comments or output,
+  which is muted. Wrapped lines hang indented. Copy takes the commands only. The column left of a
+  line still opens its comment.
+- **Pictures** have a full-size button (and a click, with a mouse): over the page, press to zoom,
+  Escape or the cross closes. A tap on a picture still picks it for a comment.
 
 ## Markdown
 

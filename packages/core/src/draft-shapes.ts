@@ -1,3 +1,5 @@
+import type { MessageContent, MessageDecision } from "@status-hub/contract"
+
 // The shapes of unsent drafts. The store that holds them is still the web's (src/ui/drafts.ts).
 // `images` are asset names of pictures uploaded with the draft (see attachments.ts).
 // `skipped` is a draft too: the user's choice not to answer, with nothing else in it.
@@ -21,7 +23,16 @@ export type Compose = {
   images?: string[]
   editing?: string
 }
+// A decision on a message not yet sent, the user's changes to it, and whether they opened it in
+// their own app.
+export type MessageDraft = {
+  decision?: MessageDecision
+  edit?: MessageContent
+  note?: string
+  opened?: boolean
+}
 export type Stored = {
+  messages: Record<string, MessageDraft>
   answers: Record<string, AnswerDraft>
   done: string[]
   // Plan steps left out, as "block/step" keys.
@@ -40,5 +51,10 @@ export type Counts = {
   done: number
   left: number
   comments: number
+  approvals: number
+  rejections: number
+  skips: number
+  // Messages the user says they sent themselves.
+  marked: number
   reply: boolean
 }

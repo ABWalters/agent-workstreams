@@ -452,16 +452,32 @@ describe("the keyboard inset", () => {
 })
 
 describe("the bar's state", () => {
-  const counts = { answers: 0, done: 0, left: 0, comments: 0, reply: false }
-  const base = { open: 0, counts, finished: false, failed: false, hasNext: false }
+  const counts = {
+    answers: 0,
+    done: 0,
+    left: 0,
+    comments: 0,
+    approvals: 0,
+    rejections: 0,
+    skips: 0,
+    marked: 0,
+    reply: false,
+  }
+  const base = { open: 0, counts, finished: false, failed: false, sent: false, hasNext: false }
   test("one primary action per state", () => {
     expect(barState({ ...base, open: 2 }).kind).toBe("answer")
     expect(barState({ ...base, open: 2, counts: { ...counts, answers: 1 } })).toMatchObject({
       kind: "step",
-      extra: true,
+      extra: "send",
     })
     // Something written makes Send the primary action even with questions open.
-    expect(barState({ ...base, open: 2, counts: { ...counts, comments: 1 } }).kind).toBe("send")
+    expect(
+      barState({
+        ...base,
+        open: 2,
+        counts: { ...counts, comments: 1, approvals: 0, rejections: 0, skips: 0, marked: 0 },
+      }).kind,
+    ).toBe("send")
     expect(barState({ ...base, counts: { ...counts, answers: 1 } }).kind).toBe("send")
     expect(barState({ ...base, hasNext: true }).kind).toBe("next")
     expect(barState(base).kind).toBe("home")
@@ -471,10 +487,30 @@ describe("the bar's state", () => {
       reply: false,
     })
   })
+  test("after a reply the way on leads, and Answer sits beside it", () => {
+    const replied = { ...base, open: 2, sent: true }
+    expect(barState({ ...replied, hasNext: true })).toMatchObject({ kind: "next", extra: "answer" })
+    expect(barState(replied)).toMatchObject({ kind: "home", extra: "answer" })
+    // Answers staged since then are sent as usual.
+    expect(barState({ ...replied, counts: { ...counts, answers: 1 } })).toMatchObject({
+      kind: "step",
+      extra: "send",
+    })
+    expect(barState({ ...replied, counts: { ...counts, reply: true } }).kind).toBe("send")
+  })
   test("Send's tooltip names what goes", () => {
-    expect(sendTip({ ...counts, answers: 2, comments: 1, reply: true })).toBe(
-      "Sends: 2 answers, 1 comment and your reply",
-    )
+    expect(
+      sendTip({
+        ...counts,
+        answers: 2,
+        comments: 1,
+        approvals: 0,
+        rejections: 0,
+        skips: 0,
+        marked: 0,
+        reply: true,
+      }),
+    ).toBe("Sends: 2 answers, 1 comment and your reply")
     expect(sendTip(counts)).toBe("Nothing to send")
   })
 })

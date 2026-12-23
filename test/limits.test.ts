@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
+import { LIMITS, markdownWarning } from "@status-hub/pages/limits"
+import { describeBlock } from "@status-hub/pages/mdx"
 import { topicFor } from "../src/mcp/help.ts"
-import { LIMITS, markdownWarning } from "../src/mdx/limits.ts"
-import { describeBlock } from "../src/mdx/mdx.ts"
 import { Store } from "../src/store/store.ts"
 import { tempHub } from "./support.ts"
 

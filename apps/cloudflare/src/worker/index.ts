@@ -1,0 +1,118 @@
+// Wiring only: builds the adapters from the environment and picks one per path.
+import { waitUntil } from "cloudflare:workers"
+import type { HubPort } from "@status-hub/rules"
+import { type Auth, createAuth, isOwnerEmail } from "../auth/auth.ts"
+import { cloudflareSender } from "../auth/cloudflare-sender.ts"
+import { devSender } from "../auth/dev-sender.ts"
+import { sessionOwner, withAgent } from "../auth/identity.ts"
+import { type SendGuard, serveAuth } from "../auth/surface.ts"
+import { passedTurnstile, TURNSTILE_ACTION, TURNSTILE_HEADER } from "../auth/turnstile.ts"
+import { createApi } from "../http/app.ts"
+import { capBody, endStreamAt, secured } from "../http/limits.ts"
+import { consentPage, loginPage, replyPage } from "../ui/pages.ts"
+import type { Env } from "./env.ts"
+import { type HubObject, PRINCIPAL_HEADER } from "./hub-object.ts"
+
+export { HubObject } from "./hub-object.ts"
+
+function sendGuard(env: Env, stub: DurableObjectStub<HubObject>): SendGuard {
+  return {
+    // Only the dev environment may run without the check.
+    human: async (request) =>
+      env.TURNSTILE_SECRET
+        ? passedTurnstile(request, env.TURNSTILE_SECRET, env.PUBLIC_ORIGIN)
+        : __DEV_SENDER__,
+    isOwner: (email) => isOwnerEmail(env, email),
+    takeSend: async (owner) => stub.takeSend(owner),
+  }
+}
+
+// Building Better Auth costs database reads, so there is one per environment in an isolate. It is
+// shared only once it has started: a request may not wait on a promise that another request made.
+const auths = new WeakMap<Env, Auth>()
+async function authFor(env: Env): Promise<Auth> {
+  const known = auths.get(env)
+  if (known) return known
+  const sender = __DEV_SENDER__ ? devSender : cloudflareSender(env.EMAIL, env.EMAIL_FROM)
+  const auth = createAuth(env, sender, waitUntil)
+  await auth.$context
+  auths.set(env, auth)
+  return auth
+}
+
+// The paths there are, the methods each takes and the largest body it reads.
+const ROUTES_SERVED: [RegExp, string[], number][] = [
+  [/^\/api\/auth\//, ["GET", "POST"], 16 * 1024],
+  [/^\/\.well-known\//, ["GET"], 0],
+  [/^\/mcp$/, ["GET", "POST", "DELETE"], 1024 * 1024],
+  [/^\/api\//, ["GET", "POST"], 64 * 1024],
+  [/^\/(login|consent|w\/[a-z0-9-]{1,48})$/, ["GET"], 0],
+]
+
+export default {
+  async fetch(request, env): Promise<Response> {
+    const path = new URL(request.url).pathname
+    const cacheable = path.startsWith("/.well-known/") || path === "/api/auth/jwks"
+    return secured(await admit(request, env, path), cacheable)
+  },
+} satisfies ExportedHandler<Env>
+
+// Refuses what cannot be served before any sign-in or database work.
+async function admit(request: Request, env: Env, path: string): Promise<Response> {
+  const known = ROUTES_SERVED.find(([pattern]) => pattern.test(path))
+  if (!known) return new Response("Not found", { status: 404 })
+  const [, methods, maxBody] = known
+  if (!methods.includes(request.method)) return new Response("Not found", { status: 404 })
+  if (path.startsWith("/api/auth/") && env.AUTH_LIMIT) {
+    const key = request.headers.get("cf-connecting-ip") ?? "unknown"
+    if (!(await env.AUTH_LIMIT.limit({ key })).success) {
+      return new Response("Too many requests", { status: 429, headers: { "retry-after": "60" } })
+    }
+  }
+  const capped = await capBody(request, maxBody)
+  return capped ? route(capped, env) : new Response("Too large", { status: 413 })
+}
+
+async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url)
+  const path = url.pathname
+  const auth = await authFor(env)
+  const stub = env.HUB.get(env.HUB.idFromName("hub"))
+
+  if (path.startsWith("/api/auth/") || path.startsWith("/.well-known/")) {
+    return serveAuth(auth, request, sendGuard(env, stub))
+  }
+  if (path === "/mcp") {
+    // A browser page on another origin cannot drive MCP.
+    const origin = request.headers.get("origin")
+    if (origin && origin !== env.PUBLIC_ORIGIN) return new Response("Forbidden", { status: 403 })
+    return withAgent(auth, env, async (authorized, principal, endsAt) => {
+      const forwarded = new Request(authorized)
+      forwarded.headers.delete("authorization")
+      forwarded.headers.set(PRINCIPAL_HEADER, principal)
+      return endStreamAt(await stub.fetch(forwarded), endsAt)
+    })(request)
+  }
+  if (path.startsWith("/api/")) {
+    const hub: HubPort = {
+      list: async () => stub.list(),
+      // The block tree is plain JSON; the RPC types cannot follow its recursion.
+      view: async (workstream) => stub.view(workstream) as never,
+      create: async (body, owner) => stub.create(body, owner),
+      reply: async (workstream, body) => stub.reply(workstream, body),
+    }
+    const owner = (incoming: Request) => sessionOwner(auth, env, incoming)
+    return createApi({ hub, owner, origin: env.PUBLIC_ORIGIN }).fetch(request)
+  }
+  if (path === "/login") {
+    const siteKey = env.TURNSTILE_SITE_KEY
+    return loginPage({ siteKey, action: TURNSTILE_ACTION, header: TURNSTILE_HEADER })
+  }
+  if (path === "/consent") return consentPage(url.searchParams)
+  const workstream = /^\/w\/([a-z0-9-]{1,48})$/.exec(path)?.[1]
+  if (workstream) {
+    if (await sessionOwner(auth, env, request)) return replyPage(workstream)
+    return Response.redirect(`${env.PUBLIC_ORIGIN}/login`, 302)
+  }
+  return new Response("Not found", { status: 404 })
+}

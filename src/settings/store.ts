@@ -3,7 +3,7 @@
 import { join } from "node:path"
 import type { Settings } from "@status-hub/contract"
 import { quietState } from "@status-hub/core"
-import { HubError } from "../hub/errors.ts"
+import { HubError } from "@status-hub/rules"
 import { readJsonFile, writeJsonFile } from "./file.ts"
 import { check } from "./validate.ts"
 
@@ -42,7 +42,7 @@ export class SettingsStore {
       after: "summary",
       ...this.defaults,
       ...rest,
-      notify: { needs: true, finished: false, ...notify },
+      notify: { needs: false, finished: false, ...notify },
     }
   }
 

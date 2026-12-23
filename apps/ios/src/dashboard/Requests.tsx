@@ -15,17 +15,12 @@ export function RequestCard({ request }: { request: RequestView }) {
   const [picture, setPicture] = useState<string | null>(null)
   const model = requestModel(request, now)
   const held = request.state === "held"
+  const unsent = !!request.unsent
+  // A wait turns into "Still waiting" by itself.
   useEffect(() => {
-    if (!held) return
-    const timer = setInterval(() => setNow(Date.now()), 250)
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(timer)
-  }, [held])
-  const over = held && model.seconds === 0
-  useEffect(() => {
-    if (!over) return
-    const timer = setTimeout(hub.home.refresh, 600)
-    return () => clearTimeout(timer)
-  }, [over, hub])
+  }, [])
   const after = async (work: Promise<boolean>) => {
     await work
     hub.home.refresh()
@@ -34,7 +29,8 @@ export function RequestCard({ request }: { request: RequestView }) {
   return (
     <View style={styles.card}>
       <T style={styles.head}>
-        {model.fact} <T style={styles.context}>{model.context}</T>
+        {unsent ? "Not sent yet." : model.fact}{" "}
+        <T style={styles.context}>{unsent ? "No connection." : model.context}</T>
       </T>
       <T style={styles.to}>To {request.toTitle}</T>
       {!!request.text && <T numberOfLines={2}>{request.text}</T>}
@@ -53,13 +49,15 @@ export function RequestCard({ request }: { request: RequestView }) {
         </View>
       )}
       <View style={styles.row}>
-        {held && (
-          <Button
-            quiet
-            label="Undo"
-            disabled={over}
-            onPress={() => void after(hub.requests.undo(request))}
-          />
+        {unsent && (
+          <>
+            <Button label="Try now" onPress={() => void hub.start.flush()} />
+            <Button
+              quiet
+              label="Edit"
+              onPress={() => void hub.start.undo(request.id).then(() => router.push("/start"))}
+            />
+          </>
         )}
         {(failed || (!held && model.stale)) && !model.gone && (
           <Button

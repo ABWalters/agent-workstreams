@@ -47,6 +47,8 @@ export function BlockFrame(props: {
   // A finished page is read only: no gutter "+", no selection menu, no line comments. Comments that
   // exist stay readable.
   readOnly?: boolean
+  // The page says this block's work may have stopped.
+  stopped?: boolean
 }) {
   let content!: HTMLDivElement
   let menu: HTMLDivElement | undefined
@@ -384,6 +386,7 @@ export function BlockFrame(props: {
               },
               workstream: props.workstream,
               block: props.block,
+              stopped: props.stopped,
               actions: props.actions,
               assetUrl: props.assetUrl,
               lines: props.readOnly

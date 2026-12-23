@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { BlockError, describeBlock } from "../src/mdx/mdx.ts"
+import { BlockError, describeBlock } from "@status-hub/pages/mdx"
 
 const ask = `<Ask question="Which path?" allowText>
   <Option id="a" recommended>Do A</Option>
@@ -52,7 +52,7 @@ describe("restricted MDX", () => {
     ).toThrow(/used twice/)
     expect(() =>
       describeBlock("x", `${ask}\n<ActionRequired label="Go">Do it</ActionRequired>`),
-    ).toThrow(/one Ask or ActionRequired/)
+    ).toThrow(/one Ask, ActionRequired or Message/)
   })
 
   test("refuses inline SVG with script or event handlers", () => {

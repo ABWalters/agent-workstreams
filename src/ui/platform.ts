@@ -5,6 +5,7 @@ import {
   createNudger,
   createSettings,
   createShelfActions,
+  createTray,
   type Ports,
   type StoragePort,
 } from "@status-hub/core"
@@ -53,6 +54,7 @@ export const ports: Ports = {
 }
 
 export const notices = createNotices()
+export const tray = createTray(storage)
 export const shelfActions = createShelfActions(transport, notices)
 export const nudge = createNudger(transport)
 export const settings = createSettings(ports, notices)

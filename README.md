@@ -3,11 +3,15 @@
 Status pages that AI agents keep up to date, and that you answer from a browser or phone. The app
 is called **Threadwrangler**; the package and service are named `status-hub`.
 
-> **Warning: there is no authentication.** Anyone who can reach the port can read every page,
-> answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
+> **Warning: the local server has no authentication.** Anyone who can reach the port can read every
+> page, answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
 > expose it to the public internet.
 
 ![Home on a phone](docs/design/2026-12-21-home-needs-you/shots/before-home-clear-390.webp)
+
+There are two ways to run it. This readme is about the **local server**, for private use on your
+own machine. A **hosted** Cloudflare mode behind sign-in is being built in
+[`apps/cloudflare`](apps/cloudflare/README.md); it is partial and not deployed.
 
 ## Quickstart
 
@@ -28,26 +32,33 @@ If the port is taken, set `STATUS_HUB_PORT`. Settings are listed under [Run](#ru
 ## What it does
 
 One long-running process that keeps workstream status pages up to date. Agents call it over MCP;
-you read the pages in a browser, answer Asks, tick ActionRequired items and comment on a block.
+you read the pages in a browser, answer Asks, tick ActionRequired items, approve messages and comment on a block.
 Answers go back to the agent's OpenCode session.
 
 - **MCP** at `/mcp` (Streamable HTTP, stateless; protocol revisions 2026-07-28 and the 2025
   stateless fallback, served by the SDK's `createMcpHandler`). Tools: `help`, `list_workstreams`,
   `create_workstream`, `get_page`, `put_block`, `put_blocks` (atomic, with `reset`), `put_asset`
   (uploads a picture as base64), `remove_block`, `move_block`, `resolve_comments`, `notify`,
-  `set_state`, `finish_workstream`, `get_responses`, and the cleanup tools `rename_workstream`,
+  `set_state`, `finish_workstream`, `get_responses`, `panel_url`, and the cleanup tools `rename_workstream`,
   `archive_workstream`, `unarchive_workstream`, `delete_workstream` (see Skills). `help` holds the
   rules and copyable MDX examples (topics: `workflow`, `blocks`, `markdown`, `asking`, `responses`,
   `images`, `svg`, `diagrams`). The server's instructions are a pointer to the skills and `help`.
   Results that show a workstream carry its page URL (`STATUS_HUB_PUBLIC_URL`).
-- **Chat line** is one MCP App view (`src/mcp/line.html`, resource `ui://status-hub/card`):
-  "Workstream updated · title · 2 questions, 1 action needed · Open", or "Workstream finished".
+- **Side panel** at `/panel?to=<sessionID>`: Home for one session, 360 to 520 px wide, to keep beside
+  the chat. It has the You, Agent, Idle and Snoozed pills, opens pages inside itself, and its
+  composer starts a workstream in that session. It follows the system's dark mode. An agent gets the
+  address from the `panel_url` tool (OpenCode sends the session id it needs). The microphone works in
+  a panel that is an iframe only if the host sets `allow="microphone"` on it, and the hub is served
+  from a secure origin (https or localhost).
+- **Chat card** is one MCP App view (`src/mcp/card.html`, resource `ui://status-hub/card`): the
+  workstream's orb, its title, how many things need you, the first question and "Open", or
+  "Finished." with the summary and how long it took. [DESIGN.md](DESIGN.md#chat-card) has the look.
   Nothing is answered in chat. It shows when a `put_block` or `put_blocks` call adds or rewords a
   question or action, and on `finish_workstream`; no other tool declares a view. Hosts pick views
   from the tool, not the result, so other calls of those three tools get the view at zero height.
   OpenCode (experimental `mcp_apps` setting) still draws its own "Move to side panel" row above
   every view, empty ones included. "Open" asks the host to open the page (`ui/open-link`), which
-  OpenCode's desktop app supports; if a host refuses, the line shows the address to copy.
+  OpenCode's desktop app supports; if a host refuses, the card shows the address to copy.
 - **Viewer** at `/` (Home: the workstreams only) and `/w/<id>` (a page, where questions are answered).
   Live reload over `/events` (SSE). SSE does not replay missed events, so the viewer re-reads what
   it shows when the page is visible again, is shown from the back-forward cache, the network
@@ -150,9 +161,10 @@ comment on a page, plus any free reply, submitted at once. A batch is all or not
     only for the Ask it answered: it stores a fingerprint of the question and its options, so
     editing either reopens the question. If any item fails, nothing is stored and the response is
     `400` with `items: [{ index, error }]`, `index` being the item's position in the body.
-- On success the response is `201` with `{ batch, holdUntil }`. The items are stored at once and
+- On success the response is `201` with `{ batch, holdUntil, holdMs }` (`holdMs`
+  is what is left of the hold, for a client whose clock differs). The items are stored at once and
   show in `get_responses` with their `batch` id.
-- **Undo:** `DELETE /api/batches/:id` before `holdUntil` removes the batch's items and cancels its
+- **Undo:** `DELETE /api/batches/:id` before `holdUntil`, or up to a second after it, removes the batch's items and cancels its
   wake. It returns `204`. Undoing an undone batch returns `204` again. After the hold, for a batch
   that was sent, it returns `409`.
 - **Hear of it:** after the hold (`STATUS_HUB_HOLD_MS`, default 5000) the batch goes to one agent
@@ -229,7 +241,8 @@ button reads "Nudged 00:12" and is disabled. Nudges show in the page's Updates (
   any session that called): title and folder from the local OpenCode server (cached), last seen from
   the last hub call, and `online`, `gone` or `unknown`. `lastUsed` is the last recipient. A gone
   session stays in the list and cannot be chosen.
-- `POST /api/requests` `{ to, text, subject? }` holds a message for `STATUS_HUB_HOLD_MS` (undo with
+- `POST /api/requests` `{ id?, to, text, subject? }` (`id` is `req_` and a ULID; the same id again
+  returns the stored request) holds a message for `STATUS_HUB_HOLD_MS` (undo with
   `DELETE /api/requests/:id`), then wakes the session: "Please start a workstream based on this
   message", with a request id. The session calls `create_workstream` with `request`; the new
   workstream carries that id and Home's waiting card turns into it. States: held, waiting,
@@ -559,9 +572,12 @@ exploration boards are archived in `docs/design/`.
 [`apps/ios`](apps/ios/README.md) is a thin native shell around the viewer. The viewer talks to it
 through `src/shared/bridge.ts` and works unchanged in a browser.
 
-With at least one phone registered, the hub sends one push when a workstream newly needs you (not
-for what already waited at start, and at most one a minute per workstream), and, if you turned that
-on, when one finishes; quiet times hold them (see Settings). The text is one fixed line or a count; it passes through Expo's push service and Apple, and names the
+Notifications are off until you turn them on: on the phone (Settings, this device) and for an event
+("An agent needs you", "A workstream finishes"). "Needs you" sends at most one notification every 30
+minutes across all workstreams, and none within 5 minutes of using the app; what waits is told
+together as a count. Finishes are not throttled that way (at most one a minute per workstream).
+Quiet times hold both (see Settings). The text is one fixed line or a count; it passes through
+Expo's push service and Apple, and names the
 workstream only by a salted hash that `/p/<hash>` resolves. With no registered phone the hub
 sends nothing outside.
 
