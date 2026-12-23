@@ -5,6 +5,12 @@ the web page. [Board](board.html), sample data only.
 
 **Shipped** as the native app in `apps/ios` (PRs #6 and #8).
 
+![Home on iPhone](shots/A-home-iphone.webp)
+![Workstream page on iPhone](shots/A-page-iphone.webp)
+![Swipe on iPhone](shots/A-swipe-iphone.webp)
+![Home on iPad, landscape](shots/A-home-ipad-landscape.webp)
+![Page in split view](shots/A-page-splitview.webp)
+
 ## Options
 
 - **A, pill and list (recommended).** One pill at the bottom switches between Needs you, With

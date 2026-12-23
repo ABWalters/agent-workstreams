@@ -13,6 +13,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 | 2026-12-23 | [Chat line](2026-12-23-chat-line/README.md) | One slim line that points at the page; answering in chat was dropped. |
 | 2026-12-23 | [Removed blocks take less room](2026-12-23-removed-blocks/README.md) | B, one line per place; neighbours removed together share it. |
 | 2026-12-23 | [Settings and quiet times](2026-12-23-settings/README.md) | A, one page with a week line; one summary when quiet ends. |
+| 2026-12-23 | [Slim chat card](2026-12-23-slim-chat-card/README.md) | Superseded by Orbit; the one-line link to the page (see Chat line). |
 | 2026-12-23 | [Questions in the chat](2026-12-23-questions-in-chat/README.md) | Superseded by the chat line; pick then Send (A) was the recommended answer style. |
 | 2026-12-22 | [Native Home for iPhone and iPad](2026-12-22-native-home/README.md) | Shipped natively; the board recommends A, the pill and list. |
 | 2026-12-22 | [Snooze and Archive](2026-12-22-snooze-archive/README.md) | A, two buttons on a swipe, with a ⋯ menu for pointer and keyboard. |

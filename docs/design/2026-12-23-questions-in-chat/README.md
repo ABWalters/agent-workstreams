@@ -6,6 +6,13 @@ Question cards drawn inside the chat, with picking, typing, skipping, sending an
 **Superseded.** The shipped design is one slim line that points at the page
 (see [Chat line](../2026-12-23-chat-line/README.md)). This board records the set-aside exploration.
 
+![Ask, light](shots/ask-360-light.webp)
+![Ask, dark](shots/ask-360-dark.webp)
+![Pick, then Send](shots/yespick-360-light.webp)
+![Several picked](shots/multi-360-light.webp)
+![Sent](shots/sent-360-light.webp)
+![Finished](shots/fin-360-light.webp)
+
 ## Options
 
 - **A, pick, then Send (recommended).** You can change your mind before anything goes.
