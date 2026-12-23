@@ -4,7 +4,7 @@
 import { join } from "node:path"
 import type { Settings } from "@status-hub/contract"
 import { quietState, summaryText } from "@status-hub/core"
-import { HubError } from "../hub/errors.ts"
+import { HubError } from "@status-hub/rules"
 import { readJsonFile, writeJsonFile } from "../settings/file.ts"
 import type { PushProvider } from "./expo.ts"
 import { PushTokens } from "./tokens.ts"

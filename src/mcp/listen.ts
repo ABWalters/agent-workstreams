@@ -1,7 +1,7 @@
 // How an agent subscribes to the `answers` event. One text, used by the server instructions, the
 // create_workstream result and the help topic, so they cannot drift apart. The steps were checked
 // against OpenCode and Claude Code (see README, "Answers as events").
-import { ANSWERS } from "./events.ts"
+import { ANSWERS } from "@status-hub/mcp"
 
 // The arguments of the subscription: the workstream, and the caller's own session id when the hub
 // knows it (OpenCode sends it with every call).

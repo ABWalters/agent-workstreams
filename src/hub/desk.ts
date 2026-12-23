@@ -10,9 +10,9 @@ import type {
   RequestView,
   SessionsResponse,
 } from "@status-hub/contract"
+import { HubError } from "@status-hub/rules"
 import { IMAGE_NAME, imageList } from "../shared/images.ts"
 import { storeUpload } from "./assets.ts"
-import { HubError } from "./errors.ts"
 import type { RootOf } from "./owner.ts"
 import { type RequestChange, type RequestRecord, Requests } from "./requests.ts"
 import { SessionBook, type SessionProbe } from "./sessions.ts"

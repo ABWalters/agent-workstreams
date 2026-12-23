@@ -36,6 +36,14 @@ import {
   type WorkstreamView,
 } from "@status-hub/contract"
 import {
+  type AnswersRead,
+  BatchError,
+  chooseListener,
+  HubError,
+  notFound,
+  readAnswers,
+} from "@status-hub/rules"
+import {
   ADVICE,
   LIMITS,
   lengthProblem,
@@ -49,11 +57,9 @@ import { sentSummary } from "../shared/sent.ts"
 import { eventId, isBlockId, isWorkstreamId, slugify } from "../store/ids.ts"
 import { loadReads, saveReads } from "../store/reads.ts"
 import type { Page, Store } from "../store/store.ts"
-import { type AnswersRead, readAnswers } from "./answers.ts"
 import { importAsset, storeUpload } from "./assets.ts"
 import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
 import { Desk } from "./desk.ts"
-import { BatchError, HubError, notFound } from "./errors.ts"
 import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
 import { inlineHtml } from "./html.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
@@ -502,6 +508,12 @@ export class Hub {
     const home = marked || prepared.source.trim() === "" || acked || ended || away
     this.changed(id, undefined, marked ? [block] : [], home)
     return { kind: prepared.kind, interactive: prepared.interactive, warnings: prepared.warnings }
+  }
+
+  // Blocks added since the user last read the page; 0 for a page never opened.
+  newBlocks(id: string): number {
+    const page = this.page(id)
+    return readCounts(this.pageText(page), loadReads(this.store.dir(id))).fresh
   }
 
   // What differs from what the user last read, and the user's reads (hub/reads.ts).
@@ -1023,7 +1035,8 @@ export class Hub {
     if (batch?.state !== "held" && batch?.state !== "undelivered") return
     const writes = this.writes.get(workstream) ?? 0
     const owner = await this.currentOwner(this.page(workstream))
-    const listener = this.chooseListener(this.page(workstream), owner)
+    const page = this.page(workstream)
+    const listener = chooseListener(this.listenersOf(page.id), owner, this.freshHolder(page))
     if (listener !== undefined) {
       const sentAt = this.stamp().toISOString()
       const wake = { delivered: true, via: "event" as const }
@@ -1065,17 +1078,6 @@ export class Hub {
     if (wake.delivered && (this.writes.get(workstream) ?? 0) !== writes)
       this.acknowledge(workstream)
     this.changed(workstream, { id: batchId, state })
-  }
-
-  // Which subscription gets a batch: the fresh lease holder if it subscribed, else the owner if it
-  // did, else any listener. Sessions match exactly, so a holder is never served through the owner's
-  // subscription (and the other way round). Undefined when nobody listens.
-  private chooseListener(page: Page, owner: string | null): string | undefined {
-    const sessions = this.listenersOf(page.id)
-    const holder = this.freshHolder(page)
-    if (holder !== undefined && sessions.includes(holder)) return holder
-    if (owner && sessions.includes(owner)) return owner
-    return sessions[0]
   }
 
   // The sessions subscribed to a workstream's answers, in the order they subscribed. "" is a
@@ -1801,17 +1803,25 @@ export class Hub {
   }
 
   // What the user has open here, one entry per question or action. A reworded one gets a new key.
-  waiting(id: string): { key: string; action: boolean }[] {
+  // Every open question and action, in page order, with its words.
+  waiting(id: string): { key: string; action: boolean; text: string }[] {
     const page = this.page(id)
     const answered = this.answeredKeys(page)
     return page.blocks.flatMap((b) => {
       const { interactive } = describeBlock(b.id, this.readBlock(id, b.id), { internal: true })
       if (!interactive || pendingOf(b.id, interactive, answered) === 0) return []
       const action = interactive.type === "action"
-      const questions =
-        interactive.type === "asks" ? interactive.asks.map((a) => a.id) : [undefined]
-      return questions
-        .map((q) => ({ key: answerKeyNow(b.id, q, interactive), action }))
+      const items =
+        interactive.type === "asks"
+          ? interactive.asks.map((a) => ({ id: a.id, text: a.question }))
+          : [
+              {
+                id: undefined,
+                text: interactive.type === "action" ? interactive.label : interactive.question,
+              },
+            ]
+      return items
+        .map(({ id: q, text }) => ({ key: answerKeyNow(b.id, q, interactive), action, text }))
         .filter((w) => !answered.has(w.key))
     })
   }

@@ -1,0 +1,1 @@
+{ "extends": "../tsconfig.universal.json", "include": ["src", "../contract/src/globals.d.ts"] }

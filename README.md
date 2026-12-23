@@ -3,11 +3,15 @@
 Status pages that AI agents keep up to date, and that you answer from a browser or phone. The app
 is called **Workstreams**; the package and service are named `status-hub`.
 
-> **Warning: there is no authentication.** Anyone who can reach the port can read every page,
-> answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
+> **Warning: the local server has no authentication.** Anyone who can reach the port can read every
+> page, answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
 > expose it to the public internet.
 
 ![Home on a phone](docs/design/2026-12-21-home-needs-you/shots/before-home-clear-390.webp)
+
+There are two ways to run it. This readme is about the **local server**, for private use on your
+own machine. A **hosted** Cloudflare mode behind sign-in is being built in
+[`apps/cloudflare`](apps/cloudflare/README.md); it is partial and not deployed.
 
 ## Quickstart
 
@@ -40,14 +44,15 @@ Answers go back to the agent's OpenCode session.
   rules and copyable MDX examples (topics: `workflow`, `blocks`, `markdown`, `asking`, `responses`,
   `images`, `svg`, `diagrams`). The server's instructions are a pointer to the skills and `help`.
   Results that show a workstream carry its page URL (`STATUS_HUB_PUBLIC_URL`).
-- **Chat line** is one MCP App view (`src/mcp/line.html`, resource `ui://status-hub/card`):
-  "Workstream updated · title · 2 questions, 1 action needed · Open", or "Workstream finished".
+- **Chat card** is one MCP App view (`src/mcp/card.html`, resource `ui://status-hub/card`): the
+  workstream's orb, its title, how many things need you, the first question and "Open", or
+  "Finished." with the summary and how long it took. [DESIGN.md](DESIGN.md#chat-card) has the look.
   Nothing is answered in chat. It shows when a `put_block` or `put_blocks` call adds or rewords a
   question or action, and on `finish_workstream`; no other tool declares a view. Hosts pick views
   from the tool, not the result, so other calls of those three tools get the view at zero height.
   OpenCode (experimental `mcp_apps` setting) still draws its own "Move to side panel" row above
   every view, empty ones included. "Open" asks the host to open the page (`ui/open-link`), which
-  OpenCode's desktop app supports; if a host refuses, the line shows the address to copy.
+  OpenCode's desktop app supports; if a host refuses, the card shows the address to copy.
 - **Viewer** at `/` (Home: the workstreams only) and `/w/<id>` (a page, where questions are answered).
   Live reload over `/events` (SSE). SSE does not replay missed events, so the viewer re-reads what
   it shows when the page is visible again, is shown from the back-forward cache, the network

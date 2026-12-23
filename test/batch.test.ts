@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import type { BatchItem } from "@status-hub/contract"
-import { BatchError, HubError } from "../src/hub/errors.ts"
+import { BatchError, HubError } from "@status-hub/rules"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
 import { submitSeen, tempHub } from "./support.ts"
