@@ -5,6 +5,7 @@ import { ArchivePage } from "./Archive.tsx"
 import { Home } from "./Home.tsx"
 import { registerPush } from "./native.ts"
 import { Page } from "./Page.tsx"
+import { Settings } from "./settings/Settings.tsx"
 import "./theme.css"
 
 function routeId(): string | null {
@@ -15,6 +16,7 @@ function routeId(): string | null {
 function App() {
   const id = routeId()
   const archive = new URLSearchParams(location.search).get("archive")
+  if (location.pathname === "/settings") return <Settings />
   if (id && archive) return <ArchivePage id={id} archive={archive} />
   return id ? <Page id={id} /> : <Home />
 }

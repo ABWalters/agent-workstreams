@@ -40,7 +40,7 @@ export class Requests {
   constructor(
     root: string,
     private readonly wake: Waker,
-    private readonly holdMs: number,
+    private readonly holdMs: () => number,
     private readonly emit: (change: RequestChange) => void,
     private readonly now: () => Date = () => new Date(),
   ) {
@@ -97,7 +97,7 @@ export class Requests {
     const record: RequestRecord = {
       id: `req_${eventId(at)}`,
       at: at.toISOString(),
-      holdUntil: new Date(at.getTime() + this.holdMs).toISOString(),
+      holdUntil: new Date(at.getTime() + this.holdMs()).toISOString(),
       state: "held",
       to: input.to,
       subject,
@@ -170,7 +170,7 @@ export class Requests {
   private hold(id: string): void {
     this.holds.set(
       id,
-      setTimeout(() => void this.send(id), Math.max(0, this.holdMs)),
+      setTimeout(() => void this.send(id), Math.max(0, this.holdMs())),
     )
   }
 

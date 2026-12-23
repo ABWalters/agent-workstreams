@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
 import { PageView } from "../ui/PageView.tsx"
+import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
 import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
 import { pageMenu } from "./actions.ts"
 import { BottomBar } from "./BottomBar.tsx"
@@ -23,7 +24,16 @@ export function Wide() {
   const [side, setSide] = useState(true)
   const [loads, setLoads] = useState(0)
   useFocusEffect(useCallback(() => hub.home.refresh(), [hub]))
-  const select = hub.selection.set
+  // Settings take the place of a page, beside the list.
+  const [settings, setSettings] = useState(false)
+  const select = (id: string | null) => {
+    setSettings(false)
+    hub.selection.set(id)
+  }
+  const openSettings = () => {
+    select(null)
+    setSettings(true)
+  }
   const workstream = [...state.all, ...state.away].find((e) => e.workstream.id === open)?.workstream
 
   return (
@@ -52,7 +62,7 @@ export function Wide() {
               onPress={() => router.push("/filter")}
             />
             <IconButton icon="bell" label="Activity" onPress={() => router.push("/activity")} />
-            <IconButton icon="ellipsis" label="More" onPress={() => homeMenu(hub)} />
+            <IconButton icon="ellipsis" label="More" onPress={() => homeMenu(hub, openSettings)} />
           </View>
           <ScrollView
             contentContainerStyle={styles.list}
@@ -76,7 +86,9 @@ export function Wide() {
         </View>
       )}
       <View style={styles.page}>
-        {open ? (
+        {settings && !open ? (
+          <SettingsScreen onClose={() => setSettings(false)} />
+        ) : open ? (
           <>
             <View style={styles.bar}>
               {!side && (

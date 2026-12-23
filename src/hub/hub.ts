@@ -78,6 +78,8 @@ export type Change = {
   batch?: { id: string; state: "landed" | "undone" | "sent" | "undelivered" }
   // Set when a "start a workstream" request is sent, undone or started.
   request?: { id: string; state: string }
+  // Set when the settings changed; no workstream did.
+  settings?: boolean
   // Set when the user or the clock moved the workstream: it is not news to push.
   quiet?: boolean
 }
@@ -100,6 +102,8 @@ export type HubOptions = {
   staleMinutes?: number
   // Minutes between two nudges of one workstream (default NUDGE_COOLDOWN_MINUTES).
   nudgeCooldownMinutes?: number
+  // What the user set in Settings; it wins over holdMs and staleMinutes above.
+  chosen?: () => { undoSeconds?: number; nudgeMinutes?: number }
   // How long after the user archives the agent is told (default TELL_MS).
   tellMs?: number
 }
@@ -129,10 +133,11 @@ export class Hub {
   private delivering = new Set<string>()
   // Agent writes per workstream, in this process: a write during a wake acknowledges its send.
   private writes = new Map<string, number>()
-  private readonly holdMs: number
+  private readonly baseHoldMs: number
   private readonly leaseMs: number
   private readonly wakeFallback: boolean
-  private readonly staleMs: number
+  private readonly baseStaleMs: number
+  private readonly chosen: NonNullable<HubOptions["chosen"]>
   private readonly nudgeCooldownMs: number
   // The live `answers` subscriptions, by the id the events layer gives each one.
   private readonly listening = new Map<string, Listener>()
@@ -150,10 +155,11 @@ export class Hub {
     private readonly wake: Waker,
     options: HubOptions = {},
   ) {
-    this.holdMs = options.holdMs ?? DEFAULT_HOLD_MS
+    this.baseHoldMs = options.holdMs ?? DEFAULT_HOLD_MS
+    this.chosen = options.chosen ?? (() => ({}))
     this.leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS
     this.wakeFallback = options.wakeFallback ?? true
-    this.staleMs = (options.staleMinutes ?? STALE_MINUTES) * 60_000
+    this.baseStaleMs = (options.staleMinutes ?? STALE_MINUTES) * 60_000
     this.nudgeCooldownMs = (options.nudgeCooldownMinutes ?? NUDGE_COOLDOWN_MINUTES) * 60_000
     this.now = options.now ?? (() => new Date())
     this.roots = options.roots ?? (async (session) => session)
@@ -169,7 +175,7 @@ export class Hub {
     this.desk = new Desk({
       root: store.root,
       wake,
-      holdMs: this.holdMs,
+      holdMs: () => this.holdMs,
       probe: options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" })),
       roots: this.roots,
       now: this.now,
@@ -184,6 +190,16 @@ export class Hub {
           return { owner: page.owner, holder: page.holder }
         }),
     })
+  }
+
+  private get holdMs(): number {
+    const seconds = this.chosen().undoSeconds
+    return seconds === undefined ? this.baseHoldMs : seconds * 1000
+  }
+
+  private get staleMs(): number {
+    const minutes = this.chosen().nudgeMinutes
+    return minutes === undefined ? this.baseStaleMs : minutes * 60_000
   }
 
   // The instant a record is written. Strictly later than the last one, so two writes in the same
@@ -229,6 +245,13 @@ export class Hub {
     return () => this.listeners.delete(listener)
   }
 
+  // Tells open clients that Settings changed.
+  settingsChanged(): void {
+    for (const listener of this.listeners) {
+      listener({ workstream: "", home: false, settings: true })
+    }
+  }
+
   workstreamIds(): string[] {
     return this.store.listIds()
   }
@@ -242,6 +265,16 @@ export class Hub {
       const turn = this.turnFor(page, this.store.readEvents(id))
       const kind = displayStatus(page.state, turn).kind
       return kind === "needs" || kind === "blocked"
+    } catch {
+      return false
+    }
+  }
+
+  // Whether this workstream is finished and not archived.
+  finished(id: string): boolean {
+    try {
+      const page = this.store.readPage(id)
+      return page.state === "finished" && !page.archived
     } catch {
       return false
     }

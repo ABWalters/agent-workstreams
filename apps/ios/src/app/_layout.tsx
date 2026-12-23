@@ -59,6 +59,7 @@ export default function Layout() {
                 <Pushes />
                 <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: "Back" }}>
                   <Stack.Screen name="index" options={{ title: "" }} />
+                  <Stack.Screen name="settings" options={{ headerShown: false }} />
                   <Stack.Screen name="start" options={{ ...SHEET, title: "Start a workstream" }} />
                   <Stack.Screen name="filter" options={{ ...SHEET, title: "Show sessions" }} />
                   <Stack.Screen name="activity" options={{ ...SHEET, title: "Activity" }} />
@@ -100,7 +101,8 @@ function Pushes() {
   useEffect(() => {
     const path = pushPath(tapped?.notification.request.content.data)
     if (!path) return
-    router.push({ pathname: "/p/[ref]", params: { ref: path.slice(3) } })
+    if (path === "/") router.dismissTo("/")
+    else router.push({ pathname: "/p/[ref]", params: { ref: path.slice(3) } })
     Notifications.clearLastNotificationResponse()
   }, [tapped])
   return null

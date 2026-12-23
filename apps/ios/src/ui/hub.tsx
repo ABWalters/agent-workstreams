@@ -5,6 +5,7 @@ import {
   createNudger,
   createReply,
   createRequestActions,
+  createSettings,
   createShelfActions,
   createStart,
   createStore,
@@ -55,6 +56,7 @@ function createHub(origin: string) {
     shelf: createShelfActions(ports.transport, notices),
     requests: createRequestActions(ports.transport, start, notices),
     nudge: createNudger(ports.transport),
+    settings: createSettings(ports, notices),
     // The workstream open beside the list on a wide screen.
     selection: createStore<string | null>(null),
   }
@@ -72,6 +74,16 @@ export function HubProvider(props: {
   const hub = useMemo(() => createHub(props.origin), [props.origin])
   useEffect(() => hub.home.start(), [hub])
   useEffect(() => void register(hub.origin), [hub])
+  // Quiet hours follow this device's zone, learnt each time the app is opened.
+  useEffect(() => {
+    const follow = () =>
+      void hub.settings.followZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
+    follow()
+    const listening = AppState.addEventListener("change", (state) => {
+      if (state === "active") follow()
+    })
+    return () => listening.remove()
+  }, [hub])
   useEffect(() => {
     const listening = AppState.addEventListener("change", (state) => {
       for (const reply of hub.replies.values()) {
