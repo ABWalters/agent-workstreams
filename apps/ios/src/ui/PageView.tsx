@@ -1,4 +1,4 @@
-// A page of the hub in a web view. It keeps the drafts and Send; the app draws the bars and, when the
+// A workstream's page in a web view. It keeps the drafts and Send; the app draws the bars and, when the
 // hub's page asks for it, the composer.
 // Every navigation goes through `decide`; the library's own allow-list is opened up because it
 // would otherwise launch whatever it refuses, even for a frame.
@@ -8,16 +8,16 @@ import { getRandomBytes } from "expo-crypto"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
 import { useEffect, useRef, useState } from "react"
-import { StyleSheet, type TextInputInstance, View } from "react-native"
+import { StyleSheet, View } from "react-native"
 import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
-import { reply as bridgeReply, CAPABILITIES } from "../../../../packages/contract/src/bridge.ts"
+import { reply as bridgeReply } from "../../../../packages/contract/src/bridge.ts"
 import { NativeComposer } from "../composer/NativeComposer.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
-import { filterScript, hideChrome, move, pageMenuScript } from "../logic/chrome.ts"
+import { filterScript, hideChrome, type Move, move } from "../logic/chrome.ts"
 import { pageBottom } from "../logic/composer-layout.ts"
-import { canOpenOutside, decide } from "../logic/links.ts"
+import { canOpenOutside, decide, isHubPage } from "../logic/links.ts"
 import { perform } from "../native/actions.ts"
 import { useHub, useStore } from "./hub.tsx"
 import { Problem } from "./Problem.tsx"
@@ -38,15 +38,11 @@ const idOf = (url: string) => /\/w\/([^/?#]+)/.exec(url)?.[1]
 
 type Props = {
   path: string
-  // The whole web app, with its own bars and links.
-  full?: boolean
-  // The app's bar has this page's menu, so the page hides its own.
-  nativeMenu?: boolean
-  onHome?: () => void
-  onPage?: (id: string) => void
+  onHome: () => void
+  onPage: (id: string) => void
 }
 
-export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Props) {
+export function PageView({ path, onHome, onPage }: Props) {
   const hub = useHub()
   const { origin, change } = hub
   const view = useRef<WebView<object>>(null)
@@ -74,13 +70,14 @@ export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Pro
     )
     return next
   }
-  useEffect(() => {
-    view.current?.injectJavaScript(pageMenuScript(nativeMenu))
-  }, [nativeMenu])
   if (failed) {
     return <Problem message={failed} onRetry={() => setFailed(null)} onChange={change} />
   }
   const id = idOf(address)
+  const go = (next: Move) => {
+    if (next.to === "home") onHome()
+    if (next.to === "page") onPage(next.id)
+  }
   const page = (
     <WebView<object>
       ref={view}
@@ -91,15 +88,18 @@ export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Pro
         const decision = decide(request.url, top, origin)
         if (decision === "external") openOutside(request.url)
         if (decision !== "allow") return false
-        if (full || !top) return true
+        if (!top) return true
         const next = move(request.url, path)
-        if (next.to === "home") onHome?.()
-        if (next.to === "page") onPage?.(next.id)
+        go(next)
         return next.to === "stay"
       }}
-      onOpenWindow={(event) => openOutside(event.nativeEvent.targetUrl)}
+      // A new window for a page of the hub would be the web app: it goes the same native way.
+      onOpenWindow={({ nativeEvent: { targetUrl } }) => {
+        if (isHubPage(targetUrl, origin)) go(move(targetUrl, path))
+        else openOutside(targetUrl)
+      }}
       injectedJavaScriptBeforeContentLoaded={
-        full ? undefined : filterScript(hub.ports.storage.get(FILTER_KEY)) + hideChrome
+        filterScript(hub.ports.storage.get(FILTER_KEY)) + hideChrome
       }
       onNavigationStateChange={(state) => setAddress(state.url)}
       onLoadStart={() => {
@@ -109,11 +109,8 @@ export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Pro
       // A new secret for each load. A new document never learns an older one.
       onLoadEnd={() => {
         secret.current = newSecret()
-        // The whole web app keeps its own composer.
-        const offered = full ? CAPABILITIES.filter((c) => c !== "drafts") : CAPABILITIES
-        view.current?.injectJavaScript(bootstrapScript(secret.current, origin, offered))
-        if (!full) view.current?.injectJavaScript(hideChrome)
-        view.current?.injectJavaScript(pageMenuScript(nativeMenu))
+        view.current?.injectJavaScript(bootstrapScript(secret.current, origin))
+        view.current?.injectJavaScript(hideChrome)
       }}
       onMessage={async (event) => {
         const incoming = receive(event.nativeEvent, secret.current, origin)
@@ -123,12 +120,8 @@ export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Pro
           const { request } = incoming
           // What concerns the composer goes to the workstream of the page that said it.
           const from = idOf(event.nativeEvent.url)
-          if (
-            request.type === "haptics.play" ||
-            request.type === "push.register" ||
-            request.type === "hub.change"
-          ) {
-            answer = await perform(request, change)
+          if (request.type === "haptics.play" || request.type === "push.register") {
+            answer = await perform(request)
           } else if (from) {
             connect(from).receive(request)
             answer = bridgeReply(request.id, "ok")
@@ -147,12 +140,10 @@ export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Pro
       contentInsetAdjustmentBehavior="never"
       mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
       allowsInlineMediaPlayback
-      allowsBackForwardNavigationGestures={full}
       allowsLinkPreview={false}
       pullToRefreshEnabled
     />
   )
-  if (full) return page
   const open = !!shown && !shown.hidden
   const bottom = pageBottom({ composer: open ? height : null, keyboard, safe: insets.bottom })
   return (
@@ -169,8 +160,8 @@ export function PageView({ path, full, nativeMenu = false, onHome, onPage }: Pro
                 key={reply.workstream}
                 reply={reply}
                 assets={assetsUrl(origin, id ?? reply.workstream)}
-                onHome={() => onHome?.()}
-                onPage={(next) => onPage?.(next)}
+                onHome={onHome}
+                onPage={onPage}
               />
             </View>
           </View>

@@ -49,7 +49,7 @@ function entry(id: string, turn: "you" | "agent", needsYou: number, question: st
 }
 
 function serveHome(home: HomeEntry[]) {
-  const payload: HomeResponse = { home, sessions: [], requests: [] }
+  const payload: HomeResponse = { home, away: [], sessions: [], requests: [] }
   globalThis.fetch = mock(async () => Response.json(payload)) as unknown as typeof fetch
 }
 

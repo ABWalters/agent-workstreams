@@ -1,22 +1,23 @@
-// The hub's page inside the app: the native bars replace its own top bar, and its links home or to
-// another workstream become native navigation.
+// The hub's page inside the app shows its content only: the app draws the bars, menus and composer,
+// and every link to another part of the hub becomes native navigation.
 
 import { isWorkstreamId } from "../../../../packages/contract/src/ids.ts"
 import { FILTER_KEY } from "../../../../packages/core/src/session-filter.ts"
 import { toUrl } from "./links.ts"
 
+// The web's own chrome, hidden from the first paint, so none of it shows while the page loads.
 const HIDDEN = [
-  '.top-bar,.activity-dot,.page-column>a[href="/"]{display:none!important}',
-  // For a hub whose page does not make room for the keyboard itself.
-  ".page-single>.page-column{padding-bottom:var(--kb,0px)}",
-].join("")
+  ".top-bar,.activity-dot,.activity-scrim,.activity-card",
+  ".shelf-title-more,.dock-box [data-bar]",
+  '.page-column>a[href="/"]',
+].join(",")
 
 export const hideChrome = `(function () {
   var add = function () {
     if (document.getElementById("native-chrome")) return
     var style = document.createElement("style")
     style.id = "native-chrome"
-    style.textContent = ${JSON.stringify(HIDDEN)}
+    style.textContent = ${JSON.stringify(`${HIDDEN}{display:none!important}`)}
     document.documentElement.appendChild(style)
   }
   if (document.documentElement) add()
@@ -30,27 +31,15 @@ export const filterScript = (saved: string | null) => `(function () {
   } catch (e) {}
 })(); true;`
 
-// The page's own ⋯ goes while the app's bar has that menu, and comes back when it does not.
-export const pageMenuScript = (native: boolean) => `(function () {
-  var id = "native-menu"
-  var style = document.getElementById(id)
-  if (!${native}) return style && style.remove()
-  if (style) return
-  style = document.createElement("style")
-  style.id = id
-  style.textContent = ".shelf-title-more{display:none!important}"
-  document.documentElement.appendChild(style)
-})(); true;`
-
 export type Move = { to: "stay" } | { to: "home" } | { to: "page"; id: string }
 
-// Where a link in the page leads. A pushed notice's address (/p/...) redirects to its workstream,
-// which opens as a native screen with its own menu and Undo.
+// Where a link in the page leads. Only the page itself stays in the web view (its anchors and
+// earlier versions); another workstream is its native screen and anything else of the hub is Home.
+// A pushed notice's address (/p/...) redirects to its workstream, which opens the same way.
 export function move(url: string, current: string): Move {
   const target = toUrl(url)
   if (!target) return { to: "stay" }
   if (target.pathname === current) return { to: "stay" }
-  if (target.pathname === "/") return { to: "home" }
   const id = /^\/w\/([^/]+)\/?$/.exec(target.pathname)?.[1]
-  return id && isWorkstreamId(id) ? { to: "page", id } : { to: "stay" }
+  return id && isWorkstreamId(id) ? { to: "page", id } : { to: "home" }
 }

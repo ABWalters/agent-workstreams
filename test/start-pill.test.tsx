@@ -73,7 +73,7 @@ function request(over: Partial<RequestView> = {}): RequestView {
 
 // A hub in a closure: Home's payload, the sessions, and a log of the calls the viewer makes.
 function hub(initial: Partial<HomeResponse> = {}, sessions: SessionsResponse = SESSIONS) {
-  const state: HomeResponse = { home: [], sessions: [], requests: [], ...initial }
+  const state: HomeResponse = { home: [], away: [], sessions: [], requests: [], ...initial }
   const calls: { method: string; path: string; body: unknown }[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input)

@@ -1,17 +1,16 @@
 # Workstreams for iOS
 
-The hub's app for iPhone and iPad, shown on the device as **Threadwrangler**. Home is native: the workstreams, filter, snooze and archive,
-activity and starting a workstream, all driven by the shared [core](../../packages/core). A
-workstream's page is the hub's web page in a web view, which keeps your drafts and Send; the app
-owns its composer: the reply, its pictures, dictation, Send, Undo and Retry, over a saved outbox
-(the page keeps your answers and comments). Also
-haptics, push notices and `workstreams://w/<id>` links. It is its own package: the hub's install,
-build and `mise run ci` never touch it. It runs in Expo Go (no Apple account) or as your own build
-through TestFlight.
+The hub's app for iPhone and iPad, shown on the device as **Threadwrangler**. It is native: Home, filter, snooze and archive, activity,
+starting a workstream and settings, all driven by the shared [core](../../packages/core). Only a
+workstream's content is the hub's web page in a web view, which keeps your answers, comments and
+drafts; the app owns its bars, menus and composer: the reply, its pictures, dictation, Send, Undo
+and Retry, over a saved outbox. A link in the page to anything else of the hub opens the native
+screen; other links open in the browser. There is no web version inside the app. Also haptics, push
+notices and `workstreams://w/<id>` links. It is its own package: the hub's install, build and
+`mise run ci` never touch it. It runs in Expo Go (no Apple account) or as your own build through
+TestFlight.
 
-An older hub works too: the app offers Snooze, Archive and unread marks only once the hub sends
-them, and its own composer only once the hub's page can hand it over; until then the page keeps the
-web one. Settings and push notices are under More → Web version and settings.
+An older hub gets an "Update your hub" screen.
 
 ## On an iPhone or iPad with Expo Go
 
@@ -203,8 +202,7 @@ The icon is rendered from `scripts/icon-orbit.svg` by `bun scripts/make-icons.ts
   frame post to the native message handler, so a message counts only with a random secret handed
   to the main frame after each load. A sandboxed page opened on its own gets no secret.
 - The bridge (`packages/contract/src/bridge.ts`, `page.ts`) lets the page play a haptic, register
-  for push, ask to change the hub (confirmed by a native dialog), describe itself and its drafts to
-  the composer, and add a quote or tap Undo and Retry. None opens a URL or reads the keychain. The
+  for push, describe itself and its drafts to the composer, and add a quote or tap Undo and Retry. None opens a URL or reads the keychain. The
   app's commands are raised in the page as `workstreams:command` events, only on the hub's origin.
 - Microphone and camera are for dictation and pictures you attach; in the web view they are granted
   to the hub's host only. There is no Face ID or background mode.

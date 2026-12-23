@@ -109,7 +109,8 @@ async function home(entries: HomeEntry[], onNudge?: (body: unknown) => Response,
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input)
     calls.push(`${init?.method ?? "GET"} ${path}`)
-    if (path === "/api/home") return Response.json({ home: entries, sessions: [], requests: [] })
+    if (path === "/api/home")
+      return Response.json({ home: entries, away: [], sessions: [], requests: [] })
     if (path === "/api/sessions") return Response.json({ sessions: [], lastUsed: null })
     if (path.endsWith("/nudges") && onNudge) return onNudge(JSON.parse(String(init?.body)))
     return new Response("{}", { status: 404 })
@@ -195,7 +196,8 @@ describe("Nudge on the workstream page", () => {
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const path = String(input)
       if (path.startsWith("/api/workstreams/ws")) return Response.json(v)
-      if (path === "/api/home") return Response.json({ home: [], sessions: [], requests: [] })
+      if (path === "/api/home")
+        return Response.json({ home: [], away: [], sessions: [], requests: [] })
       return new Response("{}", { status: 404 })
     }) as unknown as typeof fetch
     const host = document.createElement("div")

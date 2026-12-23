@@ -103,7 +103,6 @@ export function Wide() {
             <PageView
               key={`${open} ${loads}`}
               path={`/w/${open}`}
-              nativeMenu={!!workstream && state.features.shelf}
               onHome={() => select(null)}
               onPage={select}
             />

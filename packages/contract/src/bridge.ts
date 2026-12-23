@@ -4,7 +4,7 @@ import { type PageResult, type PageState, parsePageResult, parsePageState } from
 
 export const BRIDGE_VERSION = 1
 
-export const CAPABILITIES = ["haptics", "push", "hub-settings", "drafts"] as const
+export const CAPABILITIES = ["haptics", "push", "drafts"] as const
 export type Capability = (typeof CAPABILITIES)[number]
 
 export const HAPTICS = ["success", "warning", "light"] as const
@@ -17,7 +17,6 @@ export const REPLY_EVENT = "workstreams:reply"
 export type BridgeRequest =
   | { v: 1; id: string; type: "haptics.play"; payload: { kind: Haptic } }
   | { v: 1; id: string; type: "push.register"; payload: Record<string, never> }
-  | { v: 1; id: string; type: "hub.change"; payload: Record<string, never> }
   | { v: 1; id: string; type: "page.state"; payload: PageState }
   | { v: 1; id: string; type: "page.result"; payload: PageResult }
   // Words of the page to quote in the reply.
@@ -37,7 +36,6 @@ export type BridgeReply = {
 export const CAPABILITY_OF: Record<RequestType, Capability> = {
   "haptics.play": "haptics",
   "push.register": "push",
-  "hub.change": "hub-settings",
   "page.state": "drafts",
   "page.result": "drafts",
   "reply.quote": "drafts",

@@ -1,8 +1,9 @@
 // The page's reply bar, drawn by the app over the core's reply controller.
 import { type Reply, replyView } from "@status-hub/core"
 import type { SFSymbol } from "expo-symbols"
-import { useRef, useSyncExternalStore } from "react"
+import { useRef, useState, useSyncExternalStore } from "react"
 import { Keyboard, Pressable, StyleSheet, View } from "react-native"
+import { composerExpanded } from "../logic/composer-layout.ts"
 import { choosePicture } from "../native/pictures.ts"
 import { useStore } from "../ui/hub.tsx"
 import { Glass, Icon, T } from "../ui/kit.tsx"
@@ -33,6 +34,7 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
     reply.drafts.subscribe,
     () => reply.drafts.getSnapshot().replyImages,
   )
+  const [focused, setFocused] = useState(false)
   const caret = useRef<{ start: number; end: number } | null>(null)
   const into = useDictation((words) => {
     const at = reply.insert(words, caret.current)
@@ -52,6 +54,14 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
     else onHome()
   }
   const recording = into.state.phase === "recording"
+  const expanded = composerExpanded({
+    reply: model.reply,
+    focused,
+    text: typed,
+    pictures: images.length > 0 || state.uploads.length > 0,
+    dictation: into.state.phase,
+    error: !!view.error,
+  })
   return (
     <Glass style={styles.card}>
       <DictationStrip into={into} onUndo={state.undo === null ? null : reply.undoDictation} />
@@ -75,40 +85,46 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
           <T style={styles.meta}>{view.comments} pending comments ›</T>
         </Pressable>
       )}
-      {model.reply && (
-        <ReplyField
-          reply={reply}
-          placeholder={model.placeholder}
-          onSelection={(selection) => {
-            caret.current = selection
-          }}
-        />
-      )}
-      <Thumbs reply={reply} images={images} uploads={state.uploads} base={assets} />
-      {!!view.error && <T style={styles.error}>{view.error}</T>}
-      <View style={styles.tools}>
+      {/* One tree for both shapes, so the field keeps its focus as the rows change. */}
+      <View style={!expanded && styles.resting}>
         {model.reply && (
-          <>
-            <Tool
-              icon="photo"
-              label="Attach an image"
-              onPress={() => choosePicture(reply.addPicture)}
-            />
-            <Tool
-              icon={recording ? "stop.circle.fill" : "mic"}
-              label={recording ? "Stop recording" : "Dictate"}
-              disabled={into.state.phase === "transcribing"}
-              onPress={into.toggle}
-            />
-          </>
+          <ReplyField
+            reply={reply}
+            placeholder={expanded ? model.placeholder : "Reply…"}
+            compact={!expanded}
+            onFocusChange={setFocused}
+            onSelection={(selection) => {
+              caret.current = selection
+            }}
+          />
         )}
-        <Actions
-          model={model}
-          disabled={view.disabled}
-          busy={sender.sending || state.uploads.length > 0}
-          onPrimary={primary}
-          onSend={post}
-        />
+        <Thumbs reply={reply} images={images} uploads={state.uploads} base={assets} />
+        {!!view.error && <T style={styles.error}>{view.error}</T>}
+        <View style={[styles.tools, !expanded && styles.beside, !model.reply && styles.alone]}>
+          {expanded && model.reply && (
+            <>
+              <Tool
+                icon="photo"
+                label="Attach an image"
+                onPress={() => choosePicture(reply.addPicture)}
+              />
+              <Tool
+                icon={recording ? "stop.circle.fill" : "mic"}
+                label={recording ? "Stop recording" : "Dictate"}
+                disabled={into.state.phase === "transcribing"}
+                onPress={into.toggle}
+              />
+            </>
+          )}
+          <Actions
+            model={model}
+            disabled={view.disabled}
+            busy={sender.sending || state.uploads.length > 0}
+            compact={!expanded && model.reply}
+            onPrimary={primary}
+            onSend={post}
+          />
+        </View>
       </View>
     </Glass>
   )
@@ -130,7 +146,10 @@ function Tool(props: { icon: SFSymbol; label: string; disabled?: boolean; onPres
 
 const styles = StyleSheet.create({
   card: { marginHorizontal: 8, marginVertical: 6, padding: 10, borderRadius: 26 },
+  resting: { flexDirection: "row", alignItems: "center", gap: 6 },
   tools: { flexDirection: "row", alignItems: "center" },
+  beside: { flexShrink: 1 },
+  alone: { flex: 1 },
   tool: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
   sent: { flexDirection: "row", gap: 14, paddingHorizontal: 8, paddingBottom: 6 },
   meta: { fontSize: 13, color: color.mutedForeground },
