@@ -52,3 +52,10 @@ export function shelfKey(e: KeyboardEvent): "snooze" | "archive" | null {
 }
 
 export type { ShelfAction }
+
+// The page went away. Skipped when it is only drawn again in another layout.
+export function leavePage(id: string): void {
+  queueMicrotask(() => {
+    if (location.pathname !== `/w/${id}`) void shelfActions.leave(id, () => {})
+  })
+}

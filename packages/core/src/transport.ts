@@ -125,6 +125,12 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
       })
       if (res.status !== 204) throw await refused(res)
     },
+    // True when leaving the page archived it. A lost call leaves it for the next visit.
+    leave: (workstream: string): Promise<boolean> =>
+      send(`/api/workstreams/${part(workstream)}/leave`, "POST", {}).then(
+        async (res) => res.ok && ((await res.json()) as { archived?: boolean }).archived === true,
+        () => false,
+      ),
     // Resolves with the hub's answer, whatever it is; rejects only when none came.
     nudge: async (workstream: string, id: string) => {
       const res = await send(`/api/w/${part(workstream)}/nudges`, "POST", { id })

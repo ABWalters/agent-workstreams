@@ -1,5 +1,6 @@
 // The rules of the hub: what a workstream, page, block, notification and response may be, and
 // what happens when one changes. The MCP tools and the viewer are thin adapters over this class.
+
 import { createHash } from "node:crypto"
 import { existsSync } from "node:fs"
 import type { ReadRequest } from "@status-hub/contract"
@@ -27,6 +28,7 @@ import {
   type Response,
   type SentSend,
   type SessionSummary,
+  type Settings,
   type Stale,
   type Stopped,
   storedAnswerKey,
@@ -37,6 +39,7 @@ import {
   type Workstream,
   type WorkstreamView,
 } from "@status-hub/contract"
+import { TIDY_DEFAULTS } from "@status-hub/core"
 import { askFingerprint, currentFingerprint } from "@status-hub/pages/fingerprint"
 import {
   ADVICE,
@@ -92,6 +95,7 @@ import type { SessionProbe } from "./sessions.ts"
 import { settleBlock } from "./settle.ts"
 import { Shelf, TELL_MS } from "./shelf.ts"
 import { NUDGE_COOLDOWN_MINUTES, nudgeText, STALE_MINUTES, staleOf } from "./stale.ts"
+import { Tidy, type TidyPage } from "./tidy.ts"
 import { Reminders, type Unupdated, unupdatedSince } from "./upkeep.ts"
 import type { WakeResult, Waker } from "./wake.ts"
 
@@ -134,9 +138,26 @@ export type HubOptions = {
   // Minutes between two nudges of one workstream (default NUDGE_COOLDOWN_MINUTES).
   nudgeCooldownMinutes?: number
   // What the user set in Settings; it wins over holdMs and staleMinutes above.
-  chosen?: () => { undoSeconds?: number; nudgeMinutes?: number }
+  chosen?: () => Partial<Settings>
   // How long after the user archives the agent is told (default TELL_MS).
   tellMs?: number
+}
+
+// What tidying reads when a setting is not chosen.
+const TIDY_SETTINGS: Settings = {
+  ...TIDY_DEFAULTS,
+  quietDays: [],
+  windows: [],
+  zone: "UTC",
+  zoneMode: "auto",
+  pauseUntil: null,
+  skipUntil: null,
+  after: "summary",
+  notify: { needs: false, finished: false },
+  nudgeMinutes: STALE_MINUTES,
+  undoSeconds: 5,
+  languages: [],
+  model: "",
 }
 
 const ACTIVE_STATES = ["active", "waiting", "blocked"] as const
@@ -183,6 +204,8 @@ export class Hub {
   readonly desk: Desk
   // The user's Snooze and Archive.
   readonly shelf: Shelf
+  // Archiving and nudging by itself.
+  readonly tidy: Tidy
 
   constructor(
     private readonly store: Store,
@@ -207,6 +230,15 @@ export class Hub {
       openQuestions: (page) => this.openQuestions(page),
       tell: (page, text) => this.tellAgent(page, text),
       changed: (id, quiet) => this.changed(id, undefined, undefined, true, quiet),
+    })
+    this.tidy = new Tidy({
+      store,
+      now: this.now,
+      rules: () => ({ ...TIDY_SETTINGS, ...this.chosen() }),
+      look: (id) => this.tidyLook(id),
+      sessionGone: (page) => this.sessionsGone(page),
+      nudge: (id) => this.nudge(id, undefined, true),
+      archive: (id, reason, undoable) => this.shelf.autoArchive(id, reason, undoable),
     })
     this.desk = new Desk({
       root: store.root,
@@ -1430,7 +1462,7 @@ export class Hub {
   // subscribed listener hears an `answers` event of kind nudge, else the holder or owner session is
   // woken directly. A repeat with the same `clientId` returns the nudge already made; a second
   // nudge within the cooldown is refused (429). The result says what became of it.
-  async nudge(id: string, clientId?: string): Promise<NudgeView> {
+  async nudge(id: string, clientId?: string, auto = false): Promise<NudgeView> {
     if (clientId !== undefined) {
       if (!isBatchId(clientId)) throw new HubError(`"${clientId}" is not a nudge id (a ULID)`)
       const known = this.getBatch(clientId)
@@ -1473,10 +1505,10 @@ export class Hub {
         holdUntil: at.toISOString(),
         state: "held",
         items: 0,
-        prompt: nudgeText(page.title, id, stale.minutes),
+        prompt: nudgeText(page.title, id, stale.minutes, auto),
         wake: null,
         responses: [],
-        nudge: { idleMinutes: stale.minutes },
+        nudge: { idleMinutes: stale.minutes, ...(auto ? { auto: true as const } : {}) },
       })
       await this.send(id, batchId)
     } finally {
@@ -1485,6 +1517,36 @@ export class Hub {
     const done = this.getBatch(batchId)
     if (!done) throw notFound(`nudge "${batchId}"`)
     return nudgeViewOf(done, this.nudgeCooldownMs, NO_LISTENER)
+  }
+
+  private tidyLook(id: string): TidyPage {
+    const page = this.page(id)
+    const events = this.store.readEvents(id)
+    const batches = this.store.readBatches(id)
+    const turn = this.turnFor(page, liveEvents(page.blocks, events))
+    const kind = displayStatus(page.state, turn).kind
+    const failedSend = batches.some((b) => !b.nudge && b.state === "undelivered")
+    return {
+      page,
+      batches,
+      withAgent: kind === "agent",
+      waitingOnUser:
+        kind === "needs" || kind === "blocked" || failedSend || this.unanswered(id) > 0,
+      lastAgentWrite: this.lastAgentWrite(page, events),
+      unread: (() => {
+        const counts = readCounts(this.pageText(page), loadReads(this.store.dir(id)))
+        return !counts.opened || counts.fresh + counts.updated > 0
+      })(),
+    }
+  }
+
+  // True when the owner, and the holder if there is another, are both known to have ended.
+  private async sessionsGone(page: Page): Promise<boolean> {
+    const sessions = [...new Set([page.owner, page.holder?.session])].filter((s) => s != null)
+    for (const session of sessions) {
+      if ((await this.probe(session)).status !== "gone") return false
+    }
+    return sessions.length > 0
   }
 
   private nudgesFor(id: string): NudgeView[] {
@@ -1944,7 +2006,7 @@ function summaryOf(archive: Archive): ArchiveSummary {
 }
 
 function toWorkstream(page: Page): Workstream {
-  const { blocks: _blocks, revision: _revision, ...rest } = page
+  const { blocks: _blocks, revision: _revision, kept: _kept, ...rest } = page
   return rest
 }
 

@@ -71,7 +71,7 @@ function nudgeRows(entries: HomeEntry[], now: number): ActivityRow[] {
       {
         id: `${entry.workstream.id}:nudge:${n.id}`,
         title: entry.workstream.title,
-        text: `You nudged · ${NUDGE_RESULT[n.state]}`,
+        text: `${n.auto ? "Nudged automatically" : "You nudged"} · ${NUDGE_RESULT[n.state]}`,
         changes: "",
         at: n.at,
         tone: "neutral" as const,

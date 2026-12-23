@@ -248,6 +248,10 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     res.end()
     return
   }
+  if (parts[2] === "leave" && parts.length === 3) {
+    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
+    return json(res, 200, { archived: hub.tidy.leave(id) })
+  }
   // The user's Snooze, Archive, End snooze, Restore and Undo.
   if (parts[2] === "shelf" && parts.length === 3) {
     if (req.method !== "POST") return json(res, 405, { error: "use POST" })

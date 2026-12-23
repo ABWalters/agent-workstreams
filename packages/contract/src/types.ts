@@ -20,8 +20,9 @@ export type Workstream = {
   createdAt: string
   updatedAt: string
   // Set while the workstream is shelved: hidden from Home, page and history kept (hub/lifecycle.ts).
-  // `by` is "user" for the viewer's Archive; `tell` is when the agent is still to be told of it.
-  archived?: { at: string; reason: string; by?: "user"; tell?: string }
+  // `by` is "user" for the viewer's Archive and "hub" for tidying; `tell` is when the agent is
+  // still to be told of the user's.
+  archived?: { at: string; reason: string; by?: "user" | "hub"; tell?: string }
   // Set while the user has put it off (hub/shelf.ts). `open` names the questions open then.
   // Without `until` it waits for the agent's reply, not for a time.
   snoozed?: { at: string; until?: string; open: string[] }
@@ -205,7 +206,7 @@ export type Batch = {
   digest?: string
   // Set on a nudge: a record of the user asking the agent for an update, not a send. It has no
   // items, never counts as a send or hands over the turn, and rides the same routing and wake.
-  nudge?: { idleMinutes: number }
+  nudge?: { idleMinutes: number; auto?: true }
 }
 
 // A workstream that has gone quiet while the agent owns the turn: `since` is when the agent last
@@ -218,6 +219,8 @@ export type Stopped = { why: "ended" | "quiet"; at: string }
 // nudge again; null after a failed one, which may be retried at once.
 export type NudgeState = "delivered" | "no_listener" | "failed"
 export type NudgeView = {
+  // Set when the hub nudged, not the user.
+  auto?: true
   id: string
   at: string
   state: NudgeState

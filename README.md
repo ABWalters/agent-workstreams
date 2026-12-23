@@ -120,6 +120,26 @@ not stale and send no push; both are listed under the cards.
 - The viewer posts `{"action": "snooze" | "archive" | "end" | "restore" | "undo", "until": <time> | "reply"}` to
   `POST /api/workstreams/<id>/shelf`, behind the same Host and Origin guards as every write.
 
+## Tidying by itself
+
+The local hub puts finished and abandoned workstreams away, silently: no push, and the agent is not
+told. Each rule can be changed or turned off in Settings → Tidy up. Archived ones come back when the
+agent writes. Nothing waiting on you is touched, nor anything snoozed.
+
+- **Finished and read** is archived when you leave its page, with Undo.
+- **Finished and not archived** that way is archived 7 days after the agent's last write.
+- **With agent and quiet for 4 hours:** the hub nudges it, at most twice, 4 hours apart, never during
+  quiet hours or a pause. Each nudge wakes the session. At most one automatic nudge every 5 minutes
+  goes out across all workstreams.
+- **Still silent a day after the last nudge,** or its session is gone: archived, marked
+  "agent stopped responding".
+- **On the first start,** workstreams already quiet for over a day get one nudge each, the most
+  recently quiet first, 5 minutes apart, then are archived a day later if still silent. Finished ones
+  older than 7 days and ones whose session is gone are archived at once.
+
+An Undo or Restore keeps a workstream until its agent writes again. The rules are in
+`packages/core/src/tidy.ts`; `tidy.json` in the data root records when tidying first ran.
+
 ## Settings and quiet times
 
 Settings are in the app (⋯ → Settings) and, without the device ones, in the browser at `/settings`.

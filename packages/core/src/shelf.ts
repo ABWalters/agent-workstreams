@@ -82,7 +82,9 @@ export function seeBack(w: Workstream, storage: StoragePort): void {
 
 // Who archived it, and when or why.
 export function archivedLine(a: NonNullable<Workstream["archived"]>, now = new Date()): string {
-  return a.by === "user" ? `You, ${sayTime(new Date(a.at), now)}` : `Agent: ${a.reason}`
+  const at = sayTime(new Date(a.at), now)
+  if (a.by === "hub") return `Tidied: ${a.reason}, ${at}`
+  return a.by === "user" ? `You, ${at}` : `Agent: ${a.reason}`
 }
 
 export function said(action: ShelfAction, until?: string): string {
@@ -115,6 +117,12 @@ export function createShelfActions(transport: TransportPort, notices: Notices) {
       offerUndo(id, said(action, until), reread)
       reread()
       return true
+    },
+    // The user left a page. The hub archives it if it is finished and read; then offer Undo.
+    async leave(id: string, reread: () => void): Promise<void> {
+      if (!(await transport.leave(id))) return
+      offerUndo(id, "Archived: finished", reread)
+      reread()
     },
     // Without a notice here: the caller leaves the screen and offers the Undo on the next one.
     async put(id: string, action: ShelfAction, until?: string): Promise<boolean> {

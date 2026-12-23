@@ -16,11 +16,13 @@ import { List } from "./List.tsx"
 import { homeMenu } from "./menu.ts"
 import { Overview } from "./Overview.tsx"
 import { Snack } from "./Snack.tsx"
+import { useLeave } from "./useLeave.ts"
 
 export function Wide() {
   const hub = useHub()
   const state = useStore(hub.home)
   const open = useStore(hub.selection)
+  useLeave(open ?? null)
   const insets = useSafeAreaInsets()
   const [side, setSide] = useState(true)
   const [loads, setLoads] = useState(0)

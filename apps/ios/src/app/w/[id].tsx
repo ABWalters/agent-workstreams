@@ -7,6 +7,7 @@ import { StyleSheet, View } from "react-native"
 import { isWorkstreamId } from "../../../../../packages/contract/src/ids.ts"
 import { pageMenu } from "../../dashboard/actions.ts"
 import { Snack } from "../../dashboard/Snack.tsx"
+import { useLeave } from "../../dashboard/useLeave.ts"
 import { useWide } from "../../dashboard/useWide.ts"
 import { useHub, useStore } from "../../ui/hub.tsx"
 import { PageView } from "../../ui/PageView.tsx"
@@ -25,6 +26,8 @@ export default function Page() {
   const around = useQueue(id)
   const step = (to: string) => router.replace({ pathname: "/w/[id]", params: { id: to } })
   const workstream = [...state.all, ...state.away].find((e) => e.workstream.id === id)?.workstream
+
+  useLeave(!wide && valid ? id : null)
 
   useEffect(() => {
     if (workstream) seeBack(workstream, hub.ports.storage)
