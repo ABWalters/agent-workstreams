@@ -1,0 +1,75 @@
+.zoomable {
+  position: relative;
+  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+}
+.zoomable[data-fill] {
+  width: auto;
+}
+.zoomable > img {
+  display: block;
+}
+@media (pointer: fine) {
+  .zoomable > img {
+    cursor: zoom-in;
+  }
+}
+.zoom-open {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+}
+/* The corner button is drawn small to cover less of the picture; its touch area is still 44 px. */
+.zoom-open .code-tool {
+  width: 32px;
+  height: 32px;
+}
+.zoom-tools .code-tool {
+  width: 44px;
+  height: 44px;
+}
+.zoom-open .code-tool,
+.zoom-tools .code-tool {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-float);
+}
+.zoom {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--card);
+}
+.zoom-tools {
+  position: absolute;
+  top: max(0.5rem, env(safe-area-inset-top));
+  right: max(0.5rem, env(safe-area-inset-right));
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+}
+.zoom-stage {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: calc(env(safe-area-inset-top) + 4rem) 0.75rem 0.75rem;
+}
+.zoom-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.zoom[data-big] .zoom-stage img {
+  width: 250%;
+  height: auto;
+  max-width: none;
+  cursor: zoom-out;
+}

@@ -9,7 +9,8 @@ import {
   patchText,
 } from "../../shared/code-model.ts"
 import { type Part, wordDiff } from "../diff.ts"
-import { CodeShell, type LineComments, lineText, Toks } from "./CodeBlock.tsx"
+import { type LineComments, lineText, Toks } from "./CodeBlock.tsx"
+import { CodeScroll, CodeShell, ToolButton } from "./CodeShell.tsx"
 import { Icon } from "./ui.tsx"
 
 const FOLD_ROWS = 400
@@ -84,7 +85,7 @@ function FileView(props: { n: number; file: DiffFileView; open: boolean; lc?: Li
         <span class="diff-del">−{f().dels}</span>
       </button>
       <Show when={open()}>
-        <div class="code-scroll">
+        <CodeScroll>
           <For each={f().hunks}>
             {(h, k) => {
               const rows = createMemo(() => marks(h.rows))
@@ -115,7 +116,7 @@ function FileView(props: { n: number; file: DiffFileView; open: boolean; lc?: Li
           <Show when={f().hunks.length === 0}>
             <p class="px-3 py-2 text-caption text-muted-foreground">No line changes.</p>
           </Show>
-        </div>
+        </CodeScroll>
       </Show>
     </section>
   )
@@ -194,14 +195,14 @@ export function DiffBlock(props: {
       title={props.title ?? "Diff"}
       note={`${props.files.length} ${props.files.length === 1 ? "file" : "files"} +${adds()} −${dels()}`}
       copy={text}
+      copyLabel="Copy patch"
+      wraps={props.files.every((f) => /\.(md|mdx|markdown|txt)$/i.test(f.path))}
       tools={
-        <button
-          type="button"
-          class="code-tool"
+        <ToolButton
+          icon={all() === "shut" ? "unfold" : "fold"}
+          label={all() === "shut" ? "Unfold all" : "Fold all"}
           onClick={() => setAll(all() === "shut" ? "open" : "shut")}
-        >
-          {all() === "shut" ? "Unfold all" : "Fold all"}
-        </button>
+        />
       }
     >
       <For each={props.files}>

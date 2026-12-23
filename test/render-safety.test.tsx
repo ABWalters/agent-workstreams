@@ -71,7 +71,7 @@ describe("inline SVG", () => {
     const svg = `<svg onload="alert(1)"><script>alert(2)</script><rect width="5" height="5"/></svg>`
     render(() => <Image svg={svg} alt="hostile" />, container as unknown as Element)
     expect(container.querySelector("script")).toBeNull()
-    expect(container.querySelector("svg")).toBeNull()
+    expect(container.querySelector("svg:not(.lucide)")).toBeNull()
     const img = container.querySelector("img")
     expect(img?.getAttribute("src")?.startsWith("data:image/svg+xml")).toBe(true)
     expect(img?.getAttribute("alt")).toBe("hostile")
