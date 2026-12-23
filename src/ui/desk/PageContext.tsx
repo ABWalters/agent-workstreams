@@ -17,7 +17,8 @@ export function PageContext(props: {
   changes: Changes
   entries: HomeEntry[]
 }) {
-  const stops = () => props.items.filter((i) => i.kind === "question" || i.kind === "action")
+  const stops = () =>
+    props.items.filter((i) => i.kind === "question" || i.kind === "action" || i.kind === "message")
   const changed = () => props.changes.unread()
   const others = () => sameSession(props.entries, props.id)
   const label = () => sessionLabel(props.session)
