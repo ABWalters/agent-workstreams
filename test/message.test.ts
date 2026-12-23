@@ -120,3 +120,18 @@ Hi
   const long = mailto({ to: "a@b.example", subject: "S", body: "x".repeat(3000) })
   expect(long).toMatchObject({ full: false, href: "mailto:a@b.example?subject=S" })
 })
+
+test("a message added again does not inherit the old approval, and sent carries its text", async () => {
+  const { hub, ws, block, decide } = setup()
+  await decide("approve")
+  hub.removeBlock(ws, "m")
+  hub.putBlock(ws, "m", email("Hi Mara"))
+  expect(block()?.message?.status).toBe("waiting")
+  expect(hub.responses({ workstream: ws }).responses[0]?.current).toBe(false)
+  const sent = email("Hi Mara", 'send="agent" sent="2026-12-23T10:00:00Z"')
+  expect(() => hub.putBlock(ws, "m", sent)).toThrow(/not approved/)
+  hub.putBlock(ws, "m", email("Hi Mara", 'send="agent" failed="No access"'))
+  const content = { to: "Mara <mara@tents.example>", subject: "Hold the date?", body: "Edited" }
+  await decide("sent", { edit: content })
+  expect(block()?.message).toMatchObject({ status: "sent", content: { body: "Edited" } })
+})

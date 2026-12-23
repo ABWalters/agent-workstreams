@@ -1302,8 +1302,10 @@ export class Hub {
 
   // Whether the block still holds the draft that was approved, or the approved text itself.
   private stillDraft(r: Response): boolean {
-    const shape = r.block ? this.shapeOf(r.workstream, r.block) : undefined
-    const interactive = shape?.interactive
+    // A block removed and added again is a new instance: earlier approvals are not its own.
+    const ref = this.page(r.workstream).blocks.find((block) => block.id === r.block)
+    if (!ref || r.at < (ref.since ?? "")) return false
+    const interactive = this.shapeOf(r.workstream, ref.id)?.interactive
     return interactive?.type === "message" && covers(r, messageFingerprint(interactive))
   }
 
@@ -1319,7 +1321,8 @@ export class Hub {
         .map((b) => b.id),
     )
     const print = messageFingerprint(message)
-    const approved = decisionsOn(this.store.readEvents(id), block.block).some(
+    const events = liveEvents(this.page(id), this.store.readEvents(id))
+    const approved = decisionsOn(events, block.block).some(
       (r) => r.approved === print && !held.has(r.batch),
     )
     if (!approved) {

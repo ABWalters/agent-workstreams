@@ -240,7 +240,7 @@ export function MessageCard(props: { block: BlockView; actions: Actions }) {
                 Back
               </Button>
               <span class="msg-space" />
-              <Button class="msg-main" onClick={() => decide("sent")}>
+              <Button class="msg-main" onClick={() => decide("sent", { edit: shown() })}>
                 Mark as sent
               </Button>
             </div>
