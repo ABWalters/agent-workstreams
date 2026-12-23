@@ -131,6 +131,14 @@ describe("a shell that owns the composer", () => {
     expect(page.app.drafts.getSnapshot().reply).toBe("")
   })
 
+  // The hub is updated before the apps on people's phones are.
+  test("an app from before #31 still reads the page's state, so it keeps its composer", async () => {
+    const page = open(["drafts"])
+    await until(() => page.app.getSnapshot().page !== null)
+    // Its parser takes a string or null here, and nothing else.
+    expect(page.app.getSnapshot().page?.held).toBeNull()
+  })
+
   test("a field of the page takes the screen", async () => {
     const page = open(["drafts"])
     await until(() => page.app.getSnapshot().page !== null)
