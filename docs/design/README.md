@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-23 | [Removed blocks take less room](2026-12-23-removed-blocks/README.md) | B, one line per place; neighbours removed together share it. |
 | 2026-12-23 | [Settings and quiet times](2026-12-23-settings/README.md) | A, one page with a week line; one summary when quiet ends. |
 | 2026-12-22 | [Snooze and Archive](2026-12-22-snooze-archive/README.md) | A, two buttons on a swipe, with a ⋯ menu for pointer and keyboard. |
 | 2026-12-22 | [Session filter and collapsible headings](2026-12-22-filter-headings/README.md) | Filter B, the button with a names line; headings B, the chevron after the title. |

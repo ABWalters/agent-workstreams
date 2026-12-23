@@ -56,6 +56,17 @@ describe("what changed since you last read", () => {
     expect(counts(hub)).toEqual({ opened: true, fresh: 1, updated: 2 })
   })
 
+  test("a removed block read and marked unread keeps its place", () => {
+    const hub = page("Nine.", "Parking.", "Stalls.", "Money.")
+    hub.markRead("fair", { action: "open" })
+    hub.removeBlock("fair", "b2")
+    readAll(hub)
+    hub.putBlock("fair", "b1", "Ten.")
+    readAll(hub)
+    hub.markRead("fair", { action: "unread", ids: ["b2"] })
+    expect(entries(hub).find((e) => e.id === "b2")?.after).toBe("b1")
+  })
+
   test("an edit taken back is no change", () => {
     const hub = page("Nine.")
     hub.markRead("fair", { action: "open" })

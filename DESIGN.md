@@ -115,7 +115,11 @@ text that differs from it: every edit is marked, and an edit taken back is not.
 - **Show changes.** Added words are tinted and underlined, removed words grey and struck through,
   inside paragraphs, lists and table cells. A heavy rewrite, a changed card, diagram or code block
   shows Before and Now instead: side by side on a wide screen. A line says when you last read it.
-- **Removed.** One dashed line in the old place, "Show" opens the old text. It goes when you leave.
+- **Removed.** The blocks removed from one place share one slim line there, with the margin bar.
+  One block: "Removed", its name and "Show". More: "N removed" and the names; the line opens a
+  list, and each row opens its old text. They are read as one, open or closed. "Mark unread" is in
+  the opened line and marks them all; the changes list still does single blocks, and a name there
+  opens the list at that row. The line goes when you leave.
 - **New page.** A page never opened gets one "New page" badge by the status, and no block marks.
 - **N changes · Next.** A white pill above the reply box, left. "Next" (or `u`) puts the next unread
   change at the top; the count opens the list with "Mark all read" and "Mark unread". At zero it says

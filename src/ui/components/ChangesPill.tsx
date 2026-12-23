@@ -7,6 +7,7 @@ import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Sh
 import type { Changes, Mark } from "../changes.ts"
 import "../changes.css"
 import { REVEAL } from "../sent.ts"
+import { OPEN_REMOVED } from "./RemovedLine.tsx"
 import { Icon } from "./ui.tsx"
 
 const ALL_READ_MS = 1600
@@ -37,11 +38,14 @@ export function ChangesPill(props: {
     ),
   )
 
-  const element = (id: string) => document.querySelector<HTMLElement>(`[data-change="${id}"]`)
-  const go = (id: string) => {
+  const element = (id: string) => document.querySelector<HTMLElement>(`[data-change~="${id}"]`)
+  // `open` also opens the line that holds a removed block, and scrolls to its row.
+  const go = (id: string, open = false) => {
     document.dispatchEvent(new CustomEvent(REVEAL, { detail: id }))
+    if (open) document.dispatchEvent(new CustomEvent(OPEN_REMOVED, { detail: id }))
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    element(id)?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" })
+    const row = open ? document.querySelector<HTMLElement>(`[data-removed="${id}"]`) : null
+    ;(row ?? element(id))?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" })
   }
   // Unread changes in page order; the first below the top of the screen is next.
   const next = () => {
@@ -145,7 +149,7 @@ export function ChangesPill(props: {
                       classList={{ "text-muted-foreground": m.read, "font-medium": !m.read }}
                       onClick={() => {
                         props.onOpen(false)
-                        go(m.id)
+                        go(m.id, true)
                       }}
                     >
                       {name(m)}
