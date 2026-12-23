@@ -364,6 +364,10 @@ export type KnownSession = {
   status: SessionStatus
   workstreams: number
 }
+// The session a page belongs to (its owner's main chat). Null in PageResponse when it has none.
+export type PageSession = Pick<KnownSession, "id" | "title" | "project" | "status">
+export type PageResponse = WorkstreamView & { session: PageSession | null }
+
 export type SessionsResponse = { sessions: KnownSession[]; lastUsed: string | null }
 
 // A "start a workstream" request: held (undo is open), waiting (delivered, no workstream yet),

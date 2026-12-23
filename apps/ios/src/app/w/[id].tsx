@@ -11,6 +11,7 @@ import { useWide } from "../../dashboard/useWide.ts"
 import { useHub, useStore } from "../../ui/hub.tsx"
 import { PageView } from "../../ui/PageView.tsx"
 import { color } from "../../ui/theme.ts"
+import { useQueue } from "../../ui/useQueue.ts"
 
 const home = () => router.dismissTo("/")
 
@@ -21,6 +22,8 @@ export default function Page() {
   const wide = useWide()
   const [loads, setLoads] = useState(0)
   const valid = isWorkstreamId(id)
+  const around = useQueue(id)
+  const step = (to: string) => router.replace({ pathname: "/w/[id]", params: { id: to } })
   const workstream = [...state.all, ...state.away].find((e) => e.workstream.id === id)?.workstream
 
   useEffect(() => {
@@ -36,8 +39,20 @@ export default function Page() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "", headerStyle: { backgroundColor: color.background } }} />
-      {workstream && (
-        <Stack.Toolbar placement="right">
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button
+          icon="chevron.left"
+          accessibilityLabel="Previous in queue"
+          disabled={!around.previous}
+          onPress={() => around.previous && step(around.previous)}
+        />
+        <Stack.Toolbar.Button
+          icon="chevron.right"
+          accessibilityLabel="Next in queue"
+          disabled={!around.next}
+          onPress={() => around.next && step(around.next)}
+        />
+        {workstream && (
           <Stack.Toolbar.Button
             icon="ellipsis"
             accessibilityLabel="Snooze or archive"
@@ -45,8 +60,8 @@ export default function Page() {
               pageMenu(hub, workstream, { reload: () => setLoads((n) => n + 1), after: home })
             }
           />
-        </Stack.Toolbar>
-      )}
+        )}
+      </Stack.Toolbar>
       <Snack sends={false} />
       <PageView
         key={loads}

@@ -252,7 +252,7 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     res.end()
     return
   }
-  if (req.method === "GET" && parts.length === 2) return json(res, 200, hub.view(id))
+  if (req.method === "GET" && parts.length === 2) return json(res, 200, await hub.pageView(id))
   if (req.method === "GET" && parts[2] === "archive" && parts[3] && parts.length === 4) {
     return json(res, 200, hub.archiveView(id, parts[3]))
   }

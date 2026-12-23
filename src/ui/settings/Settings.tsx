@@ -27,47 +27,49 @@ export function Settings() {
   const devices = () => state().data?.devices ?? 0
   return (
     <>
-      <TopBar back />
+      <TopBar back column />
       <main class="page-single pb-24">
-        <Headline state={state()} now={now()} />
-        <Show when={state().data}>
-          {(data) => (
-            <>
-              <Quiet value={data().settings} now={now()} off={off()} />
-              <Section title="Notify me when" off={off()}>
-                <Row
-                  label="An agent needs you"
-                  note="It asks or is blocked. At most one notification every 30 minutes, none while you use the app."
-                >
-                  <Toggle
-                    label="An agent needs you"
-                    on={data().settings.notify.needs}
-                    change={(needs) => void settings.save({ notify: { needs } })}
-                  />
-                </Row>
-                <Row label="A workstream finishes">
-                  <Toggle
-                    label="A workstream finishes"
-                    on={data().settings.notify.finished}
-                    change={(finished) => void settings.save({ notify: { finished } })}
-                  />
-                </Row>
-              </Section>
-              <Show when={devices() > 0}>
-                <Section title="Devices">
+        <div class="page-column">
+          <Headline state={state()} now={now()} />
+          <Show when={state().data}>
+            {(data) => (
+              <>
+                <Quiet value={data().settings} now={now()} off={off()} />
+                <Section title="Notify me when" off={off()}>
                   <Row
-                    label={`${devices()} ${devices() === 1 ? "device gets" : "devices get"} notifications`}
-                    note="Turn one off in the app on that device"
-                  />
+                    label="An agent needs you"
+                    note="It asks or is blocked. At most one notification every 30 minutes, none while you use the app."
+                  >
+                    <Toggle
+                      label="An agent needs you"
+                      on={data().settings.notify.needs}
+                      change={(needs) => void settings.save({ notify: { needs } })}
+                    />
+                  </Row>
+                  <Row label="A workstream finishes">
+                    <Toggle
+                      label="A workstream finishes"
+                      on={data().settings.notify.finished}
+                      change={(finished) => void settings.save({ notify: { finished } })}
+                    />
+                  </Row>
                 </Section>
-              </Show>
-              <Voice data={data()} off={off()} />
-              <Section title="Hub">
-                <Row label={location.host} note={off() ? "Not connected" : "Connected"} />
-              </Section>
-            </>
-          )}
-        </Show>
+                <Show when={devices() > 0}>
+                  <Section title="Devices">
+                    <Row
+                      label={`${devices()} ${devices() === 1 ? "device gets" : "devices get"} notifications`}
+                      note="Turn one off in the app on that device"
+                    />
+                  </Section>
+                </Show>
+                <Voice data={data()} off={off()} />
+                <Section title="Hub">
+                  <Row label={location.host} note={off() ? "Not connected" : "Connected"} />
+                </Section>
+              </>
+            )}
+          </Show>
+        </div>
       </main>
       <Snackbar />
     </>
