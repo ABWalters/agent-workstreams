@@ -23,6 +23,8 @@ const entry = (id: string, title: string) => ({
   nudge: null,
 })
 
+const snoozed = { ...entry("seed", "Seed order").workstream, snoozed: { at: "", open: [] } }
+
 const until = async (check: () => boolean) => {
   for (let i = 0; i < 100; i++) {
     if (check()) return
@@ -38,7 +40,8 @@ test("a row opens its page beside the list, and [ hides the list", async () => {
     asked.push(path)
     if (path === "/api/home") {
       const home = [entry("tiles", "Offline maps"), entry("frost", "Frost alert")]
-      return Response.json({ home, away: [], sessions: [], requests: [] })
+      const away = [{ ...entry("seed", "Seed order"), workstream: snoozed }]
+      return Response.json({ home, away, sessions: [], requests: [] })
     }
     if (path === "/api/sessions") return Response.json({ sessions: [], lastUsed: null })
     // The page's own content is not what this is about.
@@ -57,6 +60,9 @@ test("a row opens its page beside the list, and [ hides the list", async () => {
   await until(() => row()?.getAttribute("aria-current") === "true")
   expect(dom.win.location.pathname).toBe("/w/frost")
   await until(() => asked.includes("/api/workstreams/frost"))
+  // Beside a page, the list's links still name Home.
+  const away = container.querySelector<HTMLAnchorElement>('.desk-left a[href$="#snoozed"]')
+  expect(away?.getAttribute("href")).toBe("/#snoozed")
   // The list was not rebuilt.
   expect(container.querySelector('[data-row="tiles"]')).not.toBeNull()
 

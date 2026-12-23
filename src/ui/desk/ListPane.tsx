@@ -98,7 +98,7 @@ export function ListPane(props: {
               </button>
             </p>
           </Show>
-          <AwayLinks entries={props.state.away} />
+          <AwayLinks entries={props.state.away} base="/" />
           <a href="/settings" class="inline-flex min-h-11 items-center text-small text-link">
             Settings
           </a>

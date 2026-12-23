@@ -4,7 +4,7 @@ import type { HomeEntry, PageSession } from "@status-hub/contract"
 import { type AttentionItem, deskRow, sameSession, sessionLabel } from "@status-hub/core"
 import { For, Show } from "solid-js"
 import type { Changes } from "../changes.ts"
-import { jumpToBlock } from "../components/jump.ts"
+import { jumpToBlock, showChange } from "../components/jump.ts"
 import { Orb } from "../components/Orb.tsx"
 import { pageHref } from "./route.ts"
 
@@ -54,7 +54,10 @@ export function PageContext(props: {
             <button
               type="button"
               class="text-link text-small"
-              onClick={() => jumpToBlock(changed()[0]?.id ?? "")}
+              onClick={() => {
+                const first = changed()[0]
+                if (first) showChange(first.id, first.kind === "removed")
+              }}
             >
               Show
             </button>
