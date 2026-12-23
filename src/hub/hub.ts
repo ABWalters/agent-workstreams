@@ -1730,6 +1730,7 @@ export class Hub {
       ...(steps.length > 0 ? { steps } : {}),
       answered: questions ? questions.every((q) => q.answered) : single.length > 0,
       chosen: single.at(-1)?.choice ?? [],
+      ...(single.at(-1)?.skipped ? { skipped: true } : {}),
       ...(single.at(-1)?.text ? { text: single.at(-1)?.text } : {}),
       ...(questions ? { questions } : {}),
       ...(fingerprint ? { fingerprint } : {}),
@@ -1955,6 +1956,7 @@ function questionStates(asks: GroupedAsk[], answers: Response[]): QuestionState[
       id: ask.id,
       answered: last !== undefined,
       chosen: last?.choice ?? [],
+      ...(last?.skipped ? { skipped: true } : {}),
       ...(last?.text ? { text: last.text } : {}),
       fingerprint: askFingerprint(ask),
     }
@@ -1988,6 +1990,7 @@ function responseOf(workstream: string, batch: string, at: Date, item: CheckedIt
     block: item.block,
     ...(item.question ? { question: item.question } : {}),
     choice: item.choice,
+    ...(item.skipped ? { skipped: true } : {}),
     text: item.text,
     ...images,
     fingerprint: item.fingerprint,

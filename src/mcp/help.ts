@@ -183,7 +183,8 @@ A revision is a write that changes, adds or removes blocks. Write results name t
 - Keep unrelated questions in separate blocks.
 - An answer stays answered only while the question and its options are unchanged. Edit the wording or an option and the question is open again.
 - Read answers with \`get_responses\`. A group's answers carry the inner Ask's \`question\` id.
-- Reading a clear answer turns the question into a \`Decision\`: a listed option or a done tick, with no typed text, picture, reply or open comment, and for \`Asks\` every question. Set \`actedOn=\` once you have acted.
+- The user may skip a question instead of answering it: the response has \`skipped: true\` and no choice or text. It counts as handled. Either ask again under a new block id, when you really need the answer, or proceed and say what you assumed. No response at all means still unanswered.
+- Reading a clear answer turns the question into a \`Decision\`: a listed option, a skip (it reads "Skipped") or a done tick, with no typed text, picture, reply or open comment, and for \`Asks\` every question. Set \`actedOn=\` once you have acted.
 - \`set_state\` \`waiting\` is refused while the page has no open question or action.`,
     examples: [
       {
@@ -223,7 +224,7 @@ A revision is a write that changes, adds or removes blocks. Write results name t
 - With no arguments it returns every response on every workstream, oldest first.
 - \`workstream\` limits it to one workstream. \`since\` takes the cursor from the last call, so you get only new responses.
 - A comment on one piece of a block has an \`anchor\` such as \`part:paragraph:2:Rollout\` (the 2nd paragraph of the block, under the heading "Rollout") and that piece's opening words, or the selected text, as \`quote\`.
-- Each response has \`batch\` (the send it came in), \`kind\` (\`answer\`, \`done\`, \`comment\`, \`leave\` or \`reply\`), \`block\`, and for an answer \`choice\` (option ids) and \`text\`.
+- Each response has \`batch\` (the send it came in), \`kind\` (\`answer\`, \`done\`, \`comment\`, \`leave\` or \`reply\`), \`block\`, and for an answer \`choice\` (option ids) and \`text\`, or \`skipped: true\` when the user skipped the question (topic "asking").
 - A reply, comment or answer can carry pictures the user attached (photos or screenshots, up to 4, shrunk to JPEG). They are listed as \`images\`: asset names in that workstream. The text may be empty when only a picture came. Look at one with \`get_asset\` (\`workstream\`, \`asset\`); it returns the image. The wake text names them too.
 - A message that starts a workstream can carry pictures as well. Its text lists the names; look at one with \`get_asset\` (\`request\`, \`asset\`) before you create the workstream.
 - A send is held for a few seconds so the user can undo it; its responses are not returned until the hold is over. Reading them records that you have them.
