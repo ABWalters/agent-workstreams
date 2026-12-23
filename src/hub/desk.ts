@@ -115,6 +115,9 @@ export class Desk {
     const missing = images.find((name) => !this.uploadPath(name))
     if (missing) throw new HubError(`image "${missing}" was not uploaded; attach it again`)
     await this.reachable(input.to)
+    // Asked again: a repeat may have been stored, or taken back, while that was looked up.
+    const stored = id === undefined ? undefined : this.requests.repeat(id)
+    if (stored) return stored
     return this.requests.submit({ id, to: input.to, text: input.text, subject, images })
   }
 

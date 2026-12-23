@@ -29,13 +29,14 @@ function rig() {
   const stored = new Set<string>()
   const posts: string[] = []
   const deletes: string[] = []
-  const net = { down: false, hang: null as Promise<void> | null, over: false }
+  const net = { down: false, hang: null as Promise<void> | null, over: false, lost: false }
   const transport: Pick<TransportPort, "postBatch" | "undoBatch" | "retryBatch"> = {
     async postBatch(_ws, _items, id) {
       posts.push(id)
       await net.hang
       if (net.down) throw new SendUnanswered()
       stored.add(id)
+      if (net.lost) throw new SendUnanswered()
       return { batch: id, holdUntil: "", holdMs: 5000 }
     },
     async undoBatch(id) {
@@ -185,4 +186,23 @@ test("a message that starts a workstream is kept until the hub has it, under one
   await createStart({ storage, transport }, { tray }).flush()
   expect(new Set(posts).size).toBe(1)
   expect(tray.pill(null)).toMatchObject({ text: "Sent to Garden", action: "Undo" })
+})
+
+describe("Undo that overtakes its own post", () => {
+  test("is repeated until the hub has it, even when the post's answer is lost", async () => {
+    const r = rig()
+    const gate = hanging()
+    r.net.hang = gate.promise
+    r.type("Stop")
+    const sending = r.sender.send()
+    await tick()
+    const id = r.posts[0] as string
+    await r.sender.undo(id) // Not found yet.
+    // The hub stores it after all, and the answer is lost.
+    r.net.lost = true
+    gate.release()
+    await sending
+    await r.sender.flush()
+    expect(r.stored.has(id)).toBe(false)
+  })
 })

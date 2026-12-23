@@ -33,6 +33,8 @@ type Entry = {
   // A post went unanswered.
   failed?: boolean
   undone?: boolean
+  // The hub has answered a post of it, so "not found" means it is gone.
+  answered?: boolean
   // The page no longer holds what was sent.
   cleared?: boolean
   // The reply's half is back already.
@@ -53,6 +55,8 @@ export type SenderState = {
 
 // An entry is kept this long after its hold, for an Undo tapped at the last moment.
 const KEEP_MS = 60_000
+// How soon an Undo is repeated while its post may still arrive: well within any hold.
+const SOON_MS = 1000
 
 export const outboxKey = (workstream: string) => `status-hub:outbox:${workstream}`
 
@@ -171,9 +175,11 @@ export function createSender(options: {
     try {
       await transport.undoBatch(entry.id)
     } catch (error) {
-      if (!(error instanceof ApiError)) return
+      if (!(error instanceof ApiError)) return again()
       if (error.status === 409) return late(entry)
-      if (error.status !== 404) return
+      if (error.status !== 404) return again()
+      // An unanswered post may still arrive after this, so ask again for a while.
+      if (!entry.answered && now() < entry.until + KEEP_MS) return again(SOON_MS)
     }
     if (entry.state === "cancel") drop(entry)
   }
@@ -182,6 +188,7 @@ export function createSender(options: {
     const started = now()
     try {
       const batch = await transport.postBatch(workstream, entry.items, entry.id)
+      entry.answered = true
       if (entry.undone) return await cancel(entry)
       // Posted again after its ring ran out: it has a new one, and a new snackbar.
       const again = entry.failed || entry.until <= started
@@ -195,7 +202,8 @@ export function createSender(options: {
       else tray?.patch(entry.id, { until: entry.until, ms: entry.ms })
       save()
     } catch (error) {
-      if (entry.undone) return
+      // It may have been stored all the same.
+      if (entry.undone) return await cancel(entry)
       if (error instanceof BatchRejected) {
         set({ rejected: { items: entry.items, errors: error.items } })
         tray?.fail(entry.id, "refused", "Not sent. A question changed.")
@@ -217,10 +225,10 @@ export function createSender(options: {
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined
-  function again() {
+  function again(ms = options.retryMs) {
     if (!options.retryMs) return
     clearTimeout(timer)
-    timer = setTimeout(() => void flush(), options.retryMs)
+    timer = setTimeout(() => void flush(), ms)
   }
 
   // Posts what waits, oldest first. Nothing goes past one the hub has not answered.

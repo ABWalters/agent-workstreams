@@ -15,6 +15,8 @@ const KEY = "status-hub:start-draft"
 const OUTBOX = "status-hub:start-outbox"
 // An entry is kept this long after its ring, for an Undo tapped at the last moment.
 const KEEP_MS = 60_000
+// How soon an Undo is repeated while its post may still arrive: well within any hold.
+const SOON_MS = 1000
 
 // A message on its way, saved so a lost answer or a restart posts it again under the same id.
 type Entry = {
@@ -28,6 +30,8 @@ type Entry = {
   until: number
   ms: number
   failed?: boolean
+  // The hub has answered a post of it, so "not found" means it is gone.
+  answered?: boolean
 }
 
 // `images` are upload names of the pictures attached to the message.
@@ -221,14 +225,21 @@ export function createStart(
     try {
       await transport.undoRequest(entry.id)
     } catch (error) {
-      if (!(error instanceof ApiError)) return
+      if (!(error instanceof ApiError)) return again()
       if (error.status === 409) tray?.fail(entry.id, "late")
-      else if (error.status !== 404) return
+      else if (error.status !== 404) return again()
+      // An unanswered post may still arrive after this, so ask again for a while.
+      else if (!entry.answered && now() < entry.until + KEEP_MS) return again(SOON_MS)
     }
     drop(entry)
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined
+  function again(ms = options.retryMs) {
+    if (!options.retryMs) return
+    clearTimeout(timer)
+    timer = setTimeout(() => void flush(), ms)
+  }
   let posting: Promise<unknown> = Promise.resolve()
   async function post(entry: Entry) {
     const started = now()
@@ -240,21 +251,23 @@ export function createStart(
         text,
         ...(images.length > 0 ? { images } : {}),
       })
+      entry.answered = true
       if (entry.state === "cancel") return await cancel(entry)
-      const again = entry.failed || entry.until <= started
+      const renewed = entry.failed || entry.until <= started
       entry.state = "sent"
       entry.failed = false
       entry.ms = holdMs
       entry.until = started + holdMs
-      if (again) entry.at = started
+      if (renewed) entry.at = started
       tray?.learnHold(holdMs)
-      if (again) tray?.put(shown(entry))
+      if (renewed) tray?.put(shown(entry))
       else tray?.patch(id, { until: entry.until, ms: holdMs })
       save()
       // From then on the hub's own list says where it is.
       setTimeout(save, holdMs)
     } catch (error) {
-      if (entry.state === "cancel") return
+      // It may have been stored all the same.
+      if (entry.state === "cancel") return await cancel(entry)
       set({ error: (error as Error).message })
       if (error instanceof ApiError && error.status < 500) {
         tray?.fail(id, "refused", `Not sent. ${error.message}`)
@@ -266,10 +279,7 @@ export function createStart(
       tray?.patch(id, { state: "unsent" })
       save()
       if (entry.until > now()) setTimeout(save, entry.until - now())
-      if (options.retryMs) {
-        clearTimeout(timer)
-        timer = setTimeout(() => void flush(), options.retryMs)
-      }
+      again()
     }
   }
   const drain = () => {
