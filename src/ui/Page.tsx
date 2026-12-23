@@ -85,7 +85,7 @@ import { foldSegments, REVEAL } from "./sent.ts"
 import "./components/message.css"
 import "./components/work.css"
 import "./shelf.css"
-import { leavePage } from "./shelf.ts"
+import { enterPage, leavePage } from "./shelf.ts"
 import { notify } from "./snackbar.ts"
 import { createPageUi, watchTarget } from "./target.ts"
 import { knownTitle } from "./titles.ts"
@@ -123,6 +123,7 @@ export function Page(props: { id: string }) {
     return { ...next, blocks: keepRows(prev?.blocks, next.blocks, (b) => b.id) }
   })
   const opened = props.id
+  onMount(() => enterPage(opened))
   onCleanup(() => leavePage(opened))
   const drafts = draftsFor(props.id)
   const [stage, setStage] = createSignal<HTMLDivElement>()

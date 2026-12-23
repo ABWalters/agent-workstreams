@@ -13,6 +13,7 @@ import { Panel } from "./Panel.tsx"
 import { panelSession } from "./panel.ts"
 import { reportPresence } from "./presence.ts"
 import { Settings } from "./settings/Settings.tsx"
+import { leaveEarlier } from "./shelf.ts"
 import "./theme.css"
 import "./panel.css"
 
@@ -47,6 +48,12 @@ function Phone() {
 }
 
 if (panel) document.documentElement.classList.add("panel")
+
+// Before rendering, which records the page now shown.
+leaveEarlier()
+window.addEventListener("pageshow", (event: PageTransitionEvent) => {
+  if (event.persisted) leaveEarlier()
+})
 
 const root = document.getElementById("app")
 if (root) render(() => <App />, root)

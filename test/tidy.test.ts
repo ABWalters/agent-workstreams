@@ -17,7 +17,7 @@ function tidyHub(settings: Partial<Settings> = {}) {
   const root = mkdtempSync(join(tmpdir(), "status-hub-tidy-"))
   let clock = Date.parse("2026-12-22T09:00:00Z")
   const woken: string[] = []
-  const session = { status: "online" as SessionStatus }
+  const session = { status: "online" as SessionStatus, during: () => {} }
   const make = () =>
     new Hub(
       new Store(root),
@@ -29,7 +29,10 @@ function tidyHub(settings: Partial<Settings> = {}) {
         holdMs: 0,
         now: () => new Date(clock),
         chosen: () => settings,
-        probe: async () => ({ title: "", directory: "", status: session.status }),
+        probe: async () => {
+          session.during()
+          return { title: "", directory: "", status: session.status }
+        },
       },
     )
   let hub = make()
@@ -140,6 +143,15 @@ describe("quiet agents", () => {
     await t.after(HOUR)
     expect(t.woken).toHaveLength(0)
     expect(t.archived("bill")).toMatchObject({ reason: "agent stopped responding" })
+  })
+
+  test("is left alone when it starts asking while its session is being checked", async () => {
+    const t = tidyHub()
+    t.create("bill")
+    t.session.status = "gone"
+    t.session.during = () => t.hub.putBlock("bill", "q", ask)
+    await t.after(HOUR)
+    expect(t.archived("bill")).toBeUndefined()
   })
 
   test("is not nudged during a pause", async () => {

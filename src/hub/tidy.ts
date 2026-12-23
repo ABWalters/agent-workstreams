@@ -77,11 +77,10 @@ export class Tidy {
       let lastAuto = 0
       for (const id of this.deps.store.listIds()) {
         try {
-          const found = this.deps.look(id)
-          for (const b of found.batches) {
-            if (b.nudge?.auto) lastAuto = Math.max(lastAuto, Date.parse(b.at))
+          const { action, found } = await this.judge(id, started)
+          for (const x of found.batches) {
+            if (x.nudge?.auto) lastAuto = Math.max(lastAuto, Date.parse(x.at))
           }
-          const action = await this.judge(found, started)
           if (action === "nudge") due.push({ id, since: sinceOf(found) })
           else if (action) {
             const reason = action === "archive-finished" ? FINISHED_REASON : SILENT_REASON
@@ -94,6 +93,8 @@ export class Tidy {
       const next = due.sort((a, b) => b.since - a.since)[0]
       if (!next || now - lastAuto < NUDGE_GAP_MS) return
       if (quietState(this.deps.rules(), now).quiet) return
+      // Asked again: the pass has awaited other workstreams since this one was judged.
+      if ((await this.judge(next.id, started)).action !== "nudge") return
       await this.deps.nudge(next.id).catch((error) => {
         console.error(`status-hub: could not nudge ${next.id}: ${(error as Error).message}`)
       })
@@ -102,26 +103,31 @@ export class Tidy {
     }
   }
 
-  private async judge(found: TidyPage, started: number): Promise<TidyDue> {
+  // What is due for one workstream. The session probe is awaited first and the facts read after it,
+  // so nothing written or done meanwhile is missed: act on the result without awaiting.
+  private async judge(id: string, started: number): Promise<{ action: TidyDue; found: TidyPage }> {
+    let found = this.deps.look(id)
+    let sessionGone = false
+    // The session is asked about only when the answer could matter.
+    if (!left(found.page) && !found.waitingOnUser && found.withAgent) {
+      sessionGone = await this.deps.sessionGone(found.page)
+      found = this.deps.look(id)
+    }
     const { page } = found
     const since = sinceOf(found)
     const facts: TidyFacts = {
       finished: page.state === "finished",
       waitingOnUser: found.waitingOnUser,
       withAgent: found.withAgent,
-      left: Boolean(page.archived || page.snoozed || page.kept),
+      left: left(page),
       since,
-      sessionGone: false,
+      sessionGone,
       nudges: found.batches
         .filter((b) => b.nudge && Date.parse(b.at) >= since)
         .map((b) => ({ at: Date.parse(b.at), auto: b.nudge?.auto === true })),
       backlog: since < started - BACKLOG_MS,
     }
-    // The session is asked about only when the answer could matter.
-    if (!facts.left && !facts.waitingOnUser && facts.withAgent) {
-      facts.sessionGone = await this.deps.sessionGone(page)
-    }
-    return tidyDue(facts, this.deps.rules(), this.deps.now().getTime())
+    return { action: tidyDue(facts, this.deps.rules(), this.deps.now().getTime()), found }
   }
 
   private startedAt(now: number): number {
@@ -132,6 +138,8 @@ export class Tidy {
     return now
   }
 }
+
+const left = (page: Page) => Boolean(page.archived || page.snoozed || page.kept)
 
 // The quiet spell began at the agent's last write, the oldest send it has not answered after that,
 // or when the workstream came back to Home, whichever is latest.
