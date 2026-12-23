@@ -232,7 +232,7 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
 - **Swipe** (touch and pen) a Home card left: two labelled buttons, Snooze (grey) and Archive (ink).
   Nothing happens until one is tapped. One card is open at a time.
 - **⋯** takes the place of the time on hover or focus, and sits beside a page's title. It opens the
-  one menu (a sheet on a phone): 3 hours, tomorrow, next week (Monday), a picked time, Archive. On a
+  one menu (a sheet on a phone): 3 hours, tomorrow, next week (Monday), until the agent replies, a picked time, Archive. On a
   focused card or a page, **S** opens it and **E** archives.
 - **Away lists:** "Snoozed N · Archived N" under the cards leads to `#snoozed` and `#archived`.
 - Every action offers **Undo** in the snackbar. An Undo notice replaces the one on screen and is not

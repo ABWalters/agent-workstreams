@@ -106,6 +106,23 @@ describe("notifications and quiet times", () => {
     expect(f.sent.map((m) => m.body)).toEqual(["1 workstream needs you"])
   })
 
+  test("a reply that ends a snooze while quiet is counted in the summary", async () => {
+    const f = fixture()
+    const { store, push } = f.boot()
+    push.tokens.add(TOKEN)
+    const id = f.hub.create({ title: "one", owner: "ses_owner" }).id
+    f.hub.putBlock(id, "q", ASK)
+    submitSeen(f.hub, id, [{ kind: "answer", block: "q", choice: ["a"] }])
+    await f.hub.flushHeld()
+    f.hub.shelf.act(id, "snooze", "reply")
+    store.patch(nights)
+    f.hub.finish(id)
+    f.to("2026-12-17T07:00:00Z")
+    push.tick()
+    await push.settled()
+    expect(f.sent.map((m) => m.body)).toEqual(["A workstream needs you", "1 workstream needs you"])
+  })
+
   test("nothing is sent after quiet when the user chose so, or all was answered", async () => {
     const f = fixture()
     const { store, push } = f.boot()

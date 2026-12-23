@@ -1,5 +1,5 @@
-import type { Workstream } from "@status-hub/contract"
-import { sayTime, seeBack } from "@status-hub/core"
+import { UNTIL_REPLY, type Workstream } from "@status-hub/contract"
+import { said, seeBack } from "@status-hub/core"
 // Snooze and Archive on a workstream's page: the ⋯ beside the title (S and E on the keyboard), and
 // the line that says it is put away.
 import { createEffect, createSignal, onCleanup, onMount, type ParentProps, Show } from "solid-js"
@@ -68,9 +68,7 @@ export function PageShelf(props: ParentProps<{ workstream: Workstream; reread: (
         <p class="mt-1.5 flex min-h-11 flex-wrap items-center gap-x-3.5 text-ui text-foreground">
           <span class="inline-flex items-center gap-2">
             <ShelfIcon name={w().snoozed ? "clock" : "box"} />
-            {w().snoozed
-              ? `Snoozed until ${sayTime(new Date(w().snoozed?.until ?? ""))}`
-              : "Archived"}
+            {w().snoozed ? said("snooze", w().snoozed?.until ?? UNTIL_REPLY) : "Archived"}
           </span>
           <button
             type="button"

@@ -1,6 +1,12 @@
 // Snooze and Archive from a swipe or a menu: the native sheet over the core's actions and times.
-import type { Workstream } from "@status-hub/contract"
-import { type ShelfAction, sayTime, shelfChoices, snoozeTimes } from "@status-hub/core"
+import { UNTIL_REPLY, type Workstream } from "@status-hub/contract"
+import {
+  REPLY_CHOICE,
+  type ShelfAction,
+  sayTime,
+  shelfChoices,
+  snoozeTimes,
+} from "@status-hub/core"
 import { router } from "expo-router"
 import { ActionSheetIOS } from "react-native"
 import type { Hub } from "../ui/hub.tsx"
@@ -11,16 +17,17 @@ export const shelve = (hub: Hub, id: string, action: ShelfAction, until?: string
 export function chooseSnooze(hub: Hub, id: string, after?: () => void) {
   const times = snoozeTimes(new Date())
   const labels = times.map((t) => `${t.label} · ${sayTime(t.at)}`)
+  const pick = labels.length + 1
   ActionSheetIOS.showActionSheetWithOptions(
     {
-      title: "Snooze until",
-      options: [...labels, "Pick a time…", "Cancel"],
-      cancelButtonIndex: labels.length + 1,
+      title: "Snooze",
+      options: [...labels, REPLY_CHOICE, "Pick a time…", "Cancel"],
+      cancelButtonIndex: pick + 1,
     },
     async (index) => {
-      const time = times[index]
-      if (index === labels.length) router.push({ pathname: "/snooze", params: { id } })
-      if (time && (await shelve(hub, id, "snooze", time.at.toISOString()))) after?.()
+      const until = index === labels.length ? UNTIL_REPLY : times[index]?.at.toISOString()
+      if (index === pick) router.push({ pathname: "/snooze", params: { id } })
+      if (until && (await shelve(hub, id, "snooze", until))) after?.()
     },
   )
 }

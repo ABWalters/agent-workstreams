@@ -1,5 +1,5 @@
 // Snooze and Archive: the times offered, the words, and the one Undo notice every action leaves.
-import type { Workstream } from "@status-hub/contract"
+import { UNTIL_REPLY, type Workstream } from "@status-hub/contract"
 import type { Notices } from "./notices.ts"
 import type { StoragePort } from "./ports.ts"
 import type { TransportPort } from "./transport.ts"
@@ -32,6 +32,16 @@ export function snoozeTimes(now: Date): { label: string; at: Date }[] {
   ]
 }
 
+// The snooze with no time: it ends when the agent replies.
+export const REPLY_CHOICE = "Until the agent replies"
+
+// When a snoozed workstream is back.
+export function backWhen(snoozed: NonNullable<Workstream["snoozed"]>, now = new Date()): string {
+  return snoozed.until
+    ? `Back ${sayTime(new Date(snoozed.until), now)}`
+    : "Back when the agent replies"
+}
+
 // "today 13:45", "tomorrow 09:00", "Mon 09:00", or with the date from a week away.
 export function sayTime(at: Date, now = new Date()): string {
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -52,6 +62,7 @@ export function sayTime(at: Date, now = new Date()): string {
 
 export function backLine(back: NonNullable<Workstream["back"]>): [string, string] {
   if (back.from === "archive") return ["Back from Archived", "the agent wrote"]
+  if (back.why === "reply") return ["Back from snooze", "the agent replied"]
   return back.why === "question"
     ? ["Back early", "new question"]
     : ["Back from snooze", "the time you set"]
@@ -75,6 +86,7 @@ export function archivedLine(a: NonNullable<Workstream["archived"]>, now = new D
 }
 
 export function said(action: ShelfAction, until?: string): string {
+  if (until === UNTIL_REPLY) return "Snoozed until the agent replies"
   if (action === "snooze") return `Snoozed until ${sayTime(new Date(until as string))}`
   return action === "archive" ? "Archived" : action === "end" ? "Snooze ended" : "Restored"
 }

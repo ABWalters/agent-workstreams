@@ -46,7 +46,11 @@ export function Overview({ state, onOpen }: { state: HomeSnapshot; onOpen: (id: 
           onPress={() => onOpen(e.workstream.id)}
           style={styles.row}
         >
-          <T style={styles.meta}>{sayTime(new Date(e.workstream.snoozed?.until ?? 0))}</T>
+          <T style={styles.meta}>
+            {e.workstream.snoozed?.until
+              ? sayTime(new Date(e.workstream.snoozed.until))
+              : "On reply"}
+          </T>
           <T style={styles.grow}>{e.workstream.title}</T>
         </Pressable>
       ))}

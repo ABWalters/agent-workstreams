@@ -95,11 +95,15 @@ agent working on a workstream):
 The user can put a workstream away from Home or its page. Snoozed and archived ones are not counted,
 not stale and send no push; both are listed under the cards.
 
-- **Snooze** lasts 3 hours, until tomorrow or next Monday at 09:00, or until a picked time. A new
-  question from the agent ends it early and sends the usual push. Other writes do not.
+- **Snooze** lasts 3 hours, until tomorrow or next Monday at 09:00, until a picked time, or until
+  the agent replies. A new question from the agent ends it and sends the usual push.
+- **Until the agent replies** has no time. Agents have no separate reply tool, so a reply is
+  `resolve_comments` closing an open thread, or, once the agent was given something you sent,
+  `set_state` waiting or blocked, or `finish_workstream`. It pushes too. Notes and block edits do
+  not end it.
 - **Archive** lasts until Restore, or until the agent writes anything to the workstream. The agent's
   session is told after the 6 s Undo window; an Undo sends it nothing.
-- The viewer posts `{"action": "snooze" | "archive" | "end" | "restore" | "undo", "until": ...}` to
+- The viewer posts `{"action": "snooze" | "archive" | "end" | "restore" | "undo", "until": <time> | "reply"}` to
   `POST /api/workstreams/<id>/shelf`, behind the same Host and Origin guards as every write.
 
 ## Settings and quiet times

@@ -26,7 +26,8 @@ const TEST_BODY = "Test: notifications reach this device"
 // A tapped summary names no workstream: it opens Home.
 const HOME_REF = "home"
 
-type News = "needs" | "finished"
+// "replied": a reply ended a snooze and left nothing to answer.
+type News = "needs" | "finished" | "replied"
 type Held = Record<News, string[]>
 type Rules = Omit<Settings, "nudgeMinutes" | "undoSeconds" | "languages" | "model" | "zoneMode">
 
@@ -42,10 +43,13 @@ const NEVER_QUIET: Rules = {
 
 // What this needs of the hub.
 export type Watched = {
-  subscribe(listener: (change: { workstream: string; quiet?: boolean }) => void): () => void
+  subscribe(
+    listener: (change: { workstream: string; quiet?: boolean; woke?: boolean }) => void,
+  ): () => void
   workstreamIds(): string[]
   needsUser(id: string): boolean
   finished(id: string): boolean
+  shelved(id: string): boolean
 }
 
 export class Push {
@@ -71,17 +75,18 @@ export class Push {
   ) {
     this.tokens = new PushTokens(root)
     this.heldPath = join(root, "held.json")
-    const { needs, finished } = readJsonFile<Held>(this.heldPath)
+    const { needs, finished, replied } = readJsonFile<Held>(this.heldPath)
     this.held = {
       needs: Array.isArray(needs) ? needs : [],
       finished: Array.isArray(finished) ? finished : [],
+      replied: Array.isArray(replied) ? replied : [],
     }
     // What already waits or is finished at start is not news.
     for (const id of hub.workstreamIds()) {
       if (hub.needsUser(id)) this.needing.add(id)
       if (hub.finished(id)) this.done.add(id)
     }
-    this.stop = hub.subscribe((change) => this.changed(change.workstream, change.quiet))
+    this.stop = hub.subscribe((c) => this.changed(c.workstream, c.quiet, c.woke))
   }
 
   // Sends what a quiet time held, now and then from here on.
@@ -91,15 +96,17 @@ export class Push {
     this.timer.unref?.()
   }
 
-  private changed(id: string, quiet?: boolean): void {
+  private changed(id: string, quiet?: boolean, woke?: boolean): void {
     if (!id) return
     // After the user's own move, the next new question buzzes even within the cooldown.
     if (quiet) this.sentAt.delete(`needs ${id}`)
     const needs = this.turned(this.needing, id, this.hub.needsUser(id))
     const finished = this.turned(this.done, id, this.hub.finished(id))
     if (quiet) return
-    if (needs) this.announce("needs", id)
-    if (finished) this.announce("finished", id)
+    // One push for a change: a finish that also answers a snooze is told as a finish, if wanted.
+    if (finished && this.rules().notify.finished) this.announce("finished", id)
+    else if (needs) this.announce("needs", id)
+    else if (woke) this.announce("replied", id)
   }
 
   // Keeps `set` in step, and says whether `id` has just joined it.
@@ -112,7 +119,7 @@ export class Push {
 
   private announce(news: News, id: string): void {
     const rules = this.rules()
-    if (!rules.notify[news] || this.tokens.list().length === 0) return
+    if (!rules.notify[news === "finished" ? "finished" : "needs"] || this.tokens.list().length === 0) return
     if (quietState(rules, this.now()).quiet) {
       if (this.held[news].includes(id)) return
       this.held[news].push(id)
@@ -121,32 +128,37 @@ export class Push {
     }
     // A summary that is due goes first, so it does not count this one.
     this.tick()
-    const key = `${news} ${id}`
+    const key = `${news === "finished" ? news : "needs"} ${id}`
     if (this.now() - (this.sentAt.get(key) ?? -COOLDOWN_MS) < COOLDOWN_MS) return
     this.sentAt.set(key, this.now())
-    const body = news === "needs" ? PUSH_BODY : FINISHED_BODY
+    const body = news === "finished" ? FINISHED_BODY : PUSH_BODY
     this.track(this.deliver(body, this.tokens.ref(id)))
   }
 
   // When quiet has ended: one summary of what still matters, or nothing.
   tick(): void {
-    if (this.held.needs.length + this.held.finished.length === 0) return
+    if (this.heldCount() === 0) return
     const rules = this.rules()
     if (quietState(rules, this.now()).quiet) return
-    const { needs, finished } = this.held
+    const { needs, finished, replied } = this.held
     // Cleared and saved first: a crash while sending must not send it twice.
-    this.held = { needs: [], finished: [] }
+    this.held = { needs: [], finished: [], replied: [] }
     this.saveHeld()
     if (rules.after !== "summary") return
-    const text = summaryText(
-      rules.notify.needs ? needs.filter((id) => this.hub.needsUser(id)).length : 0,
-      rules.notify.finished ? finished.filter((id) => this.hub.finished(id)).length : 0,
-    )
+    const done = rules.notify.finished ? finished.filter((id) => this.hub.finished(id)) : []
+    const waiting = rules.notify.needs
+      ? [
+          ...needs.filter((id) => this.hub.needsUser(id)),
+          ...replied.filter((id) => !this.hub.shelved(id) && !done.includes(id)),
+        ]
+      : []
+    const text = summaryText(new Set(waiting).size, done.length)
     if (text) this.track(this.deliver(text, HOME_REF))
   }
 
   heldCount(): number {
-    return new Set([...this.held.needs, ...this.held.finished]).size
+    const { needs, finished, replied } = this.held
+    return new Set([...needs, ...finished, ...replied]).size
   }
 
   // Sends only to the device that asks, whatever the rules say.
