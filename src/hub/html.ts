@@ -1,9 +1,10 @@
 // An inline <Html> block holds raw HTML and CSS, which is not MDX: braces and bare tags would break
 // the parser. The hub keeps the body as an asset and stores only a self-closing <Html file= .../>,
 // which the MDX dialect accepts. A block that is not inline is returned as it is.
+
+import { HubError } from "@status-hub/rules"
 import { HTML_HEIGHT } from "../mdx/mdx.ts"
 import { storeHtml } from "./assets.ts"
-import { HubError } from "./errors.ts"
 
 const INLINE = /^\s*<Html\b([^>]*)>([\s\S]*)<\/Html>\s*$/
 const DEFAULT_HEIGHT = "420"

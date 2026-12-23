@@ -3,11 +3,15 @@
 Status pages that AI agents keep up to date, and that you answer from a browser or phone. The app
 is called **Workstreams**; the package and service are named `status-hub`.
 
-> **Warning: there is no authentication.** Anyone who can reach the port can read every page,
-> answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
+> **Warning: the local server has no authentication.** Anyone who can reach the port can read every
+> page, answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
 > expose it to the public internet.
 
 ![Home on a phone](docs/design/2026-12-21-home-needs-you/shots/before-home-clear-390.webp)
+
+There are two ways to run it. This readme is about the **local server**, for private use on your
+own machine. A **hosted** Cloudflare mode behind sign-in is being built in
+[`apps/cloudflare`](apps/cloudflare/README.md); it is partial and not deployed.
 
 ## Quickstart
 

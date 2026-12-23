@@ -1,12 +1,26 @@
 // The `answers` event (MCP Events, SEP-3415, experimental in the SDK). An agent subscribes to one
 // workstream and is told, with ids only, that a batch of the user's answers is ready; it then reads
 // them with get_responses. The SDK asks `check` for events after a cursor, and the cursor is a
-// batch number. Which subscription hears of a batch is the hub's routing (hub/hub.ts chooseListener);
+// batch number. Which subscription hears of a batch is the hub's routing (@status-hub/rules chooseListener);
 // the hub also keeps the list of live subscriptions, fed by the hooks below.
 import { EventsError, EventsExtension } from "@modelcontextprotocol/server/ext/events"
+import { type AnswersRead, HubError } from "@status-hub/rules"
 import { z } from "zod"
-import { HubError } from "../hub/errors.ts"
-import type { Hub } from "../hub/hub.ts"
+
+// What the event layer needs from a hub. The local hub and the hosted service both fit it.
+export type AnswersSource = {
+  get(workstream: string): { state: string }
+  answersAfter(
+    workstream: string,
+    session: string,
+    cursor: string | null,
+    opts: { maxEvents?: number; maxAgeMs?: number },
+  ): Promise<AnswersRead>
+  listen(id: string, workstream: string, session: string): Promise<void>
+  unlisten(id: string): Promise<void>
+  listenerIds(workstream: string): string[]
+  subscribe(listener: (change: { workstream: string }) => void): () => void
+}
 
 export const ANSWERS = "answers"
 
@@ -30,8 +44,14 @@ const Payload = z.object({
   text: z.string().optional().describe("On a nudge: what to do. Follow it; read no answers."),
 })
 
-export function createEvents(hub: Hub, timing: Timing = DEFAULT_TIMING): EventsExtension {
+export function createEvents(
+  hub: AnswersSource,
+  timing: Timing = DEFAULT_TIMING,
+  // A hosted hub names the signed-in subscriber; the local one has no sign-in.
+  getPrincipal?: NonNullable<ConstructorParameters<typeof EventsExtension>[0]>["getPrincipal"],
+): EventsExtension {
   const events = new EventsExtension({
+    getPrincipal,
     checkIntervalMs: timing.checkMs,
     defaultNextPollMs: timing.pollMs,
     onerror: (error) => console.warn(`status-hub events: ${error.message}`),
@@ -71,7 +91,7 @@ export function createEvents(hub: Hub, timing: Timing = DEFAULT_TIMING): EventsE
   return events
 }
 
-function isFinished(hub: Hub, workstream: string): boolean {
+function isFinished(hub: AnswersSource, workstream: string): boolean {
   try {
     return hub.get(workstream).state === "finished"
   } catch {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { BatchError } from "../src/hub/errors.ts"
+import { BatchError } from "@status-hub/rules"
 import { submitSeen, tempHub } from "./support.ts"
 
 let cleanup: () => void = () => {}

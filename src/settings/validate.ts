@@ -1,7 +1,7 @@
 // Checks a settings change from a client: known fields only, each within bounds.
 import type { SettingsPatch } from "@status-hub/contract"
 import { isZone } from "@status-hub/core"
-import { HubError } from "../hub/errors.ts"
+import { HubError } from "@status-hub/rules"
 
 const MAX_WINDOWS = 10
 const MAX_PAUSE_MS = 62 * 86_400_000

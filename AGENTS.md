@@ -5,6 +5,43 @@ private project names. Scope: this repo only. It is the status hub, one Bun and 
 clients. Read `README.md` for what it
 does and how to run it, and `DESIGN.md` for the visual rules.
 
+## Two modes, one core
+
+The local hub (`src/`, Bun) and the hosted one (`apps/cloudflare/`, Workers) are both first class
+([decision](docs/decisions/2026-12-22-two-deployment-modes.md)). A rule both need goes in
+`packages/`; each mode keeps a thin adapter.
+
+| Folder                                               | Holds                                   | May import                                                 |
+| :--------------------------------------------------- | :-------------------------------------- | :--------------------------------------------------------- |
+| `packages/contract`                                  | wire types, HTTP routes, typed client   | nothing                                                    |
+| `packages/rules`                                     | hub rules and storage ports, no runtime | contract                                                   |
+| `packages/mcp`                                       | the shared `answers` event              | rules, contract, the MCP SDK, zod                          |
+| `apps/cloudflare/src/storage`                        | Durable Object SQLite                   | rules, contract                                            |
+| `apps/cloudflare/src/http`, `mcp`, `webhook`, `auth` | adapters                                | rules, contract, their library (`mcp` also `packages/mcp`) |
+| `apps/cloudflare/src/ui`                             | hosted pages                            | contract                                                   |
+| `apps/cloudflare/src/worker`                         | wiring and the Durable Object           | all of the above                                           |
+
+`scripts/boundaries.ts` is the enforced version and `pnpm lint` runs it. Do not widen a layer to
+make an import pass: move the code, or add a port in `packages/rules/src/ports.ts`.
+
+### Worked example: a new API call
+
+"The owner undoes a held reply" in the hosted mode, one step per layer:
+
+1. `packages/contract/src/http.ts`: add the path to `ROUTES` and its entry to `HubApi`.
+2. `packages/rules/src/service.ts`: add `undo(workstream, batch)` with the rule (only while held)
+   and test it through the Worker. A new way to store something goes in `ports.ts` first.
+3. `apps/cloudflare/src/storage/sqlite-store.ts`: only if a port changed.
+4. `packages/rules/src/ports.ts` `HubPort`, `worker/hub-object.ts` and `worker/index.ts`: expose it
+   across the Durable Object, returning a `Result`.
+5. `apps/cloudflare/src/http/app.ts`: parse, call the port, reply with `send<"…">`, so the
+   contract types the response.
+6. `apps/cloudflare/test/`: drive it through `exports.default.fetch` as the owner, and as nobody.
+
+Clients call it with `hubClient` from the contract.
+
+The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudflare/README.md).
+
 ## Layers
 
 - `packages/contract`: wire types, ids and the native bridge schema. No dependencies. `apps/ios`

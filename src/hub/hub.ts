@@ -35,6 +35,14 @@ import {
   type WorkstreamView,
 } from "@status-hub/contract"
 import {
+  type AnswersRead,
+  BatchError,
+  chooseListener,
+  HubError,
+  notFound,
+  readAnswers,
+} from "@status-hub/rules"
+import {
   ADVICE,
   LIMITS,
   lengthProblem,
@@ -48,11 +56,9 @@ import { sentSummary } from "../shared/sent.ts"
 import { eventId, isBlockId, isWorkstreamId, slugify } from "../store/ids.ts"
 import { loadReads, saveReads } from "../store/reads.ts"
 import type { Page, Store } from "../store/store.ts"
-import { type AnswersRead, readAnswers } from "./answers.ts"
 import { importAsset, storeUpload } from "./assets.ts"
 import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
 import { Desk } from "./desk.ts"
-import { BatchError, HubError, notFound } from "./errors.ts"
 import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
 import { inlineHtml } from "./html.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
@@ -1028,7 +1034,8 @@ export class Hub {
     if (batch?.state !== "held" && batch?.state !== "undelivered") return
     const writes = this.writes.get(workstream) ?? 0
     const owner = await this.currentOwner(this.page(workstream))
-    const listener = this.chooseListener(this.page(workstream), owner)
+    const page = this.page(workstream)
+    const listener = chooseListener(this.listenersOf(page.id), owner, this.freshHolder(page))
     if (listener !== undefined) {
       const sentAt = this.stamp().toISOString()
       const wake = { delivered: true, via: "event" as const }
@@ -1070,17 +1077,6 @@ export class Hub {
     if (wake.delivered && (this.writes.get(workstream) ?? 0) !== writes)
       this.acknowledge(workstream)
     this.changed(workstream, { id: batchId, state })
-  }
-
-  // Which subscription gets a batch: the fresh lease holder if it subscribed, else the owner if it
-  // did, else any listener. Sessions match exactly, so a holder is never served through the owner's
-  // subscription (and the other way round). Undefined when nobody listens.
-  private chooseListener(page: Page, owner: string | null): string | undefined {
-    const sessions = this.listenersOf(page.id)
-    const holder = this.freshHolder(page)
-    if (holder !== undefined && sessions.includes(holder)) return holder
-    if (owner && sessions.includes(owner)) return owner
-    return sessions[0]
   }
 
   // The sessions subscribed to a workstream's answers, in the order they subscribed. "" is a

@@ -1,10 +1,13 @@
 packages:
   - packages/*
+  - apps/cloudflare
 trustPolicyExclude:
   # Provenance gap, not a takeover: 1.x is published manually (solidjs/solid#5285).
   - solid-js@1.9.20
   - semver@6.3.1
 allowBuilds:
   esbuild: false
+  workerd: false
+  sharp: false
 minimumReleaseAgeExclude:
   - vite@8.4.5

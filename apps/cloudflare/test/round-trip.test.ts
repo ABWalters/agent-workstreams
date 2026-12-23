@@ -1,0 +1,33 @@
+// The whole path for real: email code, a Claude Code client sign-in, then the "you answered" event.
+// Its own file, because the client's open poll would keep the object from being evicted.
+import { expect, test } from "vitest"
+import { agentToken, mcpClient, post } from "./support.ts"
+
+const reply = (text: string) => ({ items: [{ kind: "reply" as const, text }] })
+
+test("a signed-in agent hears that the owner answered, then reads the answer", async () => {
+  const { token, owner } = await agentToken()
+  const { client, events } = await mcpClient(token)
+  await client.callTool({
+    name: "create_workstream",
+    arguments: { id: "billing", title: "Billing" },
+  })
+  const subscription = await events.subscribe({
+    name: "answers",
+    arguments: { workstream: "billing" },
+    delivery: "poll",
+  })
+  const sent = await owner("/api/w/billing/batches", post(reply("ship it")))
+  expect(sent.status).toBe(201)
+
+  const event = await subscription[Symbol.asyncIterator]().next()
+  expect(event.value?.data).toEqual({ workstream: "billing", batch: 1, count: 1 })
+  expect(JSON.stringify(event.value)).not.toContain("ship it")
+  const read = await client.callTool({
+    name: "get_responses",
+    arguments: { workstream: "billing" },
+  })
+  expect(JSON.stringify(read.content)).toContain("ship it")
+  await subscription.cancel()
+  await client.close()
+})
