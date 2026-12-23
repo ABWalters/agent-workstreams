@@ -1,6 +1,7 @@
 // Snooze and Archive in this browser. The actions and words are the core's; here are the things
 // only a web page does: leaving for Home with the Undo, keys and motion.
 import { type ShelfAction, said } from "@status-hub/core"
+import { goTo, leaving, movesInPlace, pageHref } from "./desk/route.ts"
 import { shelfActions } from "./platform.ts"
 
 const CARRY = "status-hub:undo"
@@ -8,13 +9,18 @@ const CARRY_MS = 3000
 
 export const shelve = shelfActions.shelve
 
-// From a page, which closes: Home shows the Undo notice once it has loaded.
+// From a page, which closes: on the phone, Home shows the Undo notice once it has loaded.
 export async function shelveAndLeave(
   id: string,
   action: "snooze" | "archive",
   until?: string,
 ): Promise<void> {
   if (!(await shelfActions.put(id, action, until))) return
+  // Beside the list: the neighbour opens, and Undo comes back to this page.
+  if (movesInPlace()) {
+    shelfActions.offerUndo(id, said(action, until), () => goTo(pageHref(id)))
+    return goTo(leaving(id))
+  }
   try {
     const carried = { id, text: said(action, until), at: Date.now() }
     sessionStorage.setItem(CARRY, JSON.stringify(carried))

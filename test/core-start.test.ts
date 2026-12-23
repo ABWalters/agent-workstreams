@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { HomeResponse, KnownSession } from "@status-hub/contract"
-import { createHome, createStart, type Ports } from "@status-hub/core"
+import { ApiError, createHome, createStart, type Ports } from "@status-hub/core"
 
 // Starting a workstream and reading an older hub, as a client without a DOM drives them.
 
@@ -16,8 +16,9 @@ function client(saved: Record<string, string> = {}, refuse: string | null = null
       lastUsed: "a",
     }),
     postRequest: async (input: unknown) => {
-      if (refuse) throw new Error(refuse)
+      if (refuse) throw new ApiError(refuse, 409)
       sent.push(input)
+      return { holdMs: 5000 }
     },
     upload: async (name: string) => {
       if (name.startsWith("bad")) throw new Error("no room")
@@ -47,7 +48,7 @@ describe("starting a workstream", () => {
     start.pick("old")
     start.setText("x")
     expect(start.getSnapshot()).toMatchObject({ chosen: undefined, canStart: false })
-    expect(await start.submit()).toBe(false)
+    expect(start.submit()).toBe(false)
   })
 
   test("sends text and pictures, then clears the message and keeps the recipient", async () => {
@@ -55,8 +56,11 @@ describe("starting a workstream", () => {
     await start.load()
     start.pick("b")
     await start.attach("photo.jpg", "AA==")
-    expect(await start.submit()).toBe(true)
-    expect(sent).toEqual([{ to: "b", text: "", images: ["up-photo.jpg"] }])
+    expect(start.submit()).toBe(true)
+    // Home shows it as sent before the hub answers.
+    expect(start.getSnapshot().outgoing).toMatchObject([{ to: "b", state: "held" }])
+    await start.flush()
+    expect(sent).toMatchObject([{ to: "b", text: "", images: ["up-photo.jpg"] }])
     expect(start.getSnapshot().draft).toEqual({ text: "", to: "b" })
   })
 
@@ -93,8 +97,10 @@ describe("starting a workstream", () => {
     const { start } = client({}, "the session is busy")
     await start.load()
     start.setText("x")
-    expect(await start.submit()).toBe(false)
+    start.submit()
+    await start.flush()
     expect(start.getSnapshot()).toMatchObject({
+      outgoing: [],
       error: "the session is busy",
       draft: { text: "x" },
     })

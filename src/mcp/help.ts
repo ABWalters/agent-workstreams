@@ -2,8 +2,8 @@
 // and copyable MDX examples. Every example is checked by the real block validator in a test, so a
 // rule change that breaks an example fails the build. The length limits come from mdx/limits.ts.
 
+import { LIMITS } from "@status-hub/pages/limits"
 import { OUTDATED_REVISIONS } from "../hub/outdated.ts"
-import { LIMITS } from "../mdx/limits.ts"
 
 import { LISTEN_STEPS } from "./listen.ts"
 
@@ -363,6 +363,7 @@ flowchart TD
     body: `A fenced block of code is shown with line numbers and syntax colours. The user can comment on one line: the comment reaches you with an \`anchor\` such as \`code:1:34\` (the 1st fence, line 34) and the line text as \`quote\`.
 
 - Options go after the language: \`title="src/a.ts"\`, \`start=10\` (the first line number), \`hl=12,14-15\` (lines to mark, as numbered by \`start\`). An unknown language is plain text. Colours exist for js, ts, json, html, css, sh, py, java and yaml. Over 400 lines the block folds to 20 with "Show all".
+- \`sh\`, \`bash\`, \`zsh\` and \`shell\` show as a terminal with a prompt per command. For a session with its output use \`console\` and start each command with \`$ \`. Copy takes the commands only.
 - A fenced \`diff\` block holds a unified diff of any number of files (\`git diff\`, \`gh pr diff\`, \`diff -u\`). Options: \`title=\` and \`fold="dist/ vendor/"\` (path prefixes that start folded). Lock files, files over 400 rows and files with no open comment start folded. A diff that does not parse, or whose hunk counts do not match its header, is rejected with its line.
 - Diff anchors are \`diff:<n>:<path>:<line>\` (\`-<line>\` is a removed line, the old number).
 - A block is capped at 64 KB. For a bigger diff, save it as a file and use \`<Diff file="/abs/path/changes.diff" />\` (an absolute path under your home or temp folder, at most 1 MB, \`.diff\` or \`.patch\`; it takes the same \`title=\` and \`fold=\`). The hub checks that it parses.

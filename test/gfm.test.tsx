@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test"
+import { markdownWarning } from "@status-hub/pages/limits"
+import { BlockError, describeBlock } from "@status-hub/pages/mdx"
 import { Window } from "happy-dom"
-import { markdownWarning } from "../src/mdx/limits.ts"
-import { BlockError, describeBlock } from "../src/mdx/mdx.ts"
 import { linkKind } from "../src/shared/links.ts"
 
 // Renders GitHub-flavoured Markdown through the real parser and viewer, then reads the DOM back.

@@ -78,9 +78,31 @@ inside the document, because a sandboxed view cannot load them.
   Idle is the finished work. A card never holds a question, option or Send: it links to the
   workstream, where questions are answered.
 
+## The desk (wide screens, web)
+
+From 860 px Home is the desk (`src/ui/desk/`); below that it is the phone layout, which the desk
+does not change. The list stays on the left (brand, tabs, filter, one 49 px row per workstream with
+bold for unread, the start composer at its foot), the middle column shows Today, and from 1280 px a
+right pane shows what is with the agent and what is coming back. The panes are fixed and the middle
+scrolls with the window. Widths: 320 px list from 860, 340 and 300 from 1280, 440 and 440 from
+1640. Pane edges are 1 px borders; no pane is tinted.
+
+A row opens its page in the middle without a reload, and the list stays where it is. The page keeps
+its own one bar (without the brand, which the list has) and scrolls with the window. From 1280 px
+the right pane lists the page's questions, its unread changes and the session's other workstreams,
+and the numbered stops are not drawn. Putting a page away opens its neighbour, with Undo. `[` or the
+header button hides the list, and the browser remembers it.
+
+Keys (the right pane names them): `J` and `K` move along the list (beside an open page they open the
+next or previous one), `Enter` opens, `Esc` goes back to Today, `1` to `9` answer the first open
+question, `N` goes to the next one, `R` writes a reply, `⌘↵` or `Ctrl+↵` sends and opens the next
+with Undo, `S` snoozes, `E` archives, `Z` undoes, `C` starts a workstream. A field keeps every key,
+and so does a focused question card (there `J` and `K` step through its group). The Send button does
+not move you on.
+
 ## Activity and Needs you (two indicators, each fact once)
 
-The header holds only "‹ Workstreams", the title and one status pill. There is no "N need you" pill,
+A page's header holds only its bar, the title and the description. There is no "N need you" pill,
 no "N updated · Mark all seen" chip and no edge cards. Two indicators carry those facts, and what
 changed on a page is marked on the page itself (Changes, below).
 
@@ -108,8 +130,20 @@ changed on a page is marked on the page itself (Changes, below).
   Activity card is open. It is absent on a finished page. When the last question is answered it
   leaves with no pill. A polite live region (not visible) says "New question: ..." and "All clear".
   Reduced motion drops the slides and fades.
-- **Phone top row.** A page's top row is one "‹ Workstreams" link (back and brand in one); from 640 px
-  it is the brand and the page keeps "All workstreams".
+- **Queue.** Everything that needs you, in the order Next reads it. A page keeps its place when
+  you answer it.
+- **Phone top row.** A page's bar keeps the dot's corner free.
+
+## Top bar and the owning session
+
+- The top bar sits in the same column as the content under it: Home's width on Home, the reading
+  column on a page, its earlier versions and Settings.
+- A workstream page has one bar, never two rows: back and brand, status pill (not on a finished page), the owning session
+  ("title · project", truncated; "ended" or "status unknown" stays visible; else "No session"),
+  previous and next in the queue (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Below it come the title, then the description. On a phone the brand is its mark,
+  the pill sits over the session name, has no time and "New page" is left out. The native app draws
+  back, previous, next and the menu itself,
+  and keeps the status and the session.
 
 ## Work in progress
 
@@ -154,8 +188,7 @@ quote, callout, collapsible section, diagram, picture or card. A block of one pi
 2. Click the "+" or select text: a comment box opens under the piece (selection quoted). The comment
    carries the piece's kind, number, heading and opening words to the agent. Comments on a whole
    block, or on a piece that has gone or changed, show under the block.
-3. **Add comment** holds it as pending (dashed, "Pending" pill, editable); **Send now** sends it
-   alone.
+3. **Add comment** holds it as pending (dashed, "Pending" pill, editable).
 4. Pending comments ride in the reply composer: a "N pending" chip and one ember Send ("Send 2
    comments", or "Send reply + 2 comments" once you type). One Send is one wake.
 5. Sent comments become an inline thread under the block; the agent replies in place. The foot
@@ -240,8 +273,25 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   answers, 1 comment and your reply"). Counts change in place without a move.
 - The reply bar is the Composer (see above): attach, mic, send. The "N pending" chip is its header.
 - The agent's draft (C15) is the composer prefilled: "Agent's draft · To <workstream>".
-- After a send on a page, no toast: the Sent card takes the top of the content and holds the undo
-  (see Sent card).
+- Every send says **Sent** on tap (see Sends). The Sent card takes the top of the content.
+
+## Sends: at once, with undo
+
+- **On tap** the card, the status, the composer and the drafts all change, before the hub answers.
+  The hub holds the send for the Undo time plus one second, then gives it to the agent.
+- **One snackbar** (`SendPill` on the web, `SendSnack` in the app, which draws it alone there): a
+  tick inside a ring that empties once over the hold, "Sent 2 answers and a reply" (more than two
+  kinds: "Sent 4 items"; away from the page: "Sent to <title>") and **Undo**. No number; reduced
+  motion shows the seconds instead of the ring. It sits above the message box and follows from page
+  to page. Z undoes on the web when not typing; Escape or a swipe puts it away and changes nothing
+  about the send. Hovering does not stop the ring. A screen reader hears it once.
+- **Undo** restores everything that was sent, ahead of anything typed since; away from the page it
+  takes you back. Each send keeps its own time, and the snackbar shows the newest.
+- **Closing never cancels.** A send the hub never had is saved on the device and posted again.
+- **Looked sent but was not:** once the ring is empty the card says "Not sent yet. No connection."
+  with **Try now** and **Edit**; elsewhere the snackbar says "Not sent: <title>" for 6 s. A refusal
+  brings everything back; an Undo that arrives too late says so.
+- Cards in a chat take no replies, so they have no Undo.
 
 ## Notices: one snackbar
 
@@ -296,11 +346,11 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   next-workstream prompt (or "All clear").
 - **Sent:** the Finished card's sibling, at the top of a page. Serif "Sent." with the wait in muted
   words ("With the agent for 12 min."), then what was sent, one line each, and "Delivered to the
-  session". The undo hold is its countdown ring ("Sending… Undo for 5 s."). A send that could not
+  session". While held it reads the same, with "Sent at 10:45" below (Undo is in the snackbar). A send that could not
   be delivered shows an alert, "Not delivered", the items kept and "Try again". The card stays
   until the agent first writes after the send; then it is one receipt line. The cobalt stamp under
-  "Sent." is drawn once, when the hold ends in that page; reload shows the word plain. It is
-  decoration, never a link. Reduced motion shows the stamp whole and the ring as a number only.
+  "Sent." is drawn once in that page; reload shows the word plain. It is
+  decoration, never a link. Reduced motion shows the stamp whole.
 - **Nudge:** a quiet pill, `min-h-11`, hairline border (`border-strong`), no fill: "Idle 2 h · Nudge".
   It sits under the summary on a stale Home card and beside the status pill on a stale page, never
   in the bottom bar. After a tap it reads "Nudged 00:12" in muted text and is disabled until the
@@ -313,6 +363,20 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   send does not fold the page. A jump from the Needs-you sliver opens the fold. The agent's first write ends the fold.
   A closed fold paints nothing: no heading, gutter mark or change mark of the folded blocks shows
   over the pill or the time.
+
+## Code, terminal and diff blocks
+
+- **Icon tools** in the title bar, each with a name, a tooltip and a 44 px target on touch: wrap,
+  copy, expand or collapse, and on a diff fold all. Copy shows a tick only when something was
+  copied; otherwise it says "Copy failed".
+- **Long lines.** Prose (md, txt) and shell wrap; other code scrolls, and a fade with an arrow on
+  the right says there is more. The wrap button overrides either.
+- **Shell** (`sh`, `bash`, `zsh`, `shell`, `console`) is a terminal: the one dark surface in the
+  light product (`--terminal*`). A `$` marks each command, not continuations, comments or output,
+  which is muted. Wrapped lines hang indented. Copy takes the commands only. The column left of a
+  line still opens its comment.
+- **Pictures** have a full-size button (and a click, with a mouse): over the page, press to zoom,
+  Escape or the cross closes. A tap on a picture still picks it for a comment.
 
 ## Markdown
 

@@ -3,7 +3,7 @@
 
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
 import { createEvents, type Timing } from "@status-hub/mcp"
-import type { AnswersService } from "@status-hub/rules"
+import type { AnswersService, PagesService } from "@status-hub/rules"
 import { z } from "zod"
 
 const SESSION_META = "ai.opencode/sessionID"
@@ -16,9 +16,9 @@ export type HubMcpOptions = {
   timing?: Timing
 }
 
-export function createHubMcp(hub: AnswersService, options: HubMcpOptions) {
+export function createHubMcp(hub: AnswersService, pages: PagesService, options: HubMcpOptions) {
   const events = createEvents(hub, options.timing, (ctx) => ctx.http?.authInfo?.clientId ?? null)
-  const handler = createMcpHandler(async () => createServer(hub, options, events))
+  const handler = createMcpHandler(async () => createServer(hub, pages, options, events))
   return (request: Request, principal: string): Promise<Response> =>
     handler.fetch(request, {
       // The token was checked by the Worker and stays there; only the identity travels.
@@ -28,6 +28,7 @@ export function createHubMcp(hub: AnswersService, options: HubMcpOptions) {
 
 function createServer(
   hub: AnswersService,
+  pages: PagesService,
   options: HubMcpOptions,
   events: ReturnType<typeof createEvents>,
 ) {
@@ -35,7 +36,7 @@ function createServer(
     { name: "status-hub", version: "0.1.0" },
     {
       instructions:
-        'Create a workstream, then subscribe to its "answers" event. When it fires, read the answers with get_responses.',
+        'Create a workstream, write its page with put_blocks, then subscribe to its "answers" event. When it fires, read the answers with get_responses.',
       extensions: [events],
     },
   )
@@ -59,6 +60,30 @@ function createServer(
     "list_workstreams",
     { description: "List workstreams.", inputSchema: z.object({}) },
     async () => text(hub.list()),
+  )
+  server.registerTool(
+    "get_page",
+    {
+      description: "Read a workstream's blocks (ids, kinds, MDX) and state.",
+      inputSchema: z.object({ workstream: Workstream }),
+    },
+    async ({ workstream }) => text(pages.getPage(workstream)),
+  )
+  server.registerTool(
+    "put_blocks",
+    {
+      description:
+        "Create or replace blocks by id, in order. A block is GitHub-flavoured Markdown plus the hub's components (Ask, Asks, ActionRequired, Steps, Decision, Status, Notification, svg and mermaid fences). Empty mdx removes a block. All or nothing. With reset: true the page becomes exactly these blocks. Pictures and <Html> are not supported here yet, and questions cannot be answered on the page yet.",
+      inputSchema: z.object({
+        workstream: Workstream,
+        blocks: z.array(z.object({ id: z.string(), mdx: z.string() })).max(100),
+        reset: z.boolean().optional(),
+      }),
+    },
+    async ({ workstream, blocks, reset }) => {
+      const written = pages.putBlocks(workstream, blocks, reset)
+      return text({ blocks: written, url: options.pageUrl(workstream) })
+    },
   )
   server.registerTool(
     "get_responses",

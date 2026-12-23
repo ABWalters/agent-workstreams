@@ -2,8 +2,8 @@
 // are handled; anything else renders its children, so an unknown node can never run.
 
 import type { BlockView, TreeNode } from "@status-hub/contract"
+import type { DiffFileView, Tok } from "@status-hub/pages/code-model"
 import { For, type JSX, Match, Show, Switch } from "solid-js"
-import type { DiffFileView, Tok } from "../../shared/code-model.ts"
 import type { Actions } from "../actions.ts"
 import { ActionRequired } from "../components/ActionRequired.tsx"
 import { AskBlock, AskStack } from "../components/Ask.tsx"

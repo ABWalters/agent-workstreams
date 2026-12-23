@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@status-hub/contract": "workspace:*"
+    "@status-hub/contract": "workspace:*",
+    "@status-hub/pages": "workspace:*"
   }
 }

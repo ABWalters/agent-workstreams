@@ -64,7 +64,7 @@ describe("the words", () => {
 
   test("Home's line says what is pending", () => {
     const base = { since: iso(at), items: 4 }
-    expect(sentLine({ ...base, phase: "hold" }, at)).toBe("Sending 4 items…")
+    expect(sentLine({ ...base, phase: "hold" }, at)).toBe("Sent 4 items")
     expect(sentLine({ ...base, phase: "failed" }, at)).toBe("Not delivered · 4 items kept")
     expect(sentLine({ ...base, phase: "waiting" }, at + 12 * MIN)).toBe(
       "Sent 4 items · with the agent for 12 min",

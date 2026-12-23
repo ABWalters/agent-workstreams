@@ -1,0 +1,257 @@
+/* The wide layout: fixed panes beside a middle column that still scrolls with the window, so the
+   page's own scrolling, reading and jumps work as they do on a phone. */
+:root:has(.desk) {
+  --desk-left: 320px;
+  --desk-right: 0px;
+  --desk-bar: 56px;
+}
+.desk-pane {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: var(--background);
+}
+.desk-left {
+  left: 0;
+  width: var(--desk-left);
+  border-right: 1px solid var(--border);
+}
+.desk-right {
+  display: none;
+  right: 0;
+  width: var(--desk-right);
+  border-left: 1px solid var(--border);
+}
+.desk-main {
+  min-height: 100dvh;
+  margin-left: var(--desk-left);
+  margin-right: var(--desk-right);
+}
+.desk-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--desk-bar);
+  box-sizing: border-box;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.desk-column {
+  max-width: var(--column-prose);
+  margin-inline: auto;
+  padding: 2.25rem 2rem 4rem;
+  box-sizing: border-box;
+}
+.desk-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.desk-tabs {
+  padding: 0.625rem 0.75rem 0.5rem;
+}
+.desk-tabs [role="tablist"] button {
+  gap: 0.3rem;
+  padding-inline: 0.6rem;
+  white-space: nowrap;
+}
+.desk-tabs > * {
+  margin-top: 0;
+}
+
+/* One compact row per workstream. */
+.desk-left .shelf-slide > a.desk-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 49px;
+  box-sizing: border-box;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
+  text-decoration: none;
+}
+.desk-row:hover {
+  background: var(--muted);
+}
+.desk-row[aria-current="true"] {
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.desk-left button.shelf-more:not(.gutter) {
+  top: 3px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+}
+.desk-left .shelf-row:has(.shelf-more:hover) time,
+.desk-left .shelf-row:has(.desk-row:hover) time {
+  visibility: hidden;
+}
+.desk-left .shelf-row:hover .shelf-more {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The start composer sits at the foot of the list, not over the page. */
+.desk-left .start-dock {
+  position: static;
+}
+.desk-left .start-dock > div {
+  width: 100%;
+  max-height: 70dvh;
+  overflow-y: auto;
+  padding: 0.625rem 0.75rem 0.875rem;
+  pointer-events: auto;
+}
+.desk-left .start-box {
+  pointer-events: auto;
+}
+
+.desk-list {
+  margin: 0.25rem -0.625rem 0;
+  padding: 0;
+  list-style: none;
+}
+.desk-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 0.5rem 0.625rem;
+  border-radius: 10px;
+  color: var(--foreground);
+  font-size: var(--text-ui);
+  text-decoration: none;
+}
+.desk-item:hover {
+  background: var(--muted);
+}
+button.desk-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-ui);
+  text-align: left;
+  cursor: pointer;
+}
+button.desk-item:hover {
+  background: var(--muted);
+}
+
+/* An open page: its bar stays at the top of the middle column, and the brand is the list's. */
+.desk-main .page-bar {
+  position: sticky;
+  z-index: 15;
+  top: 0;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+}
+.desk:not(.no-list) .page-bar-nav {
+  display: none;
+}
+.desk .desk-main .page-single {
+  padding-left: 2rem;
+  padding-right: var(--edge-gutter);
+}
+.desk .page-bar-dot {
+  display: block;
+}
+:root:has(.desk) .snack-wrap {
+  left: var(--desk-left);
+  right: var(--desk-right);
+}
+
+/* Hiding the list ([). */
+.desk-toggle {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.desk-toggle:hover {
+  background: var(--muted);
+}
+.desk-show {
+  position: fixed;
+  z-index: 25;
+  top: 12px;
+  left: 10px;
+}
+.desk.no-list .desk-left {
+  display: none;
+}
+.desk.no-list .desk-main > .desk-bar {
+  padding-left: 3.5rem;
+}
+
+@media (min-width: 1280px) {
+  :root:has(.desk) {
+    --desk-left: 340px;
+    --desk-right: 300px;
+  }
+  .desk-right {
+    display: flex;
+  }
+  /* The pane lists the questions, so the stops step aside and the column is centred. */
+  .desk .sliver {
+    display: none;
+  }
+  .desk .desk-main .page-single {
+    padding-right: 2rem;
+  }
+  .desk .page-bar-dot {
+    display: none;
+  }
+}
+@media (min-width: 1640px) {
+  :root:has(.desk) {
+    --desk-left: 440px;
+    --desk-right: 440px;
+  }
+}
+/* After the widths above, so a hidden list wins at every width. */
+@media (min-width: 860px) {
+  :root:has(.desk.no-list) {
+    --desk-left: 0px;
+  }
+}
+
+/* The keys, at the foot of the right pane. */
+.desk-keys {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-small);
+  color: var(--muted-foreground);
+}
+.desk-keys kbd {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  padding: 0 5px;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font: 500 var(--text-caption) / 1 var(--font-sans);
+}

@@ -19,6 +19,8 @@ const settings = new SettingsStore(config.root, {
 })
 const hub = createHub(config.root, {
   holdMs: config.holdMs,
+  // The ring a client draws ends this long before the send goes.
+  graceMs: 1000,
   leaseMs: config.leaseMs,
   staleMinutes: config.staleMinutes,
   wakeFallback: config.wakeFallback,
