@@ -20,15 +20,15 @@ export function safeHref(raw: string | null | undefined): string | undefined {
 }
 
 // How a safe link opens. In-page anchors and in-app paths stay in the tab, as do mail links; every
-// other address opens in a new tab. Inside a frame (a chat card) only an anchor stays.
+// other address opens in a new tab.
 export type LinkKind = "anchor" | "app" | "mail" | "external"
 
-export function linkKind(href: string, origin: string, framed = false): LinkKind {
+export function linkKind(href: string, origin: string): LinkKind {
   const value = href.trim()
   if (value.startsWith("#")) return "anchor"
   const url = new URL(value, origin)
   if (url.protocol === "mailto:") return "mail"
-  return url.origin === origin && !framed ? "app" : "external"
+  return url.origin === origin ? "app" : "external"
 }
 
 // An inline SVG as an <img> source. An image never runs script or loads anything, so the SVG can

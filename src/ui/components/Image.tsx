@@ -1,6 +1,6 @@
 // An Image is a picture the hub stored (a file= or asset= name) or an inline SVG. An SVG is shown as
 // an <img> data URL, so it is never parsed into the page and cannot run script. The hub has already
-// made the SVG canonical (mdx/svg.ts). A card has no asset URL, so it shows the alt text.
+// made the SVG canonical (mdx/svg.ts).
 import { svgDataUrl } from "../../shared/links.ts"
 
 export function Image(props: { src?: string; svg?: string; alt?: string }) {
@@ -28,7 +28,7 @@ export function Image(props: { src?: string; svg?: string; alt?: string }) {
   )
 }
 
-// The address of a stored picture, or undefined when the block names none (a card, or an SVG).
+// The address of a stored picture, or undefined when the block names none (an SVG).
 export function imageSrc(name: string | undefined, assetUrl: (name: string) => string) {
   return name ? assetUrl(name) : undefined
 }

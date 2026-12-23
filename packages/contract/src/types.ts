@@ -1,4 +1,4 @@
-// Wire types shared by the server, the viewer, the chat cards and native clients.
+// Wire types shared by the server, the viewer and native clients.
 
 import type { PageChanges, ReadCounts } from "./reads.ts"
 import { displayStatus } from "./status.ts"
@@ -397,14 +397,8 @@ export function needsYou(entry: HomeEntry): boolean {
   return kind === "blocked" || kind === "needs"
 }
 
-// Structured content a chat card renders. The card reads it from the tool result.
-export type CardData =
-  | { view: "block"; workstream: Workstream; block: BlockView; turn: Turn }
-  | { view: "notify"; workstream: Workstream; notification: Notification }
-  | { view: "finished"; workstream: Workstream }
-
 // The fingerprint of the Ask a block answers, or of one question of its group; undefined when the
-// block has nothing to answer. The viewer and cards send it back with the answer they gave.
+// block has nothing to answer. The viewer sends it back with the answer they gave.
 export function fingerprintOf(block: BlockView, question?: string): string | undefined {
   if (block.interactive?.type === "asks") {
     return question === undefined

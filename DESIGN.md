@@ -1,6 +1,6 @@
 # Status hub design (v2)
 
-One visual language for the viewer and the chat cards. Mocks: `design/mockups.html` (screens) and
+One visual language for the viewer and the chat line. Mocks: `design/mockups.html` (screens) and
 `design/board.html` (components and Updates variants). Tokens: `design/tokens.css`, in
 `src/ui/theme.css`. Earlier exploration boards (rejected options, plans, shots) are in
 `docs/design/`.
@@ -11,11 +11,12 @@ One visual language for the viewer and the chat cards. Mocks: `design/mockups.ht
   `--muted`, `--border`, `--destructive`) plus the `--state-*` colours. No arbitrary values;
   `bun run lint:design` still enforces it.
 - **Colour is never the only cue.** Every status pill has a dot and a word.
-- **Cards are the viewer's components.** Ask, ActionRequired, Notification and Finished look the
-  same in chat and on the page; chat cards have no comment layer and send at once.
+- **Chat only points at the page.** A single slim line says what is waiting, or that a workstream
+  finished, with "Open". Nothing is answered in chat. It is `src/mcp/line.html`, which takes the
+  host's theme variables, with its own fallbacks for a light or dark host.
 - **One Send.** On the page, every answer, tick, comment and reply is a draft (kept in localStorage
   per workstream) until the composer's single Send posts one batch. An Asks group adds no send of
-  its own. A chat card has no page Send; each of its questions is sent on its own.
+  its own.
 - **One recording row.** While recording, the composer's tools give way to one pill: discard (X),
   a live wave and the time, stop (writes the text, muted) and, where the composer sends, stop and
   send (filled ink arrow). All 44 px. Reduced motion holds the wave still.
@@ -59,7 +60,7 @@ One visual language for the viewer and the chat cards. Mocks: `design/mockups.ht
   now Y") go in the meta line, not the text.
 - **Updates feed = U1 rail.** "Today" serif heading plus muted date, time column, a line with
   dots coloured by tone, your own actions as a ring. Latest 3, then "Show N earlier". Home rows,
-  chat cards and phone use U4 (one latest line).
+  the phone uses U4 (one latest line).
 - **Workstream cards.** Each workstream is a card: state tile, title, a status pill, and an outline
   needs-you badge pinned right; summary and time on the second row, latest note below. Home shows
   one group at a time behind segmented pill tabs (Needs you · Moving · Idle), kept in the URL hash.
@@ -252,7 +253,7 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
 - **Ask:** serif question, options as rows with a radio, agent recommendation in ember, ink
   primary naming the choice; answered shows a filled circle and "You chose … · woke the agent".
 - **Skip:** every open Ask has a quiet "Skip" link under its options. It drafts "Skipped" (with
-  "Undo skip") and sends with the page's Send; a chat card sends it at once. A skip counts as
+  "Undo skip") and sends with the page's Send. A skip counts as
   handled and reads "Skipped" once sent.
 - **Asks group:** one question at a time. A numbered step strip sits above it: a circle per question.
   A step is open (ring and number), drafted (grey fill and
@@ -272,8 +273,7 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   (shown here, not under the title), and "22:59 · took 2 h 14 min" in muted caption. A finished
   page is read only and has no other status text: no status pill, Needs-you sliver, Activity change marks, "Mark all seen",
   Earlier-version link, Sent receipt, reply composer or gutter "+". The bottom bar holds only the
-  next-workstream prompt (or "All clear"). In chat the Finished block is the plain white card with
-  a check.
+  next-workstream prompt (or "All clear").
 - **Sent:** the Finished card's sibling, at the top of a page. Serif "Sent." with the wait in muted
   words ("With the agent for 12 min."), then what was sent, one line each, and "Delivered to the
   session". The undo hold is its countdown ring ("Sending… Undo for 5 s."). A send that could not
