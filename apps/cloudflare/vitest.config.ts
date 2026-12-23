@@ -18,5 +18,10 @@ export default defineConfig(async () => ({
       },
     }),
   ],
-  test: { setupFiles: ["./test/setup.ts"] },
+  test: {
+    setupFiles: ["./test/setup.ts"],
+    // The diagram renderer is one large module. Unbundled, it is too big a message for the test
+    // runner to hand to workerd when CI is set.
+    deps: { optimizer: { ssr: { enabled: true, include: ["pele"] } } },
+  },
 }))
