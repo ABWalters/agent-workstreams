@@ -7,6 +7,11 @@ export type Env = AuthEnv & {
   HOLD_MS?: string
   // The built viewer.
   ASSETS: Fetcher
+  // The send-code form's human check. Required in production.
+  TURNSTILE_SITE_KEY?: string
+  TURNSTILE_SECRET?: string
+  // Requests per caller on the sign-in routes.
+  AUTH_LIMIT?: RateLimit
   // Production mail; the dev environment has neither.
   EMAIL?: SendEmail
   EMAIL_FROM?: string
@@ -24,6 +29,9 @@ declare global {
       OWNER_EMAIL: string
       HOLD_MS?: string
       ASSETS: Fetcher
+      TURNSTILE_SITE_KEY?: string
+      TURNSTILE_SECRET?: string
+      AUTH_LIMIT?: RateLimit
       EMAIL?: SendEmail
       EMAIL_FROM?: string
     }

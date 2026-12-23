@@ -3,15 +3,18 @@
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
-function page(title: string, body: string, script: string): Response {
+const TURNSTILE = "https://challenges.cloudflare.com"
+
+function page(title: string, body: string, script: string, turnstile = false): Response {
   const nonce = crypto.randomUUID()
   const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+${turnstile ? `<script nonce="${nonce}" src="${TURNSTILE}/turnstile/v0/api.js" async defer></script>` : ""}
 <main><h1>${title}</h1>${body}<p id="note" role="status"></p></main>
 <script type="module" nonce="${nonce}">
 const note = (text) => (document.getElementById("note").textContent = text)
-const post = async (url, body) => {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+const post = async (url, body, headers = {}) => {
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.message ?? data.error_description ?? data.error ?? "Failed")
   return data
@@ -26,22 +29,27 @@ ${script}
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'`,
+      "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'${turnstile ? ` ${TURNSTILE}; frame-src ${TURNSTILE}` : ""}; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'`,
       "cache-control": "no-store",
       "referrer-policy": "no-referrer",
     },
   })
 }
 
-export const loginPage = () =>
+// The widget's public key, and how its answer is sent: the action and the header the server checks.
+export type HumanCheck = { siteKey?: string; action: string; header: string }
+
+export const loginPage = ({ siteKey, action, header }: HumanCheck) =>
   page(
     "Sign in",
-    `<form id="send"><label>Email <input name="email" type="email" required></label> <button>Send code</button></form>
+    `<form id="send"><label>Email <input name="email" type="email" required></label> ${siteKey ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(siteKey)}" data-action="${action}"></div>` : ""}<button>Send code</button></form>
 <form id="verify"><label>Code <input name="otp" inputmode="numeric" autocomplete="one-time-code" required></label> <button>Sign in</button></form>`,
     `let email = ""
 onSubmit("send", async (form) => {
   email = form.get("email")
-  await post("/api/auth/email-otp/send-verification-otp", { email, type: "sign-in" })
+  const token = form.get("cf-turnstile-response") ?? ""
+  // A token works once.
+  await post("/api/auth/email-otp/send-verification-otp", { email, type: "sign-in" }, { "${header}": token }).finally(() => window.turnstile?.reset())
   note("If that address may sign in, a code is on its way.")
 })
 onSubmit("verify", async (form) => {
@@ -49,6 +57,7 @@ onSubmit("verify", async (form) => {
   if (data.url) location.assign(data.url)
   else note("Signed in.")
 })`,
+    !!siteKey,
   )
 
 export function consentPage(query: URLSearchParams): Response {
