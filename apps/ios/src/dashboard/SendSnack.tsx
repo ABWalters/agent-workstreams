@@ -31,14 +31,18 @@ function open(hub: Hub, wide: boolean, id: string) {
   router.dismissTo("/")
 }
 
+// Read out once for each send, and again when its words change.
+function Said({ text }: { text: string }) {
+  useEffect(() => AccessibilityInfo.announceForAccessibility(text), [text])
+  return null
+}
+
 export function SendSnack({ pill, here }: { pill: Pill; here: string | null }) {
   const hub = useHub()
   const wide = useWide()
   const { entry, action, text } = pill
-  // Said once for each thing it says, not as the ring runs.
-  const said =
-    action === "Undo" ? `${text}. Undo for ${Math.ceil(pill.left / 1000)} seconds.` : text
-  useEffect(() => AccessibilityInfo.announceForAccessibility(said), [pill.id, text])
+  // The whole time, not what is left: the words must hold still as the ring runs.
+  const said = action === "Undo" ? `${text}. Undo for ${Math.ceil(pill.ms / 1000)} seconds.` : text
   const swipe = useMemo(
     () =>
       PanResponder.create({
@@ -64,6 +68,7 @@ export function SendSnack({ pill, here }: { pill: Pill; here: string | null }) {
   }
   return (
     <View style={[styles.snack, !action && styles.plain]} {...swipe.panHandlers}>
+      <Said key={pill.id} text={said} />
       <Ring key={`${pill.id} ${entry.until}`} left={pill.left} ms={pill.ms} bad={pill.bad} />
       <T style={styles.text} numberOfLines={1}>
         {text}
