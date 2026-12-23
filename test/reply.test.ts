@@ -16,6 +16,7 @@ const page: PageState = {
   counts: { answers: 0, done: 0, left: 0, comments: 0 },
   uploading: false,
   sent: false,
+  held: null,
   undelivered: [],
   next: null,
 }

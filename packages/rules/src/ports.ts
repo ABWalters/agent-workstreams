@@ -1,9 +1,11 @@
 import type {
   Batch,
   BatchReceipt,
+  BlockRef,
   CreateWorkstreamBody,
   ReplyBatchBody,
   Workstream,
+  WorkstreamView,
 } from "@status-hub/contract"
 import type { HubError } from "./errors.ts"
 
@@ -12,6 +14,8 @@ import type { HubError } from "./errors.ts"
 export type AnswerStore = {
   workstreams(): Workstream[]
   workstream(id: string): Workstream | undefined
+  // Replaces the record of a workstream that exists.
+  updateWorkstream(workstream: Workstream): void
   insertWorkstream(workstream: Workstream): void
   batches(workstream: string): Batch[]
   batch(id: string): Batch | undefined
@@ -34,7 +38,18 @@ export type Result<T> =
 
 // What an HTTP adapter calls. Asynchronous, because the hub may live in another isolate.
 export type HubPort = {
+  view(workstream: string): Promise<Result<WorkstreamView>>
   list(): Promise<Result<Workstream[]>>
   create(body: CreateWorkstreamBody, owner: string | null): Promise<Result<Workstream>>
   reply(workstream: string, body: ReplyBatchBody): Promise<Result<BatchReceipt>>
+}
+
+// One live block: its record and its MDX.
+export type StoredBlock = { ref: BlockRef; source: string }
+
+export type PageStore = Pick<AnswerStore, "workstream" | "updateWorkstream" | "batches"> & {
+  // The page's live blocks, in page order.
+  blocks(workstream: string): StoredBlock[]
+  // Replaces them all, at once.
+  setBlocks(workstream: string, blocks: StoredBlock[]): void
 }

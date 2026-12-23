@@ -1,4 +1,5 @@
 // Drives the Worker the way a browser and an MCP client do.
+import { runInDurableObject } from "cloudflare:test"
 import { env, exports } from "cloudflare:workers"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { EventsClientExtension } from "@modelcontextprotocol/client/ext/events"
@@ -39,8 +40,17 @@ export const post = (body: unknown): Init => ({
   body: JSON.stringify(body),
 })
 
-export const askCode = (go: ReturnType<typeof browser>, email: string) =>
-  go("/api/auth/email-otp/send-verification-otp", post({ email, type: "sign-in" }))
+export const askCode = (go: ReturnType<typeof browser>, email: string, human = "human") => {
+  const init = post({ email, type: "sign-in" })
+  init.headers = { ...init.headers, "x-turnstile-token": human }
+  return go("/api/auth/email-otp/send-verification-otp", init)
+}
+
+// As if the earlier mails to the owner were long ago.
+export const freshBudget = () =>
+  runInDurableObject(env.HUB.get(env.HUB.idFromName("hub")), (_, state) => {
+    state.storage.sql.exec("DELETE FROM code_sends")
+  })
 
 export async function lastCode(): Promise<string> {
   const mail = await vi.waitFor(() => {
@@ -54,6 +64,7 @@ export async function lastCode(): Promise<string> {
 export async function signIn(extra: Record<string, string> = {}) {
   const go = browser()
   outbox.length = 0
+  await freshBudget()
   await askCode(go, env.OWNER_EMAIL)
   const otp = await lastCode()
   const response = await go(
@@ -63,9 +74,11 @@ export async function signIn(extra: Record<string, string> = {}) {
   return { go, response }
 }
 
+// The fetch from before any spy: spying twice would otherwise call itself.
+const real = globalThis.fetch
+
 // Claude Code's metadata document, so no test reaches the network.
 export function serveClientDocument() {
-  const real = globalThis.fetch
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = input instanceof Request ? input.url : String(input)
     if (url !== CLIENT_ID) return real(input, init)
@@ -104,13 +117,17 @@ export async function agentToken() {
   const start = await browser()(`/api/auth/oauth2/authorize?${query}`)
   const login = new URL(start.headers.get("location") ?? "", ORIGIN)
   const { go, response } = await signIn({ oauth_query: login.search.slice(1) })
-  const consent = new URL(((await response.json()) as { url: string }).url, ORIGIN)
-  const accepted = await go(
-    "/api/auth/oauth2/consent",
-    post({ accept: true, oauth_query: consent.search.slice(1) }),
-  )
-  const granted = (await accepted.json()) as { url?: string; redirect_uri?: string }
-  const code = new URL(granted.url ?? granted.redirect_uri ?? "").searchParams.get("code") ?? ""
+  // A client approved before goes straight back with its code.
+  let next = new URL(((await response.json()) as { url: string }).url, ORIGIN)
+  if (!next.searchParams.has("code")) {
+    const accepted = await go(
+      "/api/auth/oauth2/consent",
+      post({ accept: true, oauth_query: next.search.slice(1) }),
+    )
+    const granted = (await accepted.json()) as { url?: string; redirect_uri?: string }
+    next = new URL(granted.url ?? granted.redirect_uri ?? "")
+  }
+  const code = next.searchParams.get("code") ?? ""
   const token = await go("/api/auth/oauth2/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -123,9 +140,24 @@ export async function agentToken() {
       resource: `${ORIGIN}/mcp`,
     }).toString(),
   })
-  const body = (await token.json()) as { access_token?: string }
+  const body = (await token.json()) as {
+    access_token?: string
+    refresh_token?: string
+    expires_in?: number
+  }
   if (!body.access_token) throw new Error(`no token: ${JSON.stringify(body)}`)
-  return { token: body.access_token, owner: go }
+  const refresh = (refreshToken = body.refresh_token ?? "") =>
+    go("/api/auth/oauth2/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        client_id: CLIENT_ID,
+        refresh_token: refreshToken,
+        resource: `${ORIGIN}/mcp`,
+      }).toString(),
+    })
+  return { token: body.access_token, owner: go, grant: body, refresh }
 }
 
 export async function mcpClient(token: string) {
