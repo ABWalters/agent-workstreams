@@ -9,6 +9,7 @@ const NO_DRAFTS: Stored = {
   done: [],
   left: [],
   comments: [],
+  messages: {},
   compose: null,
   reply: "",
   replyImages: [],

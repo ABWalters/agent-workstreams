@@ -55,6 +55,7 @@ export function withAnswered(blocks: BlockView[], sends: SentSend[]): BlockView[
     const type = block.interactive?.type
     if (type === "ask" && has("answer", block.id)) return { ...block, answered: true }
     if (type === "action" && has("done", block.id)) return { ...block, answered: true }
+    if (type === "message" && has("message", block.id)) return { ...block, answered: true }
     if (type !== "asks" || !block.questions) return block
     const questions = block.questions.map((q) =>
       has("answer", block.id, q.id) ? { ...q, answered: true } : q,

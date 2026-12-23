@@ -75,6 +75,16 @@ export type BatchItem =
       fingerprint?: string
     }
   | { kind: "done"; block: string; fingerprint?: string }
+  // What the user decided on a <Message>. `edit` is their changed text (approve and sent only);
+  // `text` is the note that goes with a rejection.
+  | {
+      kind: "message"
+      block: string
+      decision: MessageDecision
+      edit?: MessageContent
+      text?: string
+      fingerprint?: string
+    }
   // A proposed step left out of the plan. Including it again is only a draft being dropped.
   | { kind: "leave"; block: string; step: string }
   | {
@@ -86,6 +96,48 @@ export type BatchItem =
       images?: string[]
     }
   | { kind: "reply"; text?: string; images?: string[] }
+
+export const MESSAGE_DECISIONS = ["approve", "reject", "skip", "sent"] as const
+// "sent" is the user saying they sent it themselves.
+export type MessageDecision = (typeof MESSAGE_DECISIONS)[number]
+
+// The words and recipient of a message: what an approval covers, with its type and app.
+export type MessageContent = { to: string; subject?: string; body: string }
+
+export type MessageSpec = MessageContent & {
+  channel: "email" | "chat"
+  app?: string
+  link?: string
+  send: "agent" | "user"
+  // Written by the agent: when it sent it, or why it could not.
+  sent?: string
+  failed?: string
+}
+
+//   waiting  no decision yet            changed  approved once, but the draft is another now
+//   approved with the agent             failed   the agent could not send it: it is the user's
+//   rejected, skipped                   sent     by the agent, or by the user
+export type MessageStatus =
+  | "waiting"
+  | "changed"
+  | "approved"
+  | "failed"
+  | "rejected"
+  | "skipped"
+  | "sent"
+
+export type MessageState = {
+  status: MessageStatus
+  // The decided text (the user's edits included), or the draft when there is no decision.
+  content: MessageContent
+  edited: boolean
+  // When the user decided, or when the agent says it sent.
+  at?: string
+  by?: "agent" | "user"
+  note?: string
+  // For "changed": what was approved before.
+  previous?: MessageContent
+}
 
 // A stored item. Every item of one submission carries the same batch id.
 export type Response = {
@@ -103,6 +155,13 @@ export type Response = {
   // Set on an answer the user skipped, so it reads apart from a question still unanswered.
   skipped?: boolean
   text?: string
+  // A decision on a message. `message` is exactly what was approved (send that, nothing else);
+  // `approved` is its fingerprint; `current` (set on read) is false once the draft has changed.
+  decision?: MessageDecision
+  message?: MessageSpec
+  approved?: string
+  edited?: boolean
+  current?: boolean
   // Pictures the user attached, as asset names in this workstream: read one with get_asset.
   images?: string[]
   quote?: string
@@ -207,6 +266,7 @@ export type Interactive =
   | ({ type: "ask" } & AskSpec)
   | { type: "asks"; title: string; asks: GroupedAsk[] }
   | { type: "action"; label: string; body: string }
+  | ({ type: "message" } & MessageSpec)
 
 // One line of a <Steps> plan. `id` comes from the line's content, so it survives reordering.
 export type StepSpec = { id: string; text: string; owner?: string; when?: string }
@@ -262,6 +322,8 @@ export type BlockView = {
   fingerprint?: string
   // Set on a WorkInProgress: when it started, and its rough length ("30 min").
   work?: { started: string; expect?: string }
+  // Set on a <Message>.
+  message?: MessageState
   // The steps of a <Steps> block; `out` is set once the user has left the step out.
   steps?: (StepSpec & { out: boolean })[]
   changed: string | null

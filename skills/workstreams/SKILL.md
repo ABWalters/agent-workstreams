@@ -98,8 +98,8 @@ The page is read on a phone. Keep every part short.
 - Give options that differ in a way the user cares about. Do not pad with a "Something else"
   option: every Ask already takes a typed answer.
 - Use `ActionRequired` when the user must do something outside the page and tick it done.
-- Put the context the user needs in the same block, above the Ask. Do not make them open
-  another page to understand the question.
+- Draft any email or chat message as a `Message` (`help` topic `messages`).
+- Put the context above the Ask in the same block, so nothing else needs opening.
 - After you post a question, tell the user the page URL in your chat message. Then continue
   independent work. Do not wait on the answer.
 

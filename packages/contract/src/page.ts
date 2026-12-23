@@ -13,7 +13,16 @@ export type PageState = {
   // Nothing at all on the page needs you.
   clear: boolean
   // The page's drafts.
-  counts: { answers: number; done: number; left: number; comments: number }
+  counts: {
+    answers: number
+    done: number
+    left: number
+    comments: number
+    approvals: number
+    rejections: number
+    skips: number
+    marked: number
+  }
   // A picture of an answer is still uploading.
   uploading: boolean
   // Always null. App bundles from before #31 require the field and drop a state without it, which
@@ -105,7 +114,16 @@ const STATE = shape({
   finished: boolean,
   open: number,
   clear: boolean,
-  counts: shape({ answers: number, done: number, left: number, comments: number }),
+  counts: shape({
+    answers: number,
+    done: number,
+    left: number,
+    comments: number,
+    approvals: number,
+    rejections: number,
+    skips: number,
+    marked: number,
+  }),
   uploading: boolean,
   undelivered: list(string),
   sent: maybe(boolean),

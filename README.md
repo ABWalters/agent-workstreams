@@ -32,7 +32,7 @@ If the port is taken, set `STATUS_HUB_PORT`. Settings are listed under [Run](#ru
 ## What it does
 
 One long-running process that keeps workstream status pages up to date. Agents call it over MCP;
-you read the pages in a browser, answer Asks, tick ActionRequired items and comment on a block.
+you read the pages in a browser, answer Asks, tick ActionRequired items, approve messages and comment on a block.
 Answers go back to the agent's OpenCode session.
 
 - **MCP** at `/mcp` (Streamable HTTP, stateless; protocol revisions 2026-07-28 and the 2025

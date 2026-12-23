@@ -145,6 +145,14 @@ changed on a page is marked on the page itself (Changes, below).
   back, previous, next and the menu itself,
   and keeps the status and the session.
 
+## Message
+
+An email or chat draft is a card, like a question, because it needs you: recipient always in full,
+then subject and text, and one line saying who will send it. Approve (primary), Edit, Reject and
+Skip stage a decision for the page's one Send. Edits and later changes are marked word by word.
+Where the agent cannot send, the primary button opens your own app. Sent, rejected and skipped
+messages become one row with Show.
+
 ## Work in progress
 
 A plain list between rules, never a card: title, one line, and the time running at the right. A

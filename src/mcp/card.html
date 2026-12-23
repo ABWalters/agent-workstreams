@@ -247,7 +247,7 @@
         const rad = (at * Math.PI) / 180
         const x = (48 + 42 * Math.cos(rad)).toFixed(1)
         const y = (45 + 13 * Math.sin(rad)).toFixed(1)
-        const solid = kind === "q"
+        const solid = kind !== "t"
         return (
           `<circle class="moon" data-kind="${kind}" style="--i:${i}" cx="${x}" cy="${y}" ` +
           `r="${shown.length > 5 ? 4.2 : 5.6}" stroke-width="2" ` +
@@ -310,10 +310,12 @@
   const rest = ({ kinds, newBlocks }) => {
     const others = kinds.slice(1)
     const questions = others.filter((k) => k === "q").length
-    const tasks = others.length - questions
+    const messages = others.filter((k) => k === "m").length
+    const tasks = others.length - questions - messages
     const more = [
       questions && plural(questions, "more question"),
       tasks && plural(tasks, "task"),
+      messages && plural(messages, "message") + " to approve",
     ].filter(Boolean)
     return [
       more.length ? `and ${more.join(", ")}` : "",
@@ -328,7 +330,7 @@
     if (card) {
       url = card.url
       const finished = card.kind === "finished"
-      const count = finished ? 0 : card.questions + card.actions
+      const count = finished ? 0 : card.questions + card.actions + card.messages
       $("title").textContent = card.title
       $("title").title = card.title
       $("badge").hidden = finished

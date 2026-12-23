@@ -17,6 +17,13 @@ import {
 } from "@status-hub/contract"
 import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
 import { describeBlock } from "./mdx.ts"
+import {
+  decisionKey,
+  decisionKeys,
+  decisionsOn,
+  messageFingerprint,
+  messageState,
+} from "./message.ts"
 
 // `live` is liveEvents(blocks, events), worked out once for a whole page.
 export function blockView(
@@ -45,6 +52,10 @@ export function blockView(
   )
   const steps = described.steps.map((step) => ({ ...step, out: left.has(step.id) }))
   const fingerprint = currentFingerprint(described.interactive)
+  const message =
+    described.interactive?.type === "message"
+      ? messageState(described.interactive, decisionsOn(live, block))
+      : undefined
   return {
     id: block,
     kind: ref.kind,
@@ -54,7 +65,12 @@ export function blockView(
     ...(ref.kind === "WorkInProgress" && ref.started
       ? { work: { started: ref.started, ...expectOf(described.tree) } }
       : {}),
-    answered: questions ? questions.every((q) => q.answered) : single.length > 0,
+    ...(message ? { message } : {}),
+    answered: message
+      ? pendingOf(block, described.interactive, answerKeys(live)) === 0
+      : questions
+        ? questions.every((q) => q.answered)
+        : single.length > 0,
     chosen: single.at(-1)?.choice ?? [],
     ...(single.at(-1)?.skipped ? { skipped: true } : {}),
     ...(single.at(-1)?.text ? { text: single.at(-1)?.text } : {}),
@@ -133,11 +149,13 @@ export function isAnswer(event: Response): boolean {
 // The keys of the answers on the page (see answerKey). An answer with no fingerprint cannot be
 // matched to an Ask, so it counts for nothing.
 export function answerKeys(events: HubEvent[]): Set<string> {
-  return new Set(
-    events
-      .filter((e): e is Response => e.type === "response" && isAnswer(e) && e.block !== null)
+  const responses = events.filter((e): e is Response => e.type === "response" && e.block !== null)
+  return new Set([
+    ...responses
+      .filter(isAnswer)
       .map((e) => storedAnswerKey(e.block as string, e.question, e.fingerprint ?? "")),
-  )
+    ...responses.filter((e) => e.kind === "message").flatMap(decisionKeys),
+  ])
 }
 
 // The answers that still match the Ask on the page. An answer to an earlier version of an Ask
@@ -173,6 +191,11 @@ export function pendingOf(
   if (interactive.type === "asks") {
     return interactive.asks.filter((a) => !answered.has(answerKeyNow(block, a.id, interactive)))
       .length
+  }
+  if (interactive.type === "message") {
+    if (interactive.sent) return 0
+    const key = decisionKey(block, interactive, messageFingerprint(interactive))
+    return answered.has(key) ? 0 : 1
   }
   return answered.has(answerKeyNow(block, undefined, interactive)) ? 0 : 1
 }

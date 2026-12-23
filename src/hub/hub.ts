@@ -47,6 +47,8 @@ import {
   pageSize,
 } from "@status-hub/pages/limits"
 import { BlockError, type Described, describeBlock } from "@status-hub/pages/mdx"
+import { covers, decisionsOn, messageFingerprint } from "@status-hub/pages/message"
+import { messageName } from "@status-hub/pages/message-text"
 import { turnOf } from "@status-hub/pages/turn"
 import {
   answerKeyNow,
@@ -72,6 +74,7 @@ import {
   notFound,
   readAnswers,
 } from "@status-hub/rules"
+
 import { sentSummary } from "../shared/sent.ts"
 import { eventId, isBlockId, isWorkstreamId, slugify } from "../store/ids.ts"
 import { loadReads, saveReads } from "../store/reads.ts"
@@ -457,7 +460,7 @@ export class Hub {
     const page = this.page(id)
     if (state === "waiting" && this.unanswered(id) === 0) {
       throw new HubError(
-        `${id} has no open question or action, so the user has nothing to do. Add an Ask, Asks or ActionRequired block (put_block), then set waiting. An open one already shows "Waiting on you".`,
+        `${id} has no open question or action, so the user has nothing to do. Add an Ask, Asks, ActionRequired or Message block (put_block), then set waiting. An open one already shows "Waiting on you".`,
       )
     }
     page.state = state
@@ -538,6 +541,7 @@ export class Hub {
     const page = this.page(id)
     const prepared = this.prepareBlock(id, block, mdx)
     this.requireRoom(page, [prepared])
+    this.requireApproval(id, prepared)
     const at = this.stamp()
     const removed = this.settle(page, prepared, at)
     const revision = (page.revision ?? 0) + 1
@@ -596,6 +600,7 @@ export class Hub {
       return this.prepareBlock(id, item.id, item.mdx)
     })
     this.requireRoom(page, prepared, reset)
+    for (const block of prepared) this.requireApproval(id, block)
     const at = this.stamp()
     const cleared = reset && page.blocks.length > 0
     // What a reset takes off, so a block it puts back unchanged keeps its revision.
@@ -1304,7 +1309,42 @@ export class Hub {
         this.settleAnswered(workstream, new Set(found.map((r) => r.block)))
       }
     }
-    return { responses: found, cursor: found.at(-1)?.id ?? opts.since ?? null }
+    const responses = found.map((r) =>
+      r.decision === "approve" ? { ...r, current: this.stillDraft(r) } : r,
+    )
+    return { responses, cursor: found.at(-1)?.id ?? opts.since ?? null }
+  }
+
+  // Whether the block still holds the draft that was approved, or the approved text itself.
+  private stillDraft(r: Response): boolean {
+    // A block removed and added again is a new instance: earlier approvals are not its own.
+    const ref = this.page(r.workstream).blocks.find((block) => block.id === r.block)
+    if (!ref || r.at < (ref.since ?? "")) return false
+    const interactive = this.shapeOf(r.workstream, ref.id)?.interactive
+    return interactive?.type === "message" && covers(r, messageFingerprint(interactive))
+  }
+
+  // `sent=` is a claim about one approved text: refused unless the user approved exactly it.
+  private requireApproval(id: string, block: Prepared): void {
+    const message = block.interactive
+    if (message?.type !== "message" || !message.sent) return
+    const now = this.now().toISOString()
+    const held = new Set(
+      this.store
+        .readBatches(id)
+        .filter((b) => b.state === "held" && b.holdUntil > now)
+        .map((b) => b.id),
+    )
+    const print = messageFingerprint(message)
+    const events = liveEvents(this.page(id).blocks, this.store.readEvents(id))
+    const approved = decisionsOn(events, block.block).some(
+      (r) => r.approved === print && !held.has(r.batch),
+    )
+    if (!approved) {
+      throw new HubError(
+        `block "${block.block}" cannot be marked sent: the user has not approved this exact text and recipient. Write the approved message from get_responses, or leave out sent= and wait for approval.`,
+      )
+    }
   }
 
   // The agent has read these blocks' responses: each clearly answered question becomes a
@@ -1808,6 +1848,7 @@ export class Hub {
         )
         if (open) return open.question
       } else {
+        if (interactive.type === "message") return messageName(interactive)
         return interactive.type === "ask" ? interactive.question : interactive.label
       }
     }
@@ -1828,8 +1869,8 @@ export class Hub {
   }
 
   // What the user has open here, one entry per question or action. A reworded one gets a new key.
-  // Every open question and action, in page order, with its words.
-  waiting(id: string): { key: string; action: boolean; text: string }[] {
+  // Every open question, action and message, in page order, with its words.
+  waiting(id: string): { key: string; action: boolean; message?: boolean; text: string }[] {
     const page = this.page(id)
     const answered = this.answeredKeys(page)
     return page.blocks.flatMap((b) => {
@@ -1842,12 +1883,19 @@ export class Hub {
           : [
               {
                 id: undefined,
-                text: interactive.type === "action" ? interactive.label : interactive.question,
+                text:
+                  interactive.type === "action"
+                    ? interactive.label
+                    : interactive.type === "message"
+                      ? messageName(interactive)
+                      : interactive.question,
               },
             ]
-      return items
-        .map(({ id: q, text }) => ({ key: answerKeyNow(b.id, q, interactive), action, text }))
-        .filter((w) => !answered.has(w.key))
+      return items.flatMap(({ id: q, text }) => {
+        const key = answerKeyNow(b.id, q, interactive)
+        if (interactive.type === "message") return [{ key, action, message: true, text }]
+        return answered.has(key) ? [] : [{ key, action, text }]
+      })
     })
   }
 
@@ -1913,6 +1961,17 @@ function responseOf(workstream: string, batch: string, at: Date, item: CheckedIt
   if (item.kind === "reply") return { ...base, block: null, text: item.text, ...images }
   if (item.kind === "done") return { ...base, block: item.block, fingerprint: item.fingerprint }
   if (item.kind === "leave") return { ...base, block: item.block, step: item.step }
+  if (item.kind === "message")
+    return {
+      ...base,
+      block: item.block,
+      decision: item.decision,
+      fingerprint: item.fingerprint,
+      ...(item.text ? { text: item.text } : {}),
+      ...(item.message
+        ? { message: item.message, approved: item.approved, edited: item.edited }
+        : {}),
+    }
   if (item.kind === "comment")
     return {
       ...base,

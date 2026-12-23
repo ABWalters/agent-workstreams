@@ -23,6 +23,7 @@ import {
   Image as ImageIcon,
   ListChecks,
   ListFilter,
+  Mail,
   Maximize2,
   MessageCircleQuestion,
   MessageSquare,
@@ -39,11 +40,13 @@ import {
   SquareTerminal,
   TriangleAlert,
   Undo2,
+  User,
   WrapText,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-solid"
+
 import type { JSX, ParentProps } from "solid-js"
 import { Show, splitProps } from "solid-js"
 import { Dynamic } from "solid-js/web"
@@ -82,6 +85,8 @@ const ICONS = {
   mic: Mic,
   image: ImageIcon,
   camera: Camera,
+  mail: Mail,
+  person: User,
   copy: Copy,
   wrap: WrapText,
   expand: Maximize2,

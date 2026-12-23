@@ -8,6 +8,10 @@ import type { NextWorkstream } from "./next.ts"
 export function sendLabel(c: Counts): string {
   const parts: string[] = []
   if (c.answers) parts.push(`${c.answers} ${c.answers === 1 ? "answer" : "answers"}`)
+  if (c.approvals) parts.push(`${c.approvals} ${c.approvals === 1 ? "approval" : "approvals"}`)
+  if (c.rejections) parts.push(`${c.rejections} ${c.rejections === 1 ? "rejection" : "rejections"}`)
+  if (c.skips) parts.push(`${c.skips} ${c.skips === 1 ? "skip" : "skips"}`)
+  if (c.marked) parts.push(`${c.marked} marked sent`)
   if (c.done) parts.push(`${c.done} done`)
   if (c.left) parts.push(`${c.left} left out`)
   if (c.comments) parts.push(`${c.comments} ${c.comments === 1 ? "comment" : "comments"}`)

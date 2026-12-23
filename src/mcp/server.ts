@@ -175,7 +175,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     "put_block",
     {
       description:
-        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Steps, Decision, Decisions, WorkInProgress, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
+        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Message (an email or chat message to approve: help topic "messages"), Steps, Decision, Decisions, WorkInProgress, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
       inputSchema: z.object({ workstream: Id, id: Block, mdx: z.string(), after: After }),
       _meta: CARD_UI,
     },
@@ -329,7 +329,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   server.registerTool(
     "get_responses",
     {
-      description: `Read the user's answers, done clicks and comments, oldest first. Pass since = the last cursor to get only new ones; call help with topic "responses" for the fields. ${ROUTING} ${PEEK}`,
+      description: `Read the user's answers, done clicks, message approvals and comments, oldest first. Pass since = the last cursor to get only new ones; call help with topic "responses" for the fields. ${ROUTING} ${PEEK}`,
       inputSchema: z.object({
         workstream: z.string().optional().describe("Limit to one workstream."),
         since: z.string().optional().describe("Cursor from a previous call."),
