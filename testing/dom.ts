@@ -14,6 +14,7 @@ const GLOBALS = [
   "location",
   "history",
   "EventSource",
+  "requestAnimationFrame",
 ] as const
 
 export function installDom(url = "http://hub.test/") {
@@ -32,6 +33,7 @@ export function installDom(url = "http://hub.test/") {
     location: win.location,
     history: win.history,
     EventSource: undefined,
+    requestAnimationFrame: win.requestAnimationFrame.bind(win),
   })
   return { win, restore: () => Object.assign(globalThis, saved) }
 }

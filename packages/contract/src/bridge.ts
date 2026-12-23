@@ -24,6 +24,8 @@ export type BridgeRequest =
   // Edit and Retry tapped on the page's Sent card.
   | { v: 1; id: string; type: "sent.undo"; payload: { send: string } }
   | { v: 1; id: string; type: "sent.retry"; payload: Record<string, never> }
+  // The page's first read failed. The app's own loader covers the page, so it has to hear this.
+  | { v: 1; id: string; type: "page.failed"; payload: Record<string, never> }
 export type RequestType = BridgeRequest["type"]
 
 export type BridgeReply = {
@@ -41,6 +43,7 @@ export const CAPABILITY_OF: Record<RequestType, Capability> = {
   "reply.quote": "drafts",
   "sent.undo": "drafts",
   "sent.retry": "drafts",
+  "page.failed": "drafts",
 }
 
 export function reply(
@@ -84,7 +87,7 @@ export function parseRequest(value: unknown): Parsed {
   if (type === "sent.undo") {
     return accept(typeof payload.send === "string" ? { send: payload.send } : null)
   }
-  if (type === "sent.retry") return accept({})
+  if (type === "sent.retry" || type === "page.failed") return accept({})
   if (type === "haptics.play") {
     const kind = HAPTICS.find((h) => h === payload.kind)
     if (!kind) return refuse("error")

@@ -129,6 +129,7 @@ export function Wide() {
             <PageView
               key={`${open} ${loads}`}
               path={`/w/${open}`}
+              title={workstream?.title}
               onHome={() => select(null)}
               onPage={select}
             />

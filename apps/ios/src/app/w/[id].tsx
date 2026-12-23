@@ -66,6 +66,7 @@ export default function Page() {
       <PageView
         key={loads}
         path={`/w/${id}`}
+        title={workstream?.title}
         onHome={home}
         onPage={(next) => router.replace({ pathname: "/w/[id]", params: { id: next } })}
       />

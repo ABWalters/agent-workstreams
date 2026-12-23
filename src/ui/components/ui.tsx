@@ -138,7 +138,11 @@ const DOT: Record<DisplayKind, string> = {
 export function Status(props: { display: Display; time?: string; compact?: boolean }) {
   return (
     <span class="inline-flex h-6 items-center gap-2 whitespace-nowrap rounded-pill bg-muted px-2.5 text-caption text-foreground">
-      <span class={`size-2 shrink-0 rounded-full ${DOT[props.display.kind]}`} aria-hidden="true" />
+      <span
+        data-status-dot
+        class={`size-2 shrink-0 rounded-full ${DOT[props.display.kind]}`}
+        aria-hidden="true"
+      />
       {props.display.label}
       <Show when={props.display.kind === "agent" && props.time}>
         <span classList={{ "max-sm:hidden": props.compact }}>· since {props.time}</span>

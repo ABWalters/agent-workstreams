@@ -93,6 +93,9 @@
   --scrim: oklch(0.2 0.01 70 / 0.18);
   --overlay-foreground: oklch(0.97 0.004 85);
   --overlay-muted: oklch(0.34 0.006 70);
+
+  /* The undrawn line of the page loader. */
+  --loader-track: #e0e0e4;
 }
 
 /* The side panel in a dark system. */
@@ -130,6 +133,7 @@
     --overlay: oklch(0.34 0.006 286);
     --overlay-muted: oklch(0.44 0.006 286);
     --scrim: oklch(0 0 0 / 0.5);
+    --loader-track: oklch(0.36 0.004 286);
   }
   /* What an author drew assumes a white page. */
   html.panel iframe[sandbox],

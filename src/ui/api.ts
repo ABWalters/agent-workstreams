@@ -16,6 +16,7 @@ import type {
   Turn,
   Workstream,
 } from "@status-hub/contract"
+import { OPENING_GIVE_UP_MS } from "@status-hub/core"
 import { transport } from "./platform.ts"
 
 export type View = {
@@ -57,15 +58,17 @@ export async function registerPushToken(token: string): Promise<void> {
 export const getHome = transport.getHome
 
 export function getWorkstream(id: string): Promise<View> {
-  return json<View>(`/api/workstreams/${encodeURIComponent(id)}`)
+  return json<View>(`/api/workstreams/${encodeURIComponent(id)}`, {
+    signal: AbortSignal.timeout(OPENING_GIVE_UP_MS),
+  })
 }
 
 export const postBatch = transport.postBatch
 export const undoBatch = transport.undoBatch
 export const retryBatch = transport.retryBatch
 
-async function json<T>(path: string): Promise<T> {
-  const res = await fetch(path)
+async function json<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, init)
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`)
   return (await res.json()) as T
 }
