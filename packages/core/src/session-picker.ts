@@ -39,9 +39,10 @@ export function arrange(
   return { recent: q ? [] : matches.filter(selectable).slice(0, RECENT), groups }
 }
 
-// The page header's line naming the session a workstream belongs to.
-export function sessionLine(session: PageSession | null): string {
-  if (!session) return "No session"
+// The page bar's name for the session a workstream belongs to. `state` is said only when the
+// session cannot be counted on, and stays visible when the name is cut off.
+export function sessionLabel(session: PageSession | null): { name: string; state: string } {
+  if (!session) return { name: "No session", state: "" }
   const state = { online: "", gone: "ended", unknown: "status unknown" }[session.status]
-  return [session.title, session.project, state].filter(Boolean).join(" · ")
+  return { name: [session.title, session.project].filter(Boolean).join(" · "), state }
 }

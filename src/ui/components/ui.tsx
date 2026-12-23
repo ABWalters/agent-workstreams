@@ -107,12 +107,15 @@ const DOT: Record<DisplayKind, string> = {
 }
 
 // `time` is the formatted moment the turn passed to the agent, shown after "With agent".
-export function Status(props: { display: Display; time?: string }) {
+// `compact` drops the time on a phone, where a bar has no room for it.
+export function Status(props: { display: Display; time?: string; compact?: boolean }) {
   return (
     <span class="inline-flex h-6 items-center gap-2 whitespace-nowrap rounded-pill bg-muted px-2.5 text-caption text-foreground">
       <span class={`size-2 shrink-0 rounded-full ${DOT[props.display.kind]}`} aria-hidden="true" />
       {props.display.label}
-      <Show when={props.display.kind === "agent" && props.time}>{` · since ${props.time}`}</Show>
+      <Show when={props.display.kind === "agent" && props.time}>
+        <span classList={{ "max-sm:hidden": props.compact }}>· since {props.time}</span>
+      </Show>
     </span>
   )
 }

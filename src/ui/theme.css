@@ -798,8 +798,23 @@ body {
 html {
   -webkit-text-size-adjust: 100%;
 }
-.top-bar {
+.top-bar,
+.page-bar {
   padding-top: env(safe-area-inset-top);
+}
+.page-bar > div {
+  max-width: var(--column-prose);
+  margin-inline: auto;
+}
+/* Below 760 px the column reaches the fixed Activity dot: the bar keeps that corner free. */
+.page-bar-dot {
+  width: 2.25rem;
+  flex: none;
+}
+@media (min-width: 760px) {
+  .page-bar-dot {
+    display: none;
+  }
 }
 .top-bar,
 .page-grid,

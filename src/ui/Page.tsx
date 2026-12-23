@@ -9,7 +9,6 @@ import {
   nextWorkstream,
   readsFor,
   STALE_RECHECK_MS,
-  sessionLine,
   shortcutFor,
   undeliveredBlocks,
 } from "@status-hub/core"
@@ -52,7 +51,8 @@ import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
 import { NeedsYouSliver } from "./components/NeedsYouSliver.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
-import { PageShelf } from "./components/PageShelf.tsx"
+import { PageBar } from "./components/PageBar.tsx"
+import { ShelfButton, ShelfNote } from "./components/PageShelf.tsx"
 import { RemovedLine } from "./components/RemovedLine.tsx"
 import { SentCard, SentReceipt } from "./components/SentCard.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
@@ -333,11 +333,15 @@ export function Page(props: { id: string }) {
 
   return (
     <>
-      <TopBar back column />
       <ActivityDot entries={() => home()?.home ?? []} />
       <Show
         when={view()}
-        fallback={<p class="px-8 py-6 text-small text-muted-foreground">Loading…</p>}
+        fallback={
+          <>
+            <TopBar back column />
+            <p class="px-8 py-6 text-small text-muted-foreground">Loading…</p>
+          </>
+        }
       >
         {(v) => {
           const display = () => displayStatus(v().workstream.state, v().turn)
@@ -383,27 +387,34 @@ export function Page(props: { id: string }) {
           )
           return (
             <>
+              <PageBar
+                session={v().session}
+                menu={<ShelfButton workstream={v().workstream} reread={() => void refetch()} />}
+              >
+                <Show when={!finished()}>
+                  <span class="shrink-0">
+                    <Status display={display()} time={sinceTime()} compact />
+                  </span>
+                </Show>
+                <Show when={!finished() && changes.newPage()}>
+                  <span class="hidden h-6 shrink-0 items-center rounded-pill bg-agent px-2.5 text-caption font-semibold text-agent-foreground sm:inline-flex">
+                    New page
+                  </span>
+                </Show>
+              </PageBar>
               <div class="page-single pb-6">
                 <div class="page-column min-w-0">
-                  <a
-                    href="/"
-                    class="hidden min-h-11 items-center gap-1 text-ui font-medium text-muted-foreground no-underline sm:inline-flex"
-                  >
-                    <Icon name="back" /> All workstreams
-                  </a>
-                  <PageShelf workstream={v().workstream} reread={() => void refetch()}>
-                    <h1 class="font-serif text-title font-medium tracking-tight text-foreground">
-                      {v().workstream.title}
-                    </h1>
-                  </PageShelf>
-                  <Show when={!finished()}>
+                  <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
+                    {v().workstream.title}
+                  </h1>
+                  <ShelfNote workstream={v().workstream} reread={() => void refetch()} />
+                  <Show when={v().workstream.summary && !finished()}>
+                    <p class="mt-2.5 font-serif text-lede text-muted-foreground">
+                      {v().workstream.summary}
+                    </p>
+                  </Show>
+                  <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
                     <div class="mt-3 flex flex-wrap items-center gap-2.5">
-                      <Status display={display()} time={sinceTime()} />
-                      <Show when={changes.newPage()}>
-                        <span class="inline-flex h-6.5 items-center rounded-pill bg-agent px-2.5 text-caption font-semibold text-agent-foreground">
-                          New page
-                        </span>
-                      </Show>
                       <Show when={v().stale}>
                         {(stale) => (
                           <NudgeButton
@@ -421,14 +432,6 @@ export function Page(props: { id: string }) {
                         </span>
                       </Show>
                     </div>
-                  </Show>
-                  <p class="mt-1.5 text-caption text-muted-foreground" data-session>
-                    {sessionLine(v().session)}
-                  </p>
-                  <Show when={v().workstream.summary && !finished()}>
-                    <p class="mt-2.5 font-serif text-lede text-muted-foreground">
-                      {v().workstream.summary}
-                    </p>
                   </Show>
                   <Show when={!finished() && v().archives.at(-1)}>
                     {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
