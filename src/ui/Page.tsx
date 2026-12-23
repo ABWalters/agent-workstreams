@@ -3,6 +3,7 @@ import { displayStatus, newBatchId } from "@status-hub/contract"
 import {
   attentionItems,
   composerModel,
+  createQueuePlace,
   initialSessions,
   keepRows,
   nextHref,
@@ -110,6 +111,13 @@ export function Page(props: { id: string }) {
     const h = home()
     if (!h) return null
     return nextWorkstream(h.home, initialSessions(location.search, storage), props.id)
+  })
+  // Previous and next in the queue, keeping this page's place once it is answered.
+  const place = createMemo(() => createQueuePlace(props.id))
+  const around = createMemo(() => {
+    const h = home()
+    if (!h) return { previous: null, next: null }
+    return place()(h.home, initialSessions(location.search, storage))
   })
   // Blocks that arrived or changed while this page was open, for the arrival motion (1.2 s).
   const [arrivals, setArrivals] = createSignal<Record<string, "new" | "updated">>({})
@@ -390,6 +398,7 @@ export function Page(props: { id: string }) {
             <>
               <PageBar
                 session={v().session}
+                around={around()}
                 menu={<ShelfButton workstream={v().workstream} reread={() => void refetch()} />}
               >
                 <Show when={!finished()}>

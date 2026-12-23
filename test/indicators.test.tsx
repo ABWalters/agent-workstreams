@@ -150,6 +150,8 @@ describe("the page's bar", () => {
     expect(bar?.textContent).toContain("Waiting on you")
     expect(bar?.querySelector("[data-session]")?.textContent).toBe("No session")
     expect(bar?.querySelector('[aria-label="Snooze or archive"]')).not.toBeNull()
+    // Home has only Billing, which does not need you: nowhere to step.
+    expect(bar?.querySelectorAll("button[disabled]")).toHaveLength(2)
     expect(q("h1")?.parentElement?.querySelector('a[href="/"]')).toBeNull()
     dispose()
   })

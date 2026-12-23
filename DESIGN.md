@@ -97,6 +97,8 @@ changed on a page is marked on the page itself (Changes, below).
   Activity card is open. It is absent on a finished page. When the last question is answered it
   leaves with no pill. A polite live region (not visible) says "New question: ..." and "All clear".
   Reduced motion drops the slides and fades.
+- **Queue.** Everything that needs you, in the order Next reads it. A page keeps its place when
+  you answer it.
 - **Phone top row.** A page's bar keeps the dot's corner free.
 
 ## Top bar and the owning session
@@ -104,9 +106,10 @@ changed on a page is marked on the page itself (Changes, below).
 - The top bar sits in the same column as the content under it: Home's width on Home, the reading
   column on a page, its earlier versions and Settings.
 - A workstream page has one bar, never two rows: back and brand, status pill (not on a finished page), the owning session
-  ("title · project", truncated; "ended" or "status unknown" stays visible; else "No session") and
-  the ⋯ menu. Below it come the title, then the description. On a phone the brand is its mark,
-  the pill has no time and "New page" is left out. The native app draws back and the menu itself,
+  ("title · project", truncated; "ended" or "status unknown" stays visible; else "No session"),
+  previous and next in the queue (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Below it come the title, then the description. On a phone the brand is its mark,
+  the pill sits over the session name, has no time and "New page" is left out. The native app draws
+  back, previous, next and the menu itself,
   and keeps the status and the session.
 
 ## Changes since you last read
