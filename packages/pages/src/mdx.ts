@@ -9,6 +9,7 @@ import type {
   StepSpec,
   TreeNode,
 } from "@status-hub/contract"
+import { expectMinutes } from "@status-hub/pages/work"
 import { fenceNode } from "./code.ts"
 import { type Node as GfmNode, resolveGfm } from "./gfm.ts"
 import { componentLimit, type Written } from "./limits.ts"
@@ -114,6 +115,12 @@ export const COMPONENTS: Record<string, Spec> = {
     inside: "Steps",
     agent: true,
   },
+  // What the agent is doing now. It never asks for anything; the agent replaces it with the result.
+  WorkInProgress: {
+    attrs: { title: { kind: "text", required: true }, expect: { kind: "text" } },
+    children: "markdown",
+    agent: true,
+  },
   Status: { attrs: { state: { kind: "text", required: true } }, children: "none", agent: true },
   Finished: { attrs: {}, children: "none", agent: false },
 }
@@ -129,7 +136,15 @@ export const HTML_TAGS: Record<string, string[]> = {
   sup: [],
 }
 // Components that take part in the page's answers: never inside a collapsible <details>.
-const NOT_IN_DETAILS = new Set(["Ask", "Asks", "ActionRequired", "Steps", "Finished", "Status"])
+const NOT_IN_DETAILS = new Set([
+  "Ask",
+  "Asks",
+  "ActionRequired",
+  "Steps",
+  "Finished",
+  "Status",
+  "WorkInProgress",
+])
 
 function checkHtmlTag(block: string, node: Mdx, parent: string | null) {
   const name = node.name ?? ""
@@ -265,6 +280,7 @@ export function describeBlock(
         node.attributes?.push({ type: "mdxJsxAttribute", name: "n", value: String(++fences) })
       if (name === "Ask") checkAsk(block, node, grouped)
       if (name === "Asks") checkAsks(block, node)
+      if (name === "WorkInProgress") checkWork(block, node, parent, top)
       if (name === "Decisions") checkDecisions(block, node)
       if (name === "Decision") checkDecision(block, node)
       if (name === "Steps") checkSteps(block, node)
@@ -500,6 +516,19 @@ function checkAsks(block: string, node: Mdx) {
     if (ids.has(id)) fail(block, ask, `Ask id "${id}" is used twice`)
     ids.add(id)
   }
+}
+
+// One WorkInProgress is a whole block, so its row can be timed, listed and replaced on its own.
+function checkWork(block: string, node: Mdx, parent: string | null, top: Mdx[]) {
+  // Written on one line it parses inside a paragraph, and would not count as work.
+  if (parent !== null || top.length !== 1 || top[0] !== node)
+    fail(block, node, "<WorkInProgress> must be the whole block")
+  const kids = node.children ?? []
+  if (kids.length > 1 || (kids[0] && kids[0].type !== "paragraph" && kids[0].type !== "text"))
+    fail(block, node, "<WorkInProgress> holds one line of text")
+  const expect = attrValue(node, "expect")
+  if (expect !== undefined && expectMinutes(expect) === null)
+    fail(block, node, 'WorkInProgress expect= is a length such as "30 min" or "2 h"')
 }
 
 // A Decision's actedOn is a link: an absolute web address or a path on this hub, never a script.

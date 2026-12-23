@@ -105,6 +105,7 @@ export function createPagesService(store: PageStore, now: () => Date = () => new
         sends: [],
         holder: null,
         stale: null,
+        stopped: null,
         nudges: [],
       }
     },

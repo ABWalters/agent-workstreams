@@ -31,7 +31,9 @@ for a question the chat can settle now.
 
 ## Writing the page
 
-The page shows the current state, not its history. Write it for someone who has not seen the chat.
+- Show work that takes more than a few minutes as `WorkInProgress` (`help` topic `work`), and
+  replace it with the result in the same block. Never leave one running after you stop.
+  The page shows the current state, not its history. Write it for someone who has not seen the chat.
 
 - Give each block a stable id (`progress`, `decision-retries`) and replace it in place. Do not
   append a new block for each update.
@@ -78,10 +80,9 @@ page URL in chat. A missing "Needs you" item is a bug.
 
 The page is read on a phone. Keep every part short.
 
-- A question is one line. A decision is one line. A note is a sentence.
+- A question or decision is one line. A note is a sentence. Do not recap earlier rounds.
 - When the user settles a question, replace its `Ask` with a one-line `Decision` (set
   `actedOn=`) and delete the debate.
-- Do not recap earlier rounds. The page shows where things stand now.
 - A page has a size limit (live blocks and total prose). Make room by removing or settling blocks.
 - When a write result names blocks unchanged for several revisions, check each and remove what no
   longer matters to the current discussion.

@@ -13,6 +13,7 @@ import {
   storedAnswerKey,
   type Thread,
   type ThreadStatus,
+  type TreeNode,
 } from "@status-hub/contract"
 import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
 import { describeBlock } from "./mdx.ts"
@@ -50,6 +51,9 @@ export function blockView(
     tree: described.tree,
     interactive: described.interactive,
     ...(steps.length > 0 ? { steps } : {}),
+    ...(ref.kind === "WorkInProgress" && ref.started
+      ? { work: { started: ref.started, ...expectOf(described.tree) } }
+      : {}),
     answered: questions ? questions.every((q) => q.answered) : single.length > 0,
     chosen: single.at(-1)?.choice ?? [],
     ...(single.at(-1)?.skipped ? { skipped: true } : {}),
@@ -62,6 +66,13 @@ export function blockView(
     updatedAt: ref.updatedAt,
     threads: threadsOf(ref, events),
   }
+}
+
+// The rough length a WorkInProgress tree declares.
+export function expectOf(tree: TreeNode): { expect?: string } {
+  const node = tree.children?.find((c) => c.name === "WorkInProgress")
+  const expect = node?.attributes?.find((a) => a.name === "expect")?.value
+  return expect ? { expect } : {}
 }
 
 // The events that count for the page as it is now. A response to a block counts only from the time

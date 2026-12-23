@@ -49,6 +49,8 @@ export type BlockRef = {
   version: number
   // The page revision of the block's last change.
   revision?: number
+  // When this block became a WorkInProgress. Kept when the result replaces it.
+  started?: string
 }
 
 export type Notification = { type: "notification"; id: string; at: string; text: string }
@@ -150,6 +152,8 @@ export type Batch = {
 // A workstream that has gone quiet while the agent owns the turn: `since` is when the agent last
 // wrote (or when it was handed the user's send), `minutes` how long ago that was when read.
 export type Stale = { since: string; minutes: number }
+
+export type Stopped = { why: "ended" | "quiet"; at: string }
 
 // The user's last nudge of a workstream, and what became of it. `retryAt` is when the user may
 // nudge again; null after a failed one, which may be retried at once.
@@ -256,6 +260,8 @@ export type BlockView = {
   questions?: QuestionState[]
   // The current fingerprint of the block's Ask or ActionRequired (a group has one per question).
   fingerprint?: string
+  // Set on a WorkInProgress: when it started, and its rough length ("30 min").
+  work?: { started: string; expect?: string }
   // The steps of a <Steps> block; `out` is set once the user has left the step out.
   steps?: (StepSpec & { out: boolean })[]
   changed: string | null
@@ -299,6 +305,8 @@ export type WorkstreamView = {
   sends: SentSend[]
   holder: Holder | null
   stale: Stale | null
+  // Set when the page shows work that may have stopped: its session ended, or it has gone quiet.
+  stopped: Stopped | null
   // Every nudge, oldest first: the Updates feed lists them.
   nudges: NudgeView[]
 }

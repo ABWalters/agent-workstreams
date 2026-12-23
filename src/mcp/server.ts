@@ -175,7 +175,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     "put_block",
     {
       description:
-        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Steps, Decision, Decisions, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
+        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Steps, Decision, Decisions, WorkInProgress, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
       inputSchema: z.object({ workstream: Id, id: Block, mdx: z.string(), after: After }),
       _meta: CARD_UI,
     },

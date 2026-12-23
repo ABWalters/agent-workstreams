@@ -28,9 +28,11 @@ import {
   type SentSend,
   type SessionSummary,
   type Stale,
+  type Stopped,
   storedAnswerKey,
   type Thread,
   type ThreadStatus,
+  type TreeNode,
   type Turn,
   type Workstream,
   type WorkstreamView,
@@ -50,6 +52,7 @@ import {
   answerKeyNow,
   answerKeys,
   blockView,
+  expectOf,
   instanceComments,
   isAnswer,
   leftKeys,
@@ -59,6 +62,7 @@ import {
   pendingOf,
   threadsOf,
 } from "@status-hub/pages/view"
+import { expectMinutes } from "@status-hub/pages/work"
 import { type CheckedBlock, checkBlock, nextRef, WriteRefused } from "@status-hub/pages/write"
 import {
   type AnswersRead,
@@ -169,6 +173,9 @@ export class Hub {
   private lastStamp = 0
   private readonly roots: RootOf
   private readonly sessionInfo: SessionInfoOf
+  private readonly probe: SessionProbe
+  // Sessions found to have ended. One that ended does not come back.
+  private readonly ended = new Set<string>()
   // Home's "start a workstream": the sessions to send to and the requests sent.
   readonly desk: Desk
   // The user's Snooze and Archive.
@@ -189,6 +196,7 @@ export class Hub {
     this.now = options.now ?? (() => new Date())
     this.roots = options.roots ?? (async (session) => session)
     this.sessionInfo = options.sessionInfo ?? (async () => undefined)
+    this.probe = options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" }))
     this.shelf = new Shelf({
       store,
       now: this.now,
@@ -202,7 +210,7 @@ export class Hub {
       wake,
       holdMs: () => this.holdMs,
       graceMs: this.graceMs,
-      probe: options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" })),
+      probe: this.probe,
       roots: this.roots,
       now: this.now,
       emit: (request) => {
@@ -470,6 +478,12 @@ export class Hub {
   finish(id: string, summary?: string): Workstream {
     if (summary !== undefined) summaryLimit(summary)
     const page = this.page(id)
+    const working = page.blocks.filter((b) => b.kind === "WorkInProgress").map((b) => b.id)
+    if (working.length > 0) {
+      throw new HubError(
+        `${id} still shows work in progress (${working.join(", ")}). Replace each with its result or remove it, then finish.`,
+      )
+    }
     page.state = "finished"
     if (summary !== undefined) page.summary = summary.trim()
     this.place(page, this.prepareBlock(id, "finished", "<Finished />", { internal: true }))
@@ -600,7 +614,12 @@ export class Hub {
       if (block.source.trim() === "") continue
       const same = previous.get(block.block)
       const kept = same?.source === block.source ? same.ref : undefined
-      if (this.place(page, block, undefined, at, kept?.revision ?? revision, kept)) {
+      const placed = this.place(page, block, undefined, at, kept?.revision ?? revision, kept)
+      // A reset that rewords running work, or puts its result in, keeps when it started.
+      const ref = page.blocks.find((b) => b.id === block.block)
+      const restarted = block.kind === "WorkInProgress" && same?.ref.kind !== "WorkInProgress"
+      if (ref && same?.ref.started && !restarted) ref.started = same.ref.started
+      if (placed) {
         marked.push(block.block)
         if (!kept) changed = true
       }
@@ -1391,7 +1410,15 @@ export class Hub {
       throw new HubError(`${id} was nudged at ${last?.at}; wait until ${last?.retryAt}`, 429)
     }
     const stored = this.store.readEvents(id)
-    const stale = this.staleFor(page, stored, this.turnFor(page, liveEvents(page.blocks, stored)))
+    const quiet = this.stoppedFor(page, stored)
+    const stale =
+      this.staleFor(page, stored, this.turnFor(page, liveEvents(page.blocks, stored))) ??
+      (quiet
+        ? {
+            since: quiet.at,
+            minutes: Math.floor((this.now().getTime() - Date.parse(quiet.at)) / 60_000),
+          }
+        : null)
     if (!stale) throw new HubError(`${id} is not idle: the agent wrote to it recently`, 409)
     const at = this.stamp()
     const batchId = clientId ?? eventId(at)
@@ -1425,8 +1452,8 @@ export class Hub {
   }
 
   // The agent's newest write to a page: a block, a state change, a note or a resolution.
-  private staleFor(page: Page, events: HubEvent[], turn: Turn): Stale | null {
-    const lastAgentWrite = [
+  private lastAgentWrite(page: Page, events: HubEvent[]): string {
+    return [
       page.updatedAt,
       ...events
         .filter((e) => e.type === "notification" || e.type === "state" || e.type === "resolve")
@@ -1434,6 +1461,35 @@ export class Hub {
     ]
       .sort()
       .at(-1) as string
+  }
+
+  // Work on the page that may no longer be running: its session has ended, or the agent has written
+  // nothing for the stale limit, or for the longest `expect` if that is longer.
+  private stoppedFor(page: Page, events: HubEvent[]): Stopped | null {
+    const work = page.blocks.filter((b) => b.kind === "WorkInProgress")
+    if (work.length === 0 || page.archived || page.snoozed || page.state === "finished") return null
+    const session = page.holder?.session ?? page.owner
+    const last = this.lastAgentWrite(page, events)
+    if (session && this.ended.has(session)) return { why: "ended", at: last }
+    const expected = work.map((ref) => {
+      const { tree } = describeBlock(ref.id, this.readBlock(page.id, ref.id), { internal: true })
+      return (expectMinutes(expectOf(tree).expect) ?? 0) * 60_000
+    })
+    const limit = Math.max(this.staleMs, ...expected)
+    return this.now().getTime() - Date.parse(last) >= limit ? { why: "quiet", at: last } : null
+  }
+
+  // Asks OpenCode whether the session behind the page's running work still exists.
+  async checkSession(id: string): Promise<void> {
+    const page = this.page(id)
+    if (!page.blocks.some((b) => b.kind === "WorkInProgress")) return
+    const session = page.holder?.session ?? page.owner
+    if (!session || this.ended.has(session)) return
+    if ((await this.probe(session)).status === "gone") this.ended.add(session)
+  }
+
+  private staleFor(page: Page, events: HubEvent[], turn: Turn): Stale | null {
+    const lastAgentWrite = this.lastAgentWrite(page, events)
     return staleOf({
       state: page.state,
       archived: page.archived !== undefined || page.snoozed !== undefined,
@@ -1465,6 +1521,7 @@ export class Hub {
       sends: this.sendsOf(id),
       holder: page.holder ?? null,
       stale: this.staleFor(page, stored, this.turnFor(page, events)),
+      stopped: this.stoppedFor(page, stored),
       nudges: this.nudgesFor(id),
     }
   }

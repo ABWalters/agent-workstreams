@@ -303,6 +303,13 @@ export function createStart(
     setText: (text: string) => edit({ text }),
     setImages: (images: string[]) => edit({ images }),
     pick: (to: string) => edit({ to }),
+    // "Hand to a session": writes a request for the work of a session that ended.
+    handOver(workstream: { id: string; title: string }, items: string[]) {
+      const list = items.map((item) => `- ${item}`).join("\n")
+      edit({
+        text: `Please pick up "${workstream.title}" (workstream ${workstream.id}). This work was in progress when its session ended:\n${list}`,
+      })
+    },
     // Who can be chosen. A failed read keeps what was known.
     async load() {
       try {

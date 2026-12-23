@@ -145,6 +145,14 @@ changed on a page is marked on the page itself (Changes, below).
   back, previous, next and the menu itself,
   and keeps the status and the session.
 
+## Work in progress
+
+A plain list between rules, never a card: title, one line, and the time running at the right. A
+spinner that stands still under reduced motion. It asks nothing, takes no comments and shows no
+change mark; the result that replaces it shows as Updated. When it may have stopped, the spinner
+stops, the time becomes a start time and one line over the list offers Nudge, or "Hand to a
+session" when the session has ended.
+
 ## Changes since you last read
 
 The hub keeps what you last read of each block, so every device shows the same marks. A change is
