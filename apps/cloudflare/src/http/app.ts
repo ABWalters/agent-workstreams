@@ -57,6 +57,11 @@ export function createApi({ hub, owner, origin }: ApiDeps) {
 
   app.get(ROUTES.workstreams, async (c) => send<"GET /api/workstreams">(c, await hub.list(), 200))
 
+  app.get(ROUTES.workstream, async (c) => {
+    const result = await hub.view(c.req.param("id"))
+    return result.ok ? c.json(result.value, 200) : c.json({ error: result.error }, result.status)
+  })
+
   app.post(ROUTES.workstreams, async (c) => {
     const body = await parse(c, createBody)
     if (!body) return c.json({ error: "send id and title" }, 400)

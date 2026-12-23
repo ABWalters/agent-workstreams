@@ -50,6 +50,8 @@ export default {
     if (path.startsWith("/api/")) {
       const hub: HubPort = {
         list: async () => stub.list(),
+        // The block tree is plain JSON; the RPC types cannot follow its recursion.
+        view: async (workstream) => stub.view(workstream) as never,
         create: async (body, owner) => stub.create(body, owner),
         reply: async (workstream, body) => stub.reply(workstream, body),
       }

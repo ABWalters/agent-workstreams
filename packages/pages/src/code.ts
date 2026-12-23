@@ -1,7 +1,7 @@
 // Fenced code and diff blocks. A fence becomes a tree node holding its highlighted tokens, so the
 // viewer shows it without a highlighter and never turns code into markup. `fail` raises the
 // block's error at a source line.
-import { diffModel, langName, SourceError, tokenLines } from "../shared/code-model.ts"
+import { diffModel, langName, SourceError, tokenLines } from "./code-model.ts"
 
 export type Fail = (line: number | null, message: string) => never
 type Fence = {
