@@ -53,7 +53,8 @@ inside the document, because a sandboxed view cannot load them.
 - **Content reads on white.** Page and card surfaces are white (`--background`, `--card`); `--muted`
   `#f4f4f5` is the only grey fill, for pills and tracks. No page or section has a tinted fill: tint
   belongs to state marks (a pill, a change mark, a tone bar), never to a panel. Ink is warm grey
-  text (`--muted-foreground` `#6b6e76` on white). The `.dark` block stays unused.
+  text (`--muted-foreground` `#6b6e76` on white). The `.dark` block stays unused. The side panel
+  (`/panel`) is the exception: it follows a dark system, with its own values in `theme.css`.
 - **Serif carries meaning, sans runs the UI.** Newsreader for the brief headline, page title,
   block headings, the "Today" heading and questions (`--text-display`, `-title`, `-heading`,
   `-lede`). Hanken Grotesk for body, rows and controls. Body text is never serif.

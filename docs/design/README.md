@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-23 | [Side panel for one session](2026-12-23-session-panel/README.md) | A, list into page; Home's pills, filtered to the session. |
 | 2026-12-23 | [Orbit chat card](2026-12-23-orbit-card/README.md) | A, Orbit: the workstream's orb with a moon per open item. |
 | 2026-12-23 | [Chat line](2026-12-23-chat-line/README.md) | One slim line that points at the page; answering in chat was dropped. |
 | 2026-12-23 | [Removed blocks take less room](2026-12-23-removed-blocks/README.md) | B, one line per place; neighbours removed together share it. |

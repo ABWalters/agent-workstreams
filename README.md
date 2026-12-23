@@ -39,11 +39,17 @@ Answers go back to the agent's OpenCode session.
   stateless fallback, served by the SDK's `createMcpHandler`). Tools: `help`, `list_workstreams`,
   `create_workstream`, `get_page`, `put_block`, `put_blocks` (atomic, with `reset`), `put_asset`
   (uploads a picture as base64), `remove_block`, `move_block`, `resolve_comments`, `notify`,
-  `set_state`, `finish_workstream`, `get_responses`, and the cleanup tools `rename_workstream`,
+  `set_state`, `finish_workstream`, `get_responses`, `panel_url`, and the cleanup tools `rename_workstream`,
   `archive_workstream`, `unarchive_workstream`, `delete_workstream` (see Skills). `help` holds the
   rules and copyable MDX examples (topics: `workflow`, `blocks`, `markdown`, `asking`, `responses`,
   `images`, `svg`, `diagrams`). The server's instructions are a pointer to the skills and `help`.
   Results that show a workstream carry its page URL (`STATUS_HUB_PUBLIC_URL`).
+- **Side panel** at `/panel?to=<sessionID>`: Home for one session, 360 to 520 px wide, to keep beside
+  the chat. It has the You, Agent, Idle and Snoozed pills, opens pages inside itself, and its
+  composer starts a workstream in that session. It follows the system's dark mode. An agent gets the
+  address from the `panel_url` tool (OpenCode sends the session id it needs). The microphone works in
+  a panel that is an iframe only if the host sets `allow="microphone"` on it, and the hub is served
+  from a secure origin (https or localhost).
 - **Chat card** is one MCP App view (`src/mcp/card.html`, resource `ui://status-hub/card`): the
   workstream's orb, its title, how many things need you, the first question and "Open", or
   "Finished." with the summary and how long it took. [DESIGN.md](DESIGN.md#chat-card) has the look.

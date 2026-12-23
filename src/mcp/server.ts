@@ -24,6 +24,7 @@ import {
 import { registerCleanupTools } from "./cleanup-tools.ts"
 import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
 import { listenHint } from "./listen.ts"
+import { registerPanelTool } from "./panel-tool.ts"
 import { registerHubPrompts } from "./prompts.ts"
 import { remindOnReplies } from "./remind.ts"
 
@@ -34,6 +35,8 @@ export type McpOptions = {
   skills?: SkillsExtension
   // The page address for a workstream, as people open it. Tool results carry it.
   pageUrl?: (workstream: string) => string
+  // The side panel's address for one session.
+  panelUrl?: (session: string) => string
   // The `answers` event layer, shared by every server this process makes (see events.ts).
   events?: EventsExtension
 }
@@ -52,11 +55,11 @@ const PEEK =
   "With peek: true the call only reads: it does not renew your lease, so it does not take answers from the agent working on the workstream. Use it to look at a workstream you do not own."
 const Peek = z.boolean().optional().describe("Read without renewing the lease.")
 
-export const INSTRUCTIONS = `Workstreams: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a workstream first.
+export const INSTRUCTIONS = `Workstreams: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a workstream.
 
-Answers arrive as an "answers" event: subscribe when you open a workstream (help topic "listening"), then read them with get_responses. Images in replies: get_asset. Nudges: help "nudges".
+Answers arrive as an "answers" event: subscribe when you open a workstream (help topic "listening"), read with get_responses. Images: get_asset. Nudges: help "nudges".
 
-Write GitHub-flavoured Markdown, linking every reference, for a reader new to the work: help topic "markdown". Be brief, prune: topic "limits".
+Write GFM for a new reader, linking references: help "markdown". Be brief: help "limits". Asked to show them beside the chat: open panel_url in the side panel.
 
 Skills: "workstreams" (skill://workstreams/SKILL.md) and "workstream-cleanup" (skill://workstream-cleanup/SKILL.md); without MCP skills, use the prompts of the same names. Syntax and MDX rules: help.
 
@@ -125,6 +128,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   )
 
   registerCleanupTools(server, hub)
+  registerPanelTool(server, hub, options.panelUrl)
 
   server.registerTool(
     "create_workstream",

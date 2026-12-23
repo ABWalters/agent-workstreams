@@ -47,6 +47,7 @@ const ICONS = {
   filter: ListFilter,
   x: X,
   back: ArrowLeft,
+  external: ExternalLink,
   comment: MessageSquare,
   edit: Pencil,
   minus: Minus,

@@ -5,21 +5,31 @@ import { ArchivePage } from "./Archive.tsx"
 import { Home } from "./Home.tsx"
 import { registerPush } from "./native.ts"
 import { Page } from "./Page.tsx"
+import { Panel } from "./Panel.tsx"
+import { panelSession } from "./panel.ts"
 import { Settings } from "./settings/Settings.tsx"
 import "./theme.css"
+import "./panel.css"
+
+// The side panel has the same pages under /panel.
+const panel = panelSession() !== null
+const path = panel ? location.pathname.slice("/panel".length) || "/" : location.pathname
 
 function routeId(): string | null {
-  const match = /^\/w\/([^/]+)\/?$/.exec(location.pathname)
+  const match = /^\/w\/([^/]+)\/?$/.exec(path)
   return match ? decodeURIComponent(match[1] ?? "") : null
 }
 
 function App() {
   const id = routeId()
   const archive = new URLSearchParams(location.search).get("archive")
-  if (location.pathname === "/settings") return <Settings />
+  if (path === "/settings") return <Settings />
   if (id && archive) return <ArchivePage id={id} archive={archive} />
-  return id ? <Page id={id} /> : <Home />
+  if (id) return <Page id={id} />
+  return panel ? <Panel /> : <Home />
 }
+
+if (panel) document.documentElement.classList.add("panel")
 
 const root = document.getElementById("app")
 if (root) render(() => <App />, root)

@@ -3,8 +3,10 @@
 import { Show } from "solid-js"
 import { Orb } from "./components/Orb.tsx"
 import { Icon } from "./components/ui.tsx"
+import { homeHref, panelSession } from "./panel.ts"
 
 export function TopBar(props: { back?: boolean }) {
+  if (panelSession() !== null) return <PanelBar back={props.back} />
   return (
     <header class="top-bar flex min-h-14 items-center gap-2.5 text-ui font-semibold text-foreground">
       <Show when={props.back}>
@@ -21,6 +23,46 @@ export function TopBar(props: { back?: boolean }) {
           Workstreams
         </a>
       </div>
+    </header>
+  )
+}
+
+// The panel's bar: the way back (on a page), what it shows (on the list), and the full view.
+export function PanelBar(props: { back?: boolean; title?: string; sub?: string }) {
+  const full = () => location.pathname.replace(/^\/panel/, "") || "/"
+  return (
+    <header class="top-bar flex min-h-14 items-center gap-2.5">
+      <Show
+        when={props.back}
+        fallback={
+          <>
+            <Orb size={16} />
+            <div class="min-w-0 flex-1">
+              <b class="block truncate text-ui font-semibold text-foreground" title={props.title}>
+                {props.title}
+              </b>
+              <span class="block truncate text-caption text-muted-foreground">{props.sub}</span>
+            </div>
+          </>
+        }
+      >
+        <a
+          href={homeHref()}
+          class="mr-auto -ml-1 inline-flex min-h-11 items-center gap-1 text-ui font-medium text-muted-foreground no-underline"
+        >
+          <Icon name="back" /> Workstreams
+        </a>
+      </Show>
+      <a
+        href={full()}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Open the full view"
+        title="Open the full view"
+        class="inline-flex size-11 shrink-0 items-center justify-center text-muted-foreground"
+      >
+        <Icon name="external" />
+      </a>
     </header>
   )
 }

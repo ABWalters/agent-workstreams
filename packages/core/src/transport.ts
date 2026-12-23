@@ -2,6 +2,7 @@
 import type {
   BatchItem,
   HomeResponse,
+  KnownSession,
   ReadRequest,
   SessionsResponse,
   SettingsPatch,
@@ -97,6 +98,14 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
     },
     getSessions: async () =>
       (await (await call("/api/sessions", "GET")).json()) as SessionsResponse,
+    // One session by id (a subagent's id answers with its main chat), or null when the hub does
+    // not know it.
+    getSession: async (id: string): Promise<KnownSession | null> => {
+      const res = await fetch(`${base}/api/sessions/${part(id)}`)
+      if (res.status === 404) return null
+      if (!res.ok) throw await refused(res)
+      return (await res.json()) as KnownSession
+    },
     // A lost call only leaves the mark where it was.
     // False when the hub did not take it, so the change is still unread there.
     postReads: (workstream: string, request: ReadRequest): Promise<boolean> =>

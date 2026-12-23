@@ -5,6 +5,7 @@
 import type { RequestView } from "@status-hub/contract"
 import { clock, requestModel } from "@status-hub/core"
 import { createResource, createSignal, onCleanup, onMount, Show } from "solid-js"
+import { panelSession } from "../panel.ts"
 import { transport } from "../platform.ts"
 import { restore } from "../startDraft.ts"
 import { HoldRing } from "./HoldRing.tsx"
@@ -105,9 +106,11 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
               >
                 Send again
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setChoosing(true)}>
-                Send to another session
-              </Button>
+              <Show when={panelSession() === null}>
+                <Button variant="outline" size="sm" onClick={() => setChoosing(true)}>
+                  Send to another session
+                </Button>
+              </Show>
             </div>
           </Show>
         </div>
@@ -132,9 +135,11 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
               Try again
             </Button>
           </Show>
-          <Button variant="outline" size="sm" onClick={() => setChoosing(true)}>
-            Send to another session
-          </Button>
+          <Show when={panelSession() === null}>
+            <Button variant="outline" size="sm" onClick={() => setChoosing(true)}>
+              Send to another session
+            </Button>
+          </Show>
         </div>
       </Show>
 

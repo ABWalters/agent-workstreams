@@ -67,9 +67,16 @@ function derive(s: State) {
 export type StartSnapshot = ReturnType<typeof derive>
 export type StartController = ReturnType<typeof createStart>
 
-export function createStart({ storage, transport }: Pick<Ports, "storage" | "transport">) {
+export function createStart(
+  { storage, transport }: Pick<Ports, "storage" | "transport">,
+  // The one session this composer sends to (the side panel). It has its own draft, so a message
+  // written beside one chat never goes to another.
+  only: string | null = null,
+) {
+  const key = only ? `${KEY}:${only}` : KEY
+  const bound = (draft: StartDraft) => (only ? { ...draft, to: only } : draft)
   let state: State = {
-    draft: read(storage.get(KEY)),
+    draft: bound(read(storage.get(key))),
     data: null,
     busy: false,
     uploading: 0,
@@ -82,9 +89,10 @@ export function createStart({ storage, transport }: Pick<Ports, "storage" | "tra
     state = { ...state, ...patch }
     store.set(derive(state))
   }
-  const setDraft = (draft: StartDraft) => {
+  const setDraft = (next: StartDraft) => {
+    const draft = bound(next)
     try {
-      storage.set(KEY, JSON.stringify(draft))
+      storage.set(key, JSON.stringify(draft))
     } catch {
       // No storage: the draft lives until the client closes.
     }
