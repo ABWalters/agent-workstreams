@@ -503,6 +503,12 @@ export class Hub {
     return { kind: prepared.kind, interactive: prepared.interactive, warnings: prepared.warnings }
   }
 
+  // Blocks added since the user last read the page; 0 for a page never opened.
+  newBlocks(id: string): number {
+    const page = this.page(id)
+    return readCounts(this.pageText(page), loadReads(this.store.dir(id))).fresh
+  }
+
   // What differs from what the user last read, and the user's reads (hub/reads.ts).
   markRead(id: string, request: ReadRequest): void {
     const page = this.page(id)
@@ -1793,17 +1799,25 @@ export class Hub {
   }
 
   // What the user has open here, one entry per question or action. A reworded one gets a new key.
-  waiting(id: string): { key: string; action: boolean }[] {
+  // Every open question and action, in page order, with its words.
+  waiting(id: string): { key: string; action: boolean; text: string }[] {
     const page = this.page(id)
     const answered = this.answeredKeys(page)
     return page.blocks.flatMap((b) => {
       const { interactive } = describeBlock(b.id, this.readBlock(id, b.id), { internal: true })
       if (!interactive || pendingOf(b.id, interactive, answered) === 0) return []
       const action = interactive.type === "action"
-      const questions =
-        interactive.type === "asks" ? interactive.asks.map((a) => a.id) : [undefined]
-      return questions
-        .map((q) => ({ key: answerKeyNow(b.id, q, interactive), action }))
+      const items =
+        interactive.type === "asks"
+          ? interactive.asks.map((a) => ({ id: a.id, text: a.question }))
+          : [
+              {
+                id: undefined,
+                text: interactive.type === "action" ? interactive.label : interactive.question,
+              },
+            ]
+      return items
+        .map(({ id: q, text }) => ({ key: answerKeyNow(b.id, q, interactive), action, text }))
         .filter((w) => !answered.has(w.key))
     })
   }
