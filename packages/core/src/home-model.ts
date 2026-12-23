@@ -77,8 +77,9 @@ export function rowModel(entry: HomeEntry, now = Date.now()) {
 export const snoozedOf = (entries: HomeEntry[]) =>
   entries
     .filter((e) => e.workstream.snoozed)
+    // Those waiting for a reply have no time and go last.
     .sort((a, b) =>
-      (a.workstream.snoozed?.until ?? "").localeCompare(b.workstream.snoozed?.until ?? ""),
+      (a.workstream.snoozed?.until ?? "~").localeCompare(b.workstream.snoozed?.until ?? "~"),
     )
 export const archivedOf = (entries: HomeEntry[]) =>
   entries

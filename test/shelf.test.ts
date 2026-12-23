@@ -10,6 +10,7 @@ import { Hub } from "../src/hub/hub.ts"
 import type { PushMessage } from "../src/push/expo.ts"
 import { Push } from "../src/push/push.ts"
 import { Store } from "../src/store/store.ts"
+import { submitSeen } from "./support.ts"
 
 const ask = (q: string) =>
   `<Ask question="${q}"><Option id="a">A</Option><Option id="b">B</Option></Ask>`
@@ -118,6 +119,66 @@ describe("snooze", () => {
     const { hub } = fixture()
     expect(() => hub.shelf.act("bed", "snooze", later(-1000))).toThrow("later than now")
     expect(() => hub.shelf.act("bed", "snooze")).toThrow("later than now")
+  })
+})
+
+describe("snooze until the agent replies", () => {
+  const comment = { kind: "comment" as const, block: "note", text: "Which wood?" }
+
+  async function waiting() {
+    const f = fixture()
+    f.hub.putBlock("bed", "note", "Cedar or pine.")
+    submitSeen(f.hub, "bed", [comment])
+    await f.hub.flushHeld()
+    f.hub.shelf.act("bed", "snooze", "reply")
+    return f
+  }
+
+  test("notes, block edits and working states do not end it", async () => {
+    const { hub, pushed, push, home } = await waiting()
+    hub.notify("bed", "half way")
+    hub.putBlock("bed", "note", "Cedar, probably.")
+    hub.setState("bed", "active")
+    await push.settled()
+    expect(await home()).toEqual({ home: [], away: ["bed"] })
+    expect(hub.get("bed").snoozed?.until).toBeUndefined()
+    expect(pushed).toHaveLength(0)
+  })
+
+  test.each([
+    ["resolving the user's comment", (hub: Hub) => hub.resolveComments("bed", "note")],
+    ["handing back as blocked", (hub: Hub) => hub.setState("bed", "blocked")],
+    ["finishing", (hub: Hub) => hub.finish("bed")],
+  ])("%s ends it, back on Home with a push", async (_name, reply) => {
+    const { hub, pushed, push, home } = await waiting()
+    reply(hub)
+    await push.settled()
+    expect(await home()).toEqual({ home: ["bed"], away: [] })
+    expect(hub.get("bed").back).toMatchObject({ from: "snooze", why: "reply" })
+    expect(pushed).toHaveLength(1)
+  })
+
+  test("a new question ends it", async () => {
+    const { hub, pushed, push } = await waiting()
+    hub.putBlock("bed", "q", ask("Fence or shed?"))
+    await push.settled()
+    expect(hub.get("bed").back).toMatchObject({ why: "question" })
+    expect(pushed).toHaveLength(1)
+  })
+
+  test("with nothing sent or commented, finishing and resolving are not replies", async () => {
+    const { hub, home } = fixture()
+    hub.shelf.act("bed", "snooze", "reply")
+    hub.resolveComments("bed")
+    hub.finish("bed")
+    expect(await home()).toEqual({ home: [], away: ["bed"] })
+  })
+
+  test("a reply leaves a timed snooze alone", async () => {
+    const { hub, home } = await waiting()
+    hub.shelf.act("bed", "snooze", later(60_000))
+    hub.resolveComments("bed")
+    expect(await home()).toEqual({ home: [], away: ["bed"] })
   })
 })
 

@@ -2,7 +2,14 @@
 // (#snoozed, #archived) says which list is open.
 
 import { type HomeEntry, needsYou, type SessionSummary } from "@status-hub/contract"
-import { type AwayView, archivedLine, archivedOf, sayTime, snoozedOf } from "@status-hub/core"
+import {
+  type AwayView,
+  archivedLine,
+  archivedOf,
+  backWhen,
+  sayTime,
+  snoozedOf,
+} from "@status-hub/core"
 import { createSignal, For, Show } from "solid-js"
 import { SessionFilter } from "../SessionFilter.tsx"
 import { shelve } from "../shelf.ts"
@@ -92,7 +99,7 @@ export function AwayList(props: {
         <Show when={shown().length === 0}>
           <p class="py-6 text-body text-muted-foreground">
             {props.view === "snoozed"
-              ? "A snoozed workstream waits here until its time, or until the agent asks something new."
+              ? "A snoozed workstream waits here until its time or the agent's reply, or a new question."
               : "An archived workstream stays here until you restore it or the agent writes to it. Nothing is deleted."}
           </p>
         </Show>
@@ -143,11 +150,11 @@ function AwayRow(props: { entry: HomeEntry; reread: () => void }) {
                   <button
                     type="button"
                     class="text-link"
-                    title="Change the time"
+                    title="Change snooze"
                     aria-haspopup="menu"
                     onClick={() => setMenu(true)}
                   >
-                    Back {sayTime(new Date(s().until))}
+                    {backWhen(s())}
                   </button>
                 </span>
               )}

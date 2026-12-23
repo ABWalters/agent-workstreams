@@ -1,6 +1,7 @@
-// Putting a workstream away: the user's Snooze (until a time, or until the agent asks something
-// new) and Archive (until restored, or until the agent writes). Both only change the page record.
-// The Hub calls the two hooks `agentWrote` and `newQuestions`; the viewer calls `act`.
+// Putting a workstream away: the user's Snooze (until a time or the agent's reply; a new question
+// ends either) and Archive (until restored, or until the agent writes). Both only change the page record.
+// The Hub calls the hooks `agentWrote`, `replied` and `newQuestions`; the viewer calls `act`.
+import { UNTIL_REPLY } from "@status-hub/contract"
 import type { Page, Store } from "../store/store.ts"
 import { HubError, notFound } from "./errors.ts"
 
@@ -82,6 +83,16 @@ export class Shelf {
     return true
   }
 
+  // The agent replied to the user: a snooze with no time ends. Changes `page`; the caller writes
+  // it. True when it ended one.
+  replied(page: Page): boolean {
+    if (!page.snoozed || page.snoozed.until) return false
+    page.snoozed = undefined
+    page.back = { at: this.deps.now().toISOString(), from: "snooze", why: "reply" }
+    this.before.delete(page.id)
+    return true
+  }
+
   // A block write is done: a question that was not open when the user snoozed ends the snooze.
   // Writes the page itself. True when it ended one.
   newQuestions(id: string): boolean {
@@ -98,12 +109,15 @@ export class Shelf {
   }
 
   private snooze(page: Page, until: unknown): void {
+    const forReply = until === UNTIL_REPLY
     const at = typeof until === "string" ? Date.parse(until) : Number.NaN
     const now = this.deps.now()
-    if (!(at > now.getTime())) throw new HubError("until must be a time later than now")
+    if (!forReply && !(at > now.getTime())) {
+      throw new HubError(`until must be "${UNTIL_REPLY}" or a time later than now`)
+    }
     page.snoozed = {
       at: now.toISOString(),
-      until: new Date(at).toISOString(),
+      ...(forReply ? {} : { until: new Date(at).toISOString() }),
       open: this.deps.openQuestions(page),
     }
     page.archived = undefined
