@@ -119,7 +119,11 @@ export class Push {
 
   private announce(news: News, id: string): void {
     const rules = this.rules()
-    if (!rules.notify[news === "finished" ? "finished" : "needs"] || this.tokens.list().length === 0) return
+    if (
+      !rules.notify[news === "finished" ? "finished" : "needs"] ||
+      this.tokens.list().length === 0
+    )
+      return
     if (quietState(rules, this.now()).quiet) {
       if (this.held[news].includes(id)) return
       this.held[news].push(id)
