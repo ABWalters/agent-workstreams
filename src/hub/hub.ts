@@ -27,9 +27,11 @@ import {
   type SentSend,
   type SessionSummary,
   type Stale,
+  type Stopped,
   storedAnswerKey,
   type Thread,
   type ThreadStatus,
+  type TreeNode,
   type Turn,
   type Workstream,
   type WorkstreamView,
@@ -53,6 +55,7 @@ import {
 import { BlockError, type Described, describeBlock } from "../mdx/mdx.ts"
 import { settledDecisions } from "../mdx/settled.ts"
 import { sentSummary } from "../shared/sent.ts"
+import { expectMinutes } from "../shared/work.ts"
 import { eventId, isBlockId, isWorkstreamId, slugify } from "../store/ids.ts"
 import { loadReads, saveReads } from "../store/reads.ts"
 import type { Page, Store } from "../store/store.ts"
@@ -153,6 +156,9 @@ export class Hub {
   private lastStamp = 0
   private readonly roots: RootOf
   private readonly sessionInfo: SessionInfoOf
+  private readonly probe: SessionProbe
+  // Sessions found to have ended. One that ended does not come back.
+  private readonly ended = new Set<string>()
   // Home's "start a workstream": the sessions to send to and the requests sent.
   readonly desk: Desk
   // The user's Snooze and Archive.
@@ -172,6 +178,7 @@ export class Hub {
     this.now = options.now ?? (() => new Date())
     this.roots = options.roots ?? (async (session) => session)
     this.sessionInfo = options.sessionInfo ?? (async () => undefined)
+    this.probe = options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" }))
     this.shelf = new Shelf({
       store,
       now: this.now,
@@ -184,7 +191,7 @@ export class Hub {
       root: store.root,
       wake,
       holdMs: () => this.holdMs,
-      probe: options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" })),
+      probe: this.probe,
       roots: this.roots,
       now: this.now,
       emit: (request) => {
@@ -442,6 +449,12 @@ export class Hub {
   finish(id: string, summary?: string): Workstream {
     if (summary !== undefined) summaryLimit(summary)
     const page = this.page(id)
+    const working = page.blocks.filter((b) => b.kind === "WorkInProgress").map((b) => b.id)
+    if (working.length > 0) {
+      throw new HubError(
+        `${id} still shows work in progress (${working.join(", ")}). Replace each with its result or remove it, then finish.`,
+      )
+    }
     page.state = "finished"
     if (summary !== undefined) page.summary = summary.trim()
     this.place(page, this.prepareBlock(id, "finished", "<Finished />", { internal: true }))
@@ -571,8 +584,13 @@ export class Hub {
       if (this.settle(page, block, at)) changed = true
       if (block.source.trim() === "") continue
       const same = previous.get(block.block)
+      const started = same?.ref.kind === "WorkInProgress" && block.kind === "WorkInProgress"
       const kept = same?.source === block.source ? same.ref : undefined
-      if (this.place(page, block, undefined, at, kept?.revision ?? revision, kept)) {
+      const placed = this.place(page, block, undefined, at, kept?.revision ?? revision, kept)
+      // A reset that rewords running work does not restart its clock.
+      const ref = page.blocks.find((b) => b.id === block.block)
+      if (started && ref) ref.started = same?.ref.started
+      if (placed) {
         marked.push(block.block)
         if (!kept) changed = true
       }
@@ -622,6 +640,14 @@ export class Hub {
       else if (block.settled.length > 0) next.delete(block.block)
     }
     limited(pageProblem(pageSize(current.values()), pageSize(next.values())))
+    const working = (sources: Iterable<string>) =>
+      [...sources].filter((s) => /^\s*<WorkInProgress\b/.test(s)).length
+    const count = working(next.values())
+    if (count > LIMITS.pageWork && count > working(current.values())) {
+      limited(
+        `the page would show ${count} WorkInProgress blocks; the limit is ${LIMITS.pageWork}. Join related work into one.`,
+      )
+    }
   }
 
   // Names the live blocks left unchanged for several revisions, except those still waiting on the
@@ -1363,7 +1389,15 @@ export class Hub {
       throw new HubError(`${id} was nudged at ${last?.at}; wait until ${last?.retryAt}`, 429)
     }
     const stored = this.store.readEvents(id)
-    const stale = this.staleFor(page, stored, this.turnFor(page, liveEvents(page, stored)))
+    const quiet = this.stoppedFor(page, stored)
+    const stale =
+      this.staleFor(page, stored, this.turnFor(page, liveEvents(page, stored))) ??
+      (quiet
+        ? {
+            since: quiet.at,
+            minutes: Math.floor((this.now().getTime() - Date.parse(quiet.at)) / 60_000),
+          }
+        : null)
     if (!stale) throw new HubError(`${id} is not idle: the agent wrote to it recently`, 409)
     const at = this.stamp()
     const batchId = clientId ?? eventId(at)
@@ -1397,8 +1431,8 @@ export class Hub {
   }
 
   // The agent's newest write to a page: a block, a state change, a note or a resolution.
-  private staleFor(page: Page, events: HubEvent[], turn: Turn): Stale | null {
-    const lastAgentWrite = [
+  private lastAgentWrite(page: Page, events: HubEvent[]): string {
+    return [
       page.updatedAt,
       ...events
         .filter((e) => e.type === "notification" || e.type === "state" || e.type === "resolve")
@@ -1406,6 +1440,35 @@ export class Hub {
     ]
       .sort()
       .at(-1) as string
+  }
+
+  // Work on the page that may no longer be running: its session has ended, or the agent has written
+  // nothing for the stale limit, or for the longest `expect` if that is longer.
+  private stoppedFor(page: Page, events: HubEvent[]): Stopped | null {
+    const work = page.blocks.filter((b) => b.kind === "WorkInProgress")
+    if (work.length === 0 || page.archived || page.snoozed || page.state === "finished") return null
+    const session = page.holder?.session ?? page.owner
+    const last = this.lastAgentWrite(page, events)
+    if (session && this.ended.has(session)) return { why: "ended", at: last }
+    const expected = work.map((ref) => {
+      const { tree } = describeBlock(ref.id, this.readBlock(page.id, ref.id), { internal: true })
+      return (expectMinutes(expectOf(tree).expect) ?? 0) * 60_000
+    })
+    const limit = Math.max(this.staleMs, ...expected)
+    return this.now().getTime() - Date.parse(last) >= limit ? { why: "quiet", at: last } : null
+  }
+
+  // Asks OpenCode whether the session behind the page's running work still exists.
+  async checkSession(id: string): Promise<void> {
+    const page = this.page(id)
+    if (!page.blocks.some((b) => b.kind === "WorkInProgress")) return
+    const session = page.holder?.session ?? page.owner
+    if (!session || this.ended.has(session)) return
+    if ((await this.probe(session)).status === "gone") this.ended.add(session)
+  }
+
+  private staleFor(page: Page, events: HubEvent[], turn: Turn): Stale | null {
+    const lastAgentWrite = this.lastAgentWrite(page, events)
     return staleOf({
       state: page.state,
       archived: page.archived !== undefined || page.snoozed !== undefined,
@@ -1437,6 +1500,7 @@ export class Hub {
       sends: this.sendsOf(id),
       holder: page.holder ?? null,
       stale: this.staleFor(page, stored, this.turnFor(page, events)),
+      stopped: this.stoppedFor(page, stored),
       nudges: this.nudgesFor(id),
     }
   }
@@ -1629,7 +1693,15 @@ export class Hub {
         ? Math.max(at.getTime(), existing.version + 1)
         : existing.version
       : at.getTime()
+    const prior = existing ?? kept
+    const started =
+      block.kind === "WorkInProgress"
+        ? prior?.kind === "WorkInProgress"
+          ? prior.started
+          : stamp
+        : prior?.started
     const ref: BlockRef = {
+      ...(started ? { started } : {}),
       id: block.block,
       kind: block.kind,
       since: existing ? existing.since : stamp,
@@ -1730,6 +1802,9 @@ export class Hub {
       tree: described.tree,
       interactive: described.interactive,
       ...(steps.length > 0 ? { steps } : {}),
+      ...(ref.kind === "WorkInProgress" && ref.started
+        ? { work: { started: ref.started, ...expectOf(described.tree) } }
+        : {}),
       answered: questions ? questions.every((q) => q.answered) : single.length > 0,
       chosen: single.at(-1)?.choice ?? [],
       ...(single.at(-1)?.skipped ? { skipped: true } : {}),
@@ -1851,6 +1926,13 @@ type Prepared = {
 // Throws the limit's message as a 400 when there is one.
 function limited(problem: string | null): void {
   if (problem) throw new HubError(problem)
+}
+
+// The rough length a WorkInProgress tree declares.
+function expectOf(tree: TreeNode): { expect?: string } {
+  const node = tree.children?.find((c) => c.name === "WorkInProgress")
+  const expect = node?.attributes?.find((a) => a.name === "expect")?.value
+  return expect ? { expect } : {}
 }
 
 // A workstream summary is one line within its limit. Empty clears it.

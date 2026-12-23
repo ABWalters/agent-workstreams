@@ -47,6 +47,7 @@ Keep the page current: replace an answered question with a one-line \`Decision\`
 - GitHub-flavoured Markdown: headings, lists, task lists, tables, links, footnotes, alerts, \`<details>\`, code and diagrams. Call help with topic "markdown" for the syntax and the writing rules.
 - \`Notification\`: a short note inside the block.
 - \`Status state="active"\` (or \`waiting\`, \`blocked\`, \`finished\`): a state label.
+- \`WorkInProgress\`: what you are doing now; see the "work" topic.
 - \`Steps\` with \`Step\` children: a plan, one line per step, each with an optional \`owner\` and \`when\`. The user can leave a step out. A plan never counts as needing the user.
 - \`Decision\`: a settled question, written after you acted on the answer. Set \`actedOn=\` or \`supersededBy=\` and it is archived at once.
 - \`Decisions\`: a compact list whose children are \`Decision\` elements.
@@ -73,6 +74,25 @@ Changing a block's content marks its earlier comments outdated. Removing a block
         mdx: `<Status state="waiting" />
 
 <Notification>Tests pass on the branch. Waiting for a decision on the copy.</Notification>`,
+      },
+    ],
+  },
+  {
+    name: "work",
+    title: "Work in progress",
+    body: `\`WorkInProgress title="…"\` with one line of text says what you are doing now. It never asks the user for anything, and does not count as needing them.
+
+- One per piece of work, as a whole block. Neighbouring ones show as one list, at most ${LIMITS.pageWork} on a page.
+- \`title=\` ${limit(LIMITS.workTitle)}; the line ${limit(LIMITS.workLine)}. Optional \`expect="30 min"\` or \`"2 h"\`: a rough length.
+- The hub counts the time from when the block first appeared. Rewording it does not restart the clock.
+- When the work is done, put the result in the same block id (it shows as Updated), or remove the block. \`finish_workstream\` is refused while one is left.
+- The page says "May have stopped" when your session ends, or you write nothing to the workstream for 30 minutes (or for the longest \`expect\`, if longer). Write the block again only when something changed.`,
+    examples: [
+      {
+        title: "Work that is running",
+        mdx: `<WorkInProgress title="Comparing marquee quotes" expect="30 min">
+Three quotes are in. I will name the cheapest that fits 60 people.
+</WorkInProgress>`,
       },
     ],
   },

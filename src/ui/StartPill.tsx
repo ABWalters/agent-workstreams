@@ -20,6 +20,8 @@ export function StartPill(props: { onSent: () => void }) {
   keyboardInset()
   const refetch = () => void start.load()
   refetch()
+  // "Hand to a session" on a page arrives with the message already written.
+  if (new URLSearchParams(location.search).has("start")) setOpen(true)
   onCleanup(connectLive({ change: refetch, resync: refetch }))
 
   const draft = () => state().draft

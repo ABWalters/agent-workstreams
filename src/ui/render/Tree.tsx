@@ -20,6 +20,7 @@ import { Alert, Details, FootnoteRef, Footnotes, Link } from "../components/Pros
 import { type FoldSlots, SectionShell } from "../components/Section.tsx"
 import { Steps } from "../components/Steps.tsx"
 import { authoredDisplay, Icon, Status } from "../components/ui.tsx"
+import { WorkRow } from "../components/WorkInProgress.tsx"
 import { type Piece, type sectionsOf, staysOpen } from "../sections.ts"
 
 export type Ctx = {
@@ -31,6 +32,8 @@ export type Ctx = {
   lines?: LineComments
   // The pieces of the block that take comments of their own; absent on cards.
   parts?: PartSlots
+  // The page says this block's work may have stopped.
+  stopped?: boolean
   // The block's collapsible headings; absent on cards.
   folds?: FoldSlots & { sections: ReturnType<typeof sectionsOf> }
 }
@@ -298,6 +301,15 @@ function Content(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JS
             <sup>
               <Children node={props.node} ctx={props.ctx} />
             </sup>
+          </Match>
+          <Match when={props.node.name === "WorkInProgress"}>
+            <WorkRow
+              block={props.ctx.block}
+              title={String(attr("title") ?? "")}
+              stopped={props.ctx.stopped}
+            >
+              <Children node={props.node} ctx={props.ctx} />
+            </WorkRow>
           </Match>
           <Match when={props.node.name === "Status"}>
             <Status display={authoredDisplay(String(attr("state") ?? "active"))} />

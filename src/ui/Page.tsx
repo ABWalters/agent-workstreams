@@ -58,6 +58,7 @@ import { Snackbar } from "./components/Snackbar.tsx"
 import { ActionBar, CommentSheet, ThreadSheet } from "./components/TouchComment.tsx"
 import { clock } from "./components/Updates.tsx"
 import { Icon, Status, stateLabel } from "./components/ui.tsx"
+import { WorkHead } from "./components/WorkInProgress.tsx"
 import { Dock } from "./Dock.tsx"
 import { dismissDropNotice, draftsFor, dropNotice, dropNoticeText, type Stored } from "./drafts.ts"
 import { finishedAt } from "./finished.ts"
@@ -70,6 +71,7 @@ import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
 import { createPageSender } from "./sender.ts"
 import { foldSegments, REVEAL } from "./sent.ts"
+import "./components/work.css"
 import "./shelf.css"
 import { notify } from "./snackbar.ts"
 import { createPageUi, watchTarget } from "./target.ts"
@@ -148,7 +150,8 @@ export function Page(props: { id: string }) {
   const segments = () =>
     foldSegments(
       view()?.blocks.filter((b) => b.id !== "finished") ?? [],
-      (b) => !isFinished() && needsYou(b),
+      // Running work stays in view too: it is what is new while you wait.
+      (b) => !isFinished() && (needsYou(b) || !!b.work),
     )
 
   // True when every send that failed did so because no agent is subscribed to the workstream.
@@ -362,22 +365,53 @@ export function Page(props: { id: string }) {
               />
             </Show>
           )
+          // Neighbouring WorkInProgress blocks are one list: the run a block is in, or null.
+          const workRun = (block: BlockView) => {
+            if (!block.work) return null
+            const all = v().blocks
+            const at = all.findIndex((b) => b.id === block.id)
+            let from = at
+            let to = at
+            while (all[from - 1]?.work) from--
+            while (all[to + 1]?.work) to++
+            return { first: at === from, last: at === to, blocks: all.slice(from, to + 1) }
+          }
           const frame = (block: BlockView) => (
             <>
-              <BlockFrame
-                workstream={props.id}
-                block={block}
-                assetUrl={ASSET(props.id)}
-                actions={actions}
-                drafts={drafts}
-                ui={ui}
-                coarse={coarse()}
-                error={problems().blocks[block.id]}
-                mark={finished() ? undefined : changes.marks()[block.id]}
-                readOnly={finished()}
-                arrival={arrivals()[block.id]}
-                onUnread={() => changes.markUnread(block.id)}
-              />
+              <Show when={workRun(block)?.first && workRun(block)}>
+                {(run) => (
+                  <div class="-mb-8">
+                    <WorkHead
+                      workstream={v().workstream}
+                      titles={run().blocks.map(workTitle)}
+                      stopped={v().stopped}
+                      nudge={v().nudges.at(-1) ?? null}
+                      onNudged={() => void refetch()}
+                    />
+                  </div>
+                )}
+              </Show>
+              <div
+                data-work={block.work ? "joined" : undefined}
+                data-work-last={workRun(block)?.last ? "" : undefined}
+                class="empty:hidden"
+              >
+                <BlockFrame
+                  workstream={props.id}
+                  block={block}
+                  assetUrl={ASSET(props.id)}
+                  actions={actions}
+                  drafts={drafts}
+                  ui={ui}
+                  coarse={coarse()}
+                  error={problems().blocks[block.id]}
+                  mark={finished() || block.work ? undefined : changes.marks()[block.id]}
+                  readOnly={finished() || !!block.work}
+                  stopped={!!v().stopped}
+                  arrival={arrivals()[block.id]}
+                  onUnread={() => changes.markUnread(block.id)}
+                />
+              </div>
               {removedLine(block.id)}
             </>
           )
@@ -601,6 +635,11 @@ export function Page(props: { id: string }) {
     </>
   )
 }
+
+const workTitle = (block: BlockView) =>
+  block.tree.children
+    ?.find((c) => c.name === "WorkInProgress")
+    ?.attributes?.find((a) => a.name === "title")?.value ?? ""
 
 // The link to the page's last archived version. On a finished page it sits inside the fold.
 function EarlierVersion(props: { id: string; archive: { id: string; blocks: number } }) {
