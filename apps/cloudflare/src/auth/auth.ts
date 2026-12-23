@@ -4,7 +4,7 @@
 import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
 import { betterAuth } from "better-auth"
-import { APIError, createAuthMiddleware } from "better-auth/api"
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
 import { emailOTP, jwt } from "better-auth/plugins"
 import { CLIENT_METADATA_URLS, clientMetadataFetch } from "./clients.ts"
 import type { EmailSender } from "./email.ts"
@@ -18,6 +18,17 @@ export type AuthEnv = {
   OWNER_EMAIL: string
 }
 
+// Lifetimes, in seconds. A browser session is not extended by use. An agent's refresh token is
+// replaced on each use, lapses when unused, and stops working a fixed time after the sign-in.
+export const LIFETIMES = {
+  code: 5 * 60,
+  codeAttempts: 3,
+  session: 14 * 86_400,
+  accessToken: 15 * 60,
+  refreshIdle: 14 * 86_400,
+  refreshAbsolute: 90 * 86_400,
+}
+
 export type Background = (task: Promise<unknown>) => void
 
 export function isOwnerEmail(env: AuthEnv, email: string | undefined): boolean {
@@ -27,6 +38,28 @@ export function isOwnerEmail(env: AuthEnv, email: string | undefined): boolean {
 
 export const mcpResource = (env: AuthEnv) => `${env.PUBLIC_ORIGIN}/mcp`
 export const issuer = (env: AuthEnv) => `${env.PUBLIC_ORIGIN}/api/auth`
+
+type Adapter = {
+  findOne<T>(query: { model: string; where: { field: string; value: string }[] }): Promise<T | null>
+}
+
+// Refresh tokens are stored as their SHA-256, base64url.
+async function refuseOldGrant(adapter: Adapter, token: string): Promise<void> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))
+  const stored = btoa(String.fromCharCode(...new Uint8Array(digest)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "")
+  const row = await adapter.findOne<{ authTime?: Date | string | null }>({
+    model: "oauthRefreshToken",
+    where: [{ field: "token", value: stored }],
+  })
+  if (!row) return
+  const signedIn = new Date(row.authTime ?? 0).getTime()
+  if (Date.now() - signedIn > LIFETIMES.refreshAbsolute * 1000) {
+    throw new APIError("BAD_REQUEST", { error: "invalid_grant" })
+  }
+}
 
 export function createAuth(env: AuthEnv, sender: EmailSender, background?: Background) {
   if (!env.BETTER_AUTH_SECRET || !env.OWNER_EMAIL || !env.PUBLIC_ORIGIN) {
@@ -44,6 +77,7 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
     emailAndPassword: { enabled: false },
     logger: { level: "error" },
     rateLimit: { enabled: true, storage: "database" },
+    session: { expiresIn: LIFETIMES.session, disableSessionRefresh: true },
     advanced: {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // Sending runs after the response, so it takes as long for every address.
@@ -62,6 +96,16 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // A session or grant from before OWNER_EMAIL changed gets nothing new.
+        if (ctx.path === "/oauth2/authorize" || ctx.path === "/oauth2/consent") {
+          const current = await getSessionFromCtx(ctx)
+          if (current) ownerOnly(current.user.email)
+          return
+        }
+        if (ctx.path === "/oauth2/token" && ctx.body?.grant_type === "refresh_token") {
+          await refuseOldGrant(ctx.context.adapter, String(ctx.body.refresh_token ?? ""))
+          return
+        }
         if (ctx.path !== "/email-otp/send-verification-otp") return
         const email = String(ctx.body?.email ?? "").toLowerCase()
         if (!isOwnerEmail(env, email)) return
@@ -76,6 +120,8 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
       emailOTP({
         disableSignUp: true,
         storeOTP: "hashed",
+        expiresIn: LIFETIMES.code,
+        allowedAttempts: LIFETIMES.codeAttempts,
         sendVerificationOTP: async ({ email, otp }) => {
           if (!isOwnerEmail(env, email)) return
           await sender.send({ to: email, subject: "Your sign-in code", text: `Code: ${otp}` })
@@ -88,6 +134,14 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
         resource: mcpResource(env),
         scopes: ["hub", "offline_access"],
         allowDynamicClientRegistration: false,
+        accessTokenExpiresIn: LIFETIMES.accessToken,
+        refreshTokenExpiresIn: LIFETIMES.refreshIdle,
+        refreshTokenReuseInterval: 30,
+        // Runs on every token issue, for a code and for a refresh, before anything is stored.
+        customTokenResponseFields: ({ user }) => {
+          ownerOnly(user?.email as string | undefined)
+          return {}
+        },
       }),
       cimd({
         metadataProfile: "mcp-2026-07-28",

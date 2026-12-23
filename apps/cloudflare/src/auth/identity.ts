@@ -16,7 +16,8 @@ export async function sessionOwner(
 export function withAgent(
   auth: Auth,
   env: AuthEnv,
-  serve: (request: Request, principal: string) => Promise<Response>,
+  // `endsAt` is when the token expires, in milliseconds.
+  serve: (request: Request, principal: string, endsAt: number) => Promise<Response>,
 ): (request: Request) => Promise<Response> {
   return requireMcpAuth(
     auth,
@@ -24,7 +25,7 @@ export function withAgent(
       const context = await auth.$context
       const user = claims.sub ? await context.internalAdapter.findUserById(claims.sub) : null
       if (!user || !isOwnerEmail(env, user.email)) return new Response("Forbidden", { status: 403 })
-      return serve(request, user.id)
+      return serve(request, user.id, (claims.exp ?? 0) * 1000)
     },
     { resource: mcpResource(env), issuer: issuer(env), requiredScopes: ["hub"] },
   )
