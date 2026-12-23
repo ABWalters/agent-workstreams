@@ -1,6 +1,7 @@
 // The wide desktop layout's rules: the compact list, the panes beside it and where J, K and
 // "send and open next" go. Pure, so the view only renders and calls them.
 import type { HomeEntry } from "@status-hub/contract"
+import { shortcutTarget } from "./attention.ts"
 import { type HomeSnapshot, rowModel } from "./home-model.ts"
 import { sayTime } from "./shelf.ts"
 
@@ -64,4 +65,34 @@ export function sameSession(entries: HomeEntry[], id: string): HomeEntry[] {
     (e) =>
       e.workstream.id !== id && e.workstream.owner === owner && e.workstream.state !== "finished",
   )
+}
+
+// The desk's own keys. S and E belong to Snooze and Archive, and N to the page's questions, as
+// everywhere else. A field keeps every key, and so does a chord.
+export type DeskKey =
+  | { do: "next" | "prev" | "open" | "back" | "reply" | "start" | "undo" | "list" }
+  | { do: "pick"; index: number }
+
+const KEYS = {
+  j: "next",
+  k: "prev",
+  Enter: "open",
+  Escape: "back",
+  r: "reply",
+  c: "start",
+  z: "undo",
+  "[": "list",
+} as const
+
+export function deskKey(e: {
+  key: string
+  altKey?: boolean
+  ctrlKey?: boolean
+  metaKey?: boolean
+  target: unknown
+}): DeskKey | null {
+  if (e.altKey || e.ctrlKey || e.metaKey || shortcutTarget(e.target)) return null
+  if (/^[1-9]$/.test(e.key)) return { do: "pick", index: Number(e.key) - 1 }
+  const action = KEYS[e.key as keyof typeof KEYS]
+  return action ? { do: action } : null
 }
