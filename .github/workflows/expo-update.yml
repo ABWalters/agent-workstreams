@@ -1,4 +1,5 @@
-# Publishes the iOS shell to the maintainer's own Expo project, where Expo Go can open it.
+# Publishes the iOS app to the maintainer's own Expo project: to `expo-go` for Expo Go, and to
+# `production` for installed TestFlight builds.
 # Set up: apps/ios/README.md. Never run this for pull requests: it holds a token.
 name: expo-update
 
@@ -29,7 +30,8 @@ jobs:
     env:
       EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
       EAS_OWNER: ${{ vars.EAS_OWNER }}
-      WORKSTREAMS_EXPO_GO: "1"
+      # Part of the fingerprint, so it must be what the build had.
+      WORKSTREAMS_BUNDLE_ID: ${{ vars.WORKSTREAMS_BUNDLE_ID }}
     steps:
       - id: setup
         env:
@@ -59,7 +61,18 @@ jobs:
         working-directory: apps/ios
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          WORKSTREAMS_EXPO_GO: "1"
         run: >-
           ./tools/eas/node_modules/.bin/eas update --channel expo-go --platform ios
           --environment preview
+          --message "main ${GITHUB_SHA::7}" --non-interactive
+      # Without WORKSTREAMS_EXPO_GO the runtime is the native fingerprint: only a build with the
+      # same native code takes the update.
+      - if: steps.setup.outputs.ready && env.WORKSTREAMS_BUNDLE_ID != ''
+        working-directory: apps/ios
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: >-
+          ./tools/eas/node_modules/.bin/eas update --channel production --platform ios
+          --environment production
           --message "main ${GITHUB_SHA::7}" --non-interactive

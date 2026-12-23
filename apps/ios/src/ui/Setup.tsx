@@ -10,7 +10,7 @@ export function Setup({ onDone }: { onDone: (origin: string) => void }) {
   const submit = () => origin && onDone(origin)
   return (
     <View style={styles.panel}>
-      <Text style={styles.title}>Workstreams</Text>
+      <Text style={styles.title}>Threadwrangler</Text>
       <Text style={styles.text}>Enter the https address of your hub.</Text>
       <TextInput
         style={styles.input}

@@ -1,6 +1,6 @@
 # Workstreams for iOS
 
-The hub's app for iPhone and iPad. It is native: Home, filter, snooze and archive, activity,
+The hub's app for iPhone and iPad, shown on the device as **Threadwrangler**. It is native: Home, filter, snooze and archive, activity,
 starting a workstream and settings, all driven by the shared [core](../../packages/core). Only a
 workstream's content is the hub's web page in a web view, which keeps your answers, comments and
 drafts; the app owns its bars, menus and composer: the reply, its pictures, dictation, Send, Undo
@@ -150,7 +150,9 @@ type the hub's address.
 
 ## Ship a change
 
-A change to JavaScript only (nothing native) reaches installed builds without a new build:
+A change to JavaScript only (nothing native) reaches installed builds without a new build. After a
+merge to `main`, `expo-update.yml` publishes it to the `production` channel once the repository
+variable `WORKSTREAMS_BUNDLE_ID` is set to the same id as the build. By hand:
 
 ```bash
 tools/eas/node_modules/.bin/eas update --channel production --environment production --message "..."
