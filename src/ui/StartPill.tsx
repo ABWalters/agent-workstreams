@@ -97,6 +97,7 @@ export function StartPill(props: { onSent: () => void }) {
               images={images()}
               onImages={start.setImages}
               fieldRef={(el) => (field = el)}
+              onVoiceSend={() => void submit()}
               header={
                 <>
                   <button

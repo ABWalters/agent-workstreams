@@ -190,3 +190,58 @@ describe("dictation", () => {
     expect(insertAt("", 0, 0, "Hi")).toEqual({ value: "Hi", caret: 2 })
   })
 })
+
+describe("stop and send", () => {
+  async function recording(result: () => Promise<string> = async () => "Roll out Friday") {
+    const f = fakes()
+    f.setResult(result)
+    const got: [string, boolean][] = []
+    const d = createRoot(() =>
+      createDictation({ onText: (text, send) => got.push([text, send]), env: f.env }),
+    )
+    d.start()
+    await flush()
+    return { d, f, got }
+  }
+
+  test("the text arrives marked to be sent; plain stop does not mark it", async () => {
+    const { d, got } = await recording()
+    d.send()
+    await flush()
+    d.start()
+    await flush()
+    d.stop()
+    await flush()
+    expect(got).toEqual([
+      ["Roll out Friday", true],
+      ["Roll out Friday", false],
+    ])
+  })
+
+  test("a failed or empty take is not sent, and Try again only writes the text", async () => {
+    for (const bad of [async () => "", () => Promise.reject(new Error("No."))]) {
+      const { d, f, got } = await recording(bad)
+      d.send()
+      await flush()
+      expect(d.phase()).toBe("failed")
+      expect(d.sendNext()).toBe(false)
+      f.setResult(async () => "Again")
+      d.retry()
+      await flush()
+      expect(got).toEqual([["Again", false]])
+    }
+  })
+
+  test("cancelling while it transcribes sends nothing, even if the answer already came", async () => {
+    let answer: (text: string) => void = () => {}
+    const { d, got } = await recording(() => new Promise((r) => (answer = r)))
+    d.send()
+    await flush()
+    expect(d.sendNext()).toBe(true)
+    d.cancel()
+    answer("Too late")
+    await flush()
+    expect(got).toEqual([])
+    expect(d.sendNext()).toBe(false)
+  })
+})

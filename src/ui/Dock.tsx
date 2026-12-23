@@ -173,6 +173,10 @@ export function Dock(props: {
           images={props.drafts.state().replyImages}
           onImages={(names) => props.drafts.setReplyImages(names)}
           enterSends
+          onVoiceSend={() => {
+            // The page's one Send: the reply with whatever is staged.
+            if (!props.sending && !uploadsBlocked(props.drafts.workstream)) props.onSend()
+          }}
           onSubmit={() => {
             if (kind() === "send" && !props.model.primary.disabled && !props.sending) props.onSend()
           }}

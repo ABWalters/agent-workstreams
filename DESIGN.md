@@ -16,6 +16,9 @@ One visual language for the viewer and the chat cards. Mocks: `design/mockups.ht
 - **One Send.** On the page, every answer, tick, comment and reply is a draft (kept in localStorage
   per workstream) until the composer's single Send posts one batch. An Asks group adds no send of
   its own. A chat card has no page Send; each of its questions is sent on its own.
+- **One recording row.** While recording, the composer's tools give way to one pill: discard (X),
+  a live wave and the time, stop (writes the text, muted) and, where the composer sends, stop and
+  send (filled ink arrow). All 44 px. Reduced motion holds the wave still.
 - **Restricted MDX only**, listed in `src/mdx/mdx.ts`.
 
 ## One status, one orb
