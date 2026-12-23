@@ -2013,7 +2013,7 @@ function withRoute(prompt: string, line: string): string {
 // The wake prompt for one batch: every item in order, then where to read the rest.
 function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string {
   const lines = [
-    `Workstreams: ${items.length} ${items.length === 1 ? "response" : "responses"} on "${page.title}" (${page.id}), batch ${batchId}.`,
+    `Threadwrangler: ${items.length} ${items.length === 1 ? "response" : "responses"} on "${page.title}" (${page.id}), batch ${batchId}.`,
     ...items.map((item, i) => `${i + 1}. ${item.line}`),
     ...(items.some((i) => "images" in i && i.images?.length)
       ? [`Read a picture with get_asset(workstream "${page.id}", asset <name>).`]

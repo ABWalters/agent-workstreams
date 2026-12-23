@@ -1,7 +1,7 @@
 ---
 
 name: workstream-cleanup
-description: "Check the state of status hub workstreams and clean them up: find finished-but-open, stale, abandoned, duplicate and long-waiting workstreams, then resolve, finish, rename or archive them with the user's agreement. Use when asked to tidy or audit workstreams, or when Home looks cluttered."
+description: "Check the state of Threadwrangler workstreams and clean them up: find finished-but-open, stale, abandoned, duplicate and long-waiting workstreams, then resolve, finish, rename or archive them with the user's agreement. Use when asked to tidy or audit workstreams, or when Home looks cluttered."
 ---
 
 # Workstream cleanup

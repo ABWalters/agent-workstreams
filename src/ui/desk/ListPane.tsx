@@ -51,7 +51,7 @@ export function ListPane(props: {
       <div class="desk-bar">
         <Orb size={16} />
         <a href="/" class="text-ui font-semibold text-foreground no-underline">
-          Workstreams
+          Threadwrangler
         </a>
         <button
           type="button"

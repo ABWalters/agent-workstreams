@@ -1,6 +1,6 @@
 # Home-screen app (PWA) on iPhone
 
-What Workstreams does so it installs from Safari ("Add to Home Screen"), what iOS needs, and a plan
+What Threadwrangler does so it installs from Safari ("Add to Home Screen"), what iOS needs, and a plan
 for push notifications. Checked against Apple and WebKit documentation in December 2026. Nothing
 here has been tried on a real iPhone yet (see "Try it on the phone").
 

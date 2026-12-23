@@ -1,6 +1,6 @@
-# Workstreams for iOS
+# Threadwrangler for iOS
 
-The hub's app for iPhone and iPad, shown on the device as **Threadwrangler**. It is native: Home, filter, snooze and archive, activity,
+The hub's app for iPhone and iPad. It is native: Home, filter, snooze and archive, activity,
 starting a workstream and settings, all driven by the shared [core](../../packages/core). Only a
 workstream's content is the hub's web page in a web view, which keeps your answers, comments and
 drafts; the app owns its bars, menus and composer: the reply, its pictures, dictation, Send, Undo

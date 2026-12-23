@@ -8,7 +8,7 @@ The hosted mode in `apps/cloudflare` has sign-in, so any way past it is a vulner
 
 Please report anything else (for example a way around the Host or Origin checks, script execution
 from stored content, or reading files outside the allowed folders) privately, with
-[GitHub private vulnerability reporting](https://github.com/ABWalters/agent-workstreams/security/advisories/new).
+[GitHub private vulnerability reporting](https://github.com/ABWalters/threadwrangler/security/advisories/new).
 Do not open a public issue for it.
 
 ## Publishing the iOS app

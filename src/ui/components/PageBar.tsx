@@ -24,7 +24,7 @@ export function PageBar(
         >
           <Icon name="back" />
           <Orb size={16} />
-          <span class="hidden sm:inline">Workstreams</span>
+          <span class="hidden sm:inline">Threadwrangler</span>
         </a>
         {/* A phone has no width for the pill beside the name: they stack inside the one bar. */}
         <div class="flex min-w-0 flex-1 flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-3">

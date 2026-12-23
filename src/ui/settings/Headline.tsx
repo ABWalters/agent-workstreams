@@ -21,7 +21,7 @@ export function Headline(props: { state: SettingsState; now: number }) {
       return {
         title: "No device is set up.",
         sub: "Rules wait here until one is.",
-        note: "Open the Workstreams app on an iPhone or iPad and turn on notifications.",
+        note: "Open the Threadwrangler app on an iPhone or iPad and turn on notifications.",
         actions: [],
       }
     }

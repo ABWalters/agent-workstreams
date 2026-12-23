@@ -71,7 +71,7 @@ export function Panel() {
 function Blank(props: { title: string; text: string; children: JSX.Element }) {
   return (
     <>
-      <PanelBar title="Workstreams" />
+      <PanelBar title="Threadwrangler" />
       <div class="page-grid">
         <div class="min-w-0">
           <h1 class="pt-4 font-serif text-title font-semibold text-foreground">{props.title}</h1>

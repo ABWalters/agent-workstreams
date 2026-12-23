@@ -134,7 +134,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
         />
         <Row label="Change hub address" onPress={() => void hub.change()} />
       </Section>
-      <T style={styles.version}>Workstreams {Constants.expoConfig?.version}</T>
+      <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
     </>
   )
 

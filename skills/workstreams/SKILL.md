@@ -1,7 +1,7 @@
 ---
 
 name: workstreams
-description: "Use a status hub workstream to discuss open topics and work in flight with the user: when to open one, how to ask well, how to read answers and keep the page current. Use when work will outlive one message, when you need a decision the user can answer later, or when the user mentions a workstream."
+description: "Use a Threadwrangler workstream to discuss open topics and work in flight with the user: when to open one, how to ask well, how to read answers and keep the page current. Use when work will outlive one message, when you need a decision the user can answer later, or when the user mentions a workstream."
 ---
 
 # Workstreams

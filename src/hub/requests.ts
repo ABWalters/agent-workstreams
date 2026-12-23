@@ -246,7 +246,7 @@ export function requestPrompt(record: RequestRecord): string {
     "",
     `Request: ${record.id}`,
     ...(record.subject ? [`Subject: ${record.subject}`] : []),
-    "From: the user, via Workstreams",
+    "From: the user, via Threadwrangler",
     "",
     record.text || "(no text; see the attached images)",
     ...(record.images?.length

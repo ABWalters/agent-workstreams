@@ -1,4 +1,4 @@
-# Status hub design (v2)
+# Threadwrangler design (v2)
 
 One visual language for the viewer and the chat card. Mocks: `design/mockups.html` (screens) and
 `design/board.html` (components and Updates variants). Tokens: `design/tokens.css`, in

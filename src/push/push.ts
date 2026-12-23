@@ -9,7 +9,7 @@ import { readJsonFile, writeJsonFile } from "../settings/file.ts"
 import type { PushProvider } from "./expo.ts"
 import { PushTokens } from "./tokens.ts"
 
-export const PUSH_TITLE = "Workstreams"
+export const PUSH_TITLE = "Threadwrangler"
 export const PUSH_BODY = "A workstream needs you"
 export const FINISHED_BODY = "A workstream finished"
 // A workstream that finishes over and over does not buzz the phone each time.

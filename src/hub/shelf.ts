@@ -196,7 +196,7 @@ export function archivedNotice(page: Pick<Page, "id" | "title">, open: number): 
   const left =
     open === 0 ? "" : ` ${open} ${open === 1 ? "question was" : "questions were"} left unanswered.`
   return [
-    `Status hub: the user archived "${page.title}" (workstream ${page.id}).${left}`,
+    `Threadwrangler: the user archived "${page.title}" (workstream ${page.id}).${left}`,
     "Stop work on it. Do not write to this workstream to confirm: any write returns it to the",
     "user's Home. Write again only if something needs the user.",
   ].join(" ")
