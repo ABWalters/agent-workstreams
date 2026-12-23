@@ -20,9 +20,10 @@ export type ChatCard = Card &
         kind: "waiting"
         questions: number
         actions: number
+        messages: number
         // The first open item in words, then each open item's kind in page order.
         first: string
-        kinds: ("q" | "t")[]
+        kinds: ("q" | "t" | "m")[]
         newBlocks: number
       }
     | { kind: "finished"; summary: string; createdAt: string; finishedAt: string }
@@ -65,15 +66,17 @@ export function watchNeeds<T>(hub: Hub, workstream: string, url: string, write: 
   const now = hub.waiting(workstream)
   if (now.every((w) => before.has(w.key))) return { saved, card: null }
   const actions = now.filter((w) => w.action).length
+  const messages = now.filter((w) => w.message).length
   const card: ChatCard = {
     kind: "waiting",
     title: hub.get(workstream).title,
     url,
     mix: mixFor(workstream),
-    questions: now.length - actions,
+    questions: now.length - actions - messages,
     actions,
+    messages,
     first: now[0]?.text ?? "",
-    kinds: now.map((w) => (w.action ? "t" : "q")),
+    kinds: now.map((w) => (w.message ? "m" : w.action ? "t" : "q")),
     newBlocks: hub.newBlocks(workstream),
   }
   return { saved, card }

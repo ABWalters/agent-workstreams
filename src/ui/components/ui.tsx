@@ -19,6 +19,7 @@ import {
   Image as ImageIcon,
   ListChecks,
   ListFilter,
+  Mail,
   MessageCircleQuestion,
   MessageSquare,
   MessageSquareWarning,
@@ -32,6 +33,7 @@ import {
   Square,
   TriangleAlert,
   Undo2,
+  User,
   X,
 } from "lucide-solid"
 import type { JSX, ParentProps } from "solid-js"
@@ -70,6 +72,8 @@ const ICONS = {
   mic: Mic,
   image: ImageIcon,
   camera: Camera,
+  mail: Mail,
+  person: User,
 } as const
 
 export type IconName = keyof typeof ICONS

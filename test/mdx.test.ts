@@ -52,7 +52,7 @@ describe("restricted MDX", () => {
     ).toThrow(/used twice/)
     expect(() =>
       describeBlock("x", `${ask}\n<ActionRequired label="Go">Do it</ActionRequired>`),
-    ).toThrow(/one Ask or ActionRequired/)
+    ).toThrow(/one Ask, ActionRequired or Message/)
   })
 
   test("refuses inline SVG with script or event handlers", () => {

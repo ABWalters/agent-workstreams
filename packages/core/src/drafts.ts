@@ -11,7 +11,7 @@ import {
   withRestored,
   written,
 } from "./draft-batch.ts"
-import type { AnswerDraft, CommentDraft, Stored } from "./draft-shapes.ts"
+import type { AnswerDraft, CommentDraft, MessageDraft, Stored } from "./draft-shapes.ts"
 import type { StoragePort } from "./ports.ts"
 import { createStore } from "./store.ts"
 
@@ -89,6 +89,20 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
         if (fp) seen[key] = fp
       }
       commit({ ...state(), answers, seen })
+    },
+
+    // Sets or clears what is drafted on a message; `fp` is the version on screen.
+    setMessage(block: string, draft: MessageDraft | null, fp?: string) {
+      const messages = { ...state().messages }
+      const seen = { ...state().seen }
+      if (!draft || (!draft.decision && !draft.edit && !draft.opened)) {
+        delete messages[block]
+        delete seen[block]
+      } else {
+        messages[block] = draft
+        if (fp) seen[block] = fp
+      }
+      commit({ ...state(), messages, seen })
     },
 
     // Skips a question, or takes the skip back. A skip replaces whatever was drafted.
@@ -202,6 +216,7 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
         Object.entries(s.answers).filter(([key]) => kept(key.split("/")[0] ?? key)),
       )
       const done = s.done.filter(kept)
+      const messages = Object.fromEntries(Object.entries(s.messages).filter(([k]) => kept(k)))
       const left = s.left.filter((key) => kept(key.split("/")[0] ?? key))
       const comments = s.comments.filter((c) => kept(c.block))
       const compose = s.compose && kept(s.compose.block) ? s.compose : null
@@ -209,6 +224,7 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
         Object.keys(s.answers).length -
         Object.keys(answers).length +
         (s.done.length - done.length) +
+        (Object.keys(s.messages).length - Object.keys(messages).length) +
         (s.left.length - left.length) +
         (s.comments.length - comments.length) +
         (s.compose && !compose ? 1 : 0)
@@ -216,11 +232,12 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
       commit({
         ...s,
         answers,
+        messages,
         done,
         left,
         comments,
         compose,
-        seen: keepSeen(s.seen, answers, done),
+        seen: keepSeen(s.seen, answers, done, messages),
       })
       return dropped
     },
@@ -246,6 +263,7 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
       }
       const answers = Object.fromEntries(Object.entries(s.answers).filter(([k]) => !stale(k)))
       const done = s.done.filter((b) => !stale(b))
+      const messages = Object.fromEntries(Object.entries(s.messages).filter(([k]) => !stale(k)))
       const left = s.left.filter((key) => {
         const [block, step] = key.split("/")
         const view = byId.get(block ?? "")
@@ -255,13 +273,14 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
         Object.keys(s.answers).length -
         Object.keys(answers).length +
         (s.done.length - done.length) +
+        (Object.keys(s.messages).length - Object.keys(messages).length) +
         (s.left.length - left.length)
-      const seen = keepSeen({ ...s.seen, ...adopted }, answers, done)
+      const seen = keepSeen({ ...s.seen, ...adopted }, answers, done, messages)
       if (dropped === 0) {
         if (Object.keys(adopted).length > 0) commit({ ...s, seen })
         return 0
       }
-      commit({ ...s, answers, done, left, seen })
+      commit({ ...s, answers, messages, done, left, seen })
       return dropped
     },
   }
@@ -273,6 +292,7 @@ function isEmpty(s: Stored): boolean {
   return (
     Object.keys(s.answers).length === 0 &&
     s.done.length === 0 &&
+    Object.keys(s.messages).length === 0 &&
     s.left.length === 0 &&
     s.comments.length === 0 &&
     s.compose === null &&

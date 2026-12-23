@@ -71,6 +71,7 @@ import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
 import { createPageSender } from "./sender.ts"
 import { foldSegments, REVEAL } from "./sent.ts"
+import "./components/message.css"
 import "./components/work.css"
 import "./shelf.css"
 import { notify } from "./snackbar.ts"
@@ -317,7 +318,8 @@ export function Page(props: { id: string }) {
   // The bottom bar's one primary action (bar.ts): what is still open here, what is staged, and
   // whether another workstream needs you decide it.
   const openHere = () =>
-    attention().filter((i) => i.kind === "question" || i.kind === "action").length
+    attention().filter((i) => i.kind === "question" || i.kind === "action" || i.kind === "message")
+      .length
   const model = createMemo(() =>
     composerModel({
       open: openHere(),
@@ -330,7 +332,9 @@ export function Page(props: { id: string }) {
     }),
   )
   const answerFirst = () => {
-    const first = attention().find((i) => i.kind === "question" || i.kind === "action")
+    const first = attention().find(
+      (i) => i.kind === "question" || i.kind === "action" || i.kind === "message",
+    )
     if (first) jumpToBlock(first.block, first.question)
   }
 

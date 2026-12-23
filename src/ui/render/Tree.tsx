@@ -14,6 +14,7 @@ import { DiffAsset, DiffBlock } from "../components/DiffBlock.tsx"
 import { Finished } from "../components/Finished.tsx"
 import { HtmlFrame } from "../components/HtmlFrame.tsx"
 import { Image, imageSrc } from "../components/Image.tsx"
+import { MessageCard } from "../components/Message.tsx"
 import { Notification } from "../components/Notification.tsx"
 import { PartShell, type PartSlots } from "../components/Part.tsx"
 import { Alert, Details, FootnoteRef, Footnotes, Link } from "../components/Prose.tsx"
@@ -301,6 +302,11 @@ function Content(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JS
             <sup>
               <Children node={props.node} ctx={props.ctx} />
             </sup>
+          </Match>
+          <Match
+            when={props.node.name === "Message" && props.ctx.block.interactive?.type === "message"}
+          >
+            <MessageCard block={props.ctx.block} actions={props.ctx.actions} />
           </Match>
           <Match when={props.node.name === "WorkInProgress"}>
             <WorkRow

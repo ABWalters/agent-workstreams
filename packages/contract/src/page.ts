@@ -11,7 +11,16 @@ export type PageState = {
   // Nothing at all on the page needs you.
   clear: boolean
   // The page's drafts.
-  counts: { answers: number; done: number; left: number; comments: number }
+  counts: {
+    answers: number
+    done: number
+    left: number
+    comments: number
+    approvals: number
+    rejections: number
+    skips: number
+    marked: number
+  }
   // A picture of an answer is still uploading.
   uploading: boolean
   // The send still in its hold, and those the hub could not deliver.
@@ -101,7 +110,16 @@ const STATE = shape({
   finished: boolean,
   open: number,
   clear: boolean,
-  counts: shape({ answers: number, done: number, left: number, comments: number }),
+  counts: shape({
+    answers: number,
+    done: number,
+    left: number,
+    comments: number,
+    approvals: number,
+    rejections: number,
+    skips: number,
+    marked: number,
+  }),
   uploading: boolean,
   held: orNull(string),
   undelivered: list(string),

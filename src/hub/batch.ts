@@ -1,12 +1,21 @@
 // Checks one batch of items against the page before anything is stored, so a batch lands whole or
 // not at all. Pure: the hub passes in how to look up a block and whether it is already answered.
 
-import type { AskSpec, BatchItem, Interactive, StepSpec } from "@status-hub/contract"
-import { storedAnswerKey } from "@status-hub/contract"
+import {
+  type AskSpec,
+  type BatchItem,
+  type Interactive,
+  MESSAGE_DECISIONS,
+  type MessageSpec,
+  type StepSpec,
+  storedAnswerKey,
+} from "@status-hub/contract"
 import { BatchError } from "@status-hub/rules"
 import { anchorLabel, validAnchor } from "../shared/anchor.ts"
 import { imageList, imagesNote } from "../shared/images.ts"
+import { contentOf, contentProblem, sameContent } from "../shared/message.ts"
 import { actionFingerprint, askFingerprint } from "./fingerprint.ts"
+import { messageFingerprint } from "./message.ts"
 
 export const MAX_TEXT = 4000
 
@@ -14,8 +23,27 @@ export const MAX_TEXT = 4000
 export type BlockShape = { interactive: Interactive | null; steps: StepSpec[] }
 export type BlockLookup = (block: string) => BlockShape | undefined
 
-// `fingerprint` is set on an answer or done: the version of the Ask it answers.
-export type CheckedItem = BatchItem & { line: string; fingerprint?: string }
+// `fingerprint` is set on an answer, done or message: the version it was made on.
+export type CheckedItem = BatchItem & {
+  line: string
+  fingerprint?: string
+  message?: MessageSpec
+  approved?: string
+  edited?: boolean
+}
+
+// The keys a stored decision settles (see decisionKey): every one but an approval also settles a
+// message the agent failed to send.
+export function decisionKeys(d: {
+  block?: string | null
+  decision?: string
+  fingerprint?: string
+  approved?: string
+}): string[] {
+  const prints = [d.fingerprint ?? "", ...(d.approved ? [d.approved] : [])]
+  const all = d.decision === "approve" ? prints : [...prints, ...prints.map((p) => `done:${p}`)]
+  return all.map((p) => storedAnswerKey(d.block ?? "", undefined, p))
+}
 
 // `answered` holds the answer keys already stored on the page (see answerKey); `left` holds the
 // "block/step" keys of steps already left out.
@@ -39,6 +67,9 @@ export function checkBatch(
         seen.add(storedAnswerKey(value.block, value.question, value.fingerprint ?? ""))
       if (value.kind === "done")
         seen.add(storedAnswerKey(value.block, undefined, value.fingerprint ?? ""))
+      if (value.kind === "message") {
+        for (const key of decisionKeys(value)) seen.add(key)
+      }
       if (value.kind === "leave") leftSeen.add(`${value.block}/${value.step}`)
       checked.push(value)
     } catch (error) {
@@ -100,6 +131,8 @@ function checkItem(
         line: `Done: block "${block}" (${interactive.label}).`,
       }
     }
+    case "message":
+      return checkDecision(item, lookup, seen)
     case "answer": {
       const block = blockName(item.block)
       const { interactive } = requireBlock(block, lookup)
@@ -162,8 +195,79 @@ function checkItem(
       }
     }
     default:
-      throw new Error('kind must be "answer", "done", "leave", "comment" or "reply"')
+      throw new Error('kind must be "answer", "done", "message", "leave", "comment" or "reply"')
   }
+}
+
+// A decision on a message: made on the draft the user saw, approving exactly the text it carries.
+function checkDecision(
+  item: Record<string, unknown>,
+  lookup: BlockLookup,
+  seen: ReadonlySet<string>,
+): CheckedItem {
+  const block = blockName(item.block)
+  const { interactive } = requireBlock(block, lookup)
+  if (interactive?.type !== "message") throw new Error(`block "${block}" has no Message`)
+  const decision = MESSAGE_DECISIONS.find((d) => d === item.decision)
+  if (!decision) throw new Error(`decision must be one of: ${MESSAGE_DECISIONS.join(", ")}`)
+  const fingerprint = messageFingerprint(interactive)
+  seenVersion(item.fingerprint, block, fingerprint)
+  const theirs = interactive.send === "user" || !!interactive.failed
+  if (decision === "approve" && theirs) throw new Error("the agent cannot send this message")
+  if (decision === "sent" && !theirs) throw new Error("the agent sends this message")
+  if (interactive.sent || seen.has(decisionKey(block, interactive, fingerprint))) {
+    throw new Error(`block "${block}" is already decided`)
+  }
+  const text = decision === "reject" ? optionalText(item.text) : undefined
+  const edit = item.edit === undefined ? undefined : record(item.edit)
+  if (edit && decision !== "approve" && decision !== "sent") {
+    throw new Error("only an approved or sent message carries edits")
+  }
+  const content = edit
+    ? {
+        to: typeof edit.to === "string" ? edit.to.trim() : "",
+        ...(interactive.channel === "email"
+          ? { subject: typeof edit.subject === "string" ? edit.subject.trim() : "" }
+          : {}),
+        body: typeof edit.body === "string" ? edit.body : "",
+      }
+    : contentOf(interactive)
+  const problem = contentProblem(interactive.channel, content)
+  if (problem) throw new Error(problem)
+  if (interactive.channel === "chat" && content.to !== interactive.to) {
+    throw new Error("a chat recipient cannot be edited; reject with a note instead")
+  }
+  const edited = !sameContent(content, interactive)
+  const what = interactive.channel === "email" ? "email" : `${interactive.app} message`
+  const line = {
+    approve: `Approved${edited ? " with edits" : ""}: the ${what} to ${content.to} (block "${block}"). Send exactly the approved text in get_responses, to exactly that recipient, then set sent= on the block.`,
+    reject: `Rejected: the ${what} to ${content.to} (block "${block}"). Do not send it.${text ? ` Note: ${text}` : ""}`,
+    skip: `Skipped: the ${what} to ${content.to} (block "${block}"). Do not send it, and no new draft is wanted.`,
+    sent: `The user sent the ${what} to ${content.to} themselves (block "${block}")${edited ? ", with edits" : ""}. Do not send it.`,
+  }[decision]
+  const approved = messageFingerprint(interactive, content)
+  const { type: _type, ...spec } = interactive
+  return {
+    kind: "message",
+    block,
+    decision,
+    fingerprint,
+    ...(text ? { text } : {}),
+    ...(decision === "approve" || decision === "sent"
+      ? { message: { ...spec, ...content }, approved, edited }
+      : {}),
+    line,
+  }
+}
+
+// The key that says this draft of a message is already decided. A failed send is the user's to
+// finish, so the approval it had does not count.
+export function decisionKey(
+  block: string,
+  message: { failed?: string },
+  fingerprint: string,
+): string {
+  return storedAnswerKey(block, undefined, message.failed ? `done:${fingerprint}` : fingerprint)
 }
 
 // The Ask an answer is for: a block's only Ask, or one named question of an Asks group.

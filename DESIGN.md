@@ -111,6 +111,14 @@ changed on a page is marked on the page itself (Changes, below).
 - **Phone top row.** A page's top row is one "‹ Workstreams" link (back and brand in one); from 640 px
   it is the brand and the page keeps "All workstreams".
 
+## Message
+
+An email or chat draft is a card, like a question, because it needs you: recipient always in full,
+then subject and text, and one line saying who will send it. Approve (primary), Edit, Reject and
+Skip stage a decision for the page's one Send. Edits and later changes are marked word by word.
+Where the agent cannot send, the primary button opens your own app. Sent, rejected and skipped
+messages become one row with Show.
+
 ## Work in progress
 
 A plain list between rules, never a card: title, one line, and the time running at the right. A

@@ -5,10 +5,12 @@ import type {
   AskSpec,
   GroupedAsk,
   Interactive,
+  MessageSpec,
   Option,
   StepSpec,
   TreeNode,
 } from "@status-hub/contract"
+import { contentProblem, MESSAGE_LIMITS } from "../shared/message.ts"
 import { expectMinutes } from "../shared/work.ts"
 import { fenceNode } from "./code.ts"
 import { type Node as GfmNode, resolveGfm } from "./gfm.ts"
@@ -115,6 +117,21 @@ export const COMPONENTS: Record<string, Spec> = {
     inside: "Steps",
     agent: true,
   },
+  // An email or chat message the agent wants to send; its text is the one ```text fence inside.
+  Message: {
+    attrs: {
+      type: { kind: "text", required: true },
+      to: { kind: "text", required: true },
+      subject: { kind: "text" },
+      app: { kind: "text" },
+      link: { kind: "text" },
+      send: { kind: "text", required: true },
+      sent: { kind: "text" },
+      failed: { kind: "text" },
+    },
+    children: "markdown",
+    agent: true,
+  },
   // What the agent is doing now. It never asks for anything; the agent replaces it with the result.
   WorkInProgress: {
     attrs: { title: { kind: "text", required: true }, expect: { kind: "text" } },
@@ -144,6 +161,7 @@ const NOT_IN_DETAILS = new Set([
   "Finished",
   "Status",
   "WorkInProgress",
+  "Message",
 ])
 
 function checkHtmlTag(block: string, node: Mdx, parent: string | null) {
@@ -269,7 +287,12 @@ export function describeBlock(
         if (problem) fail(block, node, problem)
       }
       const grouped = name === "Ask" && parent === "Asks"
-      if (name === "Asks" || name === "ActionRequired" || (name === "Ask" && !grouped)) {
+      if (
+        name === "Asks" ||
+        name === "ActionRequired" ||
+        name === "Message" ||
+        (name === "Ask" && !grouped)
+      ) {
         interactives.push({ name, node })
       }
       if (name === "Image" || name === "Html" || name === "Diff") collectImage(block, node, images)
@@ -280,6 +303,7 @@ export function describeBlock(
         node.attributes?.push({ type: "mdxJsxAttribute", name: "n", value: String(++fences) })
       if (name === "Ask") checkAsk(block, node, grouped)
       if (name === "Asks") checkAsks(block, node)
+      if (name === "Message") checkMessage(block, node)
       if (name === "WorkInProgress") checkWork(block, node, parent, top)
       if (name === "Decisions") checkDecisions(block, node)
       if (name === "Decision") checkDecision(block, node)
@@ -288,7 +312,8 @@ export function describeBlock(
       if (spec.children === "none" && node.children?.length) {
         fail(block, node, `<${name}> takes no content`)
       }
-      if (name === "Image" || name === "Html" || name === "Diff") return
+      // The text of a message is what gets sent: it stays as written, not parsed as code.
+      if (name === "Image" || name === "Html" || name === "Diff" || name === "Message") return
       for (const child of node.children ?? []) check(child, name)
       return
     }
@@ -296,7 +321,7 @@ export function describeBlock(
   }
   for (const node of top) check(node, null)
   const extra = interactives[1]
-  if (extra) fail(block, extra.node, "one Ask or ActionRequired per block")
+  if (extra) fail(block, extra.node, "one Ask, ActionRequired or Message per block")
   // A one-line Decision parses inside a paragraph; it still names the block.
   const first =
     top.find((n) => n.type === "mdxJsxFlowElement") ??
@@ -518,6 +543,50 @@ function checkAsks(block: string, node: Mdx) {
   }
 }
 
+function messageSpec(node: Mdx): MessageSpec {
+  const attr = (name: string) => attrValue(node, name)
+  const fence = (node.children ?? []).find((c) => c.type === "code")
+  const channel = attr("type") as MessageSpec["channel"]
+  return {
+    channel,
+    to: attr("to")?.trim() ?? "",
+    ...(channel === "email" ? { subject: attr("subject")?.trim() ?? "" } : {}),
+    body: fence?.value ?? "",
+    send: attr("send") as MessageSpec["send"],
+    ...(attr("app") ? { app: attr("app") } : {}),
+    ...(attr("link") ? { link: attr("link") } : {}),
+    ...(attr("sent") ? { sent: attr("sent") } : {}),
+    ...(attr("failed") ? { failed: attr("failed") } : {}),
+  }
+}
+
+function checkMessage(block: string, node: Mdx) {
+  const kids = (node.children ?? []).filter((c) => c.type !== "text" || c.value?.trim())
+  if (kids.length !== 1 || kids[0]?.type !== "code" || kids[0].lang !== "text")
+    fail(block, node, "<Message> holds one ```text fence with the message and nothing else")
+  const spec = messageSpec(node)
+  if (spec.channel !== "email" && spec.channel !== "chat")
+    fail(block, node, 'Message type= is "email" or "chat"')
+  if (spec.send !== "agent" && spec.send !== "user")
+    fail(block, node, 'Message send= is "agent" or "user"')
+  if (spec.channel === "chat" && !spec.app) fail(block, node, "a chat <Message> needs app=")
+  if (spec.channel === "chat" && attrValue(node, "subject") !== undefined)
+    fail(block, node, "a chat <Message> has no subject=")
+  if (spec.channel === "email" && (spec.app || spec.link))
+    fail(block, node, "an email <Message> has no app= or link=")
+  if (spec.link && !/^https:\/\/[^\s]+$/.test(spec.link))
+    fail(block, node, "Message link= is an https address")
+  if ((spec.app?.length ?? 0) > MESSAGE_LIMITS.app)
+    fail(block, node, `app= is over ${MESSAGE_LIMITS.app} characters`)
+  if ((spec.failed?.length ?? 0) > MESSAGE_LIMITS.failed)
+    fail(block, node, `failed= is over ${MESSAGE_LIMITS.failed} characters`)
+  if (spec.sent !== undefined && Number.isNaN(Date.parse(spec.sent)))
+    fail(block, node, "Message sent= must be an ISO time")
+  if (spec.sent && spec.failed) fail(block, node, "a message is sent= or failed=, not both")
+  const problem = contentProblem(spec.channel, spec)
+  if (problem) fail(block, node, problem)
+}
+
 // One WorkInProgress is a whole block, so its row can be timed, listed and replaced on its own.
 function checkWork(block: string, node: Mdx, parent: string | null, top: Mdx[]) {
   // Written on one line it parses inside a paragraph, and would not count as work.
@@ -601,6 +670,7 @@ function describeInteractive(node: Mdx): Interactive {
       body: plainText(node).trim(),
     }
   }
+  if (node.name === "Message") return { type: "message", ...messageSpec(node) }
   if (node.name === "Asks") {
     const asks: GroupedAsk[] = (node.children ?? []).filter(isAsk).map((ask) => ({
       id: attrValue(ask, "id") ?? "",

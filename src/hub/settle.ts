@@ -33,7 +33,8 @@ export type SettleInput = {
 
 export function settleBlock(input: SettleInput): Settlement | null {
   const { source, interactive, answers, responses, openComments } = input
-  if (!interactive || openComments) return null
+  // A message stays a message: the page draws what was decided on it.
+  if (!interactive || interactive.type === "message" || openComments) return null
   const replied = new Set(responses.filter((r) => r.kind === "reply").map((r) => r.batch))
   const shown = new Map<string, Shown>()
 

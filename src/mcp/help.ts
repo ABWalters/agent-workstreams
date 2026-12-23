@@ -4,6 +4,7 @@
 
 import { OUTDATED_REVISIONS } from "../hub/outdated.ts"
 import { LIMITS } from "../mdx/limits.ts"
+import { MESSAGE_LIMITS } from "../shared/message.ts"
 
 import { LISTEN_STEPS } from "./listen.ts"
 
@@ -51,7 +52,7 @@ Keep the page current: replace an answered question with a one-line \`Decision\`
 - \`Steps\` with \`Step\` children: a plan, one line per step, each with an optional \`owner\` and \`when\`. The user can leave a step out. A plan never counts as needing the user.
 - \`Decision\`: a settled question, written after you acted on the answer. Set \`actedOn=\` or \`supersededBy=\` and it is archived at once.
 - \`Decisions\`: a compact list whose children are \`Decision\` elements.
-- \`Ask\`, \`Asks\`, \`ActionRequired\`: see the "asking" topic.
+- \`Ask\`, \`Asks\`, \`ActionRequired\`: see the "asking" topic. \`Message\`: see "messages".
 - \`Image\`, \`Html\`: see the "images" topic. Fenced \`mermaid\` code: see "diagrams". Fenced code and \`diff\`, and \`<Diff file=>\`: see "code".
 
 Not allowed: \`import\`, \`export\`, \`{expressions}\`, raw HTML other than the tags in "markdown", and any component not listed here. A bare \`<\` or \`{\` in text is read as code: write \`&lt;\` or wrap it in backticks. A rejected block names its line and the rule it broke. Fix it and send the call again; a bad block rejects the whole \`put_blocks\` call.
@@ -93,6 +94,47 @@ Changing a block's content marks its earlier comments outdated. Removing a block
         mdx: `<WorkInProgress title="Comparing marquee quotes" expect="30 min">
 Three quotes are in. I will name the cheapest that fits 60 people.
 </WorkInProgress>`,
+      },
+    ],
+  },
+  {
+    name: "messages",
+    title: "Messages to approve",
+    body: `\`Message\` is an email or chat message you want to send. Use it for anything sent in the user's name. **Never send a message the user has not approved. The hub never sends anything.**
+
+- One per block. The message itself is one \`text\` fence: plain text, sent exactly as written.
+- \`type="email"\` takes \`to=\` (one address, \`Name <a@b.example>\` or bare) and \`subject=\`. \`type="chat"\` takes \`app=\` (Slack, WhatsApp), \`to=\` (a name) and optionally \`link=\`, an https address that opens the conversation.
+- \`send="agent"\` if you can send it yourself, else \`send="user"\`: the user copies it or opens it in their own app.
+- Limits: subject ${limit(MESSAGE_LIMITS.subject)}, text ${limit(MESSAGE_LIMITS.body)}.
+
+The user approves (as written or edited), rejects with a note, or skips. \`get_responses\` returns \`kind: "message"\` with \`decision\` (\`approve\`, \`reject\`, \`skip\`, or \`sent\` when the user sent it themselves). An approval or \`sent\` also has \`message\` (\`to\`, \`subject\`, \`body\`), \`edited\`, and for an approval \`current\`; a rejection has the note in \`text\`.
+
+After an \`approve\`:
+
+1. Send only if \`current\` is true. False means the draft changed after the approval: wait for a new one.
+2. Send \`message\` exactly, to exactly that recipient. It may differ from your draft: the user can edit.
+3. Write the block again with that text and \`sent="<ISO time>"\`. The hub refuses \`sent=\` for any text or recipient the user did not approve.
+4. If you could not send, write the block with \`failed="short reason"\` and no \`sent=\`. The user then sends it.
+
+A changed draft, subject or recipient needs approval again. On \`reject\`, you may put a new draft in the same block. On \`skip\` or \`sent\`, do not send and do not redraft. A decided message stays on the page as one row; remove the block when it no longer matters. It is never turned into a \`Decision\`.`,
+    examples: [
+      {
+        title: "An email you can send",
+        mdx: `<Message type="email" to="Mara Lindqvist <mara@northfield-tents.example>" subject="Marquee for 9 May: can you hold it?" send="agent">
+\`\`\`text
+Hi Mara,
+
+Could you hold the 6 x 12 m marquee until Friday?
+\`\`\`
+</Message>`,
+      },
+      {
+        title: "A chat message the user sends",
+        mdx: `<Message type="chat" app="Slack" to="Jonas Weir" send="user" link="https://example.slack.com/archives/D0123">
+\`\`\`text
+Could you bring the two folding tables on Saturday?
+\`\`\`
+</Message>`,
       },
     ],
   },
@@ -205,7 +247,7 @@ A revision is a write that changes, adds or removes blocks. Write results name t
 - Read answers with \`get_responses\`. A group's answers carry the inner Ask's \`question\` id.
 - The user may skip a question instead of answering it: the response has \`skipped: true\` and no choice or text. It counts as handled. Either ask again under a new block id, when you really need the answer, or proceed and say what you assumed. No response at all means still unanswered.
 - Reading a clear answer turns the question into a \`Decision\`: a listed option, a skip (it reads "Skipped") or a done tick, with no typed text, picture, reply or open comment, and for \`Asks\` every question. Set \`actedOn=\` once you have acted.
-- \`set_state\` \`waiting\` is refused while the page has no open question or action.`,
+- \`set_state\` \`waiting\` is refused while the page has no open question, action or message.`,
     examples: [
       {
         title: "One question",
@@ -244,7 +286,7 @@ A revision is a write that changes, adds or removes blocks. Write results name t
 - With no arguments it returns every response on every workstream, oldest first.
 - \`workstream\` limits it to one workstream. \`since\` takes the cursor from the last call, so you get only new responses.
 - A comment on one piece of a block has an \`anchor\` such as \`part:paragraph:2:Rollout\` (the 2nd paragraph of the block, under the heading "Rollout") and that piece's opening words, or the selected text, as \`quote\`.
-- Each response has \`batch\` (the send it came in), \`kind\` (\`answer\`, \`done\`, \`comment\`, \`leave\` or \`reply\`), \`block\`, and for an answer \`choice\` (option ids) and \`text\`, or \`skipped: true\` when the user skipped the question (topic "asking").
+- Each response has \`batch\` (the send it came in), \`kind\` (\`answer\`, \`done\`, \`message\` (topic "messages"), \`comment\`, \`leave\` or \`reply\`), \`block\`, and for an answer \`choice\` (option ids) and \`text\`, or \`skipped: true\` when the user skipped the question (topic "asking").
 - A reply, comment or answer can carry pictures the user attached (photos or screenshots, up to 4, shrunk to JPEG). They are listed as \`images\`: asset names in that workstream. The text may be empty when only a picture came. Look at one with \`get_asset\` (\`workstream\`, \`asset\`); it returns the image. The wake text names them too.
 - A message that starts a workstream can carry pictures as well. Its text lists the names; look at one with \`get_asset\` (\`request\`, \`asset\`) before you create the workstream.
 - A send is held for a few seconds so the user can undo it; its responses are not returned until the hold is over. Reading them records that you have them.
@@ -427,6 +469,7 @@ export function topicFor(message: string): string {
   // Limit messages say "the limit is" or "must be one line", whatever block they came from.
   if (/the limit is|must be one line|soft limit|is empty/.test(message)) return "limits"
   if (/\b(Asks?|Option|ActionRequired)\b/.test(message) && !/details/.test(message)) return "asking"
+  if (/\b[Mm]essage\b/.test(message)) return "messages"
   if (
     /<(details|summary|br|kbd|sub|sup)>|not an allowed component|Markdown image|footnote/i.test(
       message,
