@@ -21,6 +21,8 @@ function read(line: string, p: Pending): Pending {
   if (p.heredoc) return { ...p, heredoc: line.trim() === p.heredoc ? "" : p.heredoc }
   let quote = p.quote
   let code = ""
+  // Set only by a `<<` that is neither quoted nor commented out.
+  let heredoc = ""
   for (let i = 0; i < line.length; i++) {
     const c = line.charAt(i)
     if (c === "\\" && quote !== "'") i++
@@ -30,7 +32,12 @@ function read(line: string, p: Pending): Pending {
       quote = c
       code += "_"
     } else if (c === "#" && /(^|\s)$/.test(line.slice(0, i))) break
-    else code += c
+    else {
+      if (c === "<" && line.charAt(i - 1) !== "<") {
+        heredoc ||= /^<<-?\s*["']?([A-Za-z_]\w*)/.exec(line.slice(i))?.[1] ?? ""
+      }
+      code += c
+    }
   }
   const count = (re: RegExp) => code.match(re)?.length ?? 0
   const depth =
@@ -42,7 +49,7 @@ function read(line: string, p: Pending): Pending {
   const slashes = /\\*$/.exec(line)?.[0].length ?? 0
   return {
     quote,
-    heredoc: /(?<!<)<<-?\s*["']?([A-Za-z_]\w*)/.exec(line)?.[1] ?? "",
+    heredoc,
     depth: Math.max(0, depth),
     joined: (!quote && slashes % 2 === 1) || /(\||&&)\s*$/.test(code),
   }
@@ -59,6 +66,8 @@ export function readShell(lang: string, lines: string[]): { lines: ShellLine[]; 
   const script = lines[0]?.startsWith("#!") ?? false
   const copy: string[] = []
   let pending = none()
+  // Whether this command's later lines show the shell's `> ` prompt; its first one tells.
+  let ps2: boolean | undefined
   const out = lines.map((line): ShellLine => {
     const more = open(pending)
     let skip = 0
@@ -68,9 +77,12 @@ export function readShell(lang: string, lines: string[]): { lines: ShellLine[]; 
       if (head) {
         kind = "cmd"
         skip = head.length
+        ps2 = undefined
       } else if (more) {
         kind = "cont"
-        skip = !pending.heredoc && line.startsWith("> ") ? 2 : 0
+        const prompted = /^>( |$)/.exec(line)?.[0]
+        ps2 ??= !!prompted
+        skip = ps2 ? (prompted?.length ?? 0) : 0
       } else if (line.startsWith("#")) kind = "comment"
       else kind = line.trim() ? "out" : "blank"
     } else if (more) kind = "cont"

@@ -114,6 +114,16 @@ describe("terminal", () => {
     expect(shown[4]).toBe("echo 'hi'")
   })
 
+  test("a console here-document loses its continuation prompts and ends", async () => {
+    const { got } = await take("console", "$ cat <<EOF\n> hello\n>\n> EOF\nhello\n$ pwd")
+    expect(got).toBe("cat <<EOF\nhello\n\nEOF\npwd")
+  })
+
+  test("a quoted or commented << opens no here-document", async () => {
+    const { got } = await take("console", '$ echo "<<EOF"\n<<EOF\n$ ls # <<EOF\nfile\n$ pwd')
+    expect(got).toBe('echo "<<EOF"\nls # <<EOF\npwd')
+  })
+
   test("a typed transcript in an sh fence is read the same way", async () => {
     const { got } = await take("sh", "$ pwd\n/srv/demo")
     expect(got).toBe("pwd")
