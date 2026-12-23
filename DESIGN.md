@@ -1,6 +1,6 @@
 # Status hub design (v2)
 
-One visual language for the viewer and the chat line. Mocks: `design/mockups.html` (screens) and
+One visual language for the viewer and the chat card. Mocks: `design/mockups.html` (screens) and
 `design/board.html` (components and Updates variants). Tokens: `design/tokens.css`, in
 `src/ui/theme.css`. Earlier exploration boards (rejected options, plans, shots) are in
 `docs/design/`.
@@ -11,9 +11,8 @@ One visual language for the viewer and the chat line. Mocks: `design/mockups.htm
   `--muted`, `--border`, `--destructive`) plus the `--state-*` colours. No arbitrary values;
   `bun run lint:design` still enforces it.
 - **Colour is never the only cue.** Every status pill has a dot and a word.
-- **Chat only points at the page.** A single slim line says what is waiting, or that a workstream
-  finished, with "Open". Nothing is answered in chat. It is `src/mcp/line.html`, which takes the
-  host's theme variables, with its own fallbacks for a light or dark host.
+- **Chat only points at the page.** One card (`src/mcp/card.html`), only when something needs you
+  or on finish. Nothing is answered in chat: the card and its "Open" open the page. See Chat card.
 - **One Send.** On the page, every answer, tick, comment and reply is a draft (kept in localStorage
   per workstream) until the composer's single Send posts one batch. An Asks group adds no send of
   its own.
@@ -21,6 +20,18 @@ One visual language for the viewer and the chat line. Mocks: `design/mockups.htm
   a live wave and the time, stop (writes the text, muted) and, where the composer sends, stop and
   send (filled ink arrow). All 44 px. Reduced motion holds the wave still.
 - **Restricted MDX only**, listed in `src/mdx/mdx.ts`.
+
+## Chat card
+
+"Orbit": a Home row with the workstream's own orb (the `core/orb-mix` colours), grown to 112 px,
+with the title, a "N need you" badge, the first open question or task in serif, what else waits
+and how many blocks are new, and "Open". One moon circles the orb per open item, solid for a
+question and hollow for a task, eight at most. Finished: a green ring and check, "Finished." with
+the summary, the time and how long it took. Title and question stop at two lines, so it never
+scrolls. Under 480 px the orb shrinks and the badge moves under the title. Once on arrival the
+ring draws and the moons land, then the orb breathes; reduced motion shows it still. It has its
+own light and dark colours, following the host's theme, and carries Newsreader and Hanken Grotesk
+inside the document, because a sandboxed view cannot load them.
 
 ## One status, one orb
 
