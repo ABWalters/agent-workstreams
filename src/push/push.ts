@@ -1,9 +1,9 @@
-// Sends one generic push when a workstream newly needs the user, or finishes if the user asked for
-// that. While it is quiet the news is held, and one summary goes out when quiet ends. Opt-in: with
-// no registered token nothing leaves the hub.
+// Sends generic pushes, if the user asked for them: "needs you", throttled across all workstreams
+// (packages/core push-throttle), and finishes. While it is quiet the news is held, and one summary
+// goes out when quiet ends. Opt-in: with no registered token nothing leaves the hub.
 import { join } from "node:path"
 import type { Settings } from "@status-hub/contract"
-import { quietState, summaryText } from "@status-hub/core"
+import { type NeedsThrottle, needsDue, quietState, summaryText } from "@status-hub/core"
 import { HubError } from "@status-hub/rules"
 import { readJsonFile, writeJsonFile } from "../settings/file.ts"
 import type { PushProvider } from "./expo.ts"
@@ -12,13 +12,13 @@ import { PushTokens } from "./tokens.ts"
 export const PUSH_TITLE = "Workstreams"
 export const PUSH_BODY = "A workstream needs you"
 export const FINISHED_BODY = "A workstream finished"
-// A workstream that flips back and forth does not buzz the phone each time.
+// A workstream that finishes over and over does not buzz the phone each time.
 const COOLDOWN_MS = 60_000
 // Expo advises asking for receipts after 15 minutes and drops them after a day.
 const RECEIPT_AFTER_MS = 15 * 60_000
 const RECEIPT_KEEP_MS = 24 * 60 * 60_000
 
-// How often the hub looks whether quiet has ended. A clock that jumps or a machine that slept is
+// How often the hub looks whether something held may go now. A clock that jumps or a machine that slept is
 // caught at the next look.
 const TICK_MS = 20_000
 const TEST_EVERY_MS = 10_000
@@ -28,7 +28,8 @@ const HOME_REF = "home"
 
 // "replied": a reply ended a snooze and left nothing to answer.
 type News = "needs" | "finished" | "replied"
-type Held = Record<News, string[]>
+// What waits to be told, and the throttle: all in held.json.
+type Held = Record<News, string[]> & NeedsThrottle & { wasQuiet: boolean }
 type Rules = Omit<Settings, "nudgeMinutes" | "undoSeconds" | "languages" | "model" | "zoneMode">
 
 const NEVER_QUIET: Rules = {
@@ -38,7 +39,7 @@ const NEVER_QUIET: Rules = {
   pauseUntil: null,
   skipUntil: null,
   after: "summary",
-  notify: { needs: true, finished: false },
+  notify: { needs: false, finished: false },
 }
 
 // What this needs of the hub.
@@ -56,7 +57,7 @@ export class Push {
   readonly tokens: PushTokens
   private readonly needing = new Set<string>()
   private readonly done = new Set<string>()
-  // What came in while it was quiet, kept in held.json so a restart does not lose it.
+  // Kept in held.json so a restart neither loses news nor forgets when the phone last buzzed.
   private held: Held
   private readonly heldPath: string
   private timer: ReturnType<typeof setInterval> | undefined
@@ -75,11 +76,16 @@ export class Push {
   ) {
     this.tokens = new PushTokens(root)
     this.heldPath = join(root, "held.json")
-    const { needs, finished, replied } = readJsonFile<Held>(this.heldPath)
+    const { needs, finished, replied, sentAt, activeAt, wasQuiet } = readJsonFile<Held>(
+      this.heldPath,
+    )
     this.held = {
       needs: Array.isArray(needs) ? needs : [],
       finished: Array.isArray(finished) ? finished : [],
       replied: Array.isArray(replied) ? replied : [],
+      sentAt: typeof sentAt === "number" ? sentAt : null,
+      activeAt: typeof activeAt === "number" ? activeAt : null,
+      wasQuiet: wasQuiet === true,
     }
     // What already waits or is finished at start is not news.
     for (const id of hub.workstreamIds()) {
@@ -89,7 +95,7 @@ export class Push {
     this.stop = hub.subscribe((c) => this.changed(c.workstream, c.quiet, c.woke))
   }
 
-  // Sends what a quiet time held, now and then from here on.
+  // Sends what was held, now and then from here on.
   start(): void {
     this.tick()
     this.timer = setInterval(() => this.tick(), TICK_MS)
@@ -98,8 +104,6 @@ export class Push {
 
   private changed(id: string, quiet?: boolean, woke?: boolean): void {
     if (!id) return
-    // After the user's own move, the next new question buzzes even within the cooldown.
-    if (quiet) this.sentAt.delete(`needs ${id}`)
     const needs = this.turned(this.needing, id, this.hub.needsUser(id))
     const finished = this.turned(this.done, id, this.hub.finished(id))
     if (quiet) return
@@ -124,40 +128,67 @@ export class Push {
       this.tokens.list().length === 0
     )
       return
-    if (quietState(rules, this.now()).quiet) {
-      if (this.held[news].includes(id)) return
-      this.held[news].push(id)
-      this.saveHeld()
+    if (news === "finished" && !quietState(rules, this.now()).quiet) {
+      // What is due goes first, so it does not count this one.
+      this.tick()
+      if (this.now() - (this.sentAt.get(id) ?? -COOLDOWN_MS) < COOLDOWN_MS) return
+      this.sentAt.set(id, this.now())
+      this.track(this.deliver(FINISHED_BODY, this.tokens.ref(id)))
       return
     }
-    // A summary that is due goes first, so it does not count this one.
+    if (!this.held[news].includes(id)) {
+      this.held[news].push(id)
+      this.saveHeld()
+    }
     this.tick()
-    const key = `${news === "finished" ? news : "needs"} ${id}`
-    if (this.now() - (this.sentAt.get(key) ?? -COOLDOWN_MS) < COOLDOWN_MS) return
-    this.sentAt.set(key, this.now())
-    const body = news === "finished" ? FINISHED_BODY : PUSH_BODY
-    this.track(this.deliver(body, this.tokens.ref(id)))
   }
 
-  // When quiet has ended: one summary of what still matters, or nothing.
+  // Someone is using the app: "needs you" waits until they have been away for a while.
+  active(): void {
+    this.held.activeAt = this.now()
+    this.saveHeld()
+  }
+
+  // Unless it is quiet: one notification for what still matters and may go now.
   tick(): void {
     if (this.heldCount() === 0) return
     const rules = this.rules()
-    if (quietState(rules, this.now()).quiet) return
+    const now = this.now()
+    if (quietState(rules, now).quiet) {
+      if (!this.held.wasQuiet) {
+        this.held.wasQuiet = true
+        this.saveHeld()
+      }
+      return
+    }
+    const afterQuiet = this.held.wasQuiet
     const { needs, finished, replied } = this.held
+    const drop = afterQuiet && rules.after !== "summary"
+    const done =
+      !drop && rules.notify.finished ? finished.filter((id) => this.hub.finished(id)) : []
+    const asking = drop || !rules.notify.needs ? [] : needs.filter((id) => this.hub.needsUser(id))
+    const woken =
+      drop || !rules.notify.needs
+        ? []
+        : replied.filter((id) => !this.hub.shelved(id) && !done.includes(id))
+    const waiting = [...new Set([...asking, ...woken])]
+    const due = waiting.length > 0 && needsDue(this.held, now)
     // Cleared and saved first: a crash while sending must not send it twice.
-    this.held = { needs: [], finished: [], replied: [] }
+    this.held = {
+      ...this.held,
+      needs: due ? [] : asking,
+      replied: due ? [] : woken,
+      finished: [],
+      wasQuiet: false,
+      sentAt: due ? now : this.held.sentAt,
+    }
     this.saveHeld()
-    if (rules.after !== "summary") return
-    const done = rules.notify.finished ? finished.filter((id) => this.hub.finished(id)) : []
-    const waiting = rules.notify.needs
-      ? [
-          ...needs.filter((id) => this.hub.needsUser(id)),
-          ...replied.filter((id) => !this.hub.shelved(id) && !done.includes(id)),
-        ]
-      : []
-    const text = summaryText(new Set(waiting).size, done.length)
-    if (text) this.track(this.deliver(text, HOME_REF))
+    const count = due ? waiting.length : 0
+    const text = summaryText(count, done.length)
+    if (!text) return
+    const only = count === 1 && done.length === 0 ? waiting[0] : undefined
+    const single = only !== undefined && !afterQuiet
+    this.track(this.deliver(single ? PUSH_BODY : text, only ? this.tokens.ref(only) : HOME_REF))
   }
 
   heldCount(): number {

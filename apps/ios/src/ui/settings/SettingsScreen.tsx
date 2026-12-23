@@ -92,7 +92,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
           <Section title="Notify me when" off={off}>
             <SwitchRow
               label="An agent needs you"
-              note="It asks a question or is blocked"
+              note="It asks or is blocked. At most one notification every 30 minutes, none while you use the app."
               on={data.settings.notify.needs}
               onChange={(needs) => void save({ notify: { needs } })}
             />
