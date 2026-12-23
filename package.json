@@ -15,7 +15,7 @@
   "scripts": {
     "dev": "bun src/server/main.ts",
     "start": "bun src/server/main.ts",
-    "build": "vite build && vite build --mode card && pnpm --filter @status-hub/cloudflare build",
+    "build": "vite build && pnpm --filter @status-hub/cloudflare build",
     "typecheck": "tsc --noEmit && tsc -p packages/contract && tsc -p packages/core && tsc -p packages/rules && pnpm --filter @status-hub/cloudflare typecheck",
     "test": "bun test && pnpm --filter @status-hub/cloudflare test",
     "lint": "biome check . && bun scripts/lint-design.ts && bun scripts/lint-core.ts && bun scripts/lint-boundaries.ts",
@@ -51,7 +51,6 @@
     "tailwindcss": "4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
-    "vite-plugin-singlefile": "2.3.4",
     "vite-plugin-solid": "2.11.17"
   }
 }

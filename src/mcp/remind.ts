@@ -20,8 +20,7 @@ export function remindOnReplies(
     register(name, config, async (args, ctx) => {
       const result = await handler(args, ctx)
       const session = sessionOf(ctx as never)
-      // The chat card calls respond_from_card itself; no agent reads that reply.
-      if (!session || result.isError || name === "respond_from_card") return result
+      if (!session || result.isError) return result
       const text = hub.upkeepReminder(session)
       if (!text) return result
       return { ...result, content: [...result.content, { type: "text" as const, text }] }

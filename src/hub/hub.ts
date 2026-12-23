@@ -1788,6 +1788,22 @@ export class Hub {
     })
   }
 
+  // What the user has open here, one entry per question or action. A reworded one gets a new key.
+  waiting(id: string): { key: string; action: boolean }[] {
+    const page = this.page(id)
+    const answered = this.answeredKeys(page)
+    return page.blocks.flatMap((b) => {
+      const { interactive } = describeBlock(b.id, this.readBlock(id, b.id), { internal: true })
+      if (!interactive || pendingOf(b.id, interactive, answered) === 0) return []
+      const action = interactive.type === "action"
+      const questions =
+        interactive.type === "asks" ? interactive.asks.map((a) => a.id) : [undefined]
+      return questions
+        .map((q) => ({ key: answerKeyNow(b.id, q, interactive), action }))
+        .filter((w) => !answered.has(w.key))
+    })
+  }
+
   // A word to the agent that carries no answers: the lease holder, else the owner.
   private async tellAgent(page: Page, text: string): Promise<void> {
     const session = this.freshHolder(page) ?? (await this.currentOwner(page))

@@ -137,8 +137,7 @@ describe("links", () => {
   test("an absolute link to another origin and a protocol-relative one are external", () => {
     expect(linkKind("//evil.example/x", "http://hub.test")).toBe("external")
     expect(linkKind("http://hub.test/w/a", "http://hub.test")).toBe("app")
-    expect(linkKind("/w/a", "http://hub.test", true)).toBe("external")
-    expect(linkKind("#x", "http://hub.test", true)).toBe("anchor")
+    expect(linkKind("#x", "http://hub.test")).toBe("anchor")
   })
 
   test("javascript:, data: and vbscript: links are text, not links", () => {

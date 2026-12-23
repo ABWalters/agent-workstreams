@@ -268,7 +268,7 @@ If you cannot continue the work, say so with \`notify\`. Any of these is a write
 - In Markdown, \`![alt](4f2a9c0b1d3e.png)\` shows an uploaded asset by its name. The same rule applies: no remote pictures.
 - Remote pictures are not allowed: an \`src=\` to a web address is refused. Download the file and use \`file=\` or \`put_asset\`.
 - \`Html\` shows a live component preview: raw HTML, CSS and JavaScript, up to 1 MB. Write it inline, or point at a file with \`file=\`. It runs in a sandbox with no network and no access to the hub, and sizes itself to its content. \`height=\` sets the starting height (40 to 2000).
-- Give each image an \`alt\` so the card and the page can describe it.`,
+- Give each image an \`alt\` so the page can describe it.`,
     examples: [
       { title: "A screenshot", mdx: `<Image file="${FILE_IMAGE}" alt="The settings page" />` },
       {

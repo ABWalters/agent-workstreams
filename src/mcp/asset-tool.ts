@@ -6,7 +6,7 @@ import type { McpServer } from "@modelcontextprotocol/server"
 import { HubError } from "@status-hub/rules"
 import { z } from "zod"
 import type { Hub } from "../hub/hub.ts"
-import { textResult } from "./cards.ts"
+import { textResult } from "./line.ts"
 
 // The session-lease hook from server.ts: a call that names a workstream renews the caller's lease.
 type Lease = (ctx: { mcpReq: { _meta?: Record<string, unknown> } }, workstream: string) => void

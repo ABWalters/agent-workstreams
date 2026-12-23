@@ -2,7 +2,7 @@
 // its own. An Asks group is one card that shows one numbered question at a time: a step strip on top
 // Back and Next in the foot, and keys and swipes to move. After the last question the page's own Send
 // takes the batch. An answered question collapses to one row (check, question, answer) that opens read-only.
-// Choosing only sets a draft on the page; a chat card alone has a Send button of its own.
+// Choosing only sets a draft; the page sends every draft with its one Send.
 
 import type { AskSpec, BlockView, Interactive } from "@status-hub/contract"
 import { fingerprintOf } from "@status-hub/contract"
@@ -61,7 +61,7 @@ export function AskStack(props: { block: BlockView; stack: Stack; actions: Actio
   const sentCount = () => asks().filter((a) => sent(a.id)).length
   const readyCount = () => asks().filter((a) => sent(a.id) || drafted(a.id)).length
   const allSent = () => sentCount() === total()
-  // A chat card with every question sent collapses to the summary list.
+  // A read-only view with every question sent collapses to the summary list.
   const collapsed = () => !page() && allSent()
   const lastId = () => asks().at(-1)?.id
   const firstId = () => asks()[0]?.id
@@ -595,14 +595,6 @@ function AskBody(props: {
             </button>
           </Show>
         </div>
-        <Show when={props.actions.submitAnswer && !view().locked}>
-          <Button
-            disabled={view().choice.length === 0 && view().text.trim() === ""}
-            onClick={() => props.actions.submitAnswer?.(props.block, props.question)}
-          >
-            Send answer
-          </Button>
-        </Show>
         {props.commit}
       </div>
     </>

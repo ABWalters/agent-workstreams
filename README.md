@@ -40,15 +40,18 @@ Answers go back to the agent's OpenCode session.
   `create_workstream`, `get_page`, `put_block`, `put_blocks` (atomic, with `reset`), `put_asset`
   (uploads a picture as base64), `remove_block`, `move_block`, `resolve_comments`, `notify`,
   `set_state`, `finish_workstream`, `get_responses`, and the cleanup tools `rename_workstream`,
-  `archive_workstream`, `unarchive_workstream`, `delete_workstream` (see Skills). Plus the app-only
-  `respond_from_card`, which the chat card calls and the model never sees; it submits a one-item
-  batch with the typed text. `help` holds the rules and copyable MDX examples (topics: `workflow`,
-  `blocks`, `markdown`, `asking`, `responses`, `images`, `svg`, `diagrams`). The server's instructions are a
-  pointer to the skills and `help`. Results that show a workstream carry its page URL
-  (`STATUS_HUB_PUBLIC_URL`).
-- **Chat cards** are MCP UI resources (`ui://status-hub/card`): one self-contained bundle. Tool
-  results name it in `_meta.ui.resourceUri`.
-  Every result a card-carrying tool returns ends in a drawn state: a card, one line of text, an error, or a cancellation. The card follows the MCP Apps protocol (`ui/initialize`, `ui/notifications/tool-result`, `ui/notifications/tool-cancelled`, `ui/resource-teardown`).
+  `archive_workstream`, `unarchive_workstream`, `delete_workstream` (see Skills). `help` holds the
+  rules and copyable MDX examples (topics: `workflow`, `blocks`, `markdown`, `asking`, `responses`,
+  `images`, `svg`, `diagrams`). The server's instructions are a pointer to the skills and `help`.
+  Results that show a workstream carry its page URL (`STATUS_HUB_PUBLIC_URL`).
+- **Chat line** is one MCP App view (`src/mcp/line.html`, resource `ui://status-hub/card`):
+  "Workstream updated · title · 2 questions, 1 action needed · Open", or "Workstream finished".
+  Nothing is answered in chat. It shows when a `put_block` or `put_blocks` call adds or rewords a
+  question or action, and on `finish_workstream`; no other tool declares a view. Hosts pick views
+  from the tool, not the result, so other calls of those three tools get the view at zero height.
+  OpenCode (experimental `mcp_apps` setting) still draws its own "Move to side panel" row above
+  every view, empty ones included. "Open" asks the host to open the page (`ui/open-link`), which
+  OpenCode's desktop app supports; if a host refuses, the line shows the address to copy.
 - **Viewer** at `/` (Home: the workstreams only) and `/w/<id>` (a page, where questions are answered).
   Live reload over `/events` (SSE). SSE does not replay missed events, so the viewer re-reads what
   it shows when the page is visible again, is shown from the back-forward cache, the network
@@ -171,8 +174,6 @@ comment on a page, plus any free reply, submitted at once. A batch is all or not
   a restart. Home shows the pending count.
 - SSE `/events` emits a `change` event with `batch: { id, state }` when a batch lands
   (`landed`), is undone (`undone`) or is sent to the session (`sent`).
-
-The chat card's `respond_from_card` tool submits a one-item batch.
 
 ## Answers as events
 
@@ -319,7 +320,7 @@ headings with anchors (`[jump](#the-heading)`). On top of that:
 
 - **Links** are `[text](url)`. A web link opens in a new tab (`target="_blank"`,
   `rel="noopener noreferrer"`, a small arrow); `#anchors`, footnotes and in-app `/w/…` links stay in
-  the page, as does `mailto:`. In a chat card only an anchor stays. `javascript:`, `data:` and any
+  the page, as does `mailto:`. `javascript:`, `data:` and any
   other scheme render as plain text. This holds inside Decision and Notification text too.
 - **Alerts:** a blockquote that starts `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
   `[!CAUTION]` is a callout with an icon and a title.
@@ -516,7 +517,7 @@ Still bind to a private interface: these checks limit who may ask, not who can c
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm build                    # viewer (dist/viewer) and card bundle (dist/card)
+pnpm build                    # viewer (dist/viewer)
 STATUS_HUB_HOST=<bind-ip> STATUS_HUB_PORT=8780 STATUS_HUB_HOLD_MS=5000 bun src/server/main.ts
 ```
 
