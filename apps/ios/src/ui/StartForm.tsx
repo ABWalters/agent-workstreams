@@ -3,6 +3,7 @@ import { router } from "expo-router"
 import { useRef, useState } from "react"
 import { Image, Pressable, StyleSheet, TextInput, View } from "react-native"
 import { DictationStrip } from "../composer/DictationStrip.tsx"
+import { RecordingBar } from "../composer/RecordingBar.tsx"
 import { useDictation } from "../composer/useDictation.ts"
 import { choosePicture } from "../native/pictures.ts"
 import { useHub, useStore } from "./hub.tsx"
@@ -21,10 +22,15 @@ export function StartForm({ onPick }: { onPick: () => void }) {
     setBefore(null)
     hub.start.setText(next)
   }
-  const into = useDictation((words) => {
-    const at = caret.current ?? { start: text.length, end: text.length }
-    setBefore(text)
-    hub.start.setText(insertAt(text, at.start, at.end, words).value)
+  const into = useDictation((words, send) => {
+    // The store's text, not this render's: it may have been typed in while transcribing.
+    const now = hub.start.getSnapshot().draft.text
+    const end = { start: now.length, end: now.length }
+    const at = (!send && caret.current) || end
+    setBefore(send ? null : now)
+    hub.start.setText(insertAt(now, at.start, at.end, words).value)
+    // Nobody chosen or a picture pending: submit does nothing and the text stays.
+    if (send) void submit()
   })
   const undo = before === null ? null : () => type(before)
   const recording = into.state.phase === "recording"
@@ -92,7 +98,8 @@ export function StartForm({ onPick }: { onPick: () => void }) {
         </View>
       ))}
       {!!state.error && <T style={styles.error}>{state.error}</T>}
-      <View style={styles.tools}>
+      {recording && <RecordingBar into={into} />}
+      <View style={[styles.tools, recording && styles.hidden]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Attach a picture"
@@ -103,15 +110,19 @@ export function StartForm({ onPick }: { onPick: () => void }) {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={recording ? "Stop recording" : "Dictate"}
+          accessibilityLabel="Dictate"
           disabled={into.state.phase === "transcribing"}
           onPress={into.toggle}
           style={styles.tool}
         >
-          <Icon name={recording ? "stop.circle.fill" : "mic"} size={24} />
+          <Icon name="mic" size={24} />
         </Pressable>
         <View style={styles.grow} />
-        <Button label="Start" disabled={!state.canStart} onPress={() => void submit()} />
+        <Button
+          label="Start"
+          disabled={!state.canStart || into.state.sendNext}
+          onPress={() => void submit()}
+        />
       </View>
     </>
   )
@@ -137,5 +148,6 @@ const styles = StyleSheet.create({
   thumb: { width: 72, height: 72, borderRadius: 12 },
   error: { color: color.destructive },
   tools: { flexDirection: "row", alignItems: "center" },
+  hidden: { display: "none" },
   tool: { width: 44, height: 44, justifyContent: "center" },
 })

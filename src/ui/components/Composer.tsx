@@ -6,7 +6,7 @@ import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } f
 import { MAX_IMAGES } from "../../shared/images.ts"
 import { type AttachEnv, assetUrl, createAttachments, holdSends } from "../attachments.ts"
 import { dictateInto, type Field } from "../dictated.ts"
-import { DictationPanel, MicButton } from "./Dictation.tsx"
+import { DictationPanel, MicButton, RecordingBar } from "./Dictation.tsx"
 import { Icon, type IconName } from "./ui.tsx"
 
 export type Primary = {
@@ -46,6 +46,8 @@ export function Composer(props: {
   // Enter sends (a desktop reply bar); Ctrl or Cmd+Enter always does.
   onSubmit?: () => void
   enterSends?: boolean
+  // This composer's normal send, for "stop and send" while recording. Without it there is only stop.
+  onVoiceSend?: () => void
   fieldRef?: (el: Field) => void
   autofocus?: boolean
   // Inside a sheet that is already a card: no border or shadow of its own.
@@ -61,7 +63,13 @@ export function Composer(props: {
     el: () => field,
     get: () => props.text,
     set: (value) => props.onText(value),
+    send: () => {
+      if (!files.blocked()) props.onVoiceSend?.()
+    },
   })
+  const recording = () => into.dictation.phase() === "recording"
+  // Nothing else sends while a recording is on its way to being sent.
+  const held = () => files.blocked() || into.dictation.sendNext()
   const files = createAttachments({
     get scope() {
       return props.scope
@@ -131,7 +139,8 @@ export function Composer(props: {
             grow()
           }}
           onKeyDown={(e) => {
-            if (e.key !== "Enter" || e.isComposing || !props.onSubmit || files.blocked()) return
+            if (e.key !== "Enter" || e.isComposing || !props.onSubmit) return
+            if (held() || recording()) return
             const plain = props.enterSends && !e.shiftKey && !coarse()
             if (plain || e.metaKey || e.ctrlKey) {
               e.preventDefault()
@@ -159,7 +168,11 @@ export function Composer(props: {
           </p>
         </Show>
         {props.notice}
-        <div class="mt-1 flex items-center gap-1">
+        <Show when={recording()}>
+          <RecordingBar into={into} canSend={props.onVoiceSend !== undefined} />
+        </Show>
+        {/* Hidden, not removed: the pickers and the mic's shortcut stay alive. */}
+        <div class="mt-1 flex items-center gap-1" classList={{ hidden: recording() }}>
           <div class="relative" data-attach>
             <button
               type="button"
@@ -223,8 +236,11 @@ export function Composer(props: {
           <MicButton into={into} />
           <span class="min-w-0 flex-1" />
           {props.secondary}
-          <Show when={props.actions} fallback={<Primary primary={props.primary} files={files} />}>
-            {(actions) => actions()({ blocked: files.blocked })}
+          <Show
+            when={props.actions}
+            fallback={<Primary primary={props.primary} blocked={held} uploading={files.blocked} />}
+          >
+            {(actions) => actions()({ blocked: held })}
           </Show>
         </div>
       </section>
@@ -232,15 +248,15 @@ export function Composer(props: {
   )
 }
 
-function Primary(props: { primary?: Primary; files: ReturnType<typeof createAttachments> }) {
+function Primary(props: { primary?: Primary; blocked: () => boolean; uploading: () => boolean }) {
   return (
     <Show when={props.primary}>
       {(p) => (
         <button
           type="button"
           class={`${ACTION} ${TONE[p().tone ?? "agent"]}`}
-          disabled={p().disabled || props.files.blocked()}
-          title={props.files.blocked() ? "Wait for the pictures to finish uploading" : undefined}
+          disabled={p().disabled || props.blocked()}
+          title={props.uploading() ? "Wait for the pictures to finish uploading" : undefined}
           onClick={p().onClick}
         >
           {p().label}
