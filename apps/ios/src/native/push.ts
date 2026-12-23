@@ -50,6 +50,11 @@ async function tell(origin: string, method: "POST" | "DELETE", value: string): P
 
 // Best effort, on connecting to a hub: it must not depend on a page being opened.
 export async function register(origin: string): Promise<void> {
+  // An "off" the hub missed is told again.
+  if (turnedOff()) {
+    await unregister(origin)
+    return
+  }
   try {
     await tell(origin, "POST", await pushToken())
   } catch {
@@ -67,15 +72,18 @@ export async function turnOn(origin: string): Promise<void> {
 // The user's "off", remembered so connecting does not register again.
 export async function turnOff(origin: string): Promise<void> {
   Storage.setItemSync(OFF, "1")
-  await unregister(origin)
+  if (!(await unregister(origin))) {
+    throw new Error("Off here. The hub did not answer, so it is told when you next open the app.")
+  }
 }
 
-// Best effort, before the hub address is forgotten.
-export async function unregister(origin: string): Promise<void> {
+// Best effort; false when the hub could not be told. Also used before the hub address is forgotten.
+export async function unregister(origin: string): Promise<boolean> {
   try {
-    if ((await permission()) !== "granted") return
+    if ((await permission()) !== "granted") return true
     await tell(origin, "DELETE", await token())
+    return true
   } catch {
-    // The hub drops the token itself once Expo reports the device gone, or makes way for newer.
+    return false
   }
 }

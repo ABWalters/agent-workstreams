@@ -73,11 +73,12 @@ export function HubProvider(props: {
 }) {
   const hub = useMemo(() => createHub(props.origin), [props.origin])
   useEffect(() => hub.home.start(), [hub])
-  useEffect(() => void register(hub.origin), [hub])
-  // Quiet hours follow this device's zone, learnt each time the app is opened.
+  // Each time the app is opened the hub learns this device's zone and whether it wants pushes.
   useEffect(() => {
-    const follow = () =>
+    const follow = () => {
+      void register(hub.origin)
       void hub.settings.followZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
+    }
     follow()
     const listening = AppState.addEventListener("change", (state) => {
       if (state === "active") follow()

@@ -54,6 +54,16 @@ describe("the settings controller", () => {
     expect(f.notices.getSnapshot()[0]?.text).toBe("Not saved. The hub did not answer.")
   })
 
+  test("an answer to an earlier change keeps a later one that is still waiting", async () => {
+    const f = fixture()
+    await f.settings.load()
+    const first = f.settings.save({ quietDays: [0] })
+    const second = f.settings.save({ quietDays: [0, 1] })
+    await first
+    expect(f.settings.getSnapshot().data?.settings.quietDays).toEqual([0, 1])
+    await second
+  })
+
   test("the device's zone is sent only when it changes", async () => {
     const f = fixture()
     await f.settings.followZone("Europe/London")

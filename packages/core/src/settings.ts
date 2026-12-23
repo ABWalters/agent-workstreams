@@ -53,14 +53,21 @@ export function createSettings(ports: Ports, notices: Notices, now: () => number
       return { data: null, readAt: null }
     }
   }
-  const store = createStore<SettingsState>({ ...kept(), status: "loading" })
+  const initial = kept()
+  const store = createStore<SettingsState>({ ...initial, status: "loading" })
+  // What the hub last said, and the changes it has not answered yet. Shown is one over the other,
+  // so an answer to an earlier change never drops a later one.
+  let confirmed = initial.data
+  const pending: SettingsPatch[] = []
+  const shown = (data: SettingsResponse) => pending.reduce(applied, data)
   // Writes go one at a time, so an older answer never replaces a newer choice.
   let queue: Promise<unknown> = Promise.resolve()
 
   const take = (data: SettingsResponse) => {
     const readAt = now()
+    confirmed = data
     ports.storage.set(CACHE, JSON.stringify({ data, readAt }))
-    store.set({ data, readAt, status: "ok" })
+    store.set({ data: shown(data), readAt, status: "ok" })
   }
 
   const load = async () => {
@@ -87,12 +94,19 @@ export function createSettings(ports: Ports, notices: Notices, now: () => number
   }
 
   const save = async (patch: SettingsPatch): Promise<boolean> => {
+    pending.push(patch)
     const before = store.getSnapshot()
     if (before.data) store.set({ ...before, data: applied(before.data, patch) })
-    const failed = await write(() => ports.transport.patchSettings(patch))
+    const failed = await write(async () => {
+      try {
+        return await ports.transport.patchSettings(patch)
+      } finally {
+        pending.splice(pending.indexOf(patch), 1)
+      }
+    })
     if (!failed) return true
     notices.notify({ text: failed })
-    store.set({ ...store.getSnapshot(), data: before.data })
+    if (confirmed) store.set({ ...store.getSnapshot(), data: shown(confirmed) })
     await load()
     return false
   }
