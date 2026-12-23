@@ -17,6 +17,15 @@ const ask = (q: string) =>
 const later = (ms: number) => new Date(Date.now() + ms).toISOString()
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
+const NEEDS_ON = () => ({
+  quietDays: [],
+  windows: [],
+  zone: "UTC",
+  pauseUntil: null,
+  skipUntil: null,
+  after: "summary" as const,
+  notify: { needs: true, finished: false },
+})
 const cleanups: (() => void)[] = []
 afterEach(() => {
   for (const done of cleanups.splice(0)) done()
@@ -36,15 +45,21 @@ function fixture(tellMs = 20) {
   })
   hub.create({ title: "Bed layout", id: "bed", owner: "ses_owner" })
   const pushed: PushMessage[] = []
-  const push = new Push(root, hub, {
-    async send(message) {
-      pushed.push(message)
-      return { gone: false }
+  const push = new Push(
+    root,
+    hub,
+    {
+      async send(message) {
+        pushed.push(message)
+        return { gone: false }
+      },
+      async receipts() {
+        return { done: [], gone: [] }
+      },
     },
-    async receipts() {
-      return { done: [], gone: [] }
-    },
-  })
+    Date.now,
+    NEEDS_ON,
+  )
   push.tokens.add("ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]")
   const home = async () => {
     const h = await hub.home()

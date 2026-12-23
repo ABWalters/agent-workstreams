@@ -566,9 +566,12 @@ exploration boards are archived in `docs/design/`.
 [`apps/ios`](apps/ios/README.md) is a thin native shell around the viewer. The viewer talks to it
 through `src/shared/bridge.ts` and works unchanged in a browser.
 
-With at least one phone registered, the hub sends one push when a workstream newly needs you (not
-for what already waited at start, and at most one a minute per workstream), and, if you turned that
-on, when one finishes; quiet times hold them (see Settings). The text is one fixed line or a count; it passes through Expo's push service and Apple, and names the
+Notifications are off until you turn them on: on the phone (Settings, this device) and for an event
+("An agent needs you", "A workstream finishes"). "Needs you" sends at most one notification every 30
+minutes across all workstreams, and none within 5 minutes of using the app; what waits is told
+together as a count. Finishes are not throttled that way (at most one a minute per workstream).
+Quiet times hold both (see Settings). The text is one fixed line or a count; it passes through
+Expo's push service and Apple, and names the
 workstream only by a salted hash that `/p/<hash>` resolves. With no registered phone the hub
 sends nothing outside.
 

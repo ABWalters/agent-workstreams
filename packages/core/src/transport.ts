@@ -93,6 +93,10 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
     saveVoiceKey: (key: string) => settings("/api/settings/voice-key", "PUT", { key }),
     removeVoiceKey: () => settings("/api/settings/voice-key", "DELETE"),
     testVoiceKey: () => settings("/api/settings/voice-key/test", "POST"),
+    // Someone is using this client, so the hub holds "needs you" notifications. Best effort.
+    reportActive: async (): Promise<void> => {
+      await call("/api/active", "POST", {}).catch(() => {})
+    },
     testPush: async (token: string): Promise<void> => {
       await call("/api/push/test", "POST", { token })
     },

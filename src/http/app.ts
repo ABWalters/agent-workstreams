@@ -85,7 +85,10 @@ export function createHandler({
       const refusal = refuse(req, allowed, isWrite)
       if (refusal) return json(res, refusal.status, { error: refusal.error })
       if (path === "/mcp") return await serveMcp(req, res)
+      // Only the user's clients write here; agents use /mcp.
+      if (isWrite) push?.active()
       if (path === "/events") return changes(req, res, hub)
+      if (path === "/api/active" && method === "POST") return (res.writeHead(204).end(), undefined)
       if (path === "/api/push/tokens" && push) return await pushTokens(req, res, push)
       const answer = await serveSettings?.(req, path, () => readJson(req, 4096))
       if (answer) return json(res, answer.status, answer.body)

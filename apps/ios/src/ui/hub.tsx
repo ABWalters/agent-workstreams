@@ -91,6 +91,19 @@ export function HubProvider(props: {
   const hub = useMemo(() => createHub(props.origin), [props.origin])
   useEffect(() => hub.home.start(), [hub])
   useEffect(() => hub.resume(), [hub])
+  // While the app is in front the hub holds "needs you" notifications.
+  useEffect(() => {
+    const report = () => {
+      if (AppState.currentState === "active") void hub.ports.transport.reportActive()
+    }
+    report()
+    const timer = setInterval(report, 60_000)
+    const listening = AppState.addEventListener("change", report)
+    return () => {
+      clearInterval(timer)
+      listening.remove()
+    }
+  }, [hub])
   // Each time the app is opened the hub learns this device's zone and whether it wants pushes.
   useEffect(() => {
     const follow = () => {

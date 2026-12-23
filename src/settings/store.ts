@@ -42,7 +42,7 @@ export class SettingsStore {
       after: "summary",
       ...this.defaults,
       ...rest,
-      notify: { needs: true, finished: false, ...notify },
+      notify: { needs: false, finished: false, ...notify },
     }
   }
 
