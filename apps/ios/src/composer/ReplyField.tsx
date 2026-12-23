@@ -9,17 +9,24 @@ type Props = {
   reply: Reply
   placeholder: string
   onSelection: (selection: { start: number; end: number }) => void
+  onFocusChange: (focused: boolean) => void
+  // Sharing its row with the primary action.
+  compact: boolean
 }
 
-export function ReplyField({ reply, placeholder, onSelection }: Props) {
+export function ReplyField({ reply, placeholder, onSelection, onFocusChange, compact }: Props) {
   const text = useSyncExternalStore(reply.drafts.subscribe, () => reply.drafts.getSnapshot().reply)
   return (
     <TextInput
-      style={styles.field}
+      style={[styles.field, compact && styles.compact]}
       value={text}
       onChangeText={reply.type}
       onSelectionChange={(e) => onSelection(e.nativeEvent.selection)}
-      onBlur={reply.save}
+      onFocus={() => onFocusChange(true)}
+      onBlur={() => {
+        onFocusChange(false)
+        reply.save()
+      }}
       placeholder={placeholder}
       placeholderTextColor={color.mutedForeground}
       accessibilityLabel="Reply to the agent"
@@ -38,4 +45,5 @@ const styles = StyleSheet.create({
     fontFamily: font.sans,
     color: color.foreground,
   },
+  compact: { flex: 1, minWidth: 96, paddingTop: 12, paddingBottom: 12 },
 })
