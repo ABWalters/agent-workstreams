@@ -87,6 +87,12 @@ right pane shows what is with the agent and what is coming back. The panes are f
 scrolls with the window. Widths: 320 px list from 860, 340 and 300 from 1280, 440 and 440 from
 1640. Pane edges are 1 px borders; no pane is tinted.
 
+A row opens its page in the middle without a reload, and the list stays where it is. The page keeps
+its own one bar (without the brand, which the list has) and scrolls with the window. From 1280 px
+the right pane lists the page's questions, its unread changes and the session's other workstreams,
+and the numbered stops are not drawn. Putting a page away opens its neighbour, with Undo. `[` or the
+header button hides the list, and the browser remembers it.
+
 ## Activity and Needs you (two indicators, each fact once)
 
 A page's header holds only its bar, the title and the description. There is no "N need you" pill,

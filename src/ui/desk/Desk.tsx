@@ -1,43 +1,115 @@
-// The wide layout: the list on the left, and Today with what the agents are doing beside it
+// The wide layout: the list on the left stays; the middle shows Today or the open page, and the
+// right pane what belongs to it
 // (docs/design/2026-12-23-desk). The phone layout is Home.tsx and is left as it is.
-import { comingBack, type HomeSnapshot } from "@status-hub/core"
-import { For, Show } from "solid-js"
+import { afterLeaving, comingBack, deskList, type HomeSnapshot } from "@status-hub/core"
+import { createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { ActivityDot } from "../components/ActivityDot.tsx"
 import { AwayList } from "../components/Away.tsx"
 import { Snackbar } from "../components/Snackbar.tsx"
 import { clock, Feed } from "../components/Updates.tsx"
+import { Icon } from "../components/ui.tsx"
+import { Page } from "../Page.tsx"
+import { storage } from "../platform.ts"
 import { useHome } from "../useHome.ts"
+import { InDesk } from "./context.ts"
 import { ListPane } from "./ListPane.tsx"
+import { moveInPlace, openId, pageHref } from "./route.ts"
 import "./desk.css"
+
+const HIDDEN = "status-hub:desk-list-hidden"
 
 export function Desk() {
   const { state, choose, chooseSessions, reread } = useHome()
+  const [hidden, setHidden] = createSignal(storage.get(HIDDEN) === "1")
+  const toggle = () => {
+    storage.set(HIDDEN, hidden() ? "" : "1")
+    setHidden(!hidden())
+  }
+  // A page that is put away hands over to its neighbour in the list.
+  onCleanup(
+    moveInPlace((id) => {
+      const next = afterLeaving(
+        deskList(state()).map((e) => e.workstream.id),
+        id,
+      )
+      return next && next !== id ? pageHref(next) : "/"
+    }),
+  )
+  onMount(() => {
+    const key = (e: KeyboardEvent) => {
+      const typing = (e.target as Element | null)?.closest?.("input, textarea, [contenteditable]")
+      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey || typing) return
+      e.preventDefault()
+      toggle()
+    }
+    document.addEventListener("keydown", key)
+    onCleanup(() => document.removeEventListener("keydown", key))
+  })
   return (
-    <div class="desk">
-      <ActivityDot entries={() => state().all} />
-      <ListPane state={state()} choose={choose} chooseSessions={chooseSessions} reread={reread} />
-      <main class="desk-main">
-        <div class="desk-bar text-small text-muted-foreground">
-          {new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
-        </div>
-        <div class="desk-column">
-          <Show when={state().awayView} keyed fallback={<Today state={state()} />}>
-            {(view) => (
-              <AwayList
-                view={view}
-                entries={state().away}
-                sessions={state().sessions}
-                picked={state().picked}
-                onPick={chooseSessions}
-                reread={reread}
-              />
-            )}
+    <InDesk.Provider value={true}>
+      <div class="desk" classList={{ "no-list": hidden() }}>
+        <ListPane
+          state={state()}
+          choose={choose}
+          chooseSessions={chooseSessions}
+          reread={reread}
+          current={openId()}
+          onHide={toggle}
+        />
+        <Show when={hidden()}>
+          <button
+            type="button"
+            class="desk-toggle desk-show"
+            title="Show the list ([)"
+            onClick={toggle}
+          >
+            <Icon name="chev" />
+            <span class="sr-only">Show the list</span>
+          </button>
+        </Show>
+        <main class="desk-main">
+          <Show
+            when={openId()}
+            keyed
+            fallback={<Home state={state()} chooseSessions={chooseSessions} reread={reread} />}
+          >
+            {(id) => <Page id={id} />}
           </Show>
-        </div>
-      </main>
-      <Agents state={state()} />
+        </main>
+      </div>
+    </InDesk.Provider>
+  )
+}
+
+// Nothing open: Today, or a list of what is put away.
+function Home(props: {
+  state: HomeSnapshot
+  chooseSessions: (ids: string[]) => void
+  reread: () => void
+}) {
+  return (
+    <>
+      <ActivityDot entries={() => props.state.all} />
+      <div class="desk-bar text-small text-muted-foreground">
+        {new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
+      </div>
+      <div class="desk-column">
+        <Show when={props.state.awayView} keyed fallback={<Today state={props.state} />}>
+          {(view) => (
+            <AwayList
+              view={view}
+              entries={props.state.away}
+              sessions={props.state.sessions}
+              picked={props.state.picked}
+              onPick={props.chooseSessions}
+              reread={props.reread}
+            />
+          )}
+        </Show>
+      </div>
+      <Agents state={props.state} />
       <Snackbar />
-    </div>
+    </>
   )
 }
 

@@ -11,12 +11,13 @@ import {
   sentLine,
   withStarting,
 } from "@status-hub/core"
-import { For, Show } from "solid-js"
+import { createEffect, For, on, Show } from "solid-js"
 import { AwayLinks } from "../components/Away.tsx"
 import { NudgeButton } from "../components/NudgeButton.tsx"
 import { Orb } from "../components/Orb.tsx"
 import { RequestCard } from "../components/RequestCard.tsx"
 import { ShelfCard } from "../components/ShelfCard.tsx"
+import { Icon } from "../components/ui.tsx"
 import { Tabs } from "../Home.tsx"
 import { storage } from "../platform.ts"
 import { SessionFilter } from "../SessionFilter.tsx"
@@ -32,8 +33,19 @@ export function ListPane(props: {
   reread: () => void
   // The row that is open or under the keyboard.
   current?: string | null
+  onHide: () => void
 }) {
   const list = () => deskList(props.state)
+  let rows: HTMLDivElement | undefined
+  // The current row stays in sight as it moves.
+  createEffect(
+    on(
+      () => props.current,
+      (id) => {
+        if (id) rows?.querySelector(`[data-row="${id}"]`)?.scrollIntoView?.({ block: "nearest" })
+      },
+    ),
+  )
   return (
     <aside class="desk-pane desk-left" aria-label="Workstreams">
       <div class="desk-bar">
@@ -41,6 +53,15 @@ export function ListPane(props: {
         <a href="/" class="text-ui font-semibold text-foreground no-underline">
           Workstreams
         </a>
+        <button
+          type="button"
+          class="desk-toggle ml-auto"
+          title="Hide the list ([)"
+          onClick={props.onHide}
+        >
+          <Icon name="back" />
+          <span class="sr-only">Hide the list</span>
+        </button>
       </div>
       <div class="desk-tabs">
         <SessionFilter
@@ -52,7 +73,7 @@ export function ListPane(props: {
           <Tabs active={props.state.tab} counts={props.state.counts} onChoose={props.choose} />
         </SessionFilter>
       </div>
-      <div class="desk-scroll px-2 pb-3">
+      <div ref={rows} class="desk-scroll px-2 pb-3">
         <For each={withStarting(props.state.requests, start())}>
           {(request) => (
             <div class="mb-2">
@@ -77,7 +98,7 @@ export function ListPane(props: {
               </button>
             </p>
           </Show>
-          <AwayLinks entries={props.state.away} />
+          <AwayLinks entries={props.state.away} base="/" />
           <a href="/settings" class="inline-flex min-h-11 items-center text-small text-link">
             Settings
           </a>

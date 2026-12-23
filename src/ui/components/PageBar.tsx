@@ -18,7 +18,7 @@ export function PageBar(
         <a
           href="/"
           aria-label="All workstreams"
-          class="web-chrome inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 sm:gap-1.5 text-ui font-semibold text-foreground no-underline"
+          class="page-bar-nav web-chrome inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 sm:gap-1.5 text-ui font-semibold text-foreground no-underline"
         >
           <Icon name="back" />
           <Orb size={16} />
