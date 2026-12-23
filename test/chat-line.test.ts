@@ -85,7 +85,7 @@ describe("which calls show a line", () => {
 
 type Message = { id?: number; method?: string; params?: Record<string, unknown> }
 
-async function mount(hostContext: object, openLinks = true) {
+async function mount(hostContext: object, openReply: object = { result: {} }) {
   const html = await Bun.file(new URL("../src/mcp/line.html", import.meta.url)).text()
   const window = new Window()
   const posted: Message[] = []
@@ -97,8 +97,7 @@ async function mount(hostContext: object, openLinks = true) {
     posted.push(message)
     queueMicrotask(() => {
       if (message.method === "ui/initialize") send({ id: message.id, result: { hostContext } })
-      if (message.method === "ui/open-link")
-        send(openLinks ? { id: message.id, result: {} } : { id: message.id, error: { code: 1 } })
+      if (message.method === "ui/open-link") send({ id: message.id, ...openReply })
     })
   }
   const script = html.match(/<script>([\s\S]*)<\/script>/)?.[1] as string
@@ -144,13 +143,16 @@ describe("the view", () => {
     expect(sizes.at(-1)?.params?.height).toBe(0)
   })
 
-  test("shows the address when the host will not open it", async () => {
-    const view = await mount({}, false)
-    view.show({ kind: "finished", title: "Ship", url: waiting.url })
-    expect(view.byId("what").textContent).toBe("Workstream finished")
-    expect(view.byId("counts").textContent).toBe("")
-    view.byId("open").click()
-    await Bun.sleep(1)
-    expect(view.byId("open").textContent).toBe(waiting.url)
-  })
+  test.each([{ error: { code: 1 } }, { result: { isError: true } }])(
+    "shows the address when the host will not open it: %o",
+    async (refusal) => {
+      const view = await mount({}, refusal)
+      view.show({ kind: "finished", title: "Ship", url: waiting.url })
+      expect(view.byId("what").textContent).toBe("Workstream finished")
+      expect(view.byId("counts").textContent).toBe("")
+      view.byId("open").click()
+      await Bun.sleep(1)
+      expect(view.byId("open").textContent).toBe(waiting.url)
+    },
+  )
 })

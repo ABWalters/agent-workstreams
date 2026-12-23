@@ -117,10 +117,11 @@
 
   $("open").addEventListener("click", () => {
     // The sandbox cannot open a tab itself. If the host will not, show the address to copy.
-    request("ui/open-link", { url }).catch(() => {
+    const showAddress = () => {
       $("open").textContent = url
       report()
-    })
+    }
+    request("ui/open-link", { url }).then((result) => result?.isError && showAddress(), showAddress)
   })
 
   window.addEventListener("message", ({ data }) => {
