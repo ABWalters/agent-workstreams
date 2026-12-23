@@ -5,7 +5,13 @@ import type { FocusPort, NetworkPort, StreamLike } from "./ports.ts"
 
 // What a live `change` carries. `batch` is set when a submission lands, is undone or is sent.
 // `home` is false only for a page write that leaves Home as it was.
-export type Change = { workstream: string; home: boolean; batch?: { id: string; state: string } }
+export type Change = {
+  workstream: string
+  home: boolean
+  batch?: { id: string; state: string }
+  // Settings changed; no workstream did.
+  settings?: boolean
+}
 
 export type LiveHandlers = {
   // A write happened on the hub.

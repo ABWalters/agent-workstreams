@@ -1,6 +1,6 @@
 // Voice dictation: the viewer posts a short recording as JSON (base64), the hub turns it into text
-// with OpenAI's speech-to-text and returns the text. The key stays on the server: it is read once
-// at start, never sent to the browser and never logged. No audio is stored.
+// with OpenAI's speech-to-text and returns the text. The key stays on the server: it is never sent to
+// a client and never logged. No audio is stored.
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { HubError } from "../hub/errors.ts"
@@ -92,17 +92,15 @@ export class Voice {
   private day = ""
   private spent = 0
 
+  // `source` is asked at each recording, so a changed key or model works at once.
   constructor(
-    private readonly transcribe: Transcriber | null,
+    private readonly source: () => Transcriber | null,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  get ready(): boolean {
-    return this.transcribe !== null
-  }
-
   async handle(body: Record<string, unknown>): Promise<{ text: string }> {
-    if (!this.transcribe) {
+    const transcribe = this.source()
+    if (!transcribe) {
       throw new HubError(
         "Voice dictation is not set up: the hub has no OpenAI key. Use the keyboard's dictation key instead.",
         503,
@@ -122,7 +120,7 @@ export class Voice {
     this.busy = true
     this.spent += cost
     try {
-      const text = (await this.transcribe(audio, mime, extension)).trim()
+      const text = (await transcribe(audio, mime, extension)).trim()
       return { text }
     } catch (error) {
       this.spent -= cost

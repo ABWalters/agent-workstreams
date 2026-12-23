@@ -3,6 +3,7 @@ import {
   createHttpTransport,
   createNotices,
   createNudger,
+  createSettings,
   createShelfActions,
   type Ports,
   type StoragePort,
@@ -54,4 +55,5 @@ export const ports: Ports = {
 export const notices = createNotices()
 export const shelfActions = createShelfActions(transport, notices)
 export const nudge = createNudger(transport)
+export const settings = createSettings(ports, notices)
 export const nextFrame = (run: () => void) => requestAnimationFrame(() => run())

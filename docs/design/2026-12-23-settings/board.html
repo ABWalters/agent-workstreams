@@ -1,0 +1,473 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settings for iPhone and iPad</title><style>@font-face{font-family:"Newsreader";font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2")}:root{--background:#fff;--foreground:oklch(.22 .008 70);--muted:#f4f4f5;--muted-foreground:#6b6e76;--border:#e4e4e7;--border-strong:#d4d4d8;--primary:oklch(.21 .006 70);--primary-foreground:oklch(.985 .003 85);--agent:oklch(.503 .192 272);--agent-ink:oklch(.42 .16 272);--tone-neutral-bar:oklch(.72 .01 70);--tone-done-bar:oklch(.62 .06 160);--destructive:oklch(.55 .16 27);--scrim:oklch(.2 .01 70/.18);--shadow-card:0 1px 2px oklch(.2 .01 70/.04);--shadow-float:0 1px 2px oklch(.2 .01 70/.06),0 10px 28px oklch(.2 .01 70/.1);--overlay:oklch(.2 .006 70);--overlay-muted:oklch(.34 .006 70);--serif:"Newsreader","Iowan Old Style",Georgia,serif;--sans:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;--ios:-apple-system,"SF Pro Text",Inter,"Hanken Grotesk",sans-serif}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fafafa;color:var(--foreground);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--agent);outline-offset:2px}
+svg{display:block;flex:none}p,h1,h2,h3,h4,ul{margin:0}i{font-style:normal}
+/* board */
+.board{max-width:1240px;margin:0 auto;padding:36px 20px 96px}
+.board>h1{font:600 38px/1.1 var(--serif);letter-spacing:-.015em}
+.lede{font:400 19px/1.45 var(--serif);color:var(--muted-foreground);max-width:64ch;margin-top:10px}
+.board section{margin-top:76px}.board section>h2{font:500 30px/1.15 var(--serif);letter-spacing:-.01em;margin-bottom:8px}
+.board h3{font:500 22px/1.25 var(--serif);margin:44px 0 0}
+.note{color:var(--muted-foreground);max-width:74ch;margin-top:6px}.note b,.cap b,td b{color:var(--foreground);font-weight:600}
+.rec{font:500 13px/1 var(--sans);border:1.5px solid var(--primary);border-radius:99px;padding:5px 11px;margin-left:10px;display:inline-block;vertical-align:5px;letter-spacing:0}
+.row{display:flex;flex-wrap:wrap;gap:30px 26px;margin-top:20px;align-items:flex-start}
+.cell{min-width:0;max-width:100%}.cap{font-size:13.5px;line-height:1.45;color:var(--muted-foreground);margin-top:11px;max-width:62ch}
+.decide{margin:26px 0 0;border-top:1px solid var(--border-strong);padding:0;list-style:none;counter-reset:n}
+.decide li{padding:14px 0 14px 34px;border-bottom:1px solid var(--border);position:relative;counter-increment:n;max-width:none}
+.decide li::before{content:counter(n);position:absolute;left:4px;font:500 19px/1.2 var(--serif);color:var(--muted-foreground)}
+.tw{overflow-x:auto}.facts{border-collapse:collapse;width:100%;margin-top:20px;min-width:680px}
+.facts th,.facts td{text-align:left;vertical-align:top;padding:11px 18px 11px 0;border-bottom:1px solid var(--border);font-size:14px}.facts th{font-weight:600}
+.facts a,.note a{color:var(--agent-ink);text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--agent) 38%,transparent)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 16px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;background:#ededef;border-radius:20px;padding:3px}
+.seg button{height:34px;padding:0 13px;border-radius:99px;font:500 13px/1 var(--sans);color:var(--muted-foreground);white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--foreground);box-shadow:var(--shadow-card)}
+/* device */
+.fr{position:relative;background:#fff;overflow:hidden;isolation:isolate;font-size:15px;border-radius:26px;box-shadow:0 0 0 1px var(--border-strong),0 0 0 9px #fff,0 0 0 10px var(--border-strong);margin:10px}
+.fr.p{border-radius:52px}.solo .fr{margin:0;border-radius:0;box-shadow:none}
+.win{position:absolute;inset:0;overflow:hidden;background:#fff}
+.sb{position:absolute;left:0;right:0;top:0;height:26px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font:600 12px/1 var(--ios);z-index:20;pointer-events:none}
+.p .sb{height:54px;padding:8px 34px 0;font-size:16px}.p .sb::after{content:"";position:absolute;left:50%;top:13px;width:118px;height:34px;margin-left:-59px;border-radius:20px;background:#000}
+.bat{width:25px;height:12px;border:1.2px solid currentColor;border-radius:4px;padding:1.5px;display:block}.bat::after{content:"";display:block;width:75%;height:100%;background:currentColor;border-radius:1.5px}
+.hi{position:absolute;left:50%;bottom:7px;width:138px;height:5px;margin-left:-69px;border-radius:9px;background:#111;z-index:40;pointer-events:none}
+.pane{position:absolute;top:0;bottom:0;overflow:hidden}
+.side{top:32px;bottom:10px;left:10px;border-radius:26px;background:#f7f7f8;box-shadow:0 0 0 .5px var(--border-strong),var(--shadow-float);z-index:3}
+.vdiv{border-right:1px solid var(--border)}
+.scr{position:absolute;inset:0;overflow:auto;scrollbar-width:none}.scr::-webkit-scrollbar{display:none}
+/* system bars */
+.tb{position:absolute;left:0;right:0;top:0;height:60px;padding:0 16px;display:flex;align-items:center;gap:10px;z-index:6;pointer-events:none}
+.tb>*{pointer-events:auto}.tb .sp{flex:1;pointer-events:none}
+.tb::before{content:"";position:absolute;inset:0 0 -14px;background:linear-gradient(var(--bg,#fff) 55%,transparent);z-index:-1;pointer-events:none}
+.p .tb{top:52px}.p .tb::before{top:-52px}.ipad>.tb,.ipad>.win>.tb,.n .tb{top:26px}.ipad>.tb::before,.ipad>.win>.tb::before,.n .tb::before{top:-26px}
+.gl{background:rgb(255 255 255/.74);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);box-shadow:inset 0 0 0 .5px rgb(255 255 255/.9),0 0 0 .5px rgb(0 0 0/.09),0 6px 22px rgb(0 0 0/.1);border-radius:99px}
+.gb{height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;position:relative;flex:none;font:500 16px/1 var(--ios)}
+.gg{display:inline-flex;height:44px;flex:none}
+.gb .bd{position:absolute;top:-4px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--primary);color:#fff;font:600 12px/20px var(--ios);text-align:center}
+.disc{min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:var(--primary);color:#fff;font:600 12px/22px var(--sans);text-align:center}
+.bb{position:absolute;left:0;right:0;bottom:0;padding:20px 16px 26px;display:flex;gap:10px;justify-content:center;align-items:flex-end;z-index:6;pointer-events:none;background:linear-gradient(transparent,var(--bg,#fff) 70%)}
+.bb>*{pointer-events:auto}.side .bb,.mid .bb{padding:20px 12px 14px}
+.nav{display:flex;height:50px;padding:4px;flex:1;min-width:0;max-width:330px}
+.nav button{flex:1 1 auto;border-radius:99px;font:500 13px/1 var(--ios);display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;padding:0 8px;color:var(--foreground)}
+.nav button[aria-selected=true]{background:rgb(0 0 0/.075);font-weight:600}.nav i{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.nav button[aria-selected=true] i{color:inherit}
+.stb{width:50px;height:50px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;flex:none;box-shadow:var(--shadow-float)}
+.tabbar{display:flex;height:62px;padding:4px;width:100%}.tabbar button{flex:1;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 11px/1 var(--ios);position:relative}
+.tabbar button[aria-selected=true]{background:rgb(0 0 0/.075)}.tabbar .bd{position:absolute;top:3px;left:calc(50% + 7px);min-width:18px;height:18px;border-radius:9px;padding:0 5px;background:var(--agent);color:#fff;font:600 11px/18px var(--ios)}
+.toptabs{position:absolute;left:50%;transform:translateX(-50%);height:44px;padding:4px;display:flex}.toptabs button{padding:0 16px;border-radius:99px;font:500 14px/1 var(--ios);display:flex;gap:6px;align-items:center;white-space:nowrap}.toptabs button[aria-selected=true]{background:rgb(0 0 0/.075);font-weight:600}.toptabs i{color:var(--muted-foreground)}
+.acc{height:50px;display:flex;align-items:center;gap:10px;padding:0 6px 0 20px;color:var(--muted-foreground);width:100%;font:400 15px/1 var(--sans)}
+.acc span{flex:1}.acc b{width:38px;height:38px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center}
+/* content */
+.ct{padding:8px 20px 130px}.p .ct{padding-top:126px}.p .hl span,.n .hl span{display:block}.n .ct{padding-top:100px}.side .ct,.mid .ct{padding:66px 12px 96px}.mid .ct{padding-top:92px}
+.hl{font:600 38px/1.06 var(--serif);letter-spacing:-.025em}.hl span{font-weight:500;color:var(--muted-foreground)}
+.hs{font:500 24px/1.2 var(--serif);letter-spacing:-.01em;padding:0 4px}.hs span{color:var(--muted-foreground);font-weight:400}
+.cards{display:grid;gap:10px;margin-top:20px}.side .cards,.mid .cards{margin-top:14px}
+.two .cards{grid-template-columns:1fr 1fr;gap:12px}
+.sw{position:relative;border-radius:20px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.card{position:relative;z-index:1;display:flex;gap:13px;background:#fff;border:1px solid var(--border);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow-card);cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1);height:100%}
+.card.drag{transition:none}.card.sel{border-color:var(--primary);box-shadow:0 0 0 .5px var(--primary)}
+.orb{width:32px;height:32px;border-radius:50%;flex:none;margin-top:3px}.m{min-width:0;flex:1}
+.r{display:flex;align-items:baseline;gap:10px}.t{font-weight:600;font-size:16px;line-height:1.35;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card time{font-size:13px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.s{color:var(--muted-foreground);line-height:1.4;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chips{display:flex;gap:8px;margin-top:9px;align-items:center}
+.ny,.nu{display:inline-flex;align-items:center;gap:6px;height:25px;padding:0 10px;border:1px solid var(--agent);border-radius:99px;color:var(--agent-ink);font:500 12px/1 var(--sans);white-space:nowrap}
+.nu{height:32px;border-color:var(--border-strong);color:var(--foreground);position:relative}.nu::after{content:"";position:absolute;inset:-6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--agent);flex:none;display:inline-block}
+.tray{position:absolute;inset:0;display:flex;justify-content:flex-end;gap:8px;visibility:hidden}.sl .tray{visibility:visible}
+.tray button{width:76px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:500 13px/1 var(--sans);background:#ececee}.tray .ar{background:var(--primary);color:#fff}
+.ft{display:flex;gap:22px;margin-top:6px;font-size:14px;color:var(--muted-foreground);padding:0 4px}.ft button{display:inline-flex;align-items:center;gap:7px;min-height:44px}.ft i{color:var(--foreground)}
+.line{display:flex;align-items:center;gap:14px;min-height:44px;font-size:14px;color:var(--muted-foreground);padding:0 4px;margin:8px 0 -14px}.side .line,.mid .line{margin-bottom:-10px}
+.line>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.line b{font-weight:500;color:var(--foreground)}
+.txt{font-size:14px;font-weight:500;color:var(--foreground);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:4px;white-space:nowrap;min-height:44px}
+.off{display:flex;align-items:center;gap:10px;border:1px solid var(--border-strong);border-radius:16px;padding:4px 8px 4px 14px;margin:14px 0 -6px;font-size:14px;background:#fff}.off span{flex:1;line-height:1.35;padding:6px 0}.off small{display:block;font-size:13px;color:var(--muted-foreground)}
+.es{padding:26px 4px 0}.es p{font:400 20px/1.35 var(--serif)}.es small{display:block;font-size:14px;color:var(--muted-foreground);margin-top:5px}
+.lk{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:500}
+.sk{background:#fff;border:1px solid var(--border);border-radius:20px;height:98px;padding:16px;display:flex;gap:13px}.sk::before{content:"";width:32px;height:32px;border-radius:50%;background:#ececee;flex:none}
+.sk i,.bar{display:block;height:13px;border-radius:6px;background:#ececee;margin-bottom:11px}.sk div{flex:1}
+.tdy{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 14px;border-radius:18px;font-weight:600;margin-bottom:18px}.tdy.on{background:#e9e9ec}.tdy small{margin-left:auto;font-weight:400;font-size:13px;color:var(--muted-foreground)}
+/* overview and feed */
+.ov{padding:92px 48px 60px;max-width:760px;margin:0 auto}.tt .ov{padding:92px 32px 60px}
+.ov .hl{font-size:46px}.tt .ov .hl{font-size:40px}.ov h2,.rl h2{font:500 22px/1.25 var(--serif);margin:38px 0 8px}.ov h2 span,.rl h2 span{color:var(--muted-foreground);font-weight:400}
+.up{display:grid;grid-template-columns:52px 14px 1fr;width:100%;padding:9px 0;line-height:1.4;align-items:start}.up time{font-size:13px;color:var(--muted-foreground);line-height:21px;font-variant-numeric:tabular-nums}
+.up>i{width:8px;height:8px;border-radius:50%;background:var(--tone-neutral-bar);margin-top:7px}.up>i.at{background:var(--agent)}.up>i.dn{background:var(--tone-done-bar)}.up small{display:block;color:var(--muted-foreground);font-size:13px}.up>span{padding-left:8px}
+.up.cb{grid-template-columns:130px 1fr}
+.full{padding:104px 36px 130px;max-width:1240px;margin:0 auto}.full .gr{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:48px}.tt .full .gr{display:block}.tt .full{padding:104px 28px 130px}.full .hl{font-size:46px}.rl h2:first-child{margin-top:4px}
+/* sidebar lists (C) */
+.ls{padding:70px 10px 20px}.p .ls{padding:118px 16px 40px}.n .ls{padding:92px 14px 40px}.ls h4{font:600 13px/1 var(--sans);color:var(--muted-foreground);padding:22px 12px 8px}
+.li{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:14px;font-weight:500}.li.on{background:#e6e6ea}.li span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li i{color:var(--muted-foreground);font-size:14px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
+/* web page */
+.web{position:absolute;inset:0;background:#fff}.showweb .web::after{content:"Web view";position:absolute;inset:3px;border:2px dashed var(--agent);border-radius:14px;z-index:5;pointer-events:none;font:600 12px/1 var(--sans);color:var(--agent-ink);padding:9px 11px}
+.pg{padding:26px 24px 130px}.p .pg{padding-top:122px}.n .pg{padding-top:96px}.ipad .pg{padding:94px 84px 130px 48px}.tt .split .pg{padding:94px 34px 130px}.col{max-width:680px;margin:0 auto}
+.pt{font:500 32px/1.12 var(--serif);letter-spacing:-.02em}.stp{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:99px;background:var(--muted);font:500 13px/1 var(--sans);margin-top:12px}
+.pl{font:400 19px/1.4 var(--serif);color:var(--muted-foreground);margin-top:12px}.pg h3{font:500 22px/1.25 var(--serif);margin:26px 0 6px}.pg ul{padding-left:20px}.pg p.b{font-size:16px;line-height:1.55}.pg li{font-size:16px;line-height:1.6}
+.ask{border:1px solid var(--border);border-radius:18px;padding:18px 20px 6px;box-shadow:var(--shadow-card);margin-top:18px}.ask small{font:500 13px/1 var(--sans);color:var(--muted-foreground)}.ask .q{font:400 20px/1.35 var(--serif);margin:9px 0 10px}.ask div{display:flex;gap:12px;align-items:center;border-top:1px solid var(--border);min-height:48px;font-weight:500}.ask div i{width:20px;height:20px;border:1.5px solid var(--border-strong);border-radius:50%;flex:none}.ask em{font-style:normal;color:var(--agent-ink);font-size:13px;font-weight:400;margin-left:auto}
+.dock{position:absolute;left:0;right:0;bottom:0;padding:20px 16px 26px;background:linear-gradient(#fff0,#fff 45%);z-index:2}.ipad .dock{padding:20px 84px 18px 48px}.tt .split .dock{padding:20px 20px 18px}
+.box{max-width:680px;margin:0 auto;height:54px;border:1px solid var(--border);border-radius:27px;background:#fff;box-shadow:var(--shadow-float);display:flex;align-items:center;gap:14px;padding:0 6px 0 16px;color:var(--muted-foreground)}.box span{flex:1;white-space:nowrap;overflow:hidden}.box b{background:var(--agent);color:#fff;border-radius:99px;height:42px;padding:0 18px;font:600 14px/42px var(--sans)}
+.sliver{position:absolute;right:5px;top:50%;width:10px;border:1.5px solid var(--agent);border-radius:6px;background:#fff;padding:4px 0;display:grid;gap:4px;justify-items:center;z-index:2}.sliver i{width:4px;height:4px;border-radius:50%;background:var(--agent)}
+.stops{position:absolute;right:16px;top:42%;width:44px;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-float);display:grid;gap:8px;padding:8px 0;justify-items:center;background:#fff;z-index:2}.stops b{width:28px;height:28px;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/28px var(--sans);text-align:center}
+.prob{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:40px;gap:8px}.prob p{font:400 22px/1.3 var(--serif)}.prob small{color:var(--muted-foreground);font-size:15px;max-width:36ch}
+.pb{height:44px;padding:0 20px;border-radius:99px;border:1px solid var(--border-strong);font-weight:600;font-size:14px;margin-top:10px;background:#fff}
+/* sheets, popovers, keyboard */
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:24;width:100%}.scrim.cl{background:none}
+.sheet{position:absolute;z-index:26;left:8px;right:8px;bottom:8px;background:#fff;border-radius:38px;padding:8px 14px 22px;box-shadow:var(--shadow-float);display:flex;flex-direction:column;max-height:86%}
+.grab{width:36px;height:5px;border-radius:9px;background:#c9c9ce;margin:0 auto 4px;flex:none}
+.sh{display:flex;align-items:center;min-height:48px;padding:0 8px;gap:12px;flex:none}.sh h4{font:500 21px/1.2 var(--serif);flex:1}
+.pop{position:absolute;z-index:26;width:340px;background:#fff;border-radius:28px;padding:10px 10px 12px;box-shadow:0 0 0 .5px rgb(0 0 0/.12),0 18px 50px rgb(0 0 0/.18)}
+.op{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 10px;border-radius:14px;font-weight:500;line-height:1.3}.op>span{flex:1;min-width:0}.op small{display:block;font-weight:400;font-size:13px;color:var(--muted-foreground)}.op .v{flex:none;font-weight:400;font-size:14px;color:var(--muted-foreground)}
+.ck{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border-strong);display:grid;place-items:center;color:#fff;flex:none!important}[aria-checked=true] .ck{background:var(--primary);border-color:var(--primary)}
+.hr{height:1px;background:var(--border);margin:6px 10px}
+.cmp{background:#fff;z-index:26;position:absolute;display:flex;flex-direction:column;padding:12px 16px 12px;border-radius:38px;box-shadow:var(--shadow-float)}
+.cmp .sh{padding:0;gap:10px}.cmp .x{width:44px;height:44px;border-radius:50%;background:var(--muted);display:grid;place-items:center}
+.to{display:flex;align-items:center;gap:12px;min-height:54px;border:1px solid var(--border-strong);border-radius:16px;padding:0 14px;margin-top:10px;width:100%;flex:none}.to>span{flex:1;font-weight:600;line-height:1.3}.to small{display:block;font-weight:400;font-size:13px;color:var(--muted-foreground)}.to em{font-style:normal;color:var(--muted-foreground);font-size:14px}
+.fld{flex:1;font-size:17px;line-height:1.45;padding:14px 4px;min-height:80px}.fld::after{content:"";display:inline-block;width:2px;height:21px;background:var(--agent);vertical-align:-4px;margin-left:1px}
+.tl{display:flex;align-items:center;gap:2px;flex:none}.tl>button:not(.go){width:44px;height:44px;display:grid;place-items:center}.go{margin-left:auto;height:46px;padding:0 20px;border-radius:99px;background:var(--agent);color:#fff;font-weight:600;display:flex;align-items:center;gap:7px}
+.kb{position:absolute;left:0;right:0;bottom:0;background:#dfe0e4;z-index:30;padding:9px 5px 0;display:flex;flex-direction:column;gap:9px;border-radius:26px 26px 0 0}.kb div{display:flex;gap:6px;justify-content:center}.kb span{flex:1;max-width:10%;height:43px;border-radius:9px;background:#fff;display:grid;place-items:center;font:400 21px/1 var(--ios)}.kb .w{max-width:none;flex:1.5;background:#fff;font-size:15px}.kb .sp{flex:5;max-width:none;font-size:15px}
+.ipk .kb{gap:11px;padding:14px 12px 0}.ipk .kb span{height:62px}.tt.ipk .kb span{height:52px}
+.snk{position:absolute;left:0;right:0;bottom:92px;z-index:9;display:flex;justify-content:center;padding:0 14px;pointer-events:none}.side .snk,.mid .snk{bottom:76px}.snk>div{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--overlay);color:#fafafa;border-radius:99px;padding:5px 5px 5px 18px;font-size:14px;box-shadow:var(--shadow-float);white-space:nowrap}.snk button{height:40px;padding:0 16px;border-radius:99px;background:var(--overlay-muted);font-weight:600}
+.other{position:absolute;left:0;top:0;bottom:0;background:#ececef;display:grid;place-items:center;color:var(--muted-foreground);font:500 15px/1 var(--ios)}
+.grip{position:absolute;top:0;bottom:0;width:10px;background:#111;z-index:12}.grip::after{content:"";position:absolute;left:3px;top:50%;width:4px;height:38px;margin-top:-19px;border-radius:4px;background:#8a8a90}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+.two .sw.sl{overflow:hidden}
+.tt .split .hl span{display:block}
+.tt .full .rl h2{margin-top:30px}
+.sg{padding:122px 20px 60px}.n .sg{padding-top:96px}.rp .sg{padding:96px 48px 60px;max-width:716px;margin:0 auto}.tt .rp .sg{padding:96px 30px 60px}
+.st{font:600 31px/1.12 var(--serif);letter-spacing:-.02em;text-wrap:balance}.st span{display:block;font-weight:500;color:var(--muted-foreground)}.rp .st{font-size:36px}
+.sn{color:var(--muted-foreground);font-size:14px;line-height:1.45;margin-top:10px;max-width:54ch}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--border-strong);font-weight:600;background:#fff;white-space:nowrap}.bt.pr{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.ss{margin-top:34px}.ss>h2{font:500 22px/1.25 var(--serif);margin-bottom:4px}.ss>h2 span{color:var(--muted-foreground);font-weight:400}
+.sr{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:9px 0;border-bottom:1px solid var(--border);line-height:1.35}.sr:last-child{border-bottom:0}
+.sr>span:first-child{flex:1;min-width:0;font-weight:500;font-size:16px}.sr small{display:block;font-weight:400;font-size:14px;color:var(--muted-foreground);margin-top:1px}.sr .v{color:var(--muted-foreground);font-size:15px;flex:none;display:flex;align-items:center;gap:5px;text-align:right}
+.sr .lk1{font-weight:600;flex:none;min-height:44px;padding:0 0 0 12px;display:flex;align-items:center}
+.sr.del>span:first-child{color:var(--destructive)}.sr .err{color:var(--destructive)}
+.dis{opacity:.42;pointer-events:none}
+.tg{width:52px;height:32px;border-radius:99px;background:#d9d9de;flex:none;position:relative;transition:background .18s}.tg::after{content:"";position:absolute;left:2px;top:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.22);transition:transform .18s}[aria-checked=true] .tg{background:var(--primary)}[aria-checked=true] .tg::after{transform:translateX(20px)}
+.cn{display:inline-flex;align-items:center;gap:7px}.cn i{width:8px;height:8px;border-radius:50%;background:var(--tone-done-bar)}.cn.no i{background:none;border:2px solid var(--destructive);width:9px;height:9px}
+/* the week line */
+.wk{padding:14px 0 12px;border-bottom:1px solid var(--border)}
+.wl{position:relative;height:16px;border-radius:5px;background:#ececef;overflow:hidden}.wl b{position:absolute;top:0;bottom:0;background:var(--primary)}.wl u{position:absolute;top:0;bottom:0;width:1px;background:#fff;opacity:.55}
+.nw{position:relative;height:9px}.nw i{position:absolute;bottom:1px;margin-left:-5px;border:5px solid transparent;border-top:7px solid var(--foreground);border-bottom:0}
+.dy{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;margin-top:8px}.dy button{width:44px;height:44px;display:grid;place-items:center}.dy b{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--border-strong);display:grid;place-items:center;font-weight:600;font-size:15px}.dy [aria-pressed=true] b{background:var(--primary);border-color:var(--primary);color:#fff}
+.wk p{font-size:14px;color:var(--muted-foreground);margin-top:9px}.wk p b{color:var(--foreground);font-weight:500}
+/* B: the week as a grid */
+.gd{margin-top:22px;touch-action:pan-y}.gr0{display:grid;grid-template-columns:48px 1fr;align-items:center;height:44px}.rp .gr0{grid-template-columns:64px 1fr}.gr0>button{height:44px;text-align:left;font-weight:500;color:var(--muted-foreground)}.gr0>button[aria-pressed=true],.gr0.td>button{color:var(--foreground);font-weight:600}
+.tk{position:relative;height:36px;border-radius:8px;background:#f1f1f3}.tk b{position:absolute;top:0;bottom:0;background:var(--primary)}.tk b.l{border-radius:8px 0 0 8px}.tk b.r{border-radius:0 8px 8px 0}.tk b.f{border-radius:8px;display:grid;place-items:center;color:#fff;font:500 13px/1 var(--sans)}
+.tk em{position:absolute;top:0;bottom:0;width:22px;margin-left:-11px;cursor:ew-resize;touch-action:none;z-index:2}.tk em::after{content:"";position:absolute;left:9px;top:9px;bottom:9px;width:4px;border-radius:4px;background:#fff;box-shadow:0 0 0 1.5px var(--primary)}
+.tk i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--foreground);box-shadow:0 0 0 2px #fff;z-index:1}
+.ax{display:grid;grid-template-columns:48px 1fr;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}.rp .ax{grid-template-columns:64px 1fr}.ax div{display:flex;justify-content:space-between}
+/* editor */
+.tv{min-height:40px;padding:0 14px;border-radius:12px;background:var(--muted);font:500 17px/40px var(--ios);font-variant-numeric:tabular-nums}.tv.on{background:var(--primary);color:#fff}
+.whl{position:relative;display:grid;grid-template-columns:90px 90px;justify-content:center;padding:6px 0;border-bottom:1px solid var(--border)}.whl::before{content:"";position:absolute;left:0;right:0;top:78px;height:36px;border-radius:12px;background:var(--muted)}.whl button{position:relative;height:36px;text-align:center;font:400 21px/36px var(--ios);font-variant-numeric:tabular-nums;width:90px;display:block}.whl .f1{opacity:.45}.whl .f2{opacity:.2;font-size:18px}
+/* C */
+.rule{display:flex;align-items:center;gap:12px;border:1px solid var(--border);border-radius:20px;padding:15px 16px;margin-top:10px;box-shadow:var(--shadow-card)}.rule>button:first-child{flex:1;min-height:44px}.rule b{display:block;font:500 21px/1.2 var(--serif)}.rule small{font-size:14px;color:var(--muted-foreground)}.rule.of b{color:var(--muted-foreground)}
+/* pushes */
+.bn{position:absolute;z-index:28;left:10px;right:10px;top:54px;background:rgb(255 255 255/.94);border-radius:24px;padding:13px 15px;display:flex;gap:12px;align-items:center;box-shadow:0 0 0 .5px rgb(0 0 0/.1),0 12px 34px rgb(0 0 0/.2);font:400 15px/1.35 var(--ios)}.bn b{display:block;font-weight:600}.bn time{margin-left:auto;align-self:flex-start;font-size:13px;color:var(--muted-foreground)}.ai{width:38px;height:38px;border-radius:9px;background:var(--primary);display:grid;place-items:center;color:#fff;flex:none}
+.lock{position:absolute;inset:0;background:linear-gradient(#d9dce4,#eef0f3 60%,#e3e5ea);text-align:center;font-family:var(--ios)}.lock p{font-size:20px;font-weight:500;margin-top:92px}.lock h1{font-size:92px;font-weight:600;line-height:1.05;letter-spacing:-.03em}.lock .bn{top:auto;bottom:128px;text-align:left}
+.tt2{position:absolute;left:0;right:0;text-align:center;font:600 17px/44px var(--ios);pointer-events:none!important}
+.ld i{display:block;background:#ececee;border-radius:7px;height:16px;margin-bottom:16px}
+/* web */
+.wb .sg{max-width:720px;margin:0 auto;padding:22px 20px 80px}.wb .bk{display:inline-flex;gap:4px;align-items:center;min-height:44px;font-weight:500;margin-left:-6px}.wb .pt{margin:14px 0 22px}.wb .wside{display:grid;gap:0}
+.p .pop,.n .pop{border-radius:28px}
+@media (prefers-reduced-motion:reduce){.tg,.tg::after{transition:none}}
+.wk p span{float:right}.wb .st{font-size:27px}
+.kf{display:block;margin-top:20px}.kf span{display:block;font-weight:500;margin-bottom:7px}.kf input{width:100%;height:50px;border:1px solid var(--border-strong);border-radius:14px;padding:0 15px;font:400 17px/1 var(--sans);background:#fff;color:inherit}.kf input:focus{outline:2px solid var(--agent);outline-offset:1px}.kf [aria-invalid]{border-color:var(--destructive)}.sn.err{color:var(--destructive)}p.cn{display:flex}.sheet{overflow:auto}
+</style><body><main class="board">
+<h1>Settings for iPhone and iPad</h1>
+<p class="lede">Choose what notifies you and when it stays quiet, and set up voice to text. The hub keeps these settings, so one change covers every device. Every frame works: tap, toggle, drag.</p>
+<ol class="decide">
+<li><b>Build A, “One page”?</b> Everything is on one screen, and a line shows your week with quiet times in dark. Recommended.</li>
+<li><b>When quiet ends, send one summary or nothing?</b> Recommended: one summary, such as “3 workstreams need you”. It counts only what still needs you, and is not sent if nothing does.</li>
+<li><b>Add a second event, “A workstream finishes”?</b> Today only “needs you” notifies. Recommended: add it, switched off at first.</li>
+<li><b>Should quiet hours move with you when you travel?</b> Recommended: yes. They change to local time when you next open the app.</li>
+<li><b>Let the app change the OpenAI key, although the hub has no sign-in?</b> Recommended: yes, on a private network. Nobody can read the key back, but anyone who can reach the hub can replace or remove it.</li>
+</ol>
+
+<section><h2>Try it</h2><div id="stage"></div></section>
+
+<section><h2>A. One page <span class="rec">Recommended</span></h2>
+<p class="note">The headline says what happens now and holds the one action for it. The dark parts of the week line are quiet; the arrow is now. The seven buttons under it make a whole day quiet. <b>Cost:</b> it is the longest page, so Voice, Agents and Hub are a scroll away.</p>
+<div class="row"><div class="cell" style="width:min(100%,280px)"><div data-f="A on q"></div><p class="cap"><b>The whole page</b>, shown taller than a phone.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A on p"></div><p class="cap"><b>On</b>, as it opens.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A quiet p"></div><p class="cap"><b>Quiet now.</b> “Notify me anyway” skips only this quiet time.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A pause p"></div><p class="cap"><b>Pause.</b> It always ends by itself.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A paused p"></div><p class="cap"><b>Paused</b></p></div></div>
+<h3>Changing the rules</h3>
+<div class="row"><div class="cell" style="width:min(100%,280px)"><div data-f="A edit p"></div><p class="cap"><b>Quiet hours.</b> Changes save as you go. Each entry has its own days.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A two p"></div><p class="cap"><b>Several quiet hours</b>, scrolled down.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A after p"></div><p class="cap"><b>When quiet ends</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A tz p"></div><p class="cap"><b>Time zone</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A summary p"></div><p class="cap"><b>The summary.</b> Friday night, the weekend and Sunday night join up, so it comes once, on Monday at 07:00.</p></div></div>
+<h3>Voice to text and agents</h3>
+<div class="row"><div class="cell" style="width:min(100%,280px)"><div data-f="A voice p"></div><p class="cap"><b>Voice and Agents</b>, further down the page.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A key p"></div><p class="cap"><b>The key is set.</b> You see when it changed, never the key.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A keytest p"></div><p class="cap"><b>Tested.</b> The hub sends OpenAI a very short clip.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A keyedit p"></div><p class="cap"><b>Replace.</b> The new key is tested first and saved only if it works.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A keybad p"></div><p class="cap"><b>Refused.</b> The old key stays.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A keyremove p"></div><p class="cap"><b>Remove</b> asks first.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A keyenv p"></div><p class="cap"><b>A key on the server</b> still works when none is saved here.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A keynone p"></div><p class="cap"><b>No key</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A nokey p"></div><p class="cap"><b>No key</b>, seen from Settings.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A lang p"></div><p class="cap"><b>Languages.</b> Naming them helps with mixed speech.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A model p"></div><p class="cap"><b>Model</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A nudge p"></div><p class="cap"><b>Nudge delay</b></p></div></div>
+<h3>When something is wrong</h3>
+<div class="row"><div class="cell" style="width:min(100%,280px)"><div data-f="A denied p"></div><p class="cap"><b>Blocked by iOS.</b> Only iOS Settings can undo this. The rules stay editable for your other devices.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A notset p"></div><p class="cap"><b>Not set up.</b> We explain first, then iOS asks.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A offline p"></div><p class="cap"><b>Offline.</b> You can read the rules but not change them.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A off p"></div><p class="cap"><b>Off on this iPhone</b> by your own switch.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A old p"></div><p class="cap"><b>An older hub.</b> The app offers only what the hub can do.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A test p"></div><p class="cap"><b>Test notification.</b> It ignores quiet times, so you can test at night.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A loading p"></div><p class="cap"><b>First load.</b> Later loads show the last settings straight away.</p></div></div>
+<h3>iPad</h3>
+<div class="row"><div class="cell" style="width:min(100%,100%)"><div data-f="A on l"></div><p class="cap"><b>Landscape.</b> Settings open beside the list, where a workstream would be.</p></div><div class="cell" style="width:min(100%,580px)"><div data-f="A pause l"></div><p class="cap"><b>Pause</b> is a popover.</p></div><div class="cell" style="width:min(100%,580px)"><div data-f="A edit l"></div><p class="cap"><b>Quiet hours</b> open in the same column.</p></div><div class="cell" style="width:min(100%,580px)"><div data-f="A key l"></div><p class="cap"><b>OpenAI key</b></p></div><div class="cell" style="width:min(100%,560px)"><div data-f="A quiet t"></div><p class="cap"><b>Portrait, quiet now</b></p></div><div class="cell" style="width:min(100%,580px)"><div data-f="A on n"></div><p class="cap"><b>Split View, narrow.</b> The phone layout.</p></div></div>
+</section>
+
+<section><h2>B. Week grid</h2>
+<p class="note">The schedule is the page. Drag an edge to change the hours on every day at once. <b>Cost:</b> on a phone half an hour is six points wide, so exact times still need the list under it. Dragging also needs a separate way for VoiceOver. It shows the most and is the most work.</p>
+<div class="row"><div class="cell" style="width:min(100%,280px)"><div data-f="B on p"></div><p class="cap"><b>On</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="B quiet p"></div><p class="cap"><b>Quiet now</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="B denied p"></div><p class="cap"><b>Blocked by iOS</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="B notset p"></div><p class="cap"><b>Not set up</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="B offline p"></div><p class="cap"><b>Offline</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="B voice p"></div><p class="cap"><b>Voice and Agents</b>, further down, as in A. The key screen is the same.</p></div><div class="cell" style="width:min(100%,100%)"><div data-f="B on l"></div><p class="cap"><b>iPad, landscape.</b> The grid has room here.</p></div></div></section>
+
+<section><h2>C. Menu and rules</h2>
+<p class="note">A short menu like iOS Settings. Quiet hours and quiet days are one thing: a rule with days and times, and a switch to rest it. <b>Cost:</b> a quiet day takes several taps instead of one, and you never see the whole week.</p>
+<div class="row"><div class="cell" style="width:min(100%,280px)"><div data-f="C on p"></div><p class="cap"><b>Menu</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="C times p"></div><p class="cap"><b>Quiet times</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="C edit p"></div><p class="cap"><b>One rule</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="C quiet p"></div><p class="cap"><b>Quiet now</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="C denied p"></div><p class="cap"><b>Blocked by iOS</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="C notset p"></div><p class="cap"><b>Not set up</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="C offline p"></div><p class="cap"><b>Offline</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="C vmenu p"></div><p class="cap"><b>Voice</b> has its own page.</p></div><div class="cell" style="width:min(100%,280px)"><div data-f="C key p"></div><p class="cap"><b>OpenAI key</b></p></div><div class="cell" style="width:min(100%,100%)"><div data-f="C on l"></div><p class="cap"><b>iPad, landscape.</b> Mostly empty.</p></div></div></section>
+
+<section><h2>Web settings</h2>
+<p class="note">For people who use the hub in a desktop or phone browser. It shows the same shared settings as A: pause, quiet, events, time zone, voice and agents. It has no notification switch or test, because a browser gets no notifications. It opens from a “Settings” link at the foot of Home. The iPhone and iPad app never sends you here.</p>
+<div class="row"><div class="cell" style="width:min(100%,860px)"><div data-f="A on w"></div><p class="cap"><b>Desktop</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A quiet m"></div><p class="cap"><b>Phone browser, quiet now</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A key m"></div><p class="cap"><b>OpenAI key</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A nodev m"></div><p class="cap"><b>No device set up</b></p></div><div class="cell" style="width:min(100%,280px)"><div data-f="A offline m"></div><p class="cap"><b>Offline</b></p></div></div></section>
+
+<section><h2>The rules</h2><div class="tw"><table class="facts">
+<tr><th>Question</th><th>What happens</th></tr>
+<tr><td><b>What does quiet stop?</b></td><td>Every notification, on every device. Home, the Activity dot and the page still update.</td></tr>
+<tr><td><b>Hours past midnight</b></td><td>They belong to the day they start. Friday 22:00 to 07:00 ends on Saturday.</td></tr>
+<tr><td><b>Times that touch or overlap</b></td><td>They count as one quiet time, with one summary at the end.</td></tr>
+<tr><td><b>A pause that ends during quiet hours</b></td><td>It stays quiet until the hours end. The headline says so.</td></tr>
+<tr><td><b>The summary</b></td><td>One message with a count and no titles, as notifications work today. It opens Home. Something you answered on another device is not counted. If “A workstream finishes” is on, finished ones are counted too. A pause ends with the same summary.</td></tr>
+<tr><td><b>Time zone</b></td><td>There is one zone for all devices. It changes only when a device’s own zone changes, so an iPad left at home does not pull it back. The app must be opened once after a trip. When it changes, a notice says “Quiet hours now follow Tokyo time.” A pause is a fixed moment and does not move.</td></tr>
+<tr><td><b>Clock changes</b></td><td>22:00 stays 22:00. That night is an hour shorter or longer.</td></tr>
+<tr><td><b>Snoozed and archived workstreams</b></td><td>They do not notify, as today. A new question ends a snooze and does notify, unless it is quiet.</td></tr>
+<tr><td><b>A change that cannot be saved</b></td><td>The control goes back and a notice says “Not saved. The hub did not answer.”</td></tr>
+<tr><td><b>Which key is used</b></td><td>The one saved in Settings, then the server’s own (environment, then config file). Removing the saved key goes back to the server’s.</td></tr>
+<tr><td><b>Where the key goes</b></td><td>From the app to the hub once, over https. The hub keeps it in a file only its own user can read. It sends back only “set”, where it came from and when it changed. The app does not keep it, and it never appears in logs, drafts or live updates.</td></tr>
+<tr><td><b>Testing a key</b></td><td>It costs a very short transcription. If OpenAI cannot be reached, nothing is saved and the old key stays.</td></tr>
+<tr><td><b>iOS Focus</b></td><td>It works on top of this. The hub cannot see it.</td></tr>
+</table></div></section>
+
+<section><h2>For whoever builds it</h2><div class="tw"><table class="facts">
+<tr><th>Part</th><th>Today</th><th>Needed</th></tr>
+<tr><td><b>Settings screen</b></td><td>There is none. The More menu has “Change hub address” and “Web version and settings”.</td><td>A native screen from More → Settings. The hub address moves into it, and the web item goes away.</td></tr>
+<tr><td><b>Rules</b></td><td>None</td><td>One module in <code>packages/core</code>: is it quiet at this time, until when, what comes next, and the words for it. The hub, the app and the web all use it. The hub does not import the core yet.</td></tr>
+<tr><td><b>Hub</b></td><td><code>src/push/push.ts</code> sends when a workstream starts to need you</td><td>Store the rules. Hold what comes in while quiet, set a timer for the end, and restore both after a restart. Tell open clients when the rules change.</td></tr>
+<tr><td><b>On/off for a device</b></td><td>The app registers again each time it connects, so an “off” would not last</td><td>Remember “off” on the device and skip registering.</td></tr>
+<tr><td><b>Permission</b></td><td>iOS asks as soon as you connect</td><td>Show the “Not set up” sentence first, then ask.</td></tr>
+<tr><td><b>Test</b></td><td>None</td><td>One route that sends only to the device that asks, with a limit on how often.</td></tr>
+<tr><td><b>Voice</b></td><td><code>src/http/voice.ts</code> reads the key, model and languages once, when the hub starts</td><td>Read them again when they change. Add routes to save, remove and test the key, limited in how often. In a browser, offer the key field only over https or on the same computer.</td></tr>
+<tr><td><b>Nudge delay and undo time</b></td><td>30 minutes and 5 seconds, from the environment</td><td>Store them with the other settings. The environment stays the fallback.</td></tr>
+<tr><td><b>Stays on the server</b></td><td colspan="2">The OpenAI address (<code>STATUS_HUB_OPENAI_BASE_URL</code>): with no sign-in, someone could point it at their own server and catch the key. Also host, port, allowed names, public address, storage folder, agent lease and direct wake, which can cut off the hub or its agents.</td></tr>
+<tr><td><b>Left out on purpose</b></td><td colspan="2">Sounds, badges, rules per workstream or per device, named rules, and exceptions for urgent items. iOS has the first two; nobody has asked for the rest.</td></tr>
+</table></div></section>
+<section><p class="note">All names and content are invented. Icons stand in for Apple’s SF Symbols, and the system bars and time wheel are approximations. Nothing here has been run on a device.</p></section>
+</main>
+<script>const I={x:'<path d="M18 6 6 18M6 6l12 12"/>',k:'<path d="M20 6 9 17l-5-5"/>',b:'<path d="m15 5-7 7 7 7"/>',r:'<path d="m9 6 6 6-6 6"/>',p:'<path d="M12 5v14M5 12h14"/>',e:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',f:'<path d="M3 6h18M7 12h10M10 18h4"/>',s:'<rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M9.5 4.500v15"/>',o:'<path d="M14 5h5v5M19 5l-9 9M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/>',h:'<circle cx="12" cy="12" r="3"/><path d="M12 5.500V9M6.500 17l3-3M17.500 17l-3-3"/><circle cx="12" cy="4" r="1.500"/><circle cx="5.500" cy="18" r="1.500"/><circle cx="18.500" cy="18" r="1.500"/>'}
+const ic=(n,s=20,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n==='e'?3:w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`
+const A=(a,k)=>`data-a="${a}"${k!=null?` data-k="${k}"`:''}`
+const DV={p:[402,874],q:[402,2010],l:[1210,834],t:[834,1210],n:[1210,834],w:[1100,1700],m:[390,1790]}
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DF=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],L='MTWTFSS',DAY=1440,WEEK=10080
+const hm=m=>{m=((m%DAY)+DAY)%DAY;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+const ALL=[0,1,2,3,4,5,6]
+const daysText=d=>{const k=[...d].sort().join('');return k==='0123456'?'Every day':k==='01234'?'Monday to Friday':k==='56'?'Saturday and Sunday':!k?'No days':d.length===1?DF[d[0]]:[...d].sort().map(i=>DN[i]).join(', ')}
+// ---- the rules, as packages/core would hold them (minutes from Monday 00:00)
+function spans(st){
+  const a=[]
+  for(let w=-1;w<3;w++){
+    for(const d of st.days)a.push([w*WEEK+d*DAY,w*WEEK+(d+1)*DAY])
+    for(const x of st.win)if(x.on!==false)for(const d of x.days){const s=w*WEEK+d*DAY;a.push(x.all?[s,s+DAY]:[s+x.f,s+x.f+(((x.t-x.f+DAY)%DAY)||DAY)])}
+  }
+  a.sort((x,y)=>x[0]-y[0]);const o=[]
+  for(const s of a){const l=o[o.length-1];if(l&&s[0]<=l[1])l[1]=Math.max(l[1],s[1]);else o.push([...s])}
+  return o
+}
+const at=(st,m)=>spans(st).find(s=>s[0]<=m&&m<s[1])
+const next=(st,m)=>spans(st).find(s=>s[0]>m)
+const say=(st,m)=>m-st.now<=12*60||(m/DAY|0)===(st.now/DAY|0)?hm(m):((m/DAY|0)-(st.now/DAY|0)===1?'tomorrow ':DN[(m/DAY|0)%7]+' ')+hm(m)
+// ---- state
+function init(v,s,d){
+  const nights={f:1320,t:420,days:[...ALL],on:true}
+  const st={v,s,d,now:DAY+645,perm:'ok',reg:true,need:true,fin:false,days:v==='C'?[]:[5,6],win:v==='C'?[nights,{all:true,f:0,t:0,days:[5,6],on:true}]:[nights],pause:0,skip:0,after:'sum',tz:'auto',view:'main',wi:0,fld:'f',sheet:null,came:0,test:null,snack:null,key:'set',keyAt:'14 Dec',envKey:false,kt:null,edit:false,lang:['English','German'],model:'def',stale:30,hold:5}
+  if(['quiet','summary'].includes(s)){st.now=DAY+1361;st.came=2}
+  if(s==='denied')st.perm='denied'
+  if(s==='notset')st.perm='none',st.reg=false
+  if(s==='off')st.reg=false
+  if(s==='offline')st.off=true
+  if(s==='old')st.old=true
+  if(s==='loading')st.load=true
+  if(s==='paused')st.pause=st.now+180
+  if(s==='pause')st.sheet='pause'
+  if(s==='after')st.sheet='after'
+  if(s==='tz')st.sheet='tz'
+  if(s==='edit')st.view='win'
+  if(s==='times')st.view='times'
+  if(s==='two')st.win.push({f:750,t:810,days:[0,1,2,3,4],on:true}),st.win[0].f=1260,st.top=215
+  if(s==='test')st.test='ok',st.top=0
+  if(s==='testfail')st.test='fail'
+  if(s==='nodev')st.nodev=true
+  if(['voice','lang','model','nokey'].includes(s))st.to='Voice'
+  if(['nudge','agents'].includes(s))st.to='Agents'
+  if(s==='nokey')st.key='none'
+  if(['lang','model','nudge'].includes(s))st.sheet=s
+  if(s==='vmenu')st.view='voice'
+  if(/^key/.test(s)){st.view='key';if(s==='keynone')st.key='none',st.edit=true;if(s==='keyenv')st.key='env',st.envKey=true;if(s==='keyedit')st.edit=true;if(s==='keybad')st.edit=true,st.kt='bad';if(s==='keytest')st.kt='ok';if(s==='keyremove')st.sheet='remove'}
+  return st
+}
+const me=st=>'lt'.includes(st.d)?'iPad':'iPhone'
+const wide=st=>'lt'.includes(st.d),web=st=>'wm'.includes(st.d)
+const blocked=st=>!web(st)&&(st.perm!=='ok'||!st.reg)
+function status(st){
+  const n=next(st,st.now),q=at(st,st.now),d=me(st)
+  if(st.off)return['Can’t reach your hub.','Settings as they were at 10:42.',[['Try again','retry',1]],'If the hub is running, it still follows these rules.']
+  if(st.nodev)return['No device is set up.','Rules wait here until one is.',[],'Open the Workstreams app on an iPhone or iPad and turn on notifications.']
+  if(!web(st)&&st.perm==='none')return['Know when an agent needs you.','Notifications are not set up.',[['Turn on notifications','allow',1]],`iOS asks you once. The message never names the workstream.`]
+  if(!web(st)&&st.perm==='denied')return['iOS is blocking notifications.','Allow them in iOS Settings.',[['Open iOS Settings','ios',1]],`This affects this ${d} only. Your quiet times still apply to your other devices.`]
+  if(!web(st)&&!st.reg)return[`Off on this ${d}.`,'1 other device is still on.',[['Turn on','reg',1]],'']
+  if(st.old)return['Notifications are on.','No quiet times yet.',[],'']
+  if(!st.need&&!st.fin)return['Nothing notifies you.','Choose an event below.',[],'']
+  if(st.pause>st.now){const p=at(st,st.pause),e=p&&p[1];return[`Paused until ${say(st,st.pause)}.`,p?`Then quiet until ${say(st,e)}.`:'Nothing has come in.',[['Resume now','resume',1],['Change…','pause']],'']}
+  if(q&&q[1]-q[0]>=WEEK)return['Quiet all the time.','Nothing will notify you.',[],'']
+  if(q&&st.skip<q[1])return[`Quiet until ${say(st,q[1])}.`,st.came?`${st.came} came in and can wait.`:'Nothing has come in.',[['Notify me anyway','skip']],`“Notify me anyway” lasts until ${say(st,q[1])}. The schedule stays as it is.`]
+  if(q)return['Notifications are on.',`Quiet is skipped until ${say(st,q[1])}.`,[['Go quiet again','unskip'],['Pause…','pause']],'']
+  return['Notifications are on.',n?`Quiet from ${say(st,n[0])}.`:'No quiet times.',[['Pause…','pause']],'']
+}
+const head=st=>{if(st.load)return'<div class="ld" aria-label="Loading"><i style="width:78%;height:30px"></i><i style="width:52%;height:30px"></i></div>';const[a,b,bs,n]=status(st);return`<div role="status"><h1 class="st">${a} <span>${b}</span></h1>${n?`<p class="sn">${n}</p>`:''}</div>${bs.length?`<div class="act">${bs.map(([l,k,p])=>`<button class="bt ${p?'pr':''}" ${A(k)}>${l}</button>`).join('')}</div>`:''}`}
+// ---- pieces
+const sec=(t,m,h,dis)=>`<div class="ss"><h2>${t}${m?` <span>${m}</span>`:''}</h2><div class="${dis?'dis':''}" ${dis?'inert':''}>${h}</div></div>`
+const sw=(l,sm,on,a,k)=>`<button class="sr" role="switch" aria-checked="${!!on}" ${A(a,k)}><span>${l}${sm?`<small>${sm}</small>`:''}</span><span class="tg"></span></button>`
+const go=(l,sm,v,a,k,cls='')=>`<button class="sr ${cls}" ${A(a,k)}><span>${l}${sm?`<small>${sm}</small>`:''}</span><span class="v">${v||''}${cls?'':ic('r',16,2.2)}</span></button>`
+const dayRow=(sel,a,what)=>`<div class="dy">${ALL.map(i=>`<button ${A(a,i)} aria-pressed="${sel.includes(i)}" aria-label="${DF[i]}${what}"><b>${L[i]}</b></button>`).join('')}</div>`
+const pct=m=>(m/WEEK*100).toFixed(3)+'%'
+function weekLine(st){
+  const s=spans(st).map(([a,b])=>[Math.max(a,0),Math.min(b,WEEK)]).filter(([a,b])=>b>a)
+  return`<div class="nw" aria-hidden="true"><i style="left:${pct(st.now)}"></i></div><div class="wl" role="img" aria-label="Your week. Quiet times are dark.">${s.map(([a,b])=>`<b style="left:${pct(a)};width:${pct(b-a)}"></b>`).join('')}${ALL.slice(1).map(i=>`<u style="left:${pct(i*DAY)}"></u>`).join('')}</div>`
+}
+const winSub=x=>daysText(x.days)
+const winName=x=>x.all?'All day':`${hm(x.f)} to ${hm(x.t)}`
+const winRows=st=>st.win.map((x,i)=>go(winName(x),winSub(x),'','win',i)).join('')+`<button class="sr" ${A('add')}><span>Add quiet hours</span><span class="v">${ic('p',19)}</span></button>`
+const afterRow=st=>go('When quiet ends','',st.after==='sum'?'One summary':'Nothing','sheet','after')
+const zoneRow=st=>go('Time zone',st.tz==='auto'?(web(st)?'Follows your iPhone or iPad':`Follows this ${me(st)}`):'Fixed','London','sheet','tz')
+const evRows=st=>sw('An agent needs you','It asks a question or is blocked',st.need,'need')+sw('A workstream finishes','',st.fin,'fin')
+function devRows(st){
+  const d=me(st),t=hm(st.now)
+  const s=st.perm==='denied'?'Blocked in iOS Settings':st.perm==='none'?'iOS has not asked you yet':'Allowed by iOS'
+  const off=blocked(st)||st.off
+  const m=st.test==='ok'?`Sent at ${t}. Did it not appear? Check Focus in iOS.`:st.test==='fail'?'<span class="err">Not sent. The hub could not reach the push service.</span>':'Arrives even during quiet times'
+  return`<button class="sr ${st.off||st.perm==='denied'?'dis':''}" role="switch" aria-checked="${st.reg&&st.perm==='ok'}" ${A(st.perm==='none'?'allow':'reg')}><span>Notifications<small>${s}</small></span><span class="tg"></span></button><div class="sr ${off?'dis':''}" ${off?'inert':''}><span>Test notification<small>${m}</small></span><button class="lk1" ${A('test')}>${st.test?'Send again':'Send'}</button></div>`
+}
+const hubRows=st=>`<div class="sr"><span>hub.example.com<small>${st.off?'<span class="cn no"><i></i>Not connected since 10:42</span>':`<span class="cn"><i></i>Connected</span>`}</small></span></div>`+(web(st)?'':go('Change hub address','','','noop'))
+const quietA=st=>`<div class="wk">${weekLine(st)}${dayRow(st.days,'day',', quiet all day')}<p><b>Quiet days:</b> ${st.days.length?daysText(st.days):'none. Tap a day.'}<span>Dark is quiet</span></p></div>`+winRows(st)+afterRow(st)+zoneRow(st)
+const keyText=st=>({set:['Set',`Changed ${st.keyAt}`],env:['Set on the server','Nothing is saved here'],none:['Not set','Dictation is off']})[st.key]
+const langText=st=>st.lang.length?st.lang.join(', '):'Detected'
+const voiceRows=st=>{const[v,s]=keyText(st);return go('OpenAI key',s,v,'keyv')+go('Languages you speak','',langText(st),'sheet','lang')+go('Model','',st.model==='def'?'gpt-transcribe':'Custom','sheet','model')+(web(st)?'':`<div class="sr"><span>Microphone<small>${me(st)} permission</small></span><span class="v">Allowed by iOS</span></div>`)}
+const agentRows=st=>go('Offer a nudge after','When an agent has gone quiet',st.stale+' minutes','sheet','nudge')+go('Undo a send for','Before the agent gets it',st.hold+' seconds','sheet','hold')
+const shared=st=>st.old?'':sec('Voice','to text',voiceRows(st),st.off)+sec('Agents','',agentRows(st),st.off)
+const keyField=st=>`<label class="kf"><span>${st.key==='none'?'OpenAI key':'New OpenAI key'}</span><input type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste it here" ${st.kt==='bad'?'value="invented-sample-key" aria-invalid="true"':''}></label>${st.kt==='bad'?`<p class="sn err" role="alert">OpenAI refused this key. ${st.key==='none'?'Nothing was saved.':'The old key is still in use.'}</p>`:''}<div class="act"><button class="bt pr" ${A('ksave')}>Test and save</button>${st.key==='none'?'':`<button class="bt" ${A('kcancel')}>Cancel</button>`}</div>`
+const foot='<p class="sn" style="margin-top:26px;font-size:13px">Workstreams 0.1.0</p>'
+const oldNote='<p class="sn" style="padding:4px 0 8px">Your hub is too old for quiet times and pauses. Update the hub to use them.</p>'
+const skRows=n=>`<div class="ld" style="padding-top:14px">${Array(n).fill('<i style="width:86%"></i>').join('')}</div>`
+// ---- the three variants
+function mainA(st){
+  if(st.load)return head(st)+sec('Quiet','',skRows(4))+sec('Notify me when','',skRows(2))
+  return head(st)+sec('Quiet','on all your devices',st.old?oldNote:quietA(st),st.off)+(st.old?'':sec('Notify me when','',evRows(st),st.off))+sec('This '+me(st),'',devRows(st))+shared(st)+sec('Hub','',hubRows(st))+foot
+}
+function grid(st){
+  const w0=st.win[0],now=st.now
+  const rows=ALL.map(i=>{
+    const full=st.days.includes(i);let b=''
+    if(full)b='<b class="f" style="left:0;right:0">Quiet all day</b>'
+    else st.win.forEach((x,k)=>{const cross=x.t<=x.f,p=m=>(m/DAY*100)+'%'
+      if(x.days.includes(i)){b+=cross?`<b class="r" style="left:${p(x.f)};right:0"></b>`:`<b style="left:${p(x.f)};width:${p(x.t-x.f)};border-radius:6px"></b>`;b+=`<em data-edge="f" data-w="${k}" style="left:${p(x.f)}"></em>`}
+      if(cross&&x.days.includes((i+6)%7))b+=`<b class="l" style="left:0;width:${p(x.t)}"></b><em data-edge="t" data-w="${k}" style="left:${p(x.t)}"></em>`
+      if(!cross&&x.days.includes(i))b+=`<em data-edge="t" data-w="${k}" style="left:${p(x.t)}"></em>`})
+    const td=(now/DAY|0)===i
+    return`<div class="gr0 ${td?'td':''}"><button ${A('day',i)} aria-pressed="${full}" aria-label="${DF[i]}, quiet all day">${DN[i]}</button><div class="tk">${b}${td?`<i style="left:${(now%DAY)/DAY*100}%"></i>`:''}</div></div>`}).join('')
+  return`<div class="gd">${rows}<div class="ax"><span></span><div><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div></div><p class="sn">Drag an edge to change the hours. Tap a day’s name to keep it quiet all day.</p>`
+}
+function mainB(st){
+  if(st.load)return head(st)+skRows(7)
+  return head(st)+`<div class="${st.off?'dis':''}" ${st.off?'inert':''}>${grid(st)}</div>`+sec('Exact times','',winRows(st)+afterRow(st)+zoneRow(st),st.off)+sec('Notify me when','',evRows(st),st.off)+sec('This '+me(st),'',devRows(st))+shared(st)+sec('Hub','',hubRows(st))+foot
+}
+function mainC(st){
+  if(st.load)return head(st)+skRows(5)
+  const n=st.win.filter(x=>x.on!==false).length
+  const ev=[st.need&&'Needs you',st.fin&&'Finished'].filter(Boolean).join(', ')||'Nothing'
+  return head(st)+`<div class="ss">${go('This '+me(st),'',st.perm==='denied'?'Blocked':st.perm==='none'?'Not set up':st.reg?'On':'Off','go','dev')}${go('Notify me when','',ev,'go','ev')}${go('Quiet times','',n===1?'1 rule':n+' rules','go','times')}${go('Voice','',st.key==='none'?'Off':'On','go','voice')}${go('Agents','','','go','agents')}${go('Hub','',st.off?'Not connected':'Connected','go','hub')}</div>`+foot
+}
+const ruleCards=st=>st.win.map((x,i)=>`<div class="rule ${x.on===false?'of':''}"><button ${A('win',i)}><b>${winName(x)}</b><small>${winSub(x)}</small></button><button role="switch" aria-checked="${x.on!==false}" aria-label="${winName(x)}" ${A('rule',i)}><span class="tg" style="display:block"></span></button></div>`).join('')+`<div class="act"><button class="bt" ${A('add')}>${ic('p',18)}Add a rule</button></div>`
+const sub={
+  times:st=>['Quiet times',ruleCards(st)+`<div class="ss">${afterRow(st)}${zoneRow(st)}</div>`],
+  ev:st=>['Notify me when',evRows(st)],dev:st=>['This '+me(st),devRows(st)],hub:st=>['Hub',hubRows(st)],voice:st=>['Voice',voiceRows(st)],agents:st=>['Agents',agentRows(st)],
+  key:st=>{
+    const h={set:['A key is set.',`Changed ${st.keyAt}.`],env:['Using the server’s key.','Nothing is saved here.'],none:['No key yet.','Dictation is off.']}[st.key]
+    const n={set:'It is stored on the hub and never shown again.',env:'It comes from the hub’s own setup, so only the server can remove it. A key you save here is used instead.',none:'With a key, the microphone in the message box turns speech into text. Without one, use the keyboard’s dictation key.'}[st.key]
+    const t=st.kt==='ok'?`<p class="sn cn" role="status"><i></i>The key works. Tested at ${hm(st.now)}.</p>`:''
+    const b=st.edit?keyField(st):t+`<div class="act"><button class="bt" ${A('ktest')}>Test key</button><button class="bt" ${A('kedit')}>${st.key==='env'?'Save another key':'Replace…'}</button></div>`
+    return['OpenAI key',`<h1 class="st">${h[0]} <span>${h[1]}</span></h1><p class="sn">${n}</p>${b}`+(st.key==='set'&&!st.edit?`<div class="ss" style="margin-top:22px;border-top:1px solid var(--border)"><button class="sr del" ${A('sheet','remove')}><span>Remove this key</span></button></div>`:'')+`<div class="ss"><h2>Who can change it</h2><p class="sn" style="margin-top:4px">The hub has no sign-in. Anyone who can reach it can replace or remove the key, but nobody can read it back.</p></div>`]},
+  win:st=>{
+    const x=st.win[st.wi]||st.win[0],len=((x.t-x.f+DAY)%DAY)||DAY,cr=x.t<=x.f
+    const val=x[st.fld],H=val/60|0,M=val%60
+    const col=(c,step,max,k)=>[-2,-1,0,1,2].map(o=>`<button ${A('wheel',k+':'+o)} class="f${Math.abs(o)}">${String((c+o*step+max*2)%max).padStart(2,'0')}</button>`).join('')
+    const wh=`<div class="whl"><div>${col(H,1,24,'h')}</div><div>${col(M,5,60,'m')}</div></div>`
+    const tr=(l,k,s)=>`<div class="sr"><span>${l}${s?`<small>${s}</small>`:''}</span><button class="tv ${st.fld===k?'on':''}" ${A('fld',k)}>${hm(x[k])}</button></div>`
+    const all=st.v==='C'?sw('All day','',x.all,'allday'):''
+    return['Quiet hours',all+(x.all?'':tr('Starts','f')+(st.fld==='f'?wh:'')+tr('Ends','t',cr?'The next day':'')+(st.fld==='t'?wh:''))+`<div class="ss"><h2>${x.all?'Days':'Starts on'}</h2><div style="margin:8px 0 6px">${dayRow(x.days,'wday','')}</div><p class="sn">${!x.days.length?'Choose at least one day, or this does nothing.':x.all?daysText(x.days)+'.':`${daysText(x.days)}, ${len%60?(len/60).toFixed(1):len/60} hours.${cr&&x.days.length<7?` The last one ends on ${DF[(Math.max(...x.days)+1)%7]} at ${hm(x.t)}.`:''}`}</p></div><div class="ss" style="margin-top:18px"><button class="sr del" ${A('del')}><span>Delete these quiet hours</span></button></div>`]
+  }
+}
+// ---- sheets
+const opt=(l,s,on,a,k)=>`<button class="op" role="radio" aria-checked="${on}" ${A(a,k)}><span>${l}${s?`<small>${s}</small>`:''}</span><i class="ck">${on?ic('k',13,3):''}</i></button>`
+const pt=st=>[['1 hour',st.now+60],['3 hours',st.now+180],['Until tomorrow',2*DAY+540],['Until Monday',7*DAY+540]]
+const sheets={
+  pause:st=>['Pause on all devices',pt(st).map(([l,m],i)=>`<button class="op" ${A('until',i)}><span>${l}</span><span class="v">${m<2*DAY?hm(m):DN[(m/DAY|0)%7]+' '+hm(m)}</span></button>`).join('')+`<div class="hr"></div><button class="op" ${A('noop')}><span>Pick a time…</span></button>`],
+  after:st=>['When quiet ends',opt('One summary','“3 workstreams need you.” Only what still needs you counts. If nothing does, nothing is sent.',st.after==='sum','after','sum')+opt('Nothing','What came in waits on Home.',st.after!=='sum','after','no')],
+  tz:st=>['Time zone',opt('Follow my iPhone or iPad','Quiet hours move to local time once you open the app after a trip.',st.tz==='auto','tz','auto')+opt('Always London','Quiet hours stay on London time wherever you are.',st.tz!=='auto','tz','fix')]
+}
+const LG=['English','German','French','Spanish','Italian','Dutch']
+Object.assign(sheets,{
+  lang:st=>['Languages you speak',opt('Detect','Works for any language',!st.lang.length,'lang','')+LG.map(l=>`<button class="op" role="checkbox" aria-checked="${st.lang.includes(l)}" ${A('lang',l)}><span>${l}</span><i class="ck">${st.lang.includes(l)?ic('k',13,3):''}</i></button>`).join('')],
+  model:st=>['Model',opt('gpt-transcribe','The hub’s default',st.model==='def','model','def')+opt('Another model…','Type its name as OpenAI writes it',st.model!=='def','noop')],
+  nudge:st=>['Offer a nudge after',[15,30,60,120].map(m=>opt(m+' minutes','',st.stale===m,'stale',m)).join('')],
+  hold:st=>['Undo a send for',[5,10,30].map(m=>opt(m+' seconds','',st.hold===m,'hold',m)).join('')],
+  remove:st=>['Remove the key?',`<p class="sn" style="margin:0 8px 14px">${st.envKey?'The hub goes back to the server’s own key.':'Dictation stops on all your devices, unless the server has a key of its own.'} You cannot undo this.</p><button class="bt" style="color:var(--destructive);margin:0 8px 4px" ${A('kremove')}>Remove key</button>`]
+})
+function sheet(st){
+  if(!st.sheet)return''
+  const[t,b]=sheets[st.sheet](st),h=`<div class="sh"><h4>${t}</h4><button ${A('shut')} aria-label="Close" style="width:44px;height:44px;display:grid;place-items:center">${ic('x',19)}</button></div>${b}`
+  if(wide(st)||st.d==='w'){const a=st.anc||{x:st.d==='l'?495:st.d==='t'?350:210,y:244};const[W,H]=DV[st.d];return`<button class="scrim cl" ${A('shut')} aria-label="Close"></button><div class="pop" role="dialog" aria-label="${t}" style="left:${Math.min(a.x,W-356)}px;top:${Math.min(a.y,H-340)}px">${h}</div>`}
+  return`<button class="scrim" ${A('shut')} aria-label="Close"></button><div class="sheet" role="dialog" aria-label="${t}"><div class="grab"></div>${h}</div>`
+}
+// ---- frames
+const gb=(i,a,l)=>`<span class="gl gg"><button class="gb" ${a} aria-label="${l}">${i}</button></span>`
+function content(st){
+  if(st.view==='main')return[ 'Settings',({A:mainA,B:mainB,C:mainC}[st.v])(st)]
+  return sub[st.view](st)
+}
+const snack=st=>st.snack?`<div class="snk" style="bottom:34px"><div role="status">${st.snack[0]}${st.snack[1]?`<button ${A('undo')}>Undo</button>`:'<span style="width:9px;height:38px"></span>'}</div></div>`:''
+function pane(st){const[t,b]=content(st);return`<div class="scr main"><div class="sg">${b}</div></div><div class="tb"><span class="tt2" style="left:0;right:0">${t}</span>${gb(ic('b'),A('back'),'Back')}<span class="sp"></span></div>${snack(st)}`}
+const CARDS=[['Offline maps','Which zoom levels should download by default?',2,'10:42',232],['Spring bed layout','Raised beds along the fence, or by the shed?',1,'10:31',300],['Album check','38 duplicates found. Keep the newest of each?',1,'10:12',20],['Ticket page','Seat choice, or first come first served?',1,'09:50',60]]
+const side=st=>{const c=st.d==='l'?380:300;return`<div class="pane side" style="width:${c}px;--bg:#f7f7f8" inert><div class="scr"><div class="ct"><button class="tdy">Today</button><h1 class="hs">Needs you</h1><div class="cards">${CARDS.map(([t,s,n,h,o])=>`<div class="card"><span class="orb" style="background:radial-gradient(circle at 30% 28%,oklch(.84 .09 ${o+45}),transparent 56%),oklch(.5 .15 ${o})"></span><div class="m"><div class="r"><span class="t">${t}</span><time>${h}</time></div><div class="s">${s}</div><div class="chips"><span class="ny"><i class="dot"></i>${n} ${n>1?'need':'needs'} you</span></div></div></div>`).join('')}</div></div></div><div class="tb" style="padding:0 12px;top:0">${gb(ic('s'),'','List')}<span class="sp"></span>${gb(ic('e'),'','More')}</div></div>`}
+const logo=`<span class="ai">${ic('h',25)}</span>`
+function screen(st){
+  const clk=hm(st.now),W=wide(st)
+  if(st.s==='summary')return`<div class="lock"><p>Monday 28 December</p><h1>07:00</h1><div class="bn">${logo}<div><b>Workstreams</b>3 workstreams need you</div><time>now</time></div></div><div class="sb"><span></span><i class="bat"></i></div><div class="hi"></div>`
+  if(web(st)){
+    const dev=st.nodev?'':`<div class="sr"><span>2 devices get notifications<small>Turn one off in the app on that device</small></span></div>`
+    return`<div class="scr main"><div class="sg"><button class="bk" ${A('noop')}>${ic('b',18)}Workstreams</button><h1 class="pt">Settings</h1>${st.view!=='main'?`<button class="bk" ${A('back')}>${ic('b',18)}All settings</button><div style="height:14px"></div>${sub[st.view](st)[1]}`:head(st)+sec('Quiet','on all your devices',quietA(st),st.off)+sec('Notify me when','',evRows(st),st.off)+(dev?sec('Devices','',dev):'')+shared(st)+sec('Hub','',hubRows(st))}</div></div>${sheet(st)}${snack(st)}`
+  }
+  const sb=`<div class="sb"><span>${W||st.d==='n'?clk+'&nbsp;&nbsp;Tue 22 Dec':clk}</span><i class="bat"></i></div>`
+  const bn=st.test==='ok'&&st.s==='test'?`<div class="bn" role="status">${logo}<div><b>Workstreams</b>Test: notifications reach this ${me(st)}</div><time>now</time></div>`:''
+  if(st.d==='n')return`<div class="other" style="width:808px">Another app</div><div class="grip" style="right:392px"></div><div class="n" style="position:absolute;right:0;top:0;bottom:0;width:392px;background:#fff;overflow:hidden">${pane(st)}${sheet(st)}</div>${sb}`
+  if(!W)return pane(st)+sheet(st)+sb+'<div class="hi"></div>'+bn
+  const Lw=st.d==='l'?400:320
+  return side(st)+`<div class="pane split rp" style="left:${Lw}px;right:0"><div class="ipad" style="position:absolute;inset:0">${pane(st)}</div></div>${sheet(st)}${sb}<div class="hi" style="width:300px;margin-left:-150px"></div>`
+}
+function mount(el,o){
+  const st=init(o.v,o.s,o.d),f=document.createElement('div'),[w,h]=DV[o.d];f.style.width=w+'px';f.style.height=h+'px'
+  const cls=o.d==='q'?'p':o.d==='t'?'tt ipad':o.d==='l'?'ipad':o.d==='w'||o.d==='m'?'wb':o.d
+  let last=null
+  const draw=()=>{const old=f.querySelector('.main'),y=old&&last===st.view?old.scrollTop:0;f.className='fr '+cls;f.innerHTML=`<div class="win">${screen(st)}</div>`;const m=f.querySelector('.main');if(m){const g=st.to&&[...m.querySelectorAll('.ss>h2')].find(e=>e.textContent.startsWith(st.to));m.scrollTop=last===null?(g?g.offsetTop-128:st.top||0):y};last=st.view}
+  const tog=(a,i)=>a.includes(i)?a.filter(x=>x!==i):[...a,i].sort()
+  f.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k,x=st.win[st.wi];if(a==='noop')return
+    const z=parseFloat(f.style.zoom)||1,r=b.getBoundingClientRect(),F=f.getBoundingClientRect()
+    if(a==='pause'||a==='sheet')st.anc={x:(r.left-F.left)/z,y:(r.bottom-F.top)/z+8}
+    st.snack=null
+    const act={allow(){st.perm='ok';st.reg=true},ios(){st.perm='ok';st.reg=true},reg(){st.reg=!st.reg},retry(){st.off=false},pause(){st.sheet='pause'},resume(){st.pause=0},skip(){st.skip=at(st,st.now)[1]},unskip(){st.skip=0},need(){st.need=!st.need},fin(){st.fin=!st.fin},day(){st.days=tog(st.days,+k)},win(){st.wi=+k;st.fld='f';st.from=st.view;st.view='win'},add(){st.win.push({f:720,t:780,days:[0,1,2,3,4],on:true});st.wi=st.win.length-1;st.fld='f';st.from=st.view;st.view='win'},wday(){x.days=tog(x.days,+k)},fld(){st.fld=k},wheel(){const[u,o]=k.split(':');let H=x[st.fld]/60|0,M=x[st.fld]%60;u==='h'?H=(H+ +o+24)%24:M=(M+o*5+60)%60;x[st.fld]=H*60+M},allday(){x.all=!x.all;if(!x.all&&!x.f&&!x.t){x.f=1320;x.t=420}},rule(){st.win[k].on=st.win[k].on===false},del(){const i=st.wi,g=st.win.splice(i,1)[0];st.undo=()=>st.win.splice(i,0,g);st.snack=['Quiet hours deleted',1];st.wi=0;st.view=st.from||'main'},undo(){st.undo&&st.undo()},back(){st.view=st.view==='win'?(st.from||(st.v==='C'?'times':'main')):st.view==='key'&&st.v==='C'?'voice':'main';st.edit=false;st.kt=null},go(){st.view=k},keyv(){st.view='key';st.kt=null;st.edit=st.key==='none'},ktest(){st.kt='ok'},kedit(){st.edit=true;st.kt=null},kcancel(){st.edit=false;st.kt=null},ksave(){const i=f.querySelector('.kf input');if(!i.value||st.kt==='bad'&&i.value==='invented-sample-key')return;st.key='set';st.keyAt='today';st.edit=false;st.kt='ok'},kremove(){st.key=st.envKey?'env':'none';st.sheet=null;st.kt=null;st.edit=st.key==='none'},lang(){st.lang=k?(st.lang.includes(k)?st.lang.filter(x=>x!==k):[...st.lang,k]):[]},model(){st.model=k;st.sheet=null},stale(){st.stale=+k;st.sheet=null},hold(){st.hold=+k;st.sheet=null},sheet(){st.sheet=k},shut(){st.sheet=null},until(){st.pause=pt(st)[k][1];st.sheet=null},after(){st.after=k;st.sheet=null},tz(){st.tz=k;st.sheet=null},test(){st.test='ok';st.s='test'}}
+    act[a]&&act[a]();draw()})
+  f.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-edge]');if(!h)return;e.preventDefault();const k=h.dataset.edge,x=st.win[h.dataset.w],R=h.parentElement.getBoundingClientRect()
+    const mv=q=>{const m=Math.max(0,Math.min(DAY-30,Math.round((q.clientX-R.left)/R.width*48)*30));if(m!==x[k]&&m!==x[k==='f'?'t':'f']){x[k]=m;draw()}},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)}
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)})
+  f.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.sheet){st.sheet=null;draw()}})
+  el.append(f);draw();return f
+}
+const qs=new URLSearchParams(location.search)
+if(qs.get('v')){document.body.className='solo';document.body.innerHTML='';mount(document.body,{v:qs.get('v'),s:qs.get('s')||'on',d:qs.get('d')||'p'})}
+else{
+  const fit=()=>document.querySelectorAll('.fr').forEach(f=>{f.style.zoom=Math.min(1,f.parentElement.clientWidth/(parseFloat(f.style.width)+20))})
+  document.querySelectorAll('[data-f]').forEach(el=>{const[v,s,d]=el.dataset.f.split(' ');mount(el,{v,s,d})})
+  const el=document.querySelector('#stage'),cur={v:'A',d:'p',s:'on'},ctl=document.createElement('div'),out=document.createElement('div');ctl.className='ctl';el.append(ctl,out)
+  const G={v:[['A','A. One page'],['B','B. Week grid'],['C','C. Menu and rules']],d:[['p','iPhone'],['l','iPad landscape'],['t','iPad portrait']],s:[['on','On'],['quiet','Quiet now'],['paused','Paused'],['denied','Blocked by iOS'],['notset','Not set up'],['offline','Offline'],['voice','Voice'],['key','OpenAI key']]}
+  const draw=()=>{ctl.innerHTML=Object.entries(G).map(([g,o])=>`<div class="seg" role="group">${o.map(([k,l])=>`<button data-g="${g}" data-k="${k}" aria-pressed="${cur[g]===k}">${l}</button>`).join('')}</div>`).join('');out.innerHTML='';out.style.maxWidth=cur.d==='p'?'422px':cur.d==='t'?'740px':'100%';mount(out,cur);fit()}
+  ctl.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;cur[b.dataset.g]=b.dataset.k;draw()};draw();addEventListener('resize',fit)
+}
+</script></body></html>

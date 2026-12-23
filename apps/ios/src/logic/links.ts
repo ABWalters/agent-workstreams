@@ -26,9 +26,11 @@ export function workstreamFromLink(link: string): string | null {
   return id && isWorkstreamId(id) ? id : null
 }
 
-// The reference a tapped push carries; the hub turns it into a workstream page.
+// The reference a tapped push carries; the hub turns it into a workstream page. A summary or a test
+// names none and opens Home.
 export function pushPath(data: unknown): string | null {
   const ref = (data as { ref?: unknown } | null | undefined)?.ref
+  if (ref === "home") return "/"
   return typeof ref === "string" && /^[a-f0-9]{24}$/.test(ref) ? `/p/${ref}` : null
 }
 

@@ -120,6 +120,11 @@ export function Home() {
               <p class="mt-8 text-body text-muted-foreground">No workstreams yet.</p>
             </Show>
           </Show>
+          <p class="mt-6">
+            <a href="/settings" class="inline-flex min-h-11 items-center text-small text-link">
+              Settings
+            </a>
+          </p>
         </div>
         <Show when={state().feed.length > 0}>
           <aside class="rail-sticky pt-14">

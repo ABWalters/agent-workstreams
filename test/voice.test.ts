@@ -38,7 +38,7 @@ beforeAll(async () => {
     if (gate) await gate
     return "  Roll out Friday, aber nur nach dem Backup.  "
   }
-  voice = new Voice(fake)
+  voice = new Voice(() => fake)
   server = createServer(
     createHandler({
       hub: fixture.hub,
@@ -112,11 +112,12 @@ describe("the daily budget and the missing key", () => {
   test("about 90 minutes a day, then 429; the next day starts again; a failure is not charged", async () => {
     let day = "2026-12-21T10:00:00Z"
     let fail = false
+    const transcribe = async () => {
+      if (fail) throw new Error("boom")
+      return "ok"
+    }
     const v = new Voice(
-      async () => {
-        if (fail) throw new Error("boom")
-        return "ok"
-      },
+      () => transcribe,
       () => new Date(day),
     )
     for (let i = 0; i < DAILY_SECONDS / 300; i++) await v.handle(body({ seconds: 300 }))
