@@ -1,11 +1,13 @@
-// The one snackbar: a pill centred at the bottom of the page, showing the head of the notice queue
-// (snackbar.ts). It sits just above the bottom composer, so the composer never covers it, and it
+// The one snackbar: a pill centred at the bottom of the page, showing a send that can still be
+// taken back (SendPill.tsx), else the head of the notice queue (snackbar.ts). It sits just above the bottom composer, so the composer never covers it, and it
 // follows the composer as the keyboard opens, the text grows or the page scrolls. Without a composer
 // it stays at the bottom edge, above the keyboard and the home-indicator inset. It holds while
 // hovered or focused, and dismisses on Escape or after NOTICE_MS.
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from "solid-js"
 import { Portal } from "solid-js/web"
 import { current, dismiss, NOTICE_MS, type Notice } from "../snackbar.ts"
+import { Ring } from "./Ring.tsx"
+import { createSendPill, SendPill } from "./SendPill.tsx"
 import { Icon } from "./ui.tsx"
 
 const EDGE = 24
@@ -21,7 +23,18 @@ export function bottomFor(composerTop: number | undefined, viewportHeight: numbe
   return `${Math.max(EDGE, viewportHeight - composerTop + GAP)}px`
 }
 
-export function Snackbar(props: { anchor?: () => HTMLElement | undefined }) {
+export function Snackbar(props: {
+  anchor?: () => HTMLElement | undefined
+  // The workstream on screen; null on Home.
+  here?: string
+  // False inside the app, which draws the sends itself.
+  sends?: boolean
+  onUndone?: (id: string) => void
+}) {
+  const here = () => props.here ?? null
+  const send = createSendPill(here)
+  // An Undo of the user's last action goes first.
+  const sent = () => (props.sends === false || current()?.undo ? null : send())
   const [bottom, setBottom] = createSignal(bottomFor(undefined, 0))
   const [held, setHeld] = createSignal(false)
 
@@ -77,10 +90,27 @@ export function Snackbar(props: { anchor?: () => HTMLElement | undefined }) {
     })
   })
 
+  // The composer may have changed height since the last scroll or resize.
+  createEffect(on(() => sent()?.id, measure, { defer: true }))
+
   return (
     <Portal>
-      <Show when={current()} keyed>
-        {(n) => <Pill notice={n} bottom={bottom()} onHold={setHeld} />}
+      <Show
+        when={sent()}
+        fallback={
+          <Show when={current()} keyed>
+            {(n) => <Pill notice={n} bottom={bottom()} onHold={setHeld} />}
+          </Show>
+        }
+      >
+        {(pill) => (
+          <div
+            class="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
+            style={{ bottom: bottom() }}
+          >
+            <SendPill pill={pill()} here={here()} onUndone={props.onUndone} />
+          </div>
+        )}
       </Show>
     </Portal>
   )
@@ -105,7 +135,9 @@ function Pill(props: { notice: Notice; bottom: string; onHold: (on: boolean) => 
         }}
         class="snackbar-enter pointer-events-auto inline-flex items-center gap-2.5 rounded-pill bg-overlay py-1.5 pl-4.5 pr-1.5 text-ui text-overlay-foreground shadow-float"
       >
-        <Icon name="check" />
+        <Show when={props.notice.undo} fallback={<Icon name="check" />}>
+          <Ring key={String(props.notice.id)} left={NOTICE_MS} ms={NOTICE_MS} />
+        </Show>
         <span class="whitespace-nowrap">{props.notice.text}</span>
         <Show when={props.notice.action} keyed>
           {(action) => (

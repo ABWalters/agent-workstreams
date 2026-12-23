@@ -4,17 +4,20 @@
 // are a draft, kept in this browser.
 
 import type { KnownSession } from "@status-hub/contract"
-import { createEffect, createSignal, on, onCleanup, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, on, onCleanup, Show } from "solid-js"
 import { Composer } from "./components/Composer.tsx"
 import { SessionList } from "./components/SessionList.tsx"
 import { Icon } from "./components/ui.tsx"
 import type { Field } from "./dictated.ts"
 import { connectLive } from "./live.ts"
+import { OPEN_START } from "./sends.ts"
 import { start, state } from "./startDraft.ts"
 import { keyboardInset } from "./viewport.ts"
 
 export function StartPill(props: { onSent: () => void }) {
-  const [open, setOpen] = createSignal(false)
+  // Open when an Undo on a page sent the user here.
+  const [open, setOpen] = createSignal(sessionStorage.getItem(OPEN_START) === "1")
+  sessionStorage.removeItem(OPEN_START)
   const [picking, setPicking] = createSignal(false)
   let field: Field | undefined
   keyboardInset()
@@ -31,15 +34,8 @@ export function StartPill(props: { onSent: () => void }) {
   const canStart = () => state().canStart
   const error = () => state().error
   // Undo asks for the pill to open; a pill mounted later does not open for an old request.
-  createEffect(
-    on(
-      () => state().opens,
-      () => {
-        setOpen(true)
-      },
-      { defer: true },
-    ),
-  )
+  const opens = createMemo(() => state().opens)
+  createEffect(on(opens, () => setOpen(true), { defer: true }))
   createEffect(() => {
     if (open()) refetch()
   })
@@ -49,8 +45,8 @@ export function StartPill(props: { onSent: () => void }) {
     setPicking(false)
   }
 
-  const submit = async () => {
-    if (!(await start.submit())) return
+  const submit = () => {
+    if (!start.submit()) return
     setOpen(false)
     props.onSent()
   }
@@ -97,7 +93,7 @@ export function StartPill(props: { onSent: () => void }) {
               images={images()}
               onImages={start.setImages}
               fieldRef={(el) => (field = el)}
-              onVoiceSend={() => void submit()}
+              onVoiceSend={() => submit()}
               header={
                 <>
                   <button
@@ -167,7 +163,7 @@ export function StartPill(props: { onSent: () => void }) {
                 icon: "up",
                 tone: "agent",
                 disabled: !canStart(),
-                onClick: () => void submit(),
+                onClick: () => submit(),
               }}
             />
           </Show>

@@ -4,8 +4,8 @@
 // question in it is clear. A skip is clear: it reads "Skipped". Anything else stays for the agent. Pure: the hub stores the result.
 
 import type { Interactive, Response } from "@status-hub/contract"
-import { LIMITS } from "../mdx/limits.ts"
-import { parseMdx } from "../mdx/parse.ts"
+import { LIMITS } from "@status-hub/pages/limits"
+import { parseMdx } from "@status-hub/pages/parse"
 
 type Node = {
   type: string

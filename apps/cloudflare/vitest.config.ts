@@ -13,10 +13,17 @@ export default defineConfig(async () => ({
           BETTER_AUTH_SECRET: "test-only-secret-0123456789abcdef0123456789",
           OWNER_EMAIL: "owner@example.com",
           HOLD_MS: "200",
+          TURNSTILE_SITE_KEY: "test-site-key",
+          TURNSTILE_SECRET: "test-turnstile-secret",
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
         },
       },
     }),
   ],
-  test: { setupFiles: ["./test/setup.ts"] },
+  test: {
+    setupFiles: ["./test/setup.ts"],
+    // The diagram renderer is one large module. Unbundled, it is too big a message for the test
+    // runner to hand to workerd when CI is set.
+    deps: { optimizer: { ssr: { enabled: true, include: ["pele"] } } },
+  },
 }))

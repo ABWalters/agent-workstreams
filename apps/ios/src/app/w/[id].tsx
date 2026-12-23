@@ -62,7 +62,7 @@ export default function Page() {
           />
         )}
       </Stack.Toolbar>
-      <Snack />
+      <Snack sends={false} />
       <PageView
         key={loads}
         path={`/w/${id}`}

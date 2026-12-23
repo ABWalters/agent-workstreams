@@ -1,0 +1,254 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sent at once, with undo</title><style>@font-face{font-family:"Newsreader";font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2")}:root{--serif:"Newsreader","Iowan Old Style",Georgia,serif;--sans:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;--ios:-apple-system,"SF Pro Text",Inter,"Hanken Grotesk",sans-serif}
+:root,.light{--bg:#fff;--card:#fff;--fg:oklch(.22 .008 70);--muted:#f4f4f5;--mfg:#6b6e76;--bd:#e4e4e7;--bds:#d4d4d8;--pri:oklch(.21 .006 70);--prif:oklch(.985 .003 85);--ag:oklch(.503 .192 272);--agf:oklch(.99 .004 85);--agi:oklch(.42 .16 272);--red:oklch(.55 .16 27);--ov:oklch(.2 .006 70);--ovf:oklch(.97 .004 85);--ovm:oklch(.34 .006 70);--trk:oklch(.42 .006 70);--key:#fff;--kbd:#dfe0e4;--fl:0 1px 2px oklch(.2 .01 70/.06),0 10px 28px oklch(.2 .01 70/.1)}
+.dark{--bg:oklch(.18 .005 70);--card:oklch(.215 .005 70);--fg:oklch(.95 .004 85);--muted:oklch(.27 .005 70);--mfg:oklch(.72 .008 80);--bd:oklch(.31 .005 70);--bds:oklch(.4 .006 70);--pri:oklch(.95 .004 85);--prif:oklch(.2 .006 70);--ag:oklch(.56 .18 272);--agf:#fff;--agi:oklch(.78 .1 272);--red:oklch(.7 .15 27);--ov:oklch(.95 .004 85);--ovf:oklch(.2 .006 70);--ovm:oklch(.87 .002 85);--trk:oklch(.8 .005 85);--key:oklch(.4 .005 70);--kbd:oklch(.26 .005 70);--fl:0 1px 2px rgb(0 0 0/.3),0 10px 28px rgb(0 0 0/.4)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fafafa;color:var(--fg);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--ag);outline-offset:2px}
+svg{display:block;flex:none}p,h1,h2,h3,h4,ul{margin:0}i,em{font-style:normal}
+.board{max-width:1240px;margin:0 auto;padding:40px 20px 96px}
+.board>h1{font:600 38px/1.1 var(--serif);letter-spacing:-.015em}
+.lede{font:400 19px/1.45 var(--serif);color:var(--mfg);max-width:64ch;margin-top:12px}
+.board section{margin-top:72px}.board section>h2{font:500 28px/1.15 var(--serif);letter-spacing:-.01em}
+.note{color:var(--mfg);max-width:72ch;margin-top:8px}.note b,.cap b,td b{color:var(--fg);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:30px 20px;margin-top:22px;align-items:flex-start}
+.cell{min-width:0;max-width:100%}.cap{font-size:13.5px;line-height:1.45;color:var(--mfg);margin-top:12px;max-width:60ch}
+.tw{overflow-x:auto;margin-top:20px}table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--bd);font-size:14px}th{font-weight:600}
+.rec{font:500 13px/1 var(--sans);border:1.5px solid var(--pri);border-radius:99px;padding:5px 11px;margin-left:8px;display:inline-block;vertical-align:4px}
+.try{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 48px;margin-top:22px;align-items:start}
+.ctl{display:grid;gap:18px;max-width:440px}.ctl p{color:var(--mfg)}.ctl label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+.seg{display:inline-flex;background:#ececee;border-radius:99px;padding:3px}.seg button{min-height:38px;padding:0 15px;border-radius:99px;font:500 14px/1 var(--sans);color:var(--mfg)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--fg);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.pb{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--bds);font-weight:600;font-size:14px;background:var(--card)}
+/* frames */
+.fr{position:relative;background:var(--bg);color:var(--fg);overflow:hidden;isolation:isolate;border-radius:16px;box-shadow:0 0 0 1px var(--bds);margin:1px}
+.fr.p{border-radius:52px;box-shadow:0 0 0 1px #d4d4d8,0 0 0 9px #fff,0 0 0 10px #d4d4d8;margin:11px}.solo .fr{margin:0;border-radius:0;box-shadow:none}
+.sb{position:absolute;left:0;right:0;top:0;height:54px;padding:8px 34px 0;display:flex;align-items:center;justify-content:space-between;font:600 16px/1 var(--ios);z-index:20;pointer-events:none}
+.sb::after{content:"";position:absolute;left:50%;top:13px;width:118px;height:34px;margin-left:-59px;border-radius:20px;background:#000}
+.bat{width:25px;height:12px;border:1.2px solid currentColor;border-radius:4px;padding:1.5px}.bat::after{content:"";display:block;width:75%;height:100%;background:currentColor;border-radius:1.5px}
+.hi{position:absolute;left:50%;bottom:7px;width:138px;height:5px;margin-left:-69px;border-radius:9px;background:var(--fg);z-index:40;pointer-events:none}
+.tb{position:absolute;left:0;right:0;top:52px;height:60px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;z-index:6}
+.tb::before{content:"";position:absolute;inset:-52px 0 -14px;background:linear-gradient(var(--bg) 72%,transparent);z-index:-1;pointer-events:none}
+.gb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:0 0 0 .5px var(--bds),0 6px 22px rgb(0 0 0/.09)}
+.web .tb{top:0;height:56px;padding:0 32px;font-weight:500}.web .tb::before{top:0}.dkd{width:30px;height:30px;border-radius:50%;background:var(--pri);color:var(--prif);display:grid;place-items:center;font:600 13px/1 var(--sans)}
+.scr{position:absolute;inset:0;overflow:auto;scrollbar-width:none}.scr::-webkit-scrollbar{display:none}
+.pg{padding:122px 24px 230px}.web .pg{padding:76px 0 210px;width:680px;margin:0 auto}
+.pt{font:500 32px/1.12 var(--serif);letter-spacing:-.02em}.stp{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:99px;background:var(--muted);font:500 13px/1 var(--sans);margin-top:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ag);flex:none}.dot.ink{background:var(--fg)}
+.pl{font:400 19px/1.4 var(--serif);color:var(--mfg);margin-top:12px}
+.pc{font-size:16px;line-height:1.55;margin-top:16px}
+.bx{border:1px solid var(--bd);border-radius:18px;padding:18px 20px;background:var(--card);margin-top:18px}
+.ask{padding-bottom:4px}.ask small{font:500 13px/1.3 var(--sans);color:var(--mfg);display:flex;justify-content:space-between}.ask small em{color:var(--agi)}.ask .q{font:400 20px/1.3 var(--serif);margin:7px 0 9px}
+.op{display:flex;gap:12px;align-items:center;border-top:1px solid var(--bd);min-height:46px;font-weight:500}.op i{width:20px;height:20px;border:1.5px solid var(--bds);border-radius:50%;flex:none}.op.on i{border:6px solid var(--pri)}
+.sk{color:var(--mfg);border-top:1px solid var(--bd);min-height:46px;display:flex;align-items:center;justify-content:space-between;font-size:14px}.sk b{color:var(--fg);font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:99px;border:1px dashed var(--bds);background:var(--muted);font:500 12.5px/1 var(--sans);margin-top:10px}.chip.s{border-style:solid;background:var(--card)}
+.hd{display:flex;align-items:center;gap:12px;font:500 22px/1.25 var(--serif)}.hd span{color:var(--mfg)}.gy{width:36px;height:36px;border-radius:50%;border:1px solid var(--bd);display:grid;place-items:center;color:var(--ag);flex:none}.gy.f{color:var(--red)}
+.st{position:relative;display:inline-block;color:var(--fg)!important}.st svg{position:absolute;left:0;bottom:-5px;width:100%;height:9px;color:var(--ag)}
+.ln{margin-top:14px;border-top:1px solid var(--bd)}.ln div{display:flex;gap:10px;border-bottom:1px solid var(--bd);padding:8px 0;font-size:13.5px;line-height:1.4}.ln div>em{width:58px;flex:none;color:var(--mfg);font-size:12px;line-height:19px}
+.pic{width:52px;height:52px;border-radius:10px;display:block;margin-top:6px;background:linear-gradient(160deg,#a9c7b0,#5f8a78 55%,#37564e);flex:none}
+.ft{margin-top:12px;font-size:13.5px;color:var(--mfg);display:flex;align-items:center;gap:8px;min-height:20px}.ac{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.ac .ink{background:var(--ag);border-color:var(--ag);color:var(--agf)}.ac .pb{min-height:40px}
+.fold{display:flex;justify-content:center;margin-top:26px;border-top:1px solid var(--bd)}.fold span{margin-top:-17px;background:var(--bg);border:1px solid var(--bds);border-radius:99px;height:34px;padding:0 15px;font:500 13px/32px var(--sans)}
+/* bottom */
+.bot{position:absolute;left:0;right:0;bottom:0;padding:0 8px 26px;z-index:8;display:grid;gap:12px;justify-items:center;background:linear-gradient(transparent,var(--bg) 55%)}
+.web .bot{padding:0 0 22px}.kbd .bot{bottom:296px;padding-bottom:8px}
+.cmp{width:100%;max-width:680px;background:var(--card);border-radius:27px;box-shadow:0 0 0 1px var(--bd),var(--fl);padding:10px}
+.cmp textarea,.cmp .fld{display:block;width:100%;border:0;outline:0;resize:none;background:none;color:inherit;font:400 16px/1.45 var(--sans);padding:6px 8px;min-height:36px;margin:0}
+.cmp textarea::placeholder,.cmp .fld.ph{color:var(--mfg)}.car{display:inline-block;width:2px;height:19px;background:var(--ag);vertical-align:-3px;margin-left:1px}
+.cmp .pic{margin:4px 8px 8px}.tl{display:flex;align-items:center;gap:2px}.tl .i{width:44px;height:44px;display:grid;place-items:center}
+.rest{display:flex;align-items:center}.rest .fld{flex:1;width:auto;min-width:0;min-height:0;padding:0 8px}.rest textarea{min-height:0!important;padding:4px 8px!important}
+.go{margin-left:auto;height:44px;padding:0 17px;border-radius:99px;background:var(--pri);color:var(--prif);font:600 14px/1 var(--sans);display:flex;align-items:center;gap:8px;white-space:nowrap;flex:none}.go.a{background:var(--ag);color:var(--agf)}.go u{text-decoration:none;opacity:.85;font-weight:500}
+.kb{position:absolute;left:0;right:0;bottom:0;height:296px;background:var(--kbd);z-index:30;padding:9px 5px 0;display:flex;flex-direction:column;gap:9px;border-radius:26px 26px 0 0}.kb div{display:flex;gap:6px;justify-content:center}.kb span{flex:1;max-width:10%;height:43px;border-radius:9px;background:var(--key);display:grid;place-items:center;font:400 21px/1 var(--ios)}.kb .w{max-width:none;flex:1.5;font-size:15px}.kb .sp{flex:5;max-width:none;font-size:15px}
+/* snackbar */
+.snk{display:inline-flex;align-items:center;gap:11px;background:var(--ov);color:var(--ovf);border-radius:99px;min-height:52px;padding:4px 4px 4px 12px;font:500 14.5px/1.3 var(--sans);box-shadow:var(--fl);max-width:calc(100% - 16px);white-space:nowrap}
+.snk.in{animation:in .15s ease-out}.snk button{min-height:44px;padding:0 18px;border-radius:99px;background:var(--ovm);font-weight:600;flex:none}.snk .tx{overflow:hidden;text-overflow:ellipsis}.snk.no{padding-right:20px}
+.ring{position:relative;width:28px;height:28px;display:grid;place-items:center;flex:none}.ring>.arc{position:absolute;inset:0;transform:rotate(-90deg)}.ring .tr{stroke:var(--trk)}.ring .ar{stroke:currentColor;stroke-linecap:round;stroke-dasharray:75.4}
+.ring b{font:600 14px/1 var(--sans);font-variant-numeric:tabular-nums}
+.ar.run{animation:drain var(--d) linear var(--o) both}
+@keyframes drain{from{stroke-dashoffset:0}to{stroke-dashoffset:75.4}}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.top{position:absolute;left:0;right:0;top:116px;z-index:9;display:flex;justify-content:center}.web .top{top:62px}
+@media (prefers-reduced-motion:reduce){.snk.in{animation:none}}
+/* home */
+.hl{font:600 38px/1.06 var(--serif);letter-spacing:-.025em}.hl span{display:block;font-weight:500;color:var(--mfg)}
+.hm{padding:122px 20px 190px}.web .hm{width:680px;margin:0 auto;padding:84px 0 180px}
+.wc{display:flex;gap:13px;border:1px solid var(--bd);border-radius:20px;padding:14px 16px;background:var(--card);margin-top:10px}.wc:first-of-type{margin-top:20px}.orb{width:32px;height:32px;border-radius:50%;flex:none;margin-top:3px}
+.wc>div{flex:1;min-width:0}.wc h4{font-weight:600;font-size:16px;line-height:1.35;display:flex;justify-content:space-between}.wc time{font-weight:400;font-size:13px;color:var(--mfg)}.wc p{color:var(--mfg);line-height:1.4}.ny{display:inline-flex;align-items:center;gap:6px;height:25px;padding:0 10px;border:1px solid var(--ag);border-radius:99px;color:var(--agi);font:500 12px/1 var(--sans);margin-top:9px}.bad{color:var(--red)!important;font-weight:500;display:flex;gap:6px;align-items:center;margin-top:4px}
+.nav{display:flex;gap:10px;width:100%;padding:0 8px;align-items:center}.nav>div{flex:1;height:50px;border-radius:99px;background:var(--card);box-shadow:0 0 0 .5px var(--bds),var(--fl);display:flex;padding:4px}.nav span{flex:1;border-radius:99px;display:grid;place-items:center;font:500 13px/1 var(--ios)}.nav span:first-child{background:var(--muted);font-weight:600}.stb{width:50px;height:50px;border-radius:50%;background:var(--pri);color:var(--prif);display:grid;place-items:center}
+/* chat and pills */
+.chat{width:382px;max-width:100%;border-radius:18px;background:var(--bg);color:var(--fg);box-shadow:0 0 0 1px var(--bds);padding:14px}.chat .bx{margin:0}.chat .snk{width:100%;max-width:none;box-shadow:none;margin:10px 0 14px}.chat .snk .tx{flex:1}
+.strip{padding:22px;border-radius:18px;background:var(--bg);display:grid;gap:14px;justify-items:start;box-shadow:0 0 0 1px var(--bds)}.strip .snk{max-width:100%}
+@media (max-width:860px){.try{grid-template-columns:minmax(0,1fr)}}
+</style><body><main class="board">
+<h1>Sent at once, with a few seconds to undo</h1>
+<p class="lede">Tap Send and the screen says Sent. A snackbar offers Undo while a ring runs down. The hub keeps the message until the ring is empty, then gives it to the agent. Every send works this way, in the app and on the web.</p>
+
+<section><h2>Try it</h2>
+<div class="try"><div id="proto"></div><div class="ctl">
+<p>Send, then undo. Or send, type a second reply and send that too. Or send and go Home with the back button.</p>
+<div><label>Undo time</label><span class="seg"><button data-o="hold:5">5 s</button><button data-o="hold:10">10 s</button><button data-o="hold:30">30 s</button></span></div>
+<div><label>Snackbar position</label><span class="seg"><button data-o="pos:bottom">A, above the composer</button><button data-o="pos:top">B, top</button></span></div>
+<div><label>Connection</label><span class="seg"><button data-o="net:on">Online</button><button data-o="net:off">Offline</button></span></div>
+<div><label>Motion</label><span class="seg"><button data-o="rm:full">Full</button><button data-o="rm:less">Reduced</button></span></div>
+<div><label>Theme</label><span class="seg"><button data-o="th:light">Light</button><button data-o="th:dark">Dark</button></span></div>
+<div><button class="pb" id="again">Start again</button></div></div></div></section>
+
+<section><h2>How it behaves today</h2>
+<p class="note">The hub already holds every send, for 5 seconds unless you chose 10 or 30 in Settings. The screen shows that wait instead of hiding it, and each place does it differently.</p>
+<div class="row"><div class="cell" style="width:min(100%,284px)"><div data-f="old p light"></div><p class="cap"><b>App.</b> The page’s card counts down with its own Undo. The composer shows a second “Sending… Undo”, with no time.</p></div><div class="cell" style="width:min(100%,640px)"><div data-f="old w light"></div><p class="cap"><b>Web.</b> The card says “Sending…”. All of this shows before the agent has anything.</p></div></div>
+<div class="tw"><table><tr><th>Send</th><th>Today</th><th>New</th></tr>
+<tr><td><b>Page reply</b>, with answers, skips, ticks and comments</td><td>Card with ring and Undo. It appears after the hub replies.</td><td>Sent card on tap, plus the snackbar</td></tr>
+<tr><td><b>Comments</b></td><td>Wait as “pending” and go with the page’s Send</td><td>The same. The chip turns from pending to sent on tap</td></tr>
+<tr><td><b>Start a workstream</b></td><td>Card on Home: “Sending… Undo for 5 s.” No ring in the app</td><td>Sent card on Home on tap, plus the snackbar</td></tr>
+<tr><td><b>Chat card</b></td><td>Held by the hub too, but the card has no Undo</td><td>The same pill inside the card</td></tr>
+<tr><td><b>Leaving the page</b></td><td>The send still goes. Undo stays behind on the page</td><td>The snackbar comes with you</td></tr></table></div></section>
+
+<section><h2>The main path</h2>
+<div class="row"><div class="cell" style="width:min(100%,284px)"><div data-f="draft p light"></div><p class="cap"><b>1. Before.</b> One answer, one skip, and a reply with a picture.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="held p light"></div><p class="cap"><b>2. On tap.</b> The card, the status and the composer all change now, before the hub replies.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="sent p light"></div><p class="cap"><b>3. Ring empty.</b> The snackbar leaves. Only the small line changes, to “Delivered”.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="undone p light"></div><p class="cap"><b>If you undo.</b> The answer, skip, text and picture are back, at the same scroll position, with the cursor at the end.</p></div></div>
+<div class="row"><div class="cell" style="width:100%"><div data-f="heldw w light"></div><p class="cap"><b>Web.</b> The same card and snackbar. Undo also has a key, Z, when you are not typing. More than two kinds of item read as “Sent 4 items”.</p></div></div></section>
+
+<section><h2>Other sends</h2>
+<div class="row"><div class="cell" style="width:min(100%,284px)"><div data-f="start p light"></div><p class="cap"><b>Start a workstream.</b> The form closes and the card is on Home. Undo opens the form again with the session, text and picture.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="kb p light"></div><p class="cap"><b>Keyboard open.</b> It stays open. The snackbar rides on the composer, and Undo keeps the cursor in the box.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="away p light"></div><p class="cap"><b>You left the page.</b> The snackbar follows and names the workstream. Undo takes you back to it with everything restored.</p></div></div>
+<div class="row"><div class="cell"><div data-chat="open"></div><p class="cap"><b>Chat card, before.</b></p></div><div class="cell"><div data-chat="held"></div><p class="cap"><b>On tap.</b> The card lives inside another app, so its snackbar sits in the card.</p></div><div class="cell"><div data-chat="done"></div><p class="cap"><b>Ring empty.</b> The usual answered line.</p></div></div></section>
+
+<section><h2>A second send while the first is held</h2>
+<p class="note">Each send keeps its own time and they go in order. The snackbar shows the newest. Undo takes that one back, and if the earlier one still has time, its snackbar returns.</p>
+<div class="row"><div class="cell" style="width:min(100%,284px)"><div data-f="two p light"></div><p class="cap"><b>Second reply sent.</b> The card lists both sends.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="back p light"></div><p class="cap"><b>Second one undone.</b> Its text is back in the box. The first send shows again with the time it has left.</p></div></div></section>
+
+<section><h2>When it looked sent but was not</h2>
+<p class="note">Nothing you wrote is lost. The card changes in place. If you are somewhere else, a snackbar tells you.</p>
+<div class="row"><div class="cell" style="width:min(100%,284px)"><div data-f="offline p light"></div><p class="cap"><b>No connection</b> when the ring ends. It retries by itself. Edit takes it back.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="offhome p light"></div><p class="cap"><b>The same, from Home.</b> This notice has no ring and stays 6 s. The line on the card stays until it is sent.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="refused p light"></div><p class="cap"><b>The hub refused it</b> because a question changed. Everything comes back, and the changed question needs a new answer.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="nolisten p light"></div><p class="cap"><b>No agent is listening.</b> Today’s card, unchanged.</p></div></div></section>
+
+<section><h2>Leaving during the hold</h2>
+<div class="tw"><table><tr><th>What you do</th><th>What happens</th></tr>
+<tr><td><b>Open another page or Home</b></td><td>The snackbar follows with the time left.</td></tr>
+<tr><td><b>Switch apps or lock the phone</b></td><td>The time keeps running on the hub. Back in time, you see what is left. Later, it is sent.</td></tr>
+<tr><td><b>Close the app or tab</b></td><td>It is sent when the time ends. Closing never cancels.</td></tr>
+<tr><td><b>Close it before the hub has the message</b></td><td>It is saved on the device and goes when you next open the app, with a new snackbar.</td></tr>
+<tr><td><b>Look on another device</b></td><td>It says Sent. Undo is only on the device you sent from.</td></tr>
+<tr><td><b>Swipe the snackbar away, or press Escape</b></td><td>Only the snackbar goes. The send is not faster or slower.</td></tr>
+<tr><td><b>Tap Undo as time runs out</b></td><td>The hub waits 1 second longer than the ring, so a tap you can see always counts. If it still arrives late: “Too late to undo.”</td></tr></table></div></section>
+
+<section><h2>The snackbar</h2>
+<div class="row"><div class="cell"><div class="strip light"><i data-p='{"t":"Sent 2 answers and a reply","p":1,"act":"Undo"}'></i><i data-p='{"t":"Sent 2 answers and a reply","p":0.55,"act":"Undo"}'></i><i data-p='{"t":"Sent 2 answers and a reply","p":0.12,"act":"Undo"}'></i></div><p class="cap"><b>Light.</b> A tick inside a ring that empties once. No number, so it reads as sent.</p></div>
+<div class="cell"><div class="strip dark"><i data-p='{"t":"Sent 2 answers and a reply","p":1,"act":"Undo"}'></i><i data-p='{"t":"Sent 2 answers and a reply","p":0.55,"act":"Undo"}'></i><i data-p='{"t":"Sent 2 answers and a reply","p":0.12,"act":"Undo"}'></i></div><p class="cap"><b>Dark.</b> The pill turns light.</p></div>
+<div class="cell"><div class="strip light"><i data-p='{"t":"Sent 2 answers and a reply","rm":1,"s":5,"act":"Undo"}'></i><i data-p='{"t":"Sent 2 answers and a reply","rm":1,"s":2,"act":"Undo"}'></i><i data-p='{"t":"Too late to undo. The agent has it.","bad":1}'></i></div><p class="cap"><b>Reduced motion.</b> The seconds replace the ring, with no slide. Last: the late notice.</p></div></div>
+<p class="note">A screen reader hears it once: “Sent 2 answers and a reply. Undo for 5 seconds.” Hovering does not stop the ring, because the hub’s time does not stop. Snooze and Archive use the same ring for their 6 seconds.</p>
+<div class="row"><div class="cell" style="width:min(100%,284px)"><div data-f="held p dark"></div><p class="cap"><b>Dark, page.</b></p></div><div class="cell" style="width:min(100%,284px)"><div data-f="away p dark"></div><p class="cap"><b>Dark, Home.</b></p></div></div>
+<p class="note">The app has no dark theme today. These colours are a proposal for when it gets one.</p></section>
+
+<section><h2>Where the snackbar sits</h2>
+<p class="note">This is the one real choice.</p>
+<div class="row"><div class="cell" style="width:min(100%,284px)"><div data-f="held p light"></div><p class="cap"><b>A. Above the composer.</b><span class="rec">Recommended</span><br>Next to the thumb that pressed Send, and where notices already appear. It covers a strip of the page for a few seconds.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="top p light"></div><p class="cap"><b>B. Top, under the bar.</b><br>Never moves with the keyboard. It is a long reach, and it covers the title or the Sent card.</p></div><div class="cell" style="width:min(100%,284px)"><div data-f="topkb p light"></div><p class="cap"><b>B with the keyboard.</b><br>Undo is far from both thumbs.</p></div></div></section>
+
+<section><h2>For the build</h2>
+<div class="tw"><table><tr><th>Part</th><th>Change</th></tr>
+<tr><td><b>Core</b></td><td>The sender saves the batch, shows it as sent and clears the page’s drafts before the hub replies. Snackbar and ring read the saved outbox, so they survive a page change or reload. Undo works by the send’s own id, even if the first post has no reply yet.</td></tr>
+<tr><td><b>Start a workstream</b></td><td>Needs the same saved outbox and its own send id. Today it posts straight to the hub.</td></tr>
+<tr><td><b>Hub</b></td><td>Holds for the chosen time plus 1 second. A held send counts as the agent’s turn, so the status changes on tap even when questions stay open. The chat card needs an undo call.</td></tr>
+<tr><td><b>Web and app</b></td><td>One snackbar with a ring. Remove the countdown from the Sent card, the start card and the app’s composer. Home says “Sent”, not “Sending”. Inside the app, only the app draws the snackbar.</td></tr>
+<tr><td><b>DESIGN.md</b></td><td>Replace “After a send, no toast” and the Sent card’s countdown. Remove “Send now” for a comment: it is described there but not built.</td></tr></table></div></section>
+</main>
+<script>const P={k:'M5 12.5l4.5 4.5L19 7.5',u:'M12 19V5M6 11l6-6 6 6',b:'M15 5l-7 7 7 7',r:'M9 5l7 7-7 7',e:'M5 12h.01M12 12h.01M19 12h.01',i:'M4 5h16v14H4zM4 16l5-5 5 5 3-3 3 3M15 9h.01',m:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',w:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',q:'M12 8v5M12 16.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',c:'M4 5h16v11H10l-5 4v-4H4z',f:'M4 7h16M7 12h10M10 17h4'}
+const ic=(n,s=20,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n==='e'?3:w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
+const REPLY='Show the size next to each trail before it downloads.'
+// n: {t text, p share left, s seconds, act, bad, rm, live:[duration, elapsed]}
+function pill(n){
+  const mid=n.bad?ic('q',22):n.rm?`<b>${n.s}</b>`:ic('k',14,3)
+  const arc=n.bad||n.rm||n.p==null?'':`<svg class="arc" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke-width="2.5" aria-hidden="true"><circle class="tr" cx="14" cy="14" r="12"/><circle class="ar ${n.live?'run':''}" cx="14" cy="14" r="12" style="${n.live?`--d:${n.live[0]}ms;--o:-${n.live[1]}ms`:`stroke-dashoffset:${75.4*(1-n.p)}`}"/></svg>`
+  return`<div class="snk ${n.live&&n.live[1]<60?'in':''} ${n.act?'':'no'}" role="status"><span class="ring">${arc}${mid}</span><span class="tx">${n.t}</span>${n.act?`<button data-a="${n.act==='Undo'?'undo':'open'}">${n.act}</button>`:''}</div>`
+}
+const stamp='<svg viewBox="0 0 52 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6c10-3 22-4 34-2 5 .8 9 1.4 14 0"/></svg>'
+const L={a:['Answer','Which zoom levels should download by default? → Zoom 10 to 14'],s:['Answer','Keep the maps when a trail is deleted? → Skipped'],c:['Comment','On “Zoom 16 adds buildings”: Is that per trail or in total?'],r:['Reply',REPLY+'<i class="pic"></i>'],r2:['Reply','Start with the coast trails.'],v:['Reply','Start with the coast trails.']}
+const lines=k=>`<div class="ln">${k.map(x=>`<div><em>${L[x][0]}</em><span>${L[x][1]}</span></div>`).join('')}</div>`
+function card(st){
+  const k=st.items
+  if(st.phase==='old')return`<div class="bx"><div class="hd"><span class="ring" style="width:36px;height:36px;color:var(--ag)"><svg class="arc" width="36" height="36" viewBox="0 0 28 28" fill="none" stroke-width="2"><circle cx="14" cy="14" r="12" stroke="currentColor" opacity=".2"/><circle class="ar" cx="14" cy="14" r="12" style="stroke-dashoffset:30"/></svg><b style="color:var(--fg)">3</b></span><p>Sending… <span>Undo for 3 s.</span></p></div>${lines(k)}<p class="ft">${k.length} items. Nothing goes to the agent until the ring runs out.</p><div class="ac"><span class="pb">Undo</span></div></div>`
+  if(st.phase==='unsent')return`<div class="bx" role="alert"><div class="hd"><i class="gy f">${ic('q',18)}</i><p>Not sent yet. <span>No connection.</span></p></div>${lines(k)}<p class="ft">It goes by itself when you are back online.</p><div class="ac"><button class="pb ink" data-a="retry">Try now</button><button class="pb" data-a="undo">Edit</button></div></div>`
+  if(st.phase==='nolisten')return`<div class="bx" role="alert"><div class="hd"><i class="gy f">${ic('q',18)}</i><p>Not delivered. <span>No agent is listening.</span></p></div>${lines(k)}<p class="ft">Your ${k.length} items are kept on this page.</p><div class="ac"><button class="pb ink">Try again</button></div></div>`
+  return`<div class="bx"><div class="hd"><i class="gy">${ic('u',17)}</i><p><span class="st">Sent.${stamp}</span> <span>With the agent.</span></p></div>${lines(k)}<p class="ft"><i class="dot"></i>${st.done?'Delivered to the session at 10:45 · no reply yet':'Sent at 10:45'}</p></div>`
+}
+const ask=(n,q,o,on,skip,chg)=>`<div class="bx ask"><small>Question ${n} of 2${chg?'<em>● Changed</em>':''}</small><p class="q">${q}</p>${o.map((x,i)=>`<div class="op ${on===i?'on':''}"><i></i>${x}</div>`).join('')}${skip?'<div class="sk"><b>Skipped</b>Undo skip</div>':''}</div>`
+function page(st){
+  const w=st.d==='w',out=['held','sent','old','unsent','nolisten'].includes(st.phase),bad=['unsent','nolisten'].includes(st.phase)
+  const pend=st.items.includes('c')
+  const piece=`<p class="pc">Zoom 10 to 14 is enough to follow a path. Zoom 16 adds buildings and takes about 210 MB.</p>${pend?`<span class="chip">${ic('c',14)}1 pending</span>`:''}`
+  const asks=ask(1,'Which zoom levels should download by default?',st.phase==='refused'?['Zoom 10 to 13','Zoom 10 to 15']:['Zoom 10 to 14','Zoom 10 to 16'],st.phase==='refused'?-1:0,0,st.phase==='refused')+ask(2,'Keep the maps when a trail is deleted?',['Delete them too','Keep them for 30 days'],-1,1)
+  return`<div class="scr"><div class="pg"><h1 class="pt">Offline maps</h1><span class="stp"><i class="dot ${out&&!bad?'ink':''}"></i>${out&&!bad?'With agent':'Waiting on you'}</span>${out?card(st)+(bad?piece:`<div class="fold"><span>Show the page as you sent it · 5 blocks</span></div>`):`<p class="pl">Maps now download per trail.</p>${piece}${asks}`}</div></div>`
+}
+const LBL=k=>{const a=k.filter(x=>x==='a'||x==='s').length,c=k.includes('c'),r=k.some(x=>x==='r'||x==='v');return[a&&`${a} answer${a>1?'s':''}`,c&&'1 comment',r&&'reply'].filter(Boolean).join(' + ')}
+function composer(st){
+  const w=st.d==='w',out=['held','sent','old','unsent','nolisten'].includes(st.phase),go=['unsent','nolisten'].includes(st.phase)
+  const tools=`<span class="i">${ic('i',22,1.8)}</span><span class="i">${ic('m',22,1.8)}</span>`
+  const next=`<button class="go a" data-a="next">Next <u>· 2${w?' need you':''}</u>${ic('r',15,2.4)}</button>`
+  if(!out||st.typed){
+    const k=st.typed?['v']:st.items,has=st.proto?!!st.text||!st.typed:true
+    const f=st.proto?`<textarea rows="${st.text.length>42?2:1}" aria-label="Reply to the agent" placeholder="Reply to the agent…">${st.text}</textarea>`:`<p class="fld">${st.typed||REPLY}<i class="car"></i></p>`
+    return`<div class="cmp">${f}${k.includes('r')?'<i class="pic"></i>':''}<div class="tl">${tools}${has?`<button class="go" data-a="send">Send ${st.typed&&!st.proto?'reply':LBL(k)}${ic('u',15,2.4)}</button>`:next}</div></div>`
+  }
+  const f=st.kb?`<p class="fld ph"><i class="car" style="margin:0 2px 0 0"></i>Reply…</p>`:'<p class="fld ph">Reply…</p>'
+  const strip=st.phase==='old'&&!w?'<p style="font-size:13px;color:var(--mfg);padding:2px 8px 8px">Sending… <b style="color:var(--fg);margin-left:12px">Undo</b></p>':''
+  return`<div class="cmp">${strip}<div class="rest">${w||st.kb?`<span class="tl">${tools}</span>`:''}${st.proto?`<textarea rows="1" style="flex:1;width:auto;min-width:0" aria-label="Reply to the agent" placeholder="Reply…">${st.text}</textarea>`:f}${go?`<span class="go" style="opacity:.4">Send${ic('u',15)}</span>`:next}</div></div>`
+}
+const wc=(o,t,tm,s,x='')=>`<div class="wc"><i class="orb" style="background:radial-gradient(circle at 32% 28%,${o})"></i><div><h4>${t}<time>${tm}</time></h4><p>${s}</p>${x}</div></div>`
+function home(st){
+  const nw=st.start?`<div class="bx" style="margin-top:20px"><div class="hd"><i class="gy">${ic('u',17)}</i><p><span class="st">Sent.${stamp}</span></p></div><p class="ft" style="margin-top:10px">To <b style="color:var(--fg);font-weight:600">Garden planner</b></p><p style="margin-top:2px">Compare drip hoses for the raised beds. Keep it under 80 euros.</p><i class="pic"></i><p class="ft"><i class="dot"></i>Waiting for it to start the workstream</p></div>`:''
+  const bad=st.failed?wc('#a7b8ff,#0a6fb4','Offline maps','10:45','Two choices about map size.',`<p class="bad">${ic('q',16)}Not sent yet · 3 items kept</p>`):''
+  return`<div class="scr"><div class="hm"><h1 class="hl">2 need you. <span>${st.failed?3:4} with agent.</span></h1>${nw}${bad}${wc('#f2b28a,#b4373b','Album check','10:12','38 duplicates found. Keep the newest of each?','<span class="ny"><i class="dot"></i>1 needs you</span>')}${wc('#cfd07a,#a35300','Ticket page','09:50','Seat choice, or first come first served?','<span class="ny"><i class="dot"></i>1 needs you</span>')}</div></div>`
+}
+const kb=()=>`<div class="kb" aria-hidden="true"><div>${[...'qwertyuiop'].map(k=>`<span>${k}</span>`).join('')}</div><div style="padding:0 4.5%">${[...'asdfghjkl'].map(k=>`<span style="max-width:none">${k}</span>`).join('')}</div><div><span class="w">⇧</span>${[...'zxcvbnm'].map(k=>`<span>${k}</span>`).join('')}<span class="w">⌫</span></div><div><span class="w">123</span><span class="sp">space</span><span class="w">return</span></div></div>`
+function frame(st){
+  const w=st.d==='w',hm=st.at==='home',s=st.snack?pill(st.snack):''
+  const bar=w?`<div class="tb"><span>${hm?'Workstreams':'‹ Workstreams'}</span><i class="dkd">3</i></div>`:`<div class="tb">${hm?`<i class="gb">${ic('f')}</i>`:`<button class="gb" data-a="home" aria-label="Back to Home">${ic('b')}</button>`}<i class="gb">${ic('e')}</i></div>`
+  const foot=hm?(w?`<div class="cmp"><div class="rest"><p class="fld ph" style="padding:10px">Start a workstream…</p>${ic('w',20)}<i style="width:12px"></i></div></div>`:`<div class="nav"><div><span>Needs you 2</span><span>With agent ${st.failed?3:4}</span><span>Idle 2</span></div><i class="stb">${ic('w',22)}</i></div>`):composer(st)
+  return`${w?'':'<div class="sb"><span>10:45</span><span class="bat"></span></div>'}${hm?home(st):page(st)}${bar}${st.pos==='top'&&s?`<div class="top">${s}</div>`:''}<div class="bot">${st.pos==='top'?'':s}${foot}</div>${st.kb?kb():''}${w?'':'<i class="hi"></i>'}`
+}
+const A=['a','s','r'],W=['a','s','c','r'],U=(t,p,s=4)=>({t,p,s,act:'Undo'}),R='Sent 2 answers and a reply'
+const S={
+ old:{phase:'old',items:A},oldw:{phase:'old',items:W},
+ draft:{phase:'draft',items:A},held:{phase:'held',items:A,snack:U(R,.8)},sent:{phase:'sent',done:1,items:A},undone:{phase:'draft',items:A},
+ draftw:{phase:'draft',items:W},heldw:{phase:'held',items:W,snack:U('Sent 4 items',.8)},
+ start:{at:'home',start:1,items:A,snack:U('Sent to Garden planner',.7)},
+ away:{at:'home',items:A,snack:U('Sent to Offline maps',.45)},
+ kb:{phase:'held',kb:1,items:['v'],snack:U('Sent a reply',.8)},
+ two:{phase:'held',items:['a','s','r','v'],snack:U('Sent a reply',.9)},
+ back:{phase:'held',items:A,typed:'Start with the coast trails.',snack:U(R,.3)},
+ offline:{phase:'unsent',items:A},offhome:{at:'home',failed:1,items:A,snack:{t:'Not sent: Offline maps',act:'Open',bad:1}},
+ refused:{phase:'refused',items:['s','r'],snack:{t:'Not sent. A question changed.',bad:1}},
+ nolisten:{phase:'nolisten',items:A},
+ top:{phase:'held',items:A,pos:'top',snack:U(R,.8)},topkb:{phase:'held',kb:1,items:['v'],pos:'top',snack:U('Sent a reply',.8)},
+ rm:{phase:'held',items:A,snack:{...U(R,.8,4),rm:1}}
+}
+const SZ={p:[402,874],w:[1100,720]}
+function mount(el,key,d,th,z){const st={...S[key],d},[w,h]=SZ[d];el.innerHTML=`<div class="fr ${d==='w'?'web':'p'} ${th} ${st.kb?'kbd':''}" style="width:${w}px;height:${h}px;zoom:${z}">${frame(st)}</div>`;if(key==='refused')el.querySelector('.scr').scrollTop=60}
+const q=new URLSearchParams(location.search)
+if(q.get('s')){document.body.className='solo';document.body.innerHTML='<div></div>';mount(document.body.firstChild,q.get('s'),q.get('d')||'p',q.get('t')||'light',1)}
+else{
+ const fit=()=>document.querySelectorAll('[data-f]').forEach(el=>{const[k,d,t]=el.dataset.f.split(' ');const max=d==='w'?Math.min(1,(el.parentElement.clientWidth-2)/1100):Math.min(.65,(document.body.clientWidth-62)/402);mount(el,k,d,t||'light',max)})
+ document.querySelectorAll('[data-p]').forEach(el=>{el.outerHTML=pill(JSON.parse(el.dataset.p))})
+ document.querySelectorAll('[data-chat]').forEach(el=>{const s=el.dataset.chat;const c=s==='open'?'':`<div class="ft" style="margin:4px 0 14px;color:var(--fg)">${ic('k',16,2.6)}You chose Zoom 10 to 14${s==='done'?' · woke the agent':''}</div>`
+  el.innerHTML=`<div class="chat"><div class="bx ask"><small>Offline maps</small><p class="q">Which zoom levels should download by default?</p>${['Zoom 10 to 14','Zoom 10 to 16'].map((x,i)=>`<div class="op ${s!=='open'&&!i?'on':''}"><i></i>${x}</div>`).join('')}${s==='open'?'<div class="sk">Skip<span class="go" style="height:36px;opacity:.4">Choose one</span></div>':s==='held'?pill(U('Sent',.7)):c}</div></div>`})
+ fit();let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;fit();draw()}})
+ // prototype
+ const el=document.getElementById('proto'),o={hold:5,pos:'bottom',th:'light',net:'on',rm:matchMedia('(prefers-reduced-motion:reduce)').matches?'less':'full'}
+ let st,holds,timer
+ const reset=()=>{clearInterval(timer);st={d:'p',proto:1,phase:'draft',items:A,text:REPLY,at:'page'};holds=[]}
+ const say=k=>st.at==='home'?'Sent to Offline maps':k.length>1?R:'Sent a reply'
+ function draw(focus){
+  const now=Date.now(),h=holds.at(-1)
+  st.pos=o.pos==='top'?'top':'';st.snack=st.note||(h?{t:say(h.items),p:1,act:'Undo',rm:o.rm==='less',s:Math.max(1,Math.ceil((h.end-now)/1000)),live:[h.ms,now-h.end+h.ms]}:null)
+  const z=Math.min(.9,(document.body.clientWidth-62)/402),old=el.querySelector('.scr'),y=old?old.scrollTop:0
+  el.innerHTML=`<div class="fr p ${o.th}" style="width:402px;height:874px;zoom:${z}">${frame(st)}</div>`;el.querySelector('.scr').scrollTop=y
+  const ta=el.querySelector('textarea');if(ta){ta.oninput=()=>{const was=!!st.text;st.text=ta.value;if(st.phase!=='draft')st.typed=1;if(was!==!!st.text||ta.rows===1)draw(1)};if(focus){ta.focus({preventScroll:true});ta.setSelectionRange(ta.value.length,ta.value.length)}}
+  document.querySelectorAll('[data-o]').forEach(b=>{const[k,v]=b.dataset.o.split(':');b.setAttribute('aria-pressed',String(o[k])===v)})
+ }
+ function tick(){const now=Date.now(),n=holds.length;const due=holds.filter(h=>h.end<=now);holds=holds.filter(h=>h.end>now)
+  if(due.length){if(o.net==='off'){st.phase='unsent';if(st.at==='home'){st.failed=1;st.note={t:'Not sent: Offline maps',act:'Open',bad:1}}}else st.done=1}
+  if(!holds.length)clearInterval(timer);if(n!==holds.length||o.rm==='less')draw(document.activeElement?.tagName==='TEXTAREA')}
+ const act={send(){const first=st.phase==='draft',items=first?[...A]:['v'];if(!first)L.v=['Reply',st.text.replace(/</g,'&lt;')];else L.r=['Reply',st.text.replace(/</g,'&lt;')+'<i class="pic"></i>'];const h={items,text:st.text,first,end:Date.now()+o.hold*1000,ms:o.hold*1000};holds.push(h);st.items=first?items:[...st.items.filter(x=>x!=='v'),'v'];Object.assign(st,{phase:'held',done:0,text:'',typed:0,note:null});clearInterval(timer);timer=setInterval(tick,100);el.querySelector('.scr').scrollTop=0;draw()},
+  undo(){const h=holds.pop();st.at='page';st.failed=0;st.note=null;if(!h||h.first){st.text=(h?h.text:REPLY)+(st.text?'\n'+st.text:'');st.phase='draft';st.items=A;st.typed=0}else{st.items=st.items.filter(x=>x!=='v');st.text=h.text+(st.text?'\n'+st.text:'');st.typed=1}draw(1)},
+  home(){st.at='home';draw()},next(){st.at='home';draw()},open(){st.at='page';st.note=null;draw()},retry(){o.net='on';st.phase='sent';st.done=1;st.failed=0;draw()}}
+ el.onclick=e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a]?.()}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){const[k,v]=b.dataset.o.split(':');o[k]=k==='hold'?+v:v;draw()}if(e.target.id==='again'){reset();draw()}})
+ reset();draw()
+}
+</script></body></html>

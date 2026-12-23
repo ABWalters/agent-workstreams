@@ -155,9 +155,10 @@ comment on a page, plus any free reply, submitted at once. A batch is all or not
     only for the Ask it answered: it stores a fingerprint of the question and its options, so
     editing either reopens the question. If any item fails, nothing is stored and the response is
     `400` with `items: [{ index, error }]`, `index` being the item's position in the body.
-- On success the response is `201` with `{ batch, holdUntil }`. The items are stored at once and
+- On success the response is `201` with `{ batch, holdUntil, holdMs }` (`holdMs`
+  is what is left of the hold, for a client whose clock differs). The items are stored at once and
   show in `get_responses` with their `batch` id.
-- **Undo:** `DELETE /api/batches/:id` before `holdUntil` removes the batch's items and cancels its
+- **Undo:** `DELETE /api/batches/:id` before `holdUntil`, or up to a second after it, removes the batch's items and cancels its
   wake. It returns `204`. Undoing an undone batch returns `204` again. After the hold, for a batch
   that was sent, it returns `409`.
 - **Hear of it:** after the hold (`STATUS_HUB_HOLD_MS`, default 5000) the batch goes to one agent
@@ -234,7 +235,8 @@ button reads "Nudged 00:12" and is disabled. Nudges show in the page's Updates (
   any session that called): title and folder from the local OpenCode server (cached), last seen from
   the last hub call, and `online`, `gone` or `unknown`. `lastUsed` is the last recipient. A gone
   session stays in the list and cannot be chosen.
-- `POST /api/requests` `{ to, text, subject? }` holds a message for `STATUS_HUB_HOLD_MS` (undo with
+- `POST /api/requests` `{ id?, to, text, subject? }` (`id` is `req_` and a ULID; the same id again
+  returns the stored request) holds a message for `STATUS_HUB_HOLD_MS` (undo with
   `DELETE /api/requests/:id`), then wakes the session: "Please start a workstream based on this
   message", with a request id. The session calls `create_workstream` with `request`; the new
   workstream carries that id and Home's waiting card turns into it. States: held, waiting,
@@ -564,9 +566,12 @@ exploration boards are archived in `docs/design/`.
 [`apps/ios`](apps/ios/README.md) is a thin native shell around the viewer. The viewer talks to it
 through `src/shared/bridge.ts` and works unchanged in a browser.
 
-With at least one phone registered, the hub sends one push when a workstream newly needs you (not
-for what already waited at start, and at most one a minute per workstream), and, if you turned that
-on, when one finishes; quiet times hold them (see Settings). The text is one fixed line or a count; it passes through Expo's push service and Apple, and names the
+Notifications are off until you turn them on: on the phone (Settings, this device) and for an event
+("An agent needs you", "A workstream finishes"). "Needs you" sends at most one notification every 30
+minutes across all workstreams, and none within 5 minutes of using the app; what waits is told
+together as a count. Finishes are not throttled that way (at most one a minute per workstream).
+Quiet times hold both (see Settings). The text is one fixed line or a count; it passes through
+Expo's push service and Apple, and names the
 workstream only by a salted hash that `/p/<hash>` resolves. With no registered phone the hub
 sends nothing outside.
 

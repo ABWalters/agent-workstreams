@@ -9,9 +9,9 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { extname, join, sep } from "node:path"
+import { diffModel, SourceError } from "@status-hub/pages/code-model"
+import { canonicalSvg } from "@status-hub/pages/svg"
 import { HubError } from "@status-hub/rules"
-import { canonicalSvg } from "../mdx/svg.ts"
-import { diffModel, SourceError } from "../shared/code-model.ts"
 import { writeAtomic } from "../store/store.ts"
 
 const IMAGE_TYPES = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"])

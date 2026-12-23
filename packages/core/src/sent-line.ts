@@ -19,7 +19,7 @@ export function items(n: number): string {
 export function sentLine(summary: SentSummary, now: number): string {
   // A send with no items says nothing was sent: it is only a quiet workstream.
   if (summary.items === 0) return idleLine(summary.since, now)
-  if (summary.phase === "hold") return `Sending ${items(summary.items)}…`
+  if (summary.phase === "hold") return `Sent ${items(summary.items)}`
   if (summary.phase === "failed") return `Not delivered · ${items(summary.items)} kept`
   return `Sent ${items(summary.items)} · ${agentWords(summary.since, now)}`
 }

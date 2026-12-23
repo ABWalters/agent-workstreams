@@ -1,5 +1,5 @@
 // The cards of the open tab, or of Snoozed and Archived, with their states around them.
-import { sessionNames } from "@status-hub/core"
+import { sessionNames, withStarting } from "@status-hub/core"
 import { router } from "expo-router"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
@@ -16,6 +16,7 @@ type Props = { open?: string | null; onOpen: (id: string) => void }
 export function List({ open, onOpen }: Props) {
   const hub = useHub()
   const state = useStore(hub.home)
+  const requests = withStarting(state.requests, useStore(hub.start))
   const away = state.awayView
   const entries = away ? state[away] : state.shown
   const fresh = away ? [] : state.fresh
@@ -39,7 +40,7 @@ export function List({ open, onOpen }: Props) {
           onOpen={onOpen}
         />
       ))}
-      {!away && state.requests.map((request) => <RequestCard key={request.id} request={request} />)}
+      {!away && requests.map((request) => <RequestCard key={request.id} request={request} />)}
       {entries.map((entry) => (
         <Swipe key={entry.workstream.id} entry={entry}>
           {away ? (

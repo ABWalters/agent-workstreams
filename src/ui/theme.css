@@ -78,6 +78,16 @@
   --tone-caution-bar: oklch(0.55 0.16 27);
 
   /* Overlay: the dark toast. */
+  /* The terminal frame of shell blocks: dark in the light product. */
+  --terminal: oklch(0.22 0.008 70);
+  --terminal-bar: oklch(0.27 0.008 70);
+  --terminal-hover: oklch(0.34 0.008 70);
+  --terminal-foreground: oklch(0.94 0.004 85);
+  --terminal-muted: oklch(0.72 0.01 70);
+  --terminal-prompt: oklch(0.78 0.1 155);
+  --terminal-keyword: oklch(0.8 0.09 272);
+  --terminal-string: oklch(0.82 0.08 155);
+  --terminal-number: oklch(0.8 0.1 55);
   --overlay: oklch(0.2 0.006 70);
   --scrim: oklch(0.2 0.01 70 / 0.18);
   --overlay-foreground: oklch(0.97 0.004 85);
@@ -707,6 +717,29 @@ body {
     transform: translateY(0);
   }
 }
+.snack-run {
+  animation-name: snack-drain;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes snack-drain {
+  to {
+    stroke-dashoffset: var(--len);
+  }
+}
+.snack-secs {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snack-arc,
+  .snack-tick {
+    display: none;
+  }
+  .snack-secs {
+    display: block;
+  }
+}
+
 .snackbar-enter {
   animation: status-hub-snackbar-in 150ms ease-out;
 }
@@ -787,9 +820,6 @@ body {
   .fold-body,
   .fold-body:not(.open) > .fold-inner {
     transition: none;
-  }
-  .hold-ring {
-    display: none;
   }
 }
 

@@ -11,7 +11,7 @@ import type {
   ReadCounts,
   ReadRequest,
 } from "@status-hub/contract"
-import { describeBlock } from "../mdx/mdx.ts"
+import { describeBlock } from "@status-hub/pages/mdx"
 import type { ReadRecord, Snapshot } from "../store/reads.ts"
 
 // Bounds on the text kept beyond the page itself (the page has its own size limits).

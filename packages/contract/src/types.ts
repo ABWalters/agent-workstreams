@@ -315,6 +315,8 @@ export type SentSend = {
   // Not delivered because no agent is subscribed to the workstream: the batch waits for one.
   noListener: boolean
   items: Response[]
+  // Set by a client only: the ring has run out and the hub never answered the send.
+  unsent?: boolean
 }
 
 // A workstream's pending sends, as Home shows them. Null when nothing is waiting on the agent.
@@ -385,6 +387,8 @@ export type RequestView = {
   images: string[]
   sentAt: string | null
   reason: string | null
+  // Set by a client only: the hub never answered the message.
+  unsent?: boolean
 }
 
 export type HomeResponse = {

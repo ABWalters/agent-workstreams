@@ -6,10 +6,10 @@ import { McpServer } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
 import { STATES } from "@status-hub/contract"
+import { LIMITS } from "@status-hub/pages/limits"
 import { HubError } from "@status-hub/rules"
 import { z } from "zod"
 import type { Hub } from "../hub/hub.ts"
-import { LIMITS } from "../mdx/limits.ts"
 import { registerAssetTool } from "./asset-tool.ts"
 import {
   CARD_MIME,

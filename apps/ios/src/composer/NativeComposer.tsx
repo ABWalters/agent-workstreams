@@ -45,7 +45,7 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
   })
   const view = replyView(state, sender, typed || images.length > 0)
   if (!view) return null
-  const { model, sent } = view
+  const { model } = view
   const post = () => void reply.send()
   const primary = () => {
     const { action } = model.primary
@@ -68,18 +68,11 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
   return (
     <Glass style={styles.card}>
       <DictationStrip into={into} onUndo={state.undo === null ? null : reply.undoDictation} />
-      {sent && (
+      {view.failed && (
         <View style={styles.sent}>
-          <T style={styles.meta}>{sent.phase === "hold" ? "Sending…" : "Not delivered."}</T>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={10}
-            onPress={() => {
-              if (sent.phase === "hold") void reply.undo(sent.id)
-              else void reply.redeliver()
-            }}
-          >
-            <T style={styles.bold}>{sent.phase === "hold" ? "Undo" : "Retry"}</T>
+          <T style={styles.meta}>Not delivered.</T>
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => void reply.redeliver()}>
+            <T style={styles.bold}>Retry</T>
           </Pressable>
         </View>
       )}

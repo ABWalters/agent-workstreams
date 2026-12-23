@@ -14,12 +14,14 @@ import { installDom } from "../testing/dom.ts"
 let dom: ReturnType<typeof installDom>
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
+let forgetSends: typeof import("../src/ui/sends.ts").forgetSends
 let dispose: (() => void) | undefined
 const realFetch = globalThis.fetch
 
 beforeAll(async () => {
   dom = installDom("http://hub.test/w/ws")
   Page = (await import("../src/ui/Page.tsx")).Page
+  forgetSends = (await import("../src/ui/sends.ts")).forgetSends
   render = (await import("solid-js/web")).render
 })
 afterAll(() => dom.restore())
@@ -28,6 +30,7 @@ afterEach(() => {
   globalThis.fetch = realFetch
   window.workstreamsNative = undefined
   document.body.innerHTML = ""
+  forgetSends()
   localStorage.clear()
 })
 
@@ -128,6 +131,14 @@ describe("a shell that owns the composer", () => {
     expect(page.app.drafts.getSnapshot().reply).toBe("")
   })
 
+  // The hub is updated before the apps on people's phones are.
+  test("an app from before #31 still reads the page's state, so it keeps its composer", async () => {
+    const page = open(["drafts"])
+    await until(() => page.app.getSnapshot().page !== null)
+    // Its parser takes a string or null here, and nothing else.
+    expect(page.app.getSnapshot().page?.held).toBeNull()
+  })
+
   test("a field of the page takes the screen", async () => {
     const page = open(["drafts"])
     await until(() => page.app.getSnapshot().page !== null)
@@ -145,7 +156,7 @@ describe("a shell that owns the composer", () => {
   })
 })
 
-test("a reply leads on to the next workstream until it is undone or the agent writes", async () => {
+test("a reply leads on to the next workstream while it is held", async () => {
   const ask = {
     id: "ask",
     kind: "ask",
@@ -175,17 +186,6 @@ test("a reply leads on to the next workstream until it is undone or the agent wr
     const action = (slot: string) => page.host.querySelector(`[data-slot=${slot}]`)
     await until(() => action("go")?.getAttribute("href") === "/w/kite")
     expect(action("second")?.textContent).toBe("Answer1")
-    // Undo: the hub forgets the send and the page reads itself again.
-    const fetched = globalThis.fetch
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.method !== "DELETE") return fetched(input)
-      Object.assign(view, { sends: [] })
-      return new Response(null, { status: 204 })
-    }) as typeof fetch
-    const buttons = [...page.host.querySelectorAll("button")]
-    buttons.find((b) => b.textContent?.trim() === "Undo")?.click()
-    await until(() => action("go")?.textContent === "Answer1")
-    expect(action("second")).toBeNull()
   } finally {
     Object.assign(view, { blocks: [], sends: [] })
   }
