@@ -78,6 +78,15 @@ inside the document, because a sandboxed view cannot load them.
   Idle is the finished work. A card never holds a question, option or Send: it links to the
   workstream, where questions are answered.
 
+## The desk (wide screens, web)
+
+From 860 px Home is the desk (`src/ui/desk/`); below that it is the phone layout, which the desk
+does not change. The list stays on the left (brand, tabs, filter, one 49 px row per workstream with
+bold for unread, the start composer at its foot), the middle column shows Today, and from 1280 px a
+right pane shows what is with the agent and what is coming back. The panes are fixed and the middle
+scrolls with the window. Widths: 320 px list from 860, 340 and 300 from 1280, 440 and 440 from
+1640. Pane edges are 1 px borders; no pane is tinted.
+
 ## Activity and Needs you (two indicators, each fact once)
 
 A page's header holds only its bar, the title and the description. There is no "N need you" pill,

@@ -1,7 +1,10 @@
 // The viewer: Home (every workstream, generated from state) and one page per workstream. Both
 // refetch on a server `change` event, so an agent's edit shows without a reload.
+import { Show } from "solid-js"
 import { render } from "solid-js/web"
 import { ArchivePage } from "./Archive.tsx"
+import { Desk } from "./desk/Desk.tsx"
+import { useDesk } from "./desk/useDesk.ts"
 import { Home } from "./Home.tsx"
 import { registerPush } from "./native.ts"
 import { Page } from "./Page.tsx"
@@ -15,11 +18,17 @@ function routeId(): string | null {
 }
 
 function App() {
+  const desk = useDesk()
   const id = routeId()
   const archive = new URLSearchParams(location.search).get("archive")
   if (location.pathname === "/settings") return <Settings />
   if (id && archive) return <ArchivePage id={id} archive={archive} />
-  return id ? <Page id={id} /> : <Home />
+  if (id) return <Page id={id} />
+  return (
+    <Show when={desk()} fallback={<Home />}>
+      <Desk />
+    </Show>
+  )
 }
 
 const root = document.getElementById("app")
