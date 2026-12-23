@@ -15,6 +15,12 @@ export function sentPhase(sends: SentSend[]): SentPhase | null {
   return sends.some((s) => s.ackedAt) ? "receipt" : null
 }
 
+// You replied and the agent has not written since: held (Undo is open) or delivered and waiting.
+export function replied(sends: SentSend[]): boolean {
+  const phase = sentPhase(sends)
+  return phase === "hold" || phase === "waiting"
+}
+
 // The items of every pending send: what the card lists and the header counts.
 export function pendingSends(sends: SentSend[]): SentSend[] {
   return sends.filter((s) => !s.ackedAt).sort((a, b) => a.at.localeCompare(b.at))
