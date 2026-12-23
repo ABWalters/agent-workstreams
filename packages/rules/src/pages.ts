@@ -21,7 +21,14 @@ export function createPagesService(store: PageStore, now: () => Date = () => new
   // One block of a write, checked. Source "" takes the block off the page.
   const prepare = ({ id, mdx }: { id: string; mdx: string }) => {
     try {
-      const { source, described } = checkBlock(id, mdx)
+      const { source, described, settled } = checkBlock(id, mdx)
+      // A finished Decision leaves the page for Earlier version, which is not kept here yet.
+      // Refused, so that nothing the agent wrote is thrown away.
+      if (settled.length > 0) {
+        throw new HubError(
+          `block "${id}": a settled Decision (actedOn or supersededBy) cannot be kept here yet; leave it out`,
+        )
+      }
       // These need somewhere to keep files, which the hosted hub does not have yet.
       if (described && (described.images.length > 0 || described.assets.length > 0)) {
         throw new HubError(`block "${id}": pictures are not supported here yet`)
