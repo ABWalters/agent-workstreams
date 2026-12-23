@@ -2,7 +2,7 @@
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { allowedHosts, parseHostList } from "../http/security.ts"
-import { Hub } from "../hub/hub.ts"
+import { Hub, type HubOptions } from "../hub/hub.ts"
 import { openCodeRoots, openCodeSessionInfo } from "../hub/owner.ts"
 import { openCodeProbe, type SessionProbe } from "../hub/sessions.ts"
 import { STALE_MINUTES } from "../hub/stale.ts"
@@ -59,6 +59,7 @@ export function createHub(
     nudgeCooldownMinutes?: number
     wakeFallback?: boolean
     probe?: SessionProbe
+    chosen?: HubOptions["chosen"]
   } = {},
 ): Hub {
   return new Hub(new Store(root), options.wake ?? openCodeWaker(), {
@@ -67,6 +68,7 @@ export function createHub(
     staleMinutes: options.staleMinutes,
     nudgeCooldownMinutes: options.nudgeCooldownMinutes,
     wakeFallback: options.wakeFallback,
+    chosen: options.chosen,
     roots: openCodeRoots(),
     sessionInfo: openCodeSessionInfo(),
     probe: options.probe ?? openCodeProbe(),

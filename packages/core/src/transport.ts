@@ -1,5 +1,12 @@
 // The hub's HTTP routes, over whatever fetch the client has. Only what moved areas call.
-import type { BatchItem, HomeResponse, ReadRequest, SessionsResponse } from "@status-hub/contract"
+import type {
+  BatchItem,
+  HomeResponse,
+  ReadRequest,
+  SessionsResponse,
+  SettingsPatch,
+  SettingsResponse,
+} from "@status-hub/contract"
 
 export type FetchLike = (
   url: string,
@@ -74,9 +81,20 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`)
     return (await res.json()) as T
   }
+  const settings = async (path: string, method: string, body?: unknown) =>
+    (await (await call(path, method, body)).json()) as SettingsResponse
   const part = encodeURIComponent
   return {
     getHome: () => get<HomeResponse>("/api/home"),
+    // Throws an ApiError 404 on a hub from before Settings.
+    getSettings: () => settings("/api/settings", "GET"),
+    patchSettings: (patch: SettingsPatch) => settings("/api/settings", "PATCH", patch),
+    saveVoiceKey: (key: string) => settings("/api/settings/voice-key", "PUT", { key }),
+    removeVoiceKey: () => settings("/api/settings/voice-key", "DELETE"),
+    testVoiceKey: () => settings("/api/settings/voice-key/test", "POST"),
+    testPush: async (token: string): Promise<void> => {
+      await call("/api/push/test", "POST", { token })
+    },
     getSessions: async () =>
       (await (await call("/api/sessions", "GET")).json()) as SessionsResponse,
     // A lost call only leaves the mark where it was.

@@ -106,6 +106,27 @@ not stale and send no push; both are listed under the cards.
 - The viewer posts `{"action": "snooze" | "archive" | "end" | "restore" | "undo", "until": <time> | "reply"}` to
   `POST /api/workstreams/<id>/shelf`, behind the same Host and Origin guards as every write.
 
+## Settings and quiet times
+
+Settings are in the app (⋯ → Settings) and, without the device ones, in the browser at `/settings`.
+The hub keeps them in `settings.json`, so one change covers every device.
+
+- **Quiet days and hours**, and **Pause**. While quiet no push is sent. What comes in is held in
+  `held.json`; when quiet ends the hub sends one summary ("3 workstreams need you") counting only
+  what still needs you, or nothing if you chose that. Hours past midnight belong to the day they
+  start. The rules use one time zone, which follows the app's device when it is next opened.
+- **Events:** a workstream needs you (on), a workstream finishes (off).
+- **Voice:** the OpenAI key, languages and model. The key is write-only: it is tested, saved in
+  `voice-key.json` (mode 0600) and never sent back or logged. Without a saved key the server's own
+  is used. It can be changed or tested only by a request with a private host name and address
+  (loopback, private or tailnet ranges; `*.ts.net`, `*.local` and single-label names). The OpenAI
+  address is a server setting only.
+- **Agents:** the nudge delay and the undo time. The environment variables are the fallback.
+- **Test notification** reaches only the asking device and ignores quiet times.
+
+Routes, behind the same Host and Origin guards as every write: `GET`/`PATCH /api/settings`,
+`PUT`/`DELETE /api/settings/voice-key`, `POST /api/settings/voice-key/test`, `POST /api/push/test`.
+
 ## Batches
 
 The viewer sends the user's responses as one batch: every Ask answer, ActionRequired done and
@@ -216,8 +237,8 @@ button reads "Nudged 00:12" and is disabled. Nudges show in the page's Updates (
 - `POST /api/transcribe` `{ audio (base64), mime, seconds }` returns `{ text }`: at most 5 minutes and
   4 MB, webm, mp4, m4a, ogg, wav or mp3, one at a time, about 90 minutes of audio a day (in memory),
   nothing stored. It uses OpenAI `gpt-transcribe` with the key from `STATUS_HUB_OPENAI_API_KEY`, else
-  `OPENAI_API_KEY`, else `openaiApiKey` in `STATUS_HUB_CONFIG` or `<root>/config.json`, read at
-  start and never sent to the browser or logged. Without a key it answers 503.
+  `OPENAI_API_KEY`, else `openaiApiKey` in `STATUS_HUB_CONFIG` or `<root>/config.json`. A key saved in Settings comes before these. The key is never sent to a
+  client or logged. Without one it answers 503.
   `STATUS_HUB_TRANSCRIBE_MODEL` and `STATUS_HUB_OPENAI_BASE_URL` override the model and the API base.
   `STATUS_HUB_TRANSCRIBE_LANGUAGES` (or `transcribeLanguages` in the config file) is an optional
   comma-separated hint such as `en,fr`; without it the service detects the language.
@@ -538,8 +559,8 @@ exploration boards are archived in `docs/design/`.
 through `src/shared/bridge.ts` and works unchanged in a browser.
 
 With at least one phone registered, the hub sends one push when a workstream newly needs you (not
-for what already waited at start, and at most one a minute per workstream). The text is always
-"A workstream needs you"; it passes through Expo's push service and Apple, and names the
+for what already waited at start, and at most one a minute per workstream), and, if you turned that
+on, when one finishes; quiet times hold them (see Settings). The text is one fixed line or a count; it passes through Expo's push service and Apple, and names the
 workstream only by a salted hash that `/p/<hash>` resolves. With no registered phone the hub
 sends nothing outside.
 

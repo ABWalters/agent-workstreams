@@ -106,3 +106,29 @@ export const ASSET_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox
 // from the page itself. `sandbox allow-scripts` keeps it an opaque origin even if opened directly.
 export const HTML_CSP =
   "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; sandbox allow-scripts"
+
+// Names and addresses that only a private network answers to: loopback, private and tailnet
+// ranges, and names no public DNS serves.
+export function isPrivateName(name: string): boolean {
+  const host = normalize(name).replace(/^::ffff:/, "")
+  if (host.includes(":")) return host === "::1" || /^(f[cd]|fe[89ab])[0-9a-f]{0,2}:/.test(host)
+  const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host)
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])]
+    if (a === 127 || a === 10 || (a === 192 && b === 168) || (a === 169 && b === 254)) return true
+    return (a === 172 && b >= 16 && b <= 31) || (a === 100 && b >= 64 && b <= 127)
+  }
+  if (host === "") return false
+  return !host.includes(".") || /\.(ts\.net|local|lan|internal|home\.arpa|localhost)$/.test(host)
+}
+
+// Whether a request came in over a private network: by the name it asked for and the address it
+// came from. A Tailscale Funnel request is public, whatever its name.
+export function privateRequest(req: IncomingMessage): boolean {
+  const from = req.socket.remoteAddress
+  return (
+    isPrivateName(hostName(req.headers.host ?? "")) &&
+    (from === undefined || isPrivateName(from)) &&
+    req.headers["tailscale-funnel-request"] === undefined
+  )
+}

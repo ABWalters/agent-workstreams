@@ -15,7 +15,7 @@ import type { Waker } from "./wake.ts"
 export type DeskOptions = {
   root: string
   wake: Waker
-  holdMs: number
+  holdMs: () => number
   probe: SessionProbe
   roots: RootOf
   now: () => Date

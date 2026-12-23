@@ -12,6 +12,7 @@ import { mcpHandler } from "../mcp/handler.ts"
 import type { Push } from "../push/push.ts"
 import { isWorkstreamId } from "../store/ids.ts"
 import { ASSET_CSP, HTML_CSP, refuse, VIEWER_CSP } from "./security.ts"
+import { type SettingsService, settingsRoutes } from "./settings.ts"
 import { MAX_BODY_BYTES, Voice } from "./voice.ts"
 
 export type AppOptions = {
@@ -27,6 +28,8 @@ export type AppOptions = {
   voice?: Voice
   // Phone pushes; without it the token routes answer 404.
   push?: Push
+  // What Settings reads and writes; without it those routes answer 404.
+  settings?: SettingsService
 }
 
 const TYPES: Record<string, string> = {
@@ -63,12 +66,14 @@ export function createHandler({
   allowed,
   publicUrl,
   eventTiming,
-  voice = new Voice(null),
+  voice = new Voice(() => null),
   push,
+  settings,
 }: AppOptions) {
   // The events layer is shared by every MCP request, so a poll lease made by one request is found
   // by the next.
   const serveMcp = mcpHandler(hub, publicUrl, createEvents(hub, eventTiming))
+  const serveSettings = settings && settingsRoutes(settings, push)
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     try {
       const url = new URL(req.url ?? "/", "http://hub")
@@ -82,6 +87,8 @@ export function createHandler({
       if (path === "/mcp") return await serveMcp(req, res)
       if (path === "/events") return changes(req, res, hub)
       if (path === "/api/push/tokens" && push) return await pushTokens(req, res, push)
+      const answer = await serveSettings?.(req, path, () => readJson(req, 4096))
+      if (answer) return json(res, answer.status, answer.body)
       if (path.startsWith("/api/")) return await api(req, res, hub, url, voice)
       if (path.startsWith("/p/")) return pushed(res, push, path.slice(3))
       return viewer(res, viewerDir, path)

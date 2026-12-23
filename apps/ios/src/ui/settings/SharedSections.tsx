@@ -1,0 +1,94 @@
+// Voice to text and the agents' timings: kept by the hub, the same on every device.
+import type { SettingsPatch, SettingsResponse } from "@status-hub/contract"
+import { NUDGE_CHOICES, sayLanguages, UNDO_CHOICES } from "@status-hub/core"
+import { Alert, Linking } from "react-native"
+import { choose } from "./choose.ts"
+import { Row, Section } from "./pieces.tsx"
+import type { Device } from "./useDevice.ts"
+
+const KEY = { saved: "Set", server: "Set on the server", none: "Not set" }
+const MIC = { granted: "Allowed by iOS", denied: "Blocked", undetermined: "Not asked yet" }
+
+export function SharedSections(props: {
+  data: SettingsResponse
+  device: Device
+  name: string
+  off: boolean
+  save: (patch: SettingsPatch) => Promise<boolean>
+  openKey: () => void
+  openLanguages: () => void
+  askMic: () => void
+}) {
+  const { data, device, save } = props
+  const { settings, voiceKey } = data
+  const model = () =>
+    choose("Model", [
+      [`${data.defaultModel} (the hub’s default)`, () => void save({ model: data.defaultModel })],
+      [
+        "Another model…",
+        () =>
+          Alert.prompt("Model", "Type its name as OpenAI writes it.", (name) => {
+            if (name.trim()) void save({ model: name.trim() })
+          }),
+      ],
+    ])
+  const nudge = () =>
+    choose(
+      "Offer a nudge after",
+      NUDGE_CHOICES.map((m) => [`${m} minutes`, () => void save({ nudgeMinutes: m })]),
+    )
+  const undo = () =>
+    choose(
+      "Undo a send for",
+      UNDO_CHOICES.map((s) => [`${s} seconds`, () => void save({ undoSeconds: s })]),
+    )
+  return (
+    <>
+      <Section title="Voice" note="to text" off={props.off}>
+        <Row
+          label="OpenAI key"
+          {...(voiceKey.changedAt
+            ? {
+                note: `Changed ${new Date(voiceKey.changedAt).toLocaleDateString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                })}`,
+              }
+            : {})}
+          value={KEY[voiceKey.source]}
+          onPress={props.openKey}
+        />
+        <Row
+          label="Languages you speak"
+          value={sayLanguages(settings.languages)}
+          onPress={props.openLanguages}
+        />
+        <Row label="Model" value={settings.model} onPress={model} />
+        <Row
+          label="Microphone"
+          note={`${props.name} permission`}
+          value={MIC[device.mic]}
+          {...(device.mic === "granted"
+            ? {}
+            : {
+                onPress: device.mic === "denied" ? () => void Linking.openSettings() : props.askMic,
+              })}
+        />
+      </Section>
+      <Section title="Agents" off={props.off}>
+        <Row
+          label="Offer a nudge after"
+          note="When an agent has gone quiet"
+          value={`${settings.nudgeMinutes} minutes`}
+          onPress={nudge}
+        />
+        <Row
+          label="Undo a send for"
+          note="Before the agent gets it"
+          value={`${settings.undoSeconds} seconds`}
+          onPress={undo}
+        />
+      </Section>
+    </>
+  )
+}

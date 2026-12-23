@@ -1,6 +1,10 @@
-// The Expo push token of this phone. The app registers it on connecting, and so does the web page.
+// Notifications on this device: its permission, whether the user turned them off here, and its
+// Expo push token. iOS is asked only when the user turns them on.
 import Constants from "expo-constants"
 import * as Notifications from "expo-notifications"
+import Storage from "expo-sqlite/kv-store"
+
+const OFF = "push-off"
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -11,45 +15,75 @@ Notifications.setNotificationHandler({
   }),
 })
 
+export type Permission = "granted" | "denied" | "undetermined"
+
+export async function permission(): Promise<Permission> {
+  const current = await Notifications.getPermissionsAsync()
+  if (current.granted) return "granted"
+  return current.canAskAgain ? "undetermined" : "denied"
+}
+
+export const turnedOff = () => Storage.getItemSync(OFF) === "1"
+
 async function token(): Promise<string> {
   const projectId = Constants.expoConfig?.extra?.eas?.projectId
   if (typeof projectId !== "string") throw new Error("this build has no EAS project id")
   return (await Notifications.getExpoPushTokenAsync({ projectId })).data
 }
 
-// Asks for permission the first time; iOS remembers the answer.
+// The token, only if notifications are allowed and wanted here. Never asks.
 export async function pushToken(): Promise<string> {
-  const current = await Notifications.getPermissionsAsync()
-  const granted = current.granted || (await Notifications.requestPermissionsAsync()).granted
-  if (!granted) throw new Error("notifications are not allowed")
+  if (turnedOff()) throw new Error("notifications are off on this device")
+  if ((await permission()) !== "granted") throw new Error("notifications are not allowed")
   return token()
+}
+
+async function tell(origin: string, method: "POST" | "DELETE", value: string): Promise<void> {
+  const res = await fetch(`${origin}/api/push/tokens`, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token: value }),
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!res.ok) throw new Error(`the hub answered HTTP ${res.status}`)
 }
 
 // Best effort, on connecting to a hub: it must not depend on a page being opened.
 export async function register(origin: string): Promise<void> {
+  // An "off" the hub missed is told again.
+  if (turnedOff()) {
+    await unregister(origin)
+    return
+  }
   try {
-    await fetch(`${origin}/api/push/tokens`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: await pushToken() }),
-      signal: AbortSignal.timeout(5000),
-    })
+    await tell(origin, "POST", await pushToken())
   } catch {
-    // Refused, no project id or no hub: the next connection tries again.
+    // Off, not allowed, no project id or no hub: the next connection tries again.
   }
 }
 
-// Best effort, before the hub address is forgotten.
-export async function unregister(origin: string): Promise<void> {
+// The user's "on": asks iOS the first time. Throws why it did not work.
+export async function turnOn(origin: string): Promise<void> {
+  Storage.setItemSync(OFF, "0")
+  if ((await permission()) === "undetermined") await Notifications.requestPermissionsAsync()
+  if ((await permission()) === "granted") await tell(origin, "POST", await token())
+}
+
+// The user's "off", remembered so connecting does not register again.
+export async function turnOff(origin: string): Promise<void> {
+  Storage.setItemSync(OFF, "1")
+  if (!(await unregister(origin))) {
+    throw new Error("Off here. The hub did not answer, so it is told when you next open the app.")
+  }
+}
+
+// Best effort; false when the hub could not be told. Also used before the hub address is forgotten.
+export async function unregister(origin: string): Promise<boolean> {
   try {
-    if (!(await Notifications.getPermissionsAsync()).granted) return
-    await fetch(`${origin}/api/push/tokens`, {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: await token() }),
-      signal: AbortSignal.timeout(5000),
-    })
+    if ((await permission()) !== "granted") return true
+    await tell(origin, "DELETE", await token())
+    return true
   } catch {
-    // The hub drops the token itself once Expo reports the device gone, or makes way for newer.
+    return false
   }
 }
