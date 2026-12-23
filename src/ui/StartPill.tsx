@@ -4,7 +4,7 @@
 // are a draft, kept in this browser.
 
 import type { KnownSession } from "@status-hub/contract"
-import { createEffect, createSignal, on, onCleanup, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, on, onCleanup, Show } from "solid-js"
 import { Composer } from "./components/Composer.tsx"
 import { SessionList } from "./components/SessionList.tsx"
 import { Icon } from "./components/ui.tsx"
@@ -33,9 +33,10 @@ export function StartPill(props: { onSent: () => void }) {
   const canStart = () => state().canStart
   const error = () => state().error
   // Undo asks for the pill to open; a pill mounted later does not open for an old request.
+  const opens = createMemo(() => state().opens)
   createEffect(
     on(
-      () => state().opens,
+      opens,
       () => {
         setOpen(true)
       },

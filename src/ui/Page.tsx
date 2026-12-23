@@ -380,7 +380,7 @@ export function Page(props: { id: string }) {
             <>
               <Show when={workRun(block)?.first && workRun(block)}>
                 {(run) => (
-                  <div class="-mb-8">
+                  <div>
                     <WorkHead
                       workstream={v().workstream}
                       titles={run().blocks.map(workTitle)}
@@ -438,7 +438,7 @@ export function Page(props: { id: string }) {
                           New page
                         </span>
                       </Show>
-                      <Show when={v().stale}>
+                      <Show when={!v().stopped && v().stale}>
                         {(stale) => (
                           <NudgeButton
                             workstream={props.id}
