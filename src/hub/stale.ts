@@ -52,7 +52,7 @@ export function staleOf(input: StaleInput): Stale | null {
 // offers exactly four ways to answer, so the agent does one of them and does not invent work.
 export function nudgeText(title: string, id: string, idleMinutes: number): string {
   return [
-    `Workstreams nudge: "${title}" (${id}) has had no update from you for ${idleWords(idleMinutes)}. The user asks where it stands.`,
+    `Threadwrangler nudge: "${title}" (${id}) has had no update from you for ${idleWords(idleMinutes)}. The user asks where it stands.`,
     "Do exactly one:",
     "1. The work is done: call finish_workstream with a one-line summary.",
     "2. The user must act: put an ActionRequired block on the page.",

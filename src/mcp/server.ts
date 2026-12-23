@@ -44,11 +44,11 @@ const PEEK =
   "With peek: true the call only reads: it does not renew your lease, so it does not take answers from the agent working on the workstream. Use it to look at a workstream you do not own."
 const Peek = z.boolean().optional().describe("Read without renewing the lease.")
 
-export const INSTRUCTIONS = `Workstreams: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a workstream first.
+export const INSTRUCTIONS = `Threadwrangler: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a workstream first.
 
 Answers arrive as an "answers" event: subscribe when you open a workstream (help topic "listening"), then read them with get_responses. Images in replies: get_asset. Nudges: help "nudges".
 
-Write GitHub-flavoured Markdown, linking every reference, for a reader new to the work: help topic "markdown". Be brief, prune: topic "limits".
+Write GitHub-flavoured Markdown, linking every reference, for a reader new to the work: help topic "markdown". Be brief: topic "limits".
 
 Skills: "workstreams" (skill://workstreams/SKILL.md) and "workstream-cleanup" (skill://workstream-cleanup/SKILL.md); without MCP skills, use the prompts of the same names. Syntax and MDX rules: help.
 
@@ -90,7 +90,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     CARD_URI,
     {
       mimeType: CARD_MIME,
-      description: "Workstreams chat card",
+      description: "Threadwrangler chat card",
       _meta: { ui: { prefersBorder: true } },
     },
     async (uri) => ({
@@ -101,7 +101,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   server.registerTool(
     "help",
     {
-      description: `How to use Workstreams: the workflow, MDX blocks, asking the user, responses, images and diagrams, each with copyable examples. Call with a topic, or none to list them. Topics: ${topicNames()}.`,
+      description: `How to use Threadwrangler: the workflow, MDX blocks, asking the user, responses, images and diagrams, each with copyable examples. Call with a topic, or none to list them. Topics: ${topicNames()}.`,
       inputSchema: z.object({
         topic: z.string().optional().describe("A topic name from the description."),
       }),
