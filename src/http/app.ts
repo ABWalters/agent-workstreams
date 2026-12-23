@@ -153,7 +153,8 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
       if (req.method !== "POST") return json(res, 405, { error: "use POST" })
       const body = await readJson(req)
       const sent = await hub.desk.submit(body)
-      return json(res, 201, { request: sent.id, holdUntil: sent.holdUntil })
+      const holdMs = hub.holdLeft(sent.holdUntil)
+      return json(res, 201, { request: sent.id, holdUntil: sent.holdUntil, holdMs })
     }
     if (parts.length === 2 && req.method === "DELETE") {
       hub.desk.undo(parts[1] as string)
@@ -199,7 +200,8 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     const body = await readJson(req)
     const clientId = body.id === undefined ? undefined : String(body.id)
     const batch = hub.submitBatch(parts[1], body.items, clientId)
-    return json(res, 201, { batch: batch.id, holdUntil: batch.holdUntil })
+    const holdMs = hub.holdLeft(batch.holdUntil)
+    return json(res, 201, { batch: batch.id, holdUntil: batch.holdUntil, holdMs })
   }
   // The user asks the agent of an idle workstream for an update. 200 with the outcome, or 409
   // (not idle, finished) or 429 (nudged within the cooldown).

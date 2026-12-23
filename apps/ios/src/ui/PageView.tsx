@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
 import { reply as bridgeReply } from "../../../../packages/contract/src/bridge.ts"
 import { NativeComposer } from "../composer/NativeComposer.tsx"
+import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
 import { filterScript, hideChrome, type Move, move } from "../logic/chrome.ts"
 import { pageBottom } from "../logic/composer-layout.ts"
@@ -70,6 +71,9 @@ export function PageView({ path, onHome, onPage }: Props) {
     )
     return next
   }
+  const here = idOf(address) ?? null
+  const pill = useSendPill(here)
+  const snack = pill && <SendSnack pill={pill} here={here} />
   if (failed) {
     return <Problem message={failed} onRetry={() => setFailed(null)} onChange={change} />
   }
@@ -155,6 +159,7 @@ export function PageView({ path, onHome, onPage }: Props) {
           offset={{ opened: insets.bottom }}
         >
           <View style={{ paddingBottom: insets.bottom }}>
+            {snack}
             <View onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
               <NativeComposer
                 key={reply.workstream}
@@ -166,6 +171,12 @@ export function PageView({ path, onHome, onPage }: Props) {
             </View>
           </View>
         </KeyboardStickyView>
+      )}
+      {/* Until the page speaks there is no composer to sit on. */}
+      {!(reply && shown) && (
+        <View pointerEvents="box-none" style={[styles.composer, { bottom: insets.bottom }]}>
+          {snack}
+        </View>
       )}
     </View>
   )

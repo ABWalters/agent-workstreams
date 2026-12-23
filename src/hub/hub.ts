@@ -108,6 +108,8 @@ export type Change = {
 export type HubOptions = {
   // How long a submitted batch can still be undone before the session is woken.
   holdMs?: number
+  // How much longer than the hold a send waits, so an Undo tapped as the ring ends still counts.
+  graceMs?: number
   // How long a session keeps answers for a workstream after its last call about it.
   leaseMs?: number
   // Wake the owning session directly when a batch has no listener (default true). With false, a
@@ -154,6 +156,7 @@ export class Hub {
   // Agent writes per workstream, in this process: a write during a wake acknowledges its send.
   private writes = new Map<string, number>()
   private readonly baseHoldMs: number
+  private readonly graceMs: number
   private readonly leaseMs: number
   private readonly wakeFallback: boolean
   private readonly baseStaleMs: number
@@ -176,6 +179,7 @@ export class Hub {
     options: HubOptions = {},
   ) {
     this.baseHoldMs = options.holdMs ?? DEFAULT_HOLD_MS
+    this.graceMs = options.graceMs ?? 0
     this.chosen = options.chosen ?? (() => ({}))
     this.leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS
     this.wakeFallback = options.wakeFallback ?? true
@@ -196,6 +200,7 @@ export class Hub {
       root: store.root,
       wake,
       holdMs: () => this.holdMs,
+      graceMs: this.graceMs,
       probe: options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" })),
       roots: this.roots,
       now: this.now,
@@ -210,6 +215,16 @@ export class Hub {
           return { owner: page.owner, holder: page.holder }
         }),
     })
+  }
+
+  // What is left of a hold, for a client whose clock may differ.
+  holdLeft(holdUntil: string): number {
+    return Math.max(0, Date.parse(holdUntil) - this.now().getTime())
+  }
+
+  // Holds that ended before this are over, grace and all.
+  private holdCutoff(): string {
+    return new Date(this.now().getTime() - this.graceMs).toISOString()
   }
 
   private get holdMs(): number {
@@ -870,7 +885,7 @@ export class Hub {
     this.changed(id, { id: batchId, state: "landed" })
     this.holds.set(
       batchId,
-      setTimeout(() => void this.send(id, batchId), Math.max(0, this.holdMs)),
+      setTimeout(() => void this.send(id, batchId), Math.max(0, this.holdMs + this.graceMs)),
     )
     return batch
   }
@@ -906,7 +921,7 @@ export class Hub {
     const batch = this.getBatch(batchId)
     if (!batch) throw notFound(`batch "${batchId}"`)
     if (batch.state === "undone") return
-    if (batch.state !== "held" || this.now() >= new Date(batch.holdUntil)) {
+    if (batch.state !== "held" || this.holdCutoff() >= batch.holdUntil) {
       throw new HubError(`batch "${batchId}" was already sent; it can no longer be undone`, 409)
     }
     this.cancelHold(batchId)
@@ -1138,7 +1153,7 @@ export class Hub {
   ): Promise<AnswersRead> {
     const page = this.page(workstream)
     if (page.state === "finished") throw new HubError(`workstream "${workstream}" is finished`, 409)
-    const due = this.now().toISOString()
+    const due = this.holdCutoff()
     for (const batch of this.store.readBatches(workstream)) {
       if (batch.nudge) continue
       const ready =
@@ -1245,7 +1260,7 @@ export class Hub {
     const picked = new Map<string, Set<string>>()
     const found = ids
       .flatMap((id) => {
-        const now = this.now().toISOString()
+        const now = this.holdCutoff()
         const held = new Set(
           this.store
             .readBatches(id)
@@ -1276,7 +1291,7 @@ export class Hub {
   // Decision (hub/settle.ts). The question as asked is archived, and the send keeps its labels.
   // Not an agent write: it acknowledges nothing and leaves the page's age as it was.
   private settleAnswered(id: string, blocks: Set<string | null>): void {
-    const now = this.now().toISOString()
+    const now = this.holdCutoff()
     const held = new Set(
       this.store
         .readBatches(id)
