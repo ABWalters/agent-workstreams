@@ -1,0 +1,557 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A loader for the opening page</title><style>@font-face{font-family:"Newsreader";font-weight:100 900;src:url(../fonts/newsreader-latin-opsz-normal.woff2) format("woff2")}@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2")}:root{--ink:#1d1a17;--mut:#63666e;--bd:#e4e4e7;--bds:#d4d4d8;--ag:oklch(.503 .192 272);--serif:"Newsreader",Georgia,serif;--sans:"Hanken Grotesk",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+main{width:min(100%,1320px);margin:auto;padding:56px 32px 96px}
+.intro{max-width:720px}
+.intro h1,.sec>h2{font-family:var(--serif);font-weight:500;letter-spacing:-.015em;margin:0;text-wrap:balance}
+.intro h1{font-size:44px;line-height:1.08}
+.intro p{font-size:18px;margin:16px 0 0}
+.sec{margin-top:72px}.sec>h2{font-size:30px;line-height:1.15}
+.sec>p{max-width:680px;margin:8px 0 0;color:var(--mut)}
+.bar{position:sticky;top:0;z-index:5;background:#fff;display:flex;flex-wrap:wrap;gap:8px 14px;padding:14px 0;margin-top:32px;border-bottom:1px solid var(--bd)}
+.seg{display:inline-flex;background:#f4f4f5;border-radius:99px;padding:3px}
+.seg button,#replay{font:500 14px/1 var(--sans);border:0;background:none;color:var(--mut);border-radius:99px;padding:0 13px;height:34px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgb(20 16 10/.12)}
+#replay{background:var(--ink);color:#fff;height:40px;padding:0 18px}
+button:focus-visible{outline:2px solid var(--ag);outline-offset:2px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:28px;justify-items:center}
+.trio[data-wide=true] article:nth-child(2){order:-1}
+.trio[data-wide=true]{grid-template-columns:minmax(0,1fr)}
+.trio article{width:100%;max-width:390px;display:flex;flex-direction:column}
+.trio[data-wide=true] article{max-width:1180px}
+.trio h3{font:500 24px/1.2 var(--serif);margin:0 0 2px}
+.trio h3 span{font:600 13px/1 var(--sans);background:var(--ink);color:#fff;border-radius:99px;padding:5px 10px;margin-left:8px;vertical-align:4px}
+.trio article>p{margin:0 0 14px;color:var(--mut);min-height:75px}.trio[data-wide=true] article>p{min-height:0}
+.trade{margin:16px 0 0;padding:0;list-style:none;font-size:15px}.trade li{padding:8px 0;border-top:1px solid var(--bd)}.trade b{font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 24px;margin-top:28px}
+.wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 24px;margin-top:36px}
+figure{margin:0;min-width:0}figcaption{font-size:14px;line-height:1.45;color:var(--mut);margin-top:12px}figcaption b{display:block;color:var(--ink);font-weight:600;font-size:15px}
+.axis{margin-top:28px;border-left:2px solid var(--bds);padding:0;list-style:none;max-width:760px;margin-left:6px}
+.axis li{position:relative;padding:0 0 22px 26px}.axis li:last-child{padding-bottom:0}
+.axis li:before{content:"";position:absolute;left:-7px;top:7px;width:12px;height:12px;border-radius:9px;background:#fff;border:2px solid var(--ink)}
+.axis b{font-weight:600}.axis p{margin:2px 0 0;color:var(--mut)}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 56px;margin-top:20px}.notes h3{font:600 17px/1.3 var(--sans);margin:12px 0 6px}
+.notes ul,.qs{margin:0;padding-left:20px}.notes li,.qs li{margin:7px 0}.qs{max-width:720px;margin-top:14px}
+code{font:.88em ui-monospace,monospace}
+
+/* The product, in its own tokens. Dark values are the chat card's. */
+.frame{--background:#fff;--foreground:oklch(.22 .008 70);--muted:#f4f4f5;--muted-foreground:#6b6e76;--border:#e4e4e7;--border-strong:#d4d4d8;--primary:oklch(.21 .006 70);--on-primary:oklch(.985 .003 85);--agent:oklch(.503 .192 272);--on-agent:#fff;--track:#e0e0e4;
+ position:relative;display:flex;overflow:hidden;background:var(--background);color:var(--foreground);font:400 15px/1.55 var(--sans);border:1px solid var(--bds);zoom:var(--z,1);text-align:left}
+.frame[data-theme=dark]{--background:oklch(.225 .005 70);--foreground:oklch(.95 .004 85);--muted:oklch(.29 .005 70);--muted-foreground:oklch(.735 .008 80);--border:oklch(.32 .005 70);--border-strong:oklch(.42 .006 70);--primary:oklch(.95 .004 85);--on-primary:oklch(.2 .006 70);--agent:oklch(.68 .15 272);--on-agent:oklch(.17 .01 272);--track:oklch(.36 .006 70);border-color:transparent}
+.web,.app{width:390px;height:760px;border-radius:36px}.desk{width:1180px;height:720px;border-radius:14px}.ipad{width:1100px;height:760px;border-radius:26px}
+.pane{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;flex:none}.top.end{justify-content:flex-end;height:64px}
+.desk .top{padding:0 78px}.desk .act{position:absolute;right:17px}
+.app .top{height:60px}
+.back{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500;color:var(--muted-foreground)}.all{height:44px}
+.brand{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.act{width:30px;height:30px;border-radius:50%;display:grid;place-items:center}.act:after{content:"";width:8px;height:8px;border-radius:50%;background:var(--border-strong)}
+.sb{height:46px;padding:12px 34px 0;display:flex;justify-content:space-between;align-items:center;font-size:15px}.sb i{width:24px;height:11px;border-radius:4px;border:1px solid var(--muted-foreground);background:linear-gradient(90deg,var(--foreground) 65%,transparent 0) content-box;padding:1.5px}
+.glass{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--background);border:1px solid var(--border);box-shadow:0 4px 14px rgb(20 16 10/.08)}
+.col{padding:6px 16px 0;width:100%}.app .col{padding:8px 24px 0}.desk .col{max-width:792px;margin:auto;margin-top:0;padding-inline:16px}.ipad .col{max-width:712px;margin:0 auto;padding-inline:32px}
+.frame h1{font:500 32px/1.12 var(--serif);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.stage{position:relative;margin-top:14px}
+.content,.dock{visibility:hidden}.ready .content,.ready .dock{visibility:visible}
+.content h1{margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px;border-radius:99px;background:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--agent);position:relative}
+.pillrow{height:26px}
+.lede{font:400 19px/1.4 var(--serif);color:var(--muted-foreground);margin:10px 0 0}
+.content h2{font:500 22px/1.25 var(--serif);margin:26px 0 0}.content ul{margin:8px 0 0;padding-left:20px}.content li{margin:4px 0}
+.ask{border:1px solid var(--border);border-radius:18px;padding:16px 20px 6px;margin-top:22px}.ask small{color:var(--muted-foreground);font-size:13px}.ask h3{font:500 19px/1.35 var(--serif);margin:6px 0 10px}
+.ask label{display:flex;align-items:center;gap:12px;height:44px;border-top:1px solid var(--border);font-weight:500}.ask label i{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border-strong)}
+.dock{position:absolute;left:16px;right:16px;bottom:18px;height:56px;border-radius:28px;border:1px solid var(--border);background:var(--background);box-shadow:0 8px 26px rgb(20 16 10/.1);display:flex;align-items:center;gap:12px;padding:0 6px 0 16px;color:var(--muted-foreground)}
+.dock span{display:flex;gap:14px}.dock em{font-style:normal;flex:1;white-space:nowrap;overflow:hidden}.dock b{height:44px;border-radius:22px;padding:0 18px;display:flex;align-items:center;background:var(--agent);color:var(--on-agent);font-weight:600;font-size:14px}
+.desk .dock{left:50%;right:auto;width:760px;margin-left:-380px}.ipad .dock{left:32px;right:32px}
+aside{width:350px;flex:none;border-right:1px solid var(--border);padding:22px 12px}aside h4{font:600 15px/1 var(--sans);margin:4px 10px 18px}
+.item{display:flex;gap:12px;align-items:center;padding:9px 10px;border:1px solid transparent;border-radius:12px}.item.on{border-color:var(--border-strong)}.item span{min-width:0;display:grid;line-height:1.35}.item b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item small{font-size:13px;color:var(--muted-foreground)}
+
+/* The loaders. */
+.loader{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
+.art{position:absolute;inset:0;overflow:visible;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.track{stroke:var(--track);transition:stroke .3s}.trail{opacity:.28}.t2{opacity:.4}.t3{opacity:.85}
+.mover,.moon,.knot{position:absolute;left:0;top:0;will-change:transform}.mover .orb,.brand .orb,.item .orb{display:block;flex:none}
+.mover .orb{transition:filter .3s,opacity .3s}
+.dead .mover .orb{filter:saturate(.12);opacity:.68}
+.moon{width:11px;height:11px;margin:-5.5px;border-radius:50%;background:var(--foreground)}.dead .moon{background:var(--border-strong)}
+.pulse{opacity:0}
+.dA .art{stroke-width:2}
+.knot{width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--foreground)}
+.mesh{transform-box:view-box;transform-origin:50% 50%}
+.say{position:absolute;left:0;right:0}.say p{margin:0;max-width:440px}.say span{color:var(--muted-foreground)}.say h2{font:500 24px/1.2 var(--serif);margin:0 0 6px}
+.say button{font:600 14px/1 var(--sans);height:44px;border-radius:99px;padding:0 20px;margin-top:16px;cursor:pointer;border:1px solid transparent}
+.say .out{background:none;color:inherit;border-color:var(--border-strong)}.say .ink{background:var(--primary);color:var(--on-primary)}.say .link{background:none;color:var(--muted-foreground);padding:0 16px;font-weight:500}
+
+@media(max-width:1000px){.trio article:nth-child(2){order:-1}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trio:not([data-wide=true]){grid-template-columns:minmax(0,1fr);gap:56px}.trio article>p{min-height:0}}
+@media(max-width:700px){main{padding:32px 16px 64px}.intro h1{font-size:34px}.wide,.notes{grid-template-columns:minmax(0,1fr)}.grid{gap:28px 14px}.bar{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px}.seg,#replay{flex:none}.frame{border-radius:28px}}
+</style><body><main><header class="intro"><h1>A loader for the opening page</h1>
+<p>Today the web page shows the word “Loading…”, and the iPhone app shows a blank page. Here are three animated loaders made from the product’s own orb, rows and marks. They run live below.</p>
+<p><b>Recommended: One line.</b> The workstream’s orb rolls along and draws the rows of the page where the text will be. When the page is ready, the orb pulls the line in and becomes the dot of the status pill.</p></header>
+<section class="sec" style="margin-top:0"><div class="bar"><div class="seg" role="group" aria-label="surface"><button data-set="surface=web">Web, phone</button><button data-set="surface=app">iPhone app</button><button data-set="surface=desk">Web, desktop</button><button data-set="surface=ipad">iPad app</button></div><div class="seg" role="group" aria-label="scene"><button data-set="scene=usual">Usual</button><button data-set="scene=quick">Fast, 0.2 s</button><button data-set="scene=slow">Slow, 9 s</button><button data-set="scene=failed">Fails</button></div><div class="seg" role="group" aria-label="theme"><button data-set="theme=light">Light</button><button data-set="theme=dark">Dark</button></div><div class="seg" role="group" aria-label="known"><button data-set="known=home">From Home</button><button data-set="known=link">From a link</button></div><div class="seg" role="group" aria-label="motion"><button data-set="motion=full">Full motion</button><button data-set="motion=reduced">Reduced</button></div><div class="seg" role="group" aria-label="speed"><button data-set="speed=1">1×</button><button data-set="speed=0.25">¼ speed</button></div><button id="replay">Play again</button></div><div class="trio"><article><h3>Orbit</h3><p>The orb from Home, larger, with three moons that gather and spread. The moons then fly to the start of each block.</p><div data-dir="A"></div><ul class="trade"><li><b>Good:</b> the boldest picture, and close to the chat card.</li><li><b>Weak:</b> it sits apart from the page. In the chat card a moon means an open item, so three moons can read as “3 need you”.</li></ul></article><article><h3>One line<span>Recommended</span></h3><p>The orb draws the rows in one stroke, then goes back up the margin and draws them again. The line never stops at a false “90%”.</p><div data-dir="B"></div><ul class="trade"><li><b>Good:</b> it is where the text will be, so your eyes do not move. A cut line shows a failure without red.</li><li><b>Weak:</b> it is the widest motion of the three, so it needs the 0.3 s delay.</li></ul></article><article><h3>Strands</h3><p>Our mark, one hub and three spokes, grows out of the orb. Each pulse travels down a strand and lights a row.</p><div data-dir="C"></div><ul class="trade"><li><b>Good:</b> calm, and it says “several things come from one place”.</li><li><b>Weak:</b> it looks like work in progress by the agent, more than a page that is opening.</li></ul></article></div></section><section class="sec"><h2>One line, in every state</h2><p>If you come from Home, the title is already known, so it shows at once and stays in place. From a link, only the address is known. That is enough for the orb’s colours.</p><div class="grid"><figure><div data-surface="web" data-state='{"hold": "blank"}'></div><figcaption><b>0 to 0.3 s</b>Title only. Most openings should end here and show no loader.</figcaption></figure><figure><div data-surface="web" data-state='{"hold": "run"}'></div><figcaption><b>From 0.3 s</b>The loader fades in under the title.</figcaption></figure><figure><div data-surface="web" data-state='{"hold": "run", "known": false}'></div><figcaption><b>From a link</b>No title yet, so the line starts at the top.</figcaption></figure><figure><div data-surface="web" data-state='{"hold": "run", "theme": "dark"}'></div><figcaption><b>Dark</b>The dark colours of the chat card. The product has no dark theme yet.</figcaption></figure><figure><div data-surface="web" data-state='{"hold": "slow"}'></div><figcaption><b>After 5 s</b>The line keeps moving. Words and a retry come in below it.</figcaption></figure><figure><div data-surface="app" data-state='{"hold": "failed"}'></div><figcaption><b>Failed, in the app</b>The orb stops, loses its colour, and the line ends there.</figcaption></figure><figure><div data-surface="web" data-state='{"hold": "offline", "theme": "dark"}'></div><figcaption><b>Offline</b>The same stop. It starts again by itself.</figcaption></figure><figure><div data-surface="web" data-state='{"hold": "run", "reduced": true}'></div><figcaption><b>Reduced motion</b>Nothing moves, so the word “Opening…” does the work.</figcaption></figure></div><div class="wide"><figure><div data-surface="desk" data-state='{"hold": "run"}'></div><figcaption><b>Desktop</b>The line is at most 600 px wide. Text rows can be wider.</figcaption></figure><figure><div data-surface="ipad" data-state='{"hold": "run", "theme": "dark"}'></div><figcaption><b>iPad, dark</b>Only the page side loads. The list stays usable.</figcaption></figure></div></section><section class="sec"><h2>From the line to the page</h2><p>It takes 0.45 s in total, but the first words are readable after about 0.25 s and you can tap and scroll from the start. Set ¼ speed above to see it move.</p><div class="grid"><figure><div data-surface="web" data-state='{"hold": "run", "freeze": 0}'></div><figcaption><b>0 ms</b>The page arrives. The orb stops where it is.</figcaption></figure><figure><div data-surface="web" data-state='{"hold": "run", "freeze": 120}'></div><figcaption><b>120 ms</b>The line goes back into the orb. The rows start to show.</figcaption></figure><figure><div data-surface="web" data-state='{"hold": "run", "freeze": 290}'></div><figcaption><b>290 ms</b>The orb moves to the status pill and shrinks.</figcaption></figure><figure><div data-surface="web" data-state='{"hold": "run", "freeze": 520}'></div><figcaption><b>450 ms</b>The orb is now the status dot. Nothing has moved on the page.</figcaption></figure></div></section><section class="sec"><h2>When each thing happens</h2><ol class="axis">
+<li><b>0 s, the tap</b><p>The page’s top bar, and the title if Home knows it. No loader.</p></li>
+<li><b>0.3 s</b><p>The loader fades in over 0.24 s. There is no minimum time: if the page arrives at 0.35 s, only a faint trace was visible, and nobody waits for an animation.</p></li>
+<li><b>5 s</b><p>“Still opening. The hub is slow to answer.” with an outlined “Try again”. The line keeps its speed.</p></li>
+<li><b>20 s, or an error</b><p>The orb stops. “This page did not open.” with “Try again”. The web read has no time limit today, so this adds one.</p></li>
+<li><b>Page ready, at any time</b><p>The content wins at once, also over the slow message. A finished page has no status dot, so there the orb fades out.</p></li></ol></section>
+<section class="sec"><h2>To build it</h2><div class="notes"><div><h3>Web</h3><ul>
+<li>Put the loader in <code>index.html</code>, so it can start before the scripts arrive. The delay is an animation delay.</li>
+<li>Home keeps the tapped title in <code>sessionStorage</code> for the next page, because the link is a full page load.</li>
+<li>Replace the “Loading…” line in <code>Page.tsx</code>, and give a failed first read its own screen. It has none today.</li>
+<li>Only the first open uses it. A live update never shows a loader.</li></ul></div>
+<div><h3>iPhone and iPad</h3><ul>
+<li>Draw it natively over the web view, from the tap until the page first speaks to the app. The web loader stays off there, so there is only ever one.</li>
+<li>It uses Reanimated, which the app has, and needs <code>react-native-svg</code>, which it does not have yet.</li>
+<li>The failed state takes the place of the full-screen “Can’t open the hub” and keeps “Change hub address”.</li></ul></div>
+<div><h3>Accessibility</h3><ul><li>The drawing is hidden from screen readers. They hear “Opening” and the title once at 0.3 s, then the slow or failed words.</li>
+<li>Reduced motion: a still drawing, the word “Opening…”, and 0.12 s fades.</li></ul></div>
+<div><h3>Rule to change in DESIGN.md</h3><ul><li>“Orbs mark identity, not state” allows an orb only in the brand mark and on Home. This adds one place: the page while it opens. The orb is still the workstream’s identity, and it is gone when the page is there.</li></ul></div></div></section>
+<section class="sec"><h2>Two questions</h2><ol class="qs"><li>One line, Orbit or Strands? I recommend One line.</li><li>May the app add <code>react-native-svg</code>? I recommend yes. Without it, the app would need a simpler drawing than the web.</li></ol></section></main><script>// Live loader directions for the page of a workstream. Everything runs on the Web Animations API with
+// sampled keyframes, so the same samples can drive a native view.
+const NS = "http://www.w3.org/2000/svg"
+const TINT = {
+  cobalt: "#4352cf", indigo: "#262c8a", sky: "#5db3f2", violet: "#8b6cf0",
+  ice: "#dfe8ff", teal: "#33c2ae", coral: "#ff8a6b", ink: "#1f2330",
+}
+const BLUES = ["cobalt", "sky", "violet", "indigo"]
+const ACCENTS = ["teal", "coral"]
+// packages/core/src/orb-mix.ts, unchanged: the id alone gives the colours.
+function mixFor(id) {
+  let h = 0x811c9dc5
+  for (const ch of id) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0
+  h = (h ^ (h >>> 16)) >>> 0
+  const core = BLUES[h % 4]
+  let sweep = BLUES[(h >>> 2) % 4]
+  if (sweep === core) sweep = BLUES[(BLUES.indexOf(core) + 2) % 4]
+  const glint = (h >>> 4) & 1 ? ACCENTS[(h >>> 5) & 1] : BLUES[(BLUES.indexOf(core) + 1) % 4]
+  return { core, sweep, glint, angle: (h >>> 8) % 360 }
+}
+let uid = 0
+function orb(mix, size) {
+  const u = `o${uid++}`
+  const g = (n) => `<radialGradient id="${u}${n}"><stop stop-color="${TINT[n]}"/><stop offset=".55" ` +
+    `stop-color="${TINT[n]}" stop-opacity=".75"/><stop offset="1" stop-color="${TINT[n]}" stop-opacity="0"/></radialGradient>`
+  const names = [...new Set([mix.sweep, mix.glint, "ice"])]
+  const k = size >= 32 ? 1 : size >= 24 ? 0.65 : 0.3
+  return `<svg class="orb" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true"><defs>
+  <clipPath id="${u}c"><circle cx="24" cy="24" r="23"/></clipPath>${names.map(g).join("")}
+  <linearGradient id="${u}s" x1=".15" y1=".1" x2=".85" y2=".95"><stop stop-color="#fff" stop-opacity=".22"/>
+  <stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="${TINT.ink}" stop-opacity=".38"/></linearGradient>
+  <filter id="${u}n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="7"/>
+  <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 ${-1.4 * k} ${1.1 * k}"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>
+  <g clip-path="url(#${u}c)"><circle cx="24" cy="24" r="23" fill="${TINT[mix.core]}"/><g transform="rotate(${mix.angle} 24 24)"><g class="mesh">
+  <circle cx="12" cy="14" r="25" fill="url(#${u}${mix.sweep})"/><circle cx="38" cy="34" r="21" fill="url(#${u}${mix.glint})"/>
+  <circle cx="31" cy="8" r="15" fill="url(#${u}ice)" opacity=".55"/></g></g>
+  <circle cx="24" cy="24" r="23" fill="url(#${u}s)"/><rect width="48" height="48" fill="#fff" filter="url(#${u}n)" opacity=".2"/></g></svg>`
+}
+
+const el = (html) => {
+  const t = document.createElement("template")
+  t.innerHTML = html.trim()
+  return t.content.firstElementChild
+}
+const path = (cls, d) => `<path class="${cls}" d="${d}" pathLength="1000"/>`
+const N = 120
+const range = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n))
+const smooth = (x) => x * x * (3 - 2 * x)
+const move = (x, y, s = 1) => `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${s})`
+
+/* ---------- B: One line ---------- */
+function lineLoader(host, { W, mix, anim, desk }) {
+  const g = desk ? 48 : 42, r = g / 2, y = 14
+  const R1 = W - r - 8, L1 = 34 + r, R2 = Math.round(W * 0.66)
+  const [y1, y2, y3] = [y + g, y + 2 * g, y + 3 * g]
+  const d = `M${r} ${y}H${R1}A${r} ${r} 0 0 1 ${R1} ${y1}H${L1}A${r} ${r} 0 0 0 ${L1} ${y2}H${R2}` +
+    `A${r} ${r} 0 0 1 ${R2} ${y3}H${r}A${r - 2} ${r - 2} 0 0 1 2 ${y3 - r + 2}V${y + r - 2}A${r - 2} ${r - 2} 0 0 1 ${r} ${y}Z`
+  const H = y3 + 14, size = desk ? 26 : 24
+  host.style.height = `${H}px`
+  host.innerHTML = `<svg class="art" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${path("track", d)}
+    <g style="stroke:${TINT[mix.core]}">${path("trail t1", d)}${path("trail t2", d)}${path("trail t3", d)}</g></svg>
+    <div class="mover" style="width:${size}px;height:${size}px;margin:${-size / 2}px">${orb(mix, size)}</div>`
+  const track = host.querySelector(".track"), mover = host.querySelector(".mover")
+  const trails = [...host.querySelectorAll(".trail")], TL = [250, 160, 80]
+  const total = track.getTotalLength()
+  const at = (p) => track.getPointAtLength((((p % 1000) + 1000) % 1000) / 1000 * total)
+  // Four legs (row plus its turn). Each eases a little, so a row reads as one stroke of a pen.
+  const turn = Math.PI * r
+  const legs = [R1 - r + turn, R1 - L1 + turn, R2 - L1 + turn]
+  legs.push(total - legs[0] - legs[1] - legs[2])
+  const time = legs.map((l) => Math.sqrt(l)), sum = time.reduce((a, b) => a + b)
+  const pos = (u) => {
+    let t = u * sum, p = 0
+    for (let i = 0; i < 4; i++) {
+      if (t <= time[i] || i === 3) {
+        const x = Math.min(1, t / time[i])
+        return Math.min(1000, ((p + legs[i] * (x * 0.55 + smooth(x) * 0.45)) / total) * 1000)
+      }
+      t -= time[i]; p += legs[i]
+    }
+  }
+  const seg = (end, len) => ({ strokeDasharray: `${len.toFixed(2)} ${(1000 - len).toFixed(2)}`, strokeDashoffset: (len - end).toFixed(2) })
+  const dur = desk ? 3800 : 3400
+  let live = [], first
+  const still = (p, len) => {
+    const c = at(p)
+    mover.style.transform = move(c.x, c.y)
+    Object.assign(track.style, seg(p, len))
+    trails.forEach((t) => (t.style.opacity = 0))
+  }
+  const now = () => {
+    if (!first) return { p: 1000, drawn: 1000 }
+    const t = first.currentTime ?? 0
+    return t < dur ? { p: pos(t / dur), drawn: pos(t / dur) } : { p: pos((t % dur) / dur), drawn: 1000 }
+  }
+  return {
+    size,
+    height: H,
+    mover,
+    start(skip = 0) {
+      const orbAt = range(N, (u) => { const c = at(pos(u)); return { transform: move(c.x, c.y) } })
+      first = anim(mover, orbAt, { duration: dur, iterations: Infinity })
+      const draw = anim(track, range(N, (u) => seg(pos(u), Math.max(0.01, pos(u)))), { duration: dur, fill: "forwards" })
+      live = [first, draw]
+      trails.forEach((t, i) => {
+        const T = TL[i]
+        live.push(anim(t, range(N, (u) => seg(pos(u), Math.max(0.01, Math.min(T, pos(u))))), { duration: dur }))
+        live.push(anim(t, range(N, (u) => seg(pos(u), T)), { duration: dur, iterations: Infinity, delay: dur }))
+      })
+      if (skip) live.forEach((a) => (a.currentTime = skip))
+    },
+    still() { first = null; still(140, 1000) },
+    // Content is here: the line is reeled in to the orb, then the orb lands on the status dot.
+    resolve(dot) {
+      const { p, drawn } = now(), c = at(p)
+      live.forEach((a) => a.cancel())
+      still(p, drawn)
+      anim(track, range(24, (u) => ({ ...seg(p, Math.max(0.01, drawn * (1 - u * u))), opacity: 1 - 0.75 * u })), { duration: 220, fill: "forwards" })
+      land(mover, c, dot, size, anim, 140)
+    },
+    // The line stops part way through the third row, and the rest of it is gone.
+    fail(instant) {
+      const { p, drawn } = now(), stop = ((legs[0] + legs[1] + (R2 - L1) * 0.52) / total) * 1000
+      live.forEach((a) => a.cancel())
+      first = null
+      still(stop, stop)
+      host.classList.add("dead")
+      if (instant) return
+      const go = (stop - p + 1000) % 1000
+      const ease = (u) => 1 - (1 - u) ** 3
+      anim(mover, range(60, (u) => { const c = at(p + go * ease(u)); return { transform: move(c.x, c.y) } }), { duration: 700 })
+      anim(track, range(60, (u) => seg(p + go * ease(u), drawn + (stop - drawn) * ease(u))), { duration: 700 })
+    },
+  }
+}
+
+// The orb shrinks into the 8 px dot of the status pill and gives its place to it.
+function land(mover, from, dot, size, anim, delay) {
+  if (!dot) return anim(mover, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" })
+  anim(mover, [
+    { transform: move(from.x, from.y), opacity: 1 },
+    { transform: move(dot.x, dot.y, 10 / size), opacity: 1, offset: 0.86 },
+    { transform: move(dot.x, dot.y, 8 / size), opacity: 0 },
+  ], { duration: 300, delay, easing: "cubic-bezier(.3,.1,.2,1)", fill: "both" })
+}
+
+/* ---------- A: Orbit ---------- */
+function orbitLoader(host, { W, mix, anim, desk }) {
+  const H = desk ? 250 : 236, cx = W / 2, cy = H / 2, R = 62, size = 68
+  host.style.height = `${H}px`
+  host.innerHTML = `<svg class="art" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <path class="track ring" d="M${cx} ${cy - R}a${R} ${R} 0 0 1 0 ${2 * R}a${R} ${R} 0 0 1 0 ${-2 * R}" pathLength="1000"/></svg>
+    <div class="mover" style="width:${size}px;height:${size}px;margin:${-size / 2}px;transform:${move(cx, cy)}">${orb(mix, size)}</div>
+    ${[0, 1, 2].map(() => `<i class="moon"></i>`).join("")}`
+  const ring = host.querySelector(".ring"), mover = host.querySelector(".mover"), moons = [...host.querySelectorAll(".moon")]
+  const dur = 2800
+  // The three moons share a lap but not a pace: they gather, then spread out again.
+  const angle = (i, u) => u * 2 * Math.PI - Math.PI / 2 + i * 0.36 + (i - 1) * 0.95 * Math.sin(Math.PI * u) ** 2
+  const at = (i, u) => ({ x: cx + R * Math.cos(angle(i, u)), y: cy + R * Math.sin(angle(i, u)) })
+  let live = [], first
+  const place = (u) => moons.forEach((m, i) => { const c = at(i, u); m.style.transform = move(c.x, c.y) })
+  place(0.5)
+  return {
+    size, height: H, mover,
+    start(skip = 0) {
+      live = moons.map((m, i) => anim(m, range(N, (u) => { const c = at(i, u); return { transform: move(c.x, c.y) } }), { duration: dur, iterations: Infinity }))
+      first = live[0]
+      live.push(anim(mover, [{ transform: move(cx, cy, 0.94) }, { transform: move(cx, cy, 1.05) }, { transform: move(cx, cy, 0.94) }], { duration: 2800, iterations: Infinity, easing: "ease-in-out" }))
+      live.push(anim(ring, [{ strokeDasharray: "0 1000" }, { strokeDasharray: "1000 0" }], { duration: 700, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" }))
+      if (skip) live.forEach((a) => (a.currentTime = skip))
+    },
+    still() { first = null },
+    // The ring opens, the orb lets go, and each moon goes to the start of a block.
+    resolve(dot, rows) {
+      const u = first ? ((first.currentTime ?? 0) % dur) / dur : 0.5
+      live.forEach((a) => a.cancel())
+      anim(ring, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" })
+      anim(mover, [{ transform: move(cx, cy, 1), opacity: 1 }, { transform: move(cx, cy, 1.25), opacity: 0 }], { duration: 220, easing: "ease-out", fill: "forwards" })
+      const to = [dot, ...rows].filter(Boolean)
+      moons.forEach((m, i) => {
+        const a = at(i, u), b = to[i] ?? a
+        anim(m, [{ transform: move(a.x, a.y), opacity: 1 }, { transform: move(b.x, b.y), opacity: 1, offset: 0.85 }, { transform: move(b.x, b.y), opacity: 0 }],
+          { duration: 380, delay: i * 40, easing: "cubic-bezier(.3,.1,.2,1)", fill: "both" })
+      })
+    },
+    fail() {
+      const u = first ? ((first.currentTime ?? 0) % dur) / dur : 0.5
+      live.forEach((a) => a.cancel())
+      first = null
+      place(u)
+      ring.style.strokeDasharray = "700 300"
+      host.classList.add("dead")
+    },
+  }
+}
+
+/* ---------- C: Strands ---------- */
+function strandLoader(host, { W, mix, anim, desk }) {
+  const g = desk ? 58 : 52, x0 = 18, X = desk ? 128 : 104, H = 2 * g + 28, cy = H / 2, size = 34
+  const ys = [14, 14 + g, 14 + 2 * g], ends = [0.96, 0.7, 0.84].map((k) => Math.round(X + 14 + (W - X - 14) * k))
+  const curve = (y) => `M${x0} ${cy}C${x0 + 52} ${cy} ${X - 56} ${y} ${X} ${y}`
+  host.style.height = `${H}px`
+  host.innerHTML = `<svg class="art" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    ${ys.map((y) => path("track strand", curve(y))).join("")}
+    ${ys.map((y, i) => path("track bar", `M${X + 16} ${y}H${ends[i]}`)).join("")}
+    <g style="stroke:${TINT[mix.core]}">${ys.map((y) => path("pulse", curve(y))).join("")}
+    ${ys.map((y, i) => path("pulse run", `M${X + 16} ${y}H${ends[i]}`)).join("")}</g></svg>
+    <div class="mover" style="width:${size}px;height:${size}px;margin:${-size / 2}px;transform:${move(x0, cy)}">${orb(mix, size)}</div>
+    ${ys.map((y) => `<i class="knot" style="transform:${move(X, y)}"></i>`).join("")}`
+  const q = (s) => [...host.querySelectorAll(s)]
+  const [strands, bars, pulses, runs, knots] = [q(".strand"), q(".bar"), q(".pulse:not(.run)"), q(".run"), q(".knot")]
+  const mover = host.querySelector(".mover"), dur = 2400
+  let live = []
+  const kn = (i, s, extra) => ({ transform: move(X, ys[i], s), ...extra })
+  return {
+    size, height: H, mover,
+    start(skip = 0) {
+      live = [anim(mover, [{ transform: move(x0, cy, 0.95) }, { transform: move(x0, cy, 1.06), offset: 0.12 }, { transform: move(x0, cy, 0.95) }], { duration: dur, iterations: Infinity, easing: "ease-in-out" })]
+      ;[0, 1, 2].forEach((i) => {
+        const o = i * 260
+        const once = { fill: "both", easing: "cubic-bezier(.4,0,.2,1)" }
+        live.push(anim(strands[i], [{ strokeDasharray: "0 1000" }, { strokeDasharray: "1000 0" }], { duration: 460, delay: o, ...once }))
+        live.push(anim(knots[i], [kn(i, 0), kn(i, 1)], { duration: 180, delay: o + 420, ...once }))
+        live.push(anim(bars[i], [{ strokeDasharray: "0 1000", opacity: 0 }, { opacity: 1, offset: 0.02 }, { strokeDasharray: "1000 0", opacity: 1 }], { duration: 420, delay: o + 500, ...once }))
+        const loop = { duration: dur, iterations: Infinity, delay: o + 900 }
+        // A bright piece leaves the orb, passes the knot and runs out along the row.
+        live.push(anim(pulses[i], [...range(20, (u) => ({
+          strokeDasharray: "260 2000", strokeDashoffset: (260 - 1260 * smooth(u)).toFixed(1), opacity: 1, offset: 0.26 * u })),
+          { strokeDasharray: "260 2000", strokeDashoffset: -1000, opacity: 0 }], loop))
+        live.push(anim(knots[i], [kn(i, 1), kn(i, 1, { offset: 0.2 }), kn(i, 1.7, { offset: 0.28 }), kn(i, 1, { offset: 0.42 }), kn(i, 1)], loop))
+        live.push(anim(runs[i], [{ strokeDasharray: "260 2000", strokeDashoffset: 260, opacity: 0 }, { strokeDashoffset: 260, opacity: 0, offset: 0.26 },
+          { strokeDashoffset: 260, opacity: 1, offset: 0.262 }, { strokeDashoffset: -1000, opacity: 1, offset: 0.56 }, { strokeDasharray: "260 2000", strokeDashoffset: -1000, opacity: 0 }], loop))
+      })
+      if (skip) live.forEach((a) => (a.currentTime = skip))
+    },
+    still() { live = [] },
+    // The strands go back into the orb; the rows give way to the words.
+    resolve(dot) {
+      live.forEach((a) => a.cancel())
+      ;[...pulses, ...runs].forEach((p) => (p.style.opacity = 0))
+      strands.forEach((s) => anim(s, [{ strokeDasharray: "1000 1000" }, { strokeDasharray: "0 1000" }], { duration: 240, easing: "ease-in", fill: "forwards" }))
+      ;[...bars, ...knots].forEach((b) => anim(b, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }))
+      land(mover, { x: x0, y: cy }, dot, size, anim, 120)
+    },
+    fail() {
+      live.forEach((a) => a.cancel())
+      live = []
+      strands.forEach((s, i) => (s.style.strokeDasharray = `${[430, 520, 380][i]} 1000`))
+      ;[...bars, ...knots, ...pulses, ...runs].forEach((b) => (b.style.opacity = 0))
+      host.classList.add("dead")
+    },
+  }
+}
+const MAKE = { A: orbitLoader, B: lineLoader, C: strandLoader }
+// A page frame that plays one opening: tap, wait, loader, content (or slow, or failed).
+const DELAY = 300, SLOW = 5000
+const SCENES = {
+  usual: { at: 2600 }, quick: { at: 220 }, slow: { at: 9000 }, failed: { fail: 2400, at: 2000 },
+}
+const ID = "offline-maps-first-release"
+const IC = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const BACK = '<path d="M19 12H5M11 18l-6-6 6-6"/>', CHEV = '<path d="M15 5l-7 7 7 7"/>'
+const MORE = '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'
+const PIC = '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-4.5-4.5L6 21"/>'
+const MIC = '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'
+const TITLE = "Offline maps: first release"
+const LIST = [
+  ["offline-maps-first-release", TITLE, "Pick the zoom levels that ship"],
+  ["checkout-steps", "Checkout: one page or three", "Choose the checkout to build"],
+  ["duplicate-books", "Duplicate books after a sync", "Confirm the merge rule"],
+  ["frost-alert", "Frost alert came late", "Set the alert threshold"],
+  ["route-planner", "Route planner speed", "Testing on 300 saved routes"],
+]
+const words = {
+  slow: ["Still opening.", "The hub is slow to answer."],
+  failed: ["This page did not open.", "The hub did not answer. Your drafts are safe on this device."],
+  offline: ["You are offline.", "The page opens by itself when the connection is back."],
+}
+
+function shell(o) {
+  const app = o.surface === "app" || o.surface === "ipad"
+  const top = {
+    web: `<header class="top"><a class="back">${IC(BACK, 18)} Workstreams</a><i class="act"></i></header>`,
+    desk: `<header class="top"><b class="brand">${orb({ core: "cobalt", sweep: "sky", glint: "violet", angle: 0 }, 16)} Workstreams</b><i class="act"></i></header>`,
+    app: `<div class="sb"><b>10:45</b><i></i></div><header class="top"><span class="glass">${IC(CHEV)}</span><span class="glass">${IC(MORE)}</span></header>`,
+    ipad: `<header class="top end"><span class="glass">${IC(MORE)}</span></header>`,
+  }[o.surface]
+  const side = o.surface === "ipad" ? `<aside><h4>Workstreams</h4>${LIST.map(([id, t, s], i) =>
+    `<div class="item${i ? "" : " on"}">${orb(mixFor(id), 24)}<span><b>${t}</b><small>${s}</small></span></div>`).join("")}</aside>` : ""
+  const h1 = `<h1>${TITLE}</h1>`
+  return el(`<div class="frame ${o.surface}${app ? " native" : ""}" data-theme="${o.theme}">${side}<div class="pane">${top}
+    <div class="col">${o.surface === "desk" ? `<a class="back all">${IC(BACK, 18)} All workstreams</a>` : ""}
+    ${o.known ? h1 : ""}<div class="stage"><div class="content">${o.known ? "" : `<div class="r">${h1}</div>`}
+      <div class="r pillrow"><span class="pill"><i class="dot"></i>Waiting on you</span></div>
+      <p class="r lede">Maps now download per trail. One choice decides how much space they take.</p>
+      <h2 class="r b">What we found</h2>
+      <ul class="r"><li>Zoom 10 to 14 is enough to follow a path. It takes about 40 MB a trail.</li>
+      <li>Zoom 16 adds buildings and takes about 210 MB.</li></ul>
+      <div class="r b ask"><small>Question for you</small><h3>Which zoom levels should download by default?</h3>
+      ${["Zoom 10 to 14", "Zoom 10 to 16", "Ask each time"].map((t) => `<label><i></i>${t}</label>`).join("")}</div></div>
+      <div class="loader" aria-hidden="true"></div><div class="say" role="status"></div></div></div>
+    <div class="dock r"><span>${IC(PIC)}${IC(MIC)}</span><em>Reply to the agent…</em><b>Answer 1</b></div></div></div>`)
+}
+
+function mount(host, o) {
+  host.player?.stop()
+  o = { surface: "web", theme: "light", known: true, scene: "usual", speed: 1, reduced: false, dir: "B", ...o }
+  const f = shell(o)
+  host.replaceChildren(f)
+  const $ = (s) => f.querySelector(s)
+  const stage = $(".stage"), content = $(".content"), box = $(".loader"), say = $(".say")
+  const timers = new Set()
+  const wait = (ms, fn) => { const t = setTimeout(() => { timers.delete(t); fn() }, ms / o.speed); timers.add(t) }
+  const anims = new Set()
+  const anim = (e, frames, opt) => {
+    const a = e.animate(frames, opt)
+    a.playbackRate = o.speed
+    anims.add(a)
+    return a
+  }
+  const mix = mixFor(ID)
+  let loader
+  const build = () => {
+    box.className = `loader d${o.dir}`
+    loader = MAKE[o.dir](box, { W: Math.min(stage.clientWidth, 600), mix, anim, desk: o.surface === "desk" || o.surface === "ipad" })
+    box.style.width = `${Math.min(stage.clientWidth, 600)}px`
+    say.style.top = `${loader.height + 22}px`
+  }
+  const tell = (kind) => {
+    if (!kind) return say.replaceChildren()
+    say.dataset.kind = kind
+    if (kind === "opening") return (say.innerHTML = "<p>Opening…</p>")
+    const [a, b] = words[kind], native = o.surface === "app" || o.surface === "ipad"
+    const home = o.surface === "ipad" ? "" : `<button class="link">Back to Workstreams</button>`
+    const more = kind === "failed" && native ? `<button class="link">Change hub address</button>` : home
+    say.innerHTML = kind === "slow" ? `<p>${a} <span>${b}</span></p><button class="out" data-again>Try again</button>`
+      : `<h2>${a}</h2><p><span>${b}</span></p><button class="ink" data-again>Try again</button>${more}`
+    anim(say, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 })
+  }
+  const show = (skip) => {
+    box.style.visibility = "visible"
+    if (o.reduced) { loader.still(); tell("opening") } else loader.start(skip)
+    // It comes up over 240 ms, so a page that lands just after the delay shows a trace, not a flash.
+    if (!o.hold) anim(box, [{ opacity: 0 }, { opacity: 1 }], { duration: o.reduced ? 120 : 240, easing: "ease-out" })
+  }
+  const spot = (e, dx, dy) => {
+    let x = dx, y = dy
+    for (let n = e; n && n !== stage; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop }
+    return { x, y }
+  }
+  const reveal = () => {
+    tell(null)
+    const shown = box.style.visibility === "visible"
+    f.classList.add("ready")
+    if (shown && !o.reduced) {
+      const dot = $(".dot")
+      dot.style.opacity = o.dir === "" ? 1 : 0
+      const rows = [...content.querySelectorAll(".b")].map((e) => spot(e, 4, 14))
+      const from = spot(dot, 4, 4)
+      loader.resolve(from, rows)
+      anim(dot, [{ opacity: 0 }, { opacity: 1 }], { duration: 60, delay: 390, fill: "both" })
+    } else if (shown) anim(box, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" })
+    if (shown) f.querySelectorAll(".r").forEach((r, i) =>
+      anim(r, [{ opacity: 0 }, { opacity: 1 }], o.reduced ? { duration: 120, fill: "both" }
+        : { duration: 200, delay: 40 + Math.min(i, 5) * 40, easing: "ease-out", fill: "both" }))
+    wait(520, () => (box.style.visibility = "hidden"))
+  }
+  const retry = () => {
+    tell(null)
+    build()
+    show()
+    wait(SCENES.failed.at, reveal)
+    wait(SCENES.failed.at + 3600, play)
+  }
+  f.addEventListener("click", (e) => e.target.closest("[data-again]") && !o.hold && (stopTimers(), retry()))
+  const stopTimers = () => { timers.forEach(clearTimeout); timers.clear() }
+  const reset = () => {
+    stopTimers()
+    anims.forEach((a) => a.cancel())
+    anims.clear()
+    f.classList.remove("ready")
+    box.style.visibility = "hidden"
+    $(".dot").style.opacity = 1
+    tell(null)
+    build()
+  }
+  const play = () => {
+    reset()
+    const s = SCENES[o.scene]
+    const end = s.fail ?? s.at
+    if (end > DELAY) wait(DELAY, () => show())
+    if (end > SLOW) wait(SLOW, () => tell("slow"))
+    if (s.fail) return wait(s.fail, () => { o.reduced || loader.fail(); o.reduced && box.classList.add("dead"); tell("failed") })
+    wait(end, reveal)
+    wait(end + 3600, play)
+  }
+  const hold = () => {
+    reset()
+    if (o.hold === "blank") return
+    show(o.skip ?? 1500)
+    if (o.hold === "slow") tell("slow")
+    if (o.hold === "failed" || o.hold === "offline") { loader.fail(true); tell(o.hold) }
+    if (o.freeze != null) {
+      reveal()
+      stopTimers()
+      f.getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = o.freeze })
+    }
+  }
+  const player = { play: o.hold ? hold : play, stop: () => { reset(); stopTimers() } }
+  host.player = player
+  player.play()
+  return player
+}
+const main = { surface: "web", scene: "usual", theme: "light", known: "home", speed: "1",
+  motion: matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full" }
+const query = new URLSearchParams(location.search)
+for (const k of Object.keys(main)) if (query.get(k)) main[k] = query.get(k)
+const opts = () => ({ surface: main.surface, scene: main.scene, theme: main.theme, known: main.known === "home",
+  speed: Number(main.speed), reduced: main.motion === "reduced" })
+const fit = (host) => {
+  const w = { web: 390, app: 390, desk: 1180, ipad: 1100 }[host.dataset.surface ?? main.surface]
+  host.style.setProperty("--z", Math.min(1, host.clientWidth / w))
+}
+const seen = new IntersectionObserver((es) => es.forEach((e) => {
+  if (e.isIntersecting && !e.target.on) { e.target.on = true; e.target.run() }
+  if (!e.isIntersecting && e.target.on) { e.target.on = false; e.target.player?.stop() }
+}), { rootMargin: "80px" })
+const live = [...document.querySelectorAll("[data-dir]")]
+const states = [...document.querySelectorAll("[data-state]")]
+live.forEach((h) => { h.run = () => { fit(h); mount(h, { dir: h.dataset.dir, ...opts() }) } })
+states.forEach((h) => { h.run = () => { fit(h); mount(h, { ...JSON.parse(h.dataset.state), surface: h.dataset.surface }) } })
+const paint = () => {
+  document.querySelector(".trio").dataset.wide = ["desk", "ipad"].includes(main.surface)
+  document.querySelectorAll("[data-set]").forEach((b) => {
+    const [k, v] = b.dataset.set.split("=")
+    b.setAttribute("aria-pressed", main[k] === v)
+  })
+}
+const again = () => live.forEach((h) => h.on && h.run())
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-set]")
+  if (b) { const [k, v] = b.dataset.set.split("="); main[k] = v; paint(); again() }
+  if (e.target.closest("#replay")) again()
+})
+let t
+addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => [...live, ...states].forEach(fit), 80) })
+paint()
+document.fonts.ready.then(() => [...live, ...states].forEach((h) => { fit(h); seen.observe(h) }))
+</script></body></html>

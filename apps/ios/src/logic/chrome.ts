@@ -43,3 +43,6 @@ export function move(url: string, current: string): Move {
   const id = /^\/w\/([^/]+)\/?$/.exec(target.pathname)?.[1]
   return id && isWorkstreamId(id) ? { to: "page", id } : { to: "home" }
 }
+
+// Run before the page loads: the app draws the loader, so the page draws none of its own.
+export const shellLoader = "window.workstreamsShellLoader = true; true;"

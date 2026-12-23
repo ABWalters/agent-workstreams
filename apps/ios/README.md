@@ -159,7 +159,8 @@ tools/eas/node_modules/.bin/eas update --channel production --environment produc
 ```
 
 The runtime version is a fingerprint of the native code, so an update never lands on a build it
-does not fit; a native change needs `build` and `submit` again. Changes to the web app need
+does not fit; a native change needs `build` and `submit` again. Until the new build is installed,
+the old one gets **no** updates at all, JavaScript ones included. Changes to the web app need
 neither: they ship with the hub.
 
 ## Development build

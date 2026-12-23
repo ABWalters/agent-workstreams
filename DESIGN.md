@@ -42,11 +42,30 @@ inside the document, because a sandboxed view cannot load them.
   shows while the turn is with the agent.
 - **Orbs mark identity, not state.** An orb appears only in the brand mark (top left) and on Home's
   workstream cards, where it also shows motion. Page titles, status pills and needs-you badges
-  never carry an orb.
+  never carry an orb. **One exception: a page while it opens** (see Opening a page), where the
+  workstream's orb draws the loading line and is gone once the page is there.
 - **Pills use a dot.** A status pill or badge has a small 8px dot in its tone, then the word:
   needs you `--agent` (cobalt), with agent `--foreground` (ink), blocked `--state-blocked`,
   finished `--tone-done-bar`, active `--state-active`. Icons from Lucide are an alternative where
   a pill already has one.
+
+## Opening a page
+
+"One line" (`docs/design/2026-12-23-page-loader/`): the workstream's orb draws the rows of the page
+in one stroke where the text will be, goes back up the margin and draws them again, so it never
+stops at a false "90%". The title shows at once when Home knows it. The web and the app share the
+line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
+
+- **0.3 s** of nothing first; then the line fades in. A quick page shows no loader.
+- **5 s:** "Still opening. The hub is slow to answer." and an outlined "Try again"; the line goes on.
+- **20 s or an error:** the orb stops part way, loses its colour and the line ends there. "This page
+  did not open." (or "You are offline.", which reopens by itself) with "Try again" and the way out:
+  back to Home on the web, "Change hub address" in the app.
+- **Arrival** wins at once: the line reels into the orb and the content comes in. On the web the
+  orb lands on the status dot; a finished page has none, and in the app it fades.
+- **Reduced motion:** a still line, "Opening…", 120 ms fades.
+- Only the first open uses it; a live update never does. Dark: the track is `--loader-track` (the
+  side panel); the app is light only.
 
 ## New in v2
 

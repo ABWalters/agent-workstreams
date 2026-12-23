@@ -71,8 +71,10 @@ import { sendAndNext } from "./desk/sendNext.ts"
 import { dismissDropNotice, draftsFor, dropNotice, dropNoticeText, type Stored } from "./drafts.ts"
 import { finishedAt } from "./finished.ts"
 import { coalesce, connectLive } from "./live.ts"
+import { createPageOpening } from "./loader/opening.ts"
+import { PageLoader } from "./loader/PageLoader.tsx"
 import { NativePage } from "./NativePage.tsx"
-import { can, haptic, onNative, tell } from "./native.ts"
+import { can, haptic, onNative, shellDrawsLoader, tell } from "./native.ts"
 import { homeHref, pageHref, panelSession } from "./panel.ts"
 import { storage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
@@ -85,6 +87,7 @@ import "./components/work.css"
 import "./shelf.css"
 import { notify } from "./snackbar.ts"
 import { createPageUi, watchTarget } from "./target.ts"
+import { knownTitle } from "./titles.ts"
 import { keyboardInset } from "./viewport.ts"
 
 const ASSET = (id: string) => (name: string) =>
@@ -93,7 +96,25 @@ const ASSET = (id: string) => (name: string) =>
 type Rejected = { items: { kind: string; block?: string }[]; errors: ItemError[] }
 
 export function Page(props: { id: string }) {
-  const [fetched, { refetch }] = createResource(() => props.id, getWorkstream)
+  const opening = createPageOpening()
+  // A read overtaken by a later one says nothing about the opening.
+  let reads = 0
+  // A failed first read is the loader's to show; a failed re-read keeps the page as it is.
+  const [fetched, { refetch }] = createResource<View | undefined, string>(
+    () => props.id,
+    async (id, { value }) => {
+      const read = ++reads
+      if (!value) opening.begin()
+      try {
+        const view = await getWorkstream(id)
+        if (read === reads) opening.arrived()
+        return view
+      } catch {
+        if (!value && read === reads) opening.fail()
+        return value
+      }
+    },
+  )
   // A re-read keeps each unchanged block's object, so an open Ask or a focused row stays as it is.
   const view = createMemo<View | undefined>((prev) => {
     const next = fetched()
@@ -101,6 +122,13 @@ export function Page(props: { id: string }) {
     return { ...next, blocks: keepRows(prev?.blocks, next.blocks, (b) => b.id) }
   })
   const drafts = draftsFor(props.id)
+  const [stage, setStage] = createSignal<HTMLDivElement>()
+  createEffect(() => {
+    const { phase } = opening.state()
+    if (shellDrawsLoader() && (phase === "failed" || phase === "offline")) {
+      onNative(() => tell("page.failed"))
+    }
+  })
   const actions = pageActions(drafts)
   const [retrying, setRetrying] = createSignal(false)
   // Whether the page is open under the fold. Closed by default; a new send closes it again.
@@ -385,6 +413,18 @@ export function Page(props: { id: string }) {
 
   return (
     <>
+      <Show when={!shellDrawsLoader()}>
+        <PageLoader
+          id={props.id}
+          title={knownTitle(props.id)}
+          stage={stage()}
+          opening={opening.state()}
+          onRetry={() => {
+            opening.retry()
+            void refetch()
+          }}
+        />
+      </Show>
       {/* The panel has one session to show, and its bar holds the full view instead. */}
       <Show when={panelSession() === null}>
         <ActivityDot entries={() => home()?.home ?? []} />
@@ -394,7 +434,18 @@ export function Page(props: { id: string }) {
         fallback={
           <>
             <TopBar back column />
-            <p class="px-8 py-6 text-small text-muted-foreground">Loading…</p>
+            <div class="page-single">
+              <div class="page-column min-w-0">
+                <Show when={knownTitle(props.id)}>
+                  {(title) => (
+                    <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
+                      {title()}
+                    </h1>
+                  )}
+                </Show>
+                <div ref={setStage} class="mt-3.5" />
+              </div>
+            </div>
           </>
         }
       >
@@ -500,7 +551,7 @@ export function Page(props: { id: string }) {
                   </span>
                 </Show>
               </PageBar>
-              <div class="page-single pb-6">
+              <div class="page-single pb-6" classList={{ "opening-in": opening.state().shown }}>
                 <div class="page-column min-w-0">
                   <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
                     {v().workstream.title}

@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-23 | [Loader for an opening page](2026-12-23-page-loader/README.md) | B, One line: the orb draws the rows where the text will be. |
 | 2026-12-23 | [Side panel for one session](2026-12-23-session-panel/README.md) | A, list into page; Home's pills, filtered to the session. |
 | 2026-12-23 | [Work in progress and Message](2026-12-23-wip-message-blocks/README.md) | Two new blocks; A, Approve goes with the page's one Send. |
 | 2026-12-23 | [Code, terminal and picture blocks](2026-12-23-code-blocks/README.md) | Icon tools, a terminal frame for shell, full size for pictures. |
