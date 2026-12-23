@@ -28,10 +28,12 @@ describe("the inventory the cleanup skill reads", () => {
     const { hub, advance } = clockHub()
     hub.create({ title: "Old", id: "old", owner: "root" })
     hub.putBlock("old", "q", ask)
+    submitSeen(hub, "old", [{ kind: "comment", block: "q", text: "Why?" }])
+    advance(1000)
+    hub.putBlock("old", "q2", ask)
     advance(10 * DAY + 1000)
     hub.create({ title: "Fresh", id: "fresh", owner: "root" })
     hub.renewLease("fresh", "sub")
-    submitSeen(hub, "old", [{ kind: "comment", block: "q", text: "Why?" }])
 
     const all = hub.inventory()
     const old = all.find((e) => e.id === "old")
@@ -39,7 +41,7 @@ describe("the inventory the cleanup skill reads", () => {
       ageDays: 10,
       waitingOnUser: true,
       waitingDays: 10,
-      needsYou: 1,
+      needsYou: 2,
       openThreads: 1,
       leaseActive: false,
     })

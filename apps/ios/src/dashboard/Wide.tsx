@@ -81,7 +81,7 @@ export function Wide() {
             <Headline state={state} small />
             <List open={open} onOpen={select} />
           </ScrollView>
-          <Snack />
+          <Snack sends={!open} />
           <BottomBar />
         </View>
       )}
@@ -133,7 +133,7 @@ export function Wide() {
             <Overview state={state} onOpen={select} />
           </>
         )}
-        {!side && <Snack />}
+        {!side && <Snack sends={!open} />}
       </View>
     </View>
   )

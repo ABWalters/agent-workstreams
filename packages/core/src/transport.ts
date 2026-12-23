@@ -30,7 +30,8 @@ export class ApiError extends Error {
 // One rejected item of a 400: `index` is its position in the batch that was sent.
 export type ItemError = { index: number; error: string }
 
-export type BatchSent = { batch: string; holdUntil: string }
+// `holdMs` is what is left of the hold, by the hub's clock.
+export type BatchSent = { batch: string; holdUntil: string; holdMs: number }
 
 // A 400 from the batch route: nothing was stored, and each rejected item says why.
 export class BatchRejected extends Error {
@@ -117,9 +118,20 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
       const data = (await res.json().catch(() => ({}))) as { error?: string }
       return { ok: res.ok, status: res.status, data }
     },
-    // Starts a workstream: a message (and pictures) to a session.
-    postRequest: async (input: { to: string; text: string; images?: string[] }): Promise<void> => {
-      await call("/api/requests", "POST", input)
+    // Starts a workstream: a message (and pictures) to a session. The same id returns the request
+    // the hub already stored.
+    postRequest: async (input: {
+      id: string
+      to: string
+      text: string
+      images?: string[]
+    }): Promise<{ holdMs: number }> => {
+      const res = await send("/api/requests", "POST", input).catch(() => {
+        throw new SendUnanswered()
+      })
+      if (!res.ok) throw await refused(res)
+      const data = (await res.json().catch(() => ({}))) as { holdMs?: number }
+      return { holdMs: Number(data.holdMs) || 0 }
     },
     // Stores a picture for a request and answers with its name.
     upload: async (name: string, base64: string): Promise<string> => {
@@ -155,7 +167,11 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
         const why = typeof data.error === "string" ? data.error : `HTTP ${res.status}`
         throw new ApiError(why, res.status)
       }
-      return { batch: data.batch, holdUntil: String(data.holdUntil) }
+      return {
+        batch: data.batch,
+        holdUntil: String(data.holdUntil),
+        holdMs: Number(data.holdMs) || 0,
+      }
     },
     // Allowed until the hold ends; after that the hub says why not.
     undoBatch: async (id: string): Promise<void> => {

@@ -5,9 +5,10 @@
 import type { Batch, BlockRef, HubEvent, Turn } from "@status-hub/contract"
 
 export function turnOf(pending: BlockRef[], events: HubEvent[], batches: Batch[]): Turn {
+  // A held send counts too: the user has sent it, and Undo takes the record away.
   const sentAt = batches
-    .filter((b) => b.state === "sent")
-    .map((b) => b.sentAt ?? b.holdUntil)
+    .filter((b) => b.state === "sent" || (b.state === "held" && !b.nudge))
+    .map((b) => (b.state === "held" ? b.at : (b.sentAt ?? b.holdUntil)))
     .sort()
     .at(-1)
   const after = (at: string) => sentAt === undefined || at > sentAt
