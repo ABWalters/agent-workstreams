@@ -60,20 +60,6 @@ export const postBatch = transport.postBatch
 export const undoBatch = transport.undoBatch
 export const retryBatch = transport.retryBatch
 
-// The chat card's path: one answer or tick, sent at once through the card's own tool.
-export type Reply = {
-  block: string | null
-  kind: "answer" | "done" | "comment"
-  question?: string
-  choice?: string[]
-  skipped?: boolean
-  text?: string
-  quote?: string
-  anchor?: string
-  // The Ask version the card showed; the hub rejects the answer if it changed.
-  fingerprint?: string
-}
-
 async function json<T>(path: string): Promise<T> {
   const res = await fetch(path)
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`)
