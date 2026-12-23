@@ -133,7 +133,7 @@ export function shortcutFor(event: {
   target: unknown
 }): Shortcut | null {
   if (event.altKey || event.ctrlKey || event.metaKey) return null
-  if (isTypingTarget(event.target)) return null
+  if (shortcutTarget(event.target)) return null
   switch (event.key) {
     case "u":
       return "change"
@@ -155,7 +155,7 @@ export function shortcutFor(event: {
   }
 }
 
-function isTypingTarget(target: unknown): boolean {
+export function shortcutTarget(target: unknown): boolean {
   const el = target as { tagName?: string; isContentEditable?: boolean } | null
   if (!el) return false
   if (el.isContentEditable) return true

@@ -79,9 +79,8 @@ describe("the next prompt", () => {
         blocks={[]}
         phase="waiting"
         busy={false}
-        onUndo={() => {}}
         onRetry={() => {}}
-        onHoldEnd={() => {}}
+        onEdit={() => {}}
       />
     ))
     expect(container.querySelector('a[href^="/w/"]')).toBeNull()

@@ -24,8 +24,8 @@ const page: PageState = {
     marked: 0,
   },
   uploading: false,
-  held: null,
   sent: false,
+  held: null,
   undelivered: [],
   next: null,
 }

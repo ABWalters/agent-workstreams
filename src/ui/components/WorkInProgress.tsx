@@ -3,8 +3,8 @@
 // hub says the work may have stopped, the head says so and offers one way on.
 import type { BlockView, NudgeView, Stopped } from "@status-hub/contract"
 import { clock } from "@status-hub/core"
+import { elapsedWords, expectWords } from "@status-hub/pages/work"
 import { createSignal, onCleanup, type ParentProps, Show } from "solid-js"
-import { elapsedWords, expectWords } from "../../shared/work.ts"
 import { start } from "../startDraft.ts"
 import { NudgeButton } from "./NudgeButton.tsx"
 import { Button, Icon } from "./ui.tsx"

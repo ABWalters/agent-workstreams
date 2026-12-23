@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { BlockError, describeBlock } from "../src/mdx/mdx.ts"
+import { BlockError, describeBlock } from "@status-hub/pages/mdx"
 
 const ask = `<Ask question="Which path?" allowText>
   <Option id="a" recommended>Do A</Option>

@@ -385,6 +385,8 @@ export type SentSend = {
   // Not delivered because no agent is subscribed to the workstream: the batch waits for one.
   noListener: boolean
   items: Response[]
+  // Set by a client only: the ring has run out and the hub never answered the send.
+  unsent?: boolean
 }
 
 // A workstream's pending sends, as Home shows them. Null when nothing is waiting on the agent.
@@ -432,6 +434,10 @@ export type KnownSession = {
   status: SessionStatus
   workstreams: number
 }
+// The session a page belongs to (its owner's main chat). Null in PageResponse when it has none.
+export type PageSession = Pick<KnownSession, "id" | "title" | "project" | "status">
+export type PageResponse = WorkstreamView & { session: PageSession | null }
+
 export type SessionsResponse = { sessions: KnownSession[]; lastUsed: string | null }
 
 // A "start a workstream" request: held (undo is open), waiting (delivered, no workstream yet),
@@ -451,6 +457,8 @@ export type RequestView = {
   images: string[]
   sentAt: string | null
   reason: string | null
+  // Set by a client only: the hub never answered the message.
+  unsent?: boolean
 }
 
 export type HomeResponse = {

@@ -9,6 +9,7 @@ import type {
   Notification,
   NudgeView,
   PageChanges,
+  PageSession,
   SentSend,
   Stale,
   Stopped,
@@ -30,6 +31,7 @@ export type View = {
   stale: Stale | null
   stopped: Stopped | null
   nudges: NudgeView[]
+  session: PageSession | null
 }
 
 export function getArchive(workstream: string, archive: string): Promise<ArchiveView> {

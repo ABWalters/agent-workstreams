@@ -3,8 +3,14 @@
 // whether it was sent. The hub never sends anything.
 import type { BlockView, MessageContent, MessageState } from "@status-hub/contract"
 import { clock, type MessageDraft } from "@status-hub/core"
+import {
+  contentOf,
+  contentProblem,
+  mailto,
+  recipient,
+  sameContent,
+} from "@status-hub/pages/message-text"
 import { createSignal, Match, Show, Switch } from "solid-js"
-import { contentOf, contentProblem, mailto, recipient, sameContent } from "../../shared/message.ts"
 import type { Actions } from "../actions.ts"
 import { copyText } from "../copy.ts"
 import { Editor, Words } from "./MessageParts.tsx"

@@ -21,6 +21,7 @@ import {
   type Notification,
   type NudgeView,
   needsYou,
+  type PageResponse,
   type QuestionState,
   type Resolution,
   type Response,
@@ -36,6 +37,35 @@ import {
   type Workstream,
   type WorkstreamView,
 } from "@status-hub/contract"
+import { askFingerprint, currentFingerprint } from "@status-hub/pages/fingerprint"
+import {
+  ADVICE,
+  LIMITS,
+  lengthProblem,
+  markdownWarning,
+  pageProblem,
+  pageSize,
+} from "@status-hub/pages/limits"
+import { BlockError, type Described, describeBlock } from "@status-hub/pages/mdx"
+import { covers, decisionsOn, messageFingerprint } from "@status-hub/pages/message"
+import { messageName } from "@status-hub/pages/message-text"
+import { turnOf } from "@status-hub/pages/turn"
+import {
+  answerKeyNow,
+  answerKeys,
+  blockView,
+  expectOf,
+  instanceComments,
+  isAnswer,
+  leftKeys,
+  liveEvents,
+  matchingAnswers,
+  notesOf,
+  pendingOf,
+  threadsOf,
+} from "@status-hub/pages/view"
+import { expectMinutes } from "@status-hub/pages/work"
+import { type CheckedBlock, checkBlock, nextRef, WriteRefused } from "@status-hub/pages/write"
 import {
   type AnswersRead,
   BatchError,
@@ -44,36 +74,16 @@ import {
   notFound,
   readAnswers,
 } from "@status-hub/rules"
-import {
-  ADVICE,
-  LIMITS,
-  lengthProblem,
-  markdownWarning,
-  pageProblem,
-  pageSize,
-} from "../mdx/limits.ts"
-import { BlockError, type Described, describeBlock } from "../mdx/mdx.ts"
-import { settledDecisions } from "../mdx/settled.ts"
-import { messageName } from "../shared/message.ts"
+
 import { sentSummary } from "../shared/sent.ts"
-import { expectMinutes } from "../shared/work.ts"
 import { eventId, isBlockId, isWorkstreamId, slugify } from "../store/ids.ts"
 import { loadReads, saveReads } from "../store/reads.ts"
 import type { Page, Store } from "../store/store.ts"
 import { importAsset, storeUpload } from "./assets.ts"
-import {
-  type BlockShape,
-  type CheckedItem,
-  checkBatch,
-  decisionKey,
-  decisionKeys,
-  MAX_TEXT,
-} from "./batch.ts"
+import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
 import { Desk } from "./desk.ts"
-import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
 import { inlineHtml } from "./html.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
-import { covers, messageFingerprint, messageState } from "./message.ts"
 import { nudgesOf, nudgeViewOf } from "./nudge.ts"
 import { outdatedHint } from "./outdated.ts"
 import type { RootOf, SessionInfo, SessionInfoOf } from "./owner.ts"
@@ -82,7 +92,6 @@ import type { SessionProbe } from "./sessions.ts"
 import { settleBlock } from "./settle.ts"
 import { Shelf, TELL_MS } from "./shelf.ts"
 import { NUDGE_COOLDOWN_MINUTES, nudgeText, STALE_MINUTES, staleOf } from "./stale.ts"
-import { turnOf } from "./turn.ts"
 import { Reminders, type Unupdated, unupdatedSince } from "./upkeep.ts"
 import type { WakeResult, Waker } from "./wake.ts"
 
@@ -107,6 +116,8 @@ export type Change = {
 export type HubOptions = {
   // How long a submitted batch can still be undone before the session is woken.
   holdMs?: number
+  // How much longer than the hold a send waits, so an Undo tapped as the ring ends still counts.
+  graceMs?: number
   // How long a session keeps answers for a workstream after its last call about it.
   leaseMs?: number
   // Wake the owning session directly when a batch has no listener (default true). With false, a
@@ -128,7 +139,6 @@ export type HubOptions = {
   tellMs?: number
 }
 
-const MAX_BLOCK_BYTES = 64 * 1024
 const ACTIVE_STATES = ["active", "waiting", "blocked"] as const
 const DEFAULT_HOLD_MS = 5000
 const DEFAULT_LEASE_MS = 15 * 60 * 1000
@@ -154,6 +164,7 @@ export class Hub {
   // Agent writes per workstream, in this process: a write during a wake acknowledges its send.
   private writes = new Map<string, number>()
   private readonly baseHoldMs: number
+  private readonly graceMs: number
   private readonly leaseMs: number
   private readonly wakeFallback: boolean
   private readonly baseStaleMs: number
@@ -179,6 +190,7 @@ export class Hub {
     options: HubOptions = {},
   ) {
     this.baseHoldMs = options.holdMs ?? DEFAULT_HOLD_MS
+    this.graceMs = options.graceMs ?? 0
     this.chosen = options.chosen ?? (() => ({}))
     this.leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS
     this.wakeFallback = options.wakeFallback ?? true
@@ -200,6 +212,7 @@ export class Hub {
       root: store.root,
       wake,
       holdMs: () => this.holdMs,
+      graceMs: this.graceMs,
       probe: this.probe,
       roots: this.roots,
       now: this.now,
@@ -214,6 +227,16 @@ export class Hub {
           return { owner: page.owner, holder: page.holder }
         }),
     })
+  }
+
+  // What is left of a hold, for a client whose clock may differ.
+  holdLeft(holdUntil: string): number {
+    return Math.max(0, Date.parse(holdUntil) - this.now().getTime())
+  }
+
+  // Holds that ended before this are over, grace and all.
+  private holdCutoff(): string {
+    return new Date(this.now().getTime() - this.graceMs).toISOString()
   }
 
   private get holdMs(): number {
@@ -651,14 +674,6 @@ export class Hub {
       else if (block.settled.length > 0) next.delete(block.block)
     }
     limited(pageProblem(pageSize(current.values()), pageSize(next.values())))
-    const working = (sources: Iterable<string>) =>
-      [...sources].filter((s) => /^\s*<WorkInProgress\b/.test(s)).length
-    const count = working(next.values())
-    if (count > LIMITS.pageWork && count > working(current.values())) {
-      limited(
-        `the page would show ${count} WorkInProgress blocks; the limit is ${LIMITS.pageWork}. Join related work into one.`,
-      )
-    }
   }
 
   // Names the live blocks left unchanged for several revisions, except those still waiting on the
@@ -706,7 +721,7 @@ export class Hub {
       throw notFound(`block "${block}" in ${id}`)
     }
     // Resolving an open comment thread is the agent's reply to it.
-    const events = liveEvents(page, this.store.readEvents(id))
+    const events = liveEvents(page.blocks, this.store.readEvents(id))
     const closes = page.blocks
       .filter((b) => block === undefined || b.id === block)
       .some((b) => threadsOf(b, events).some((t) => t.status !== "resolved"))
@@ -743,7 +758,7 @@ export class Hub {
       const id = entry.workstream.id
       const page = this.page(id)
       const events = this.store.readEvents(id)
-      const live = liveEvents(page, events)
+      const live = liveEvents(page.blocks, events)
       const waiting = needsYou(entry)
       const item = inventoryOf({
         workstream: entry.workstream,
@@ -863,7 +878,7 @@ export class Hub {
       if (known) return this.repeatBatch(known, id, rawItems)
     }
     const page = this.page(id)
-    const events = liveEvents(page, this.store.readEvents(id))
+    const events = liveEvents(page.blocks, this.store.readEvents(id))
     const checked = checkBatch(
       rawItems,
       (block) => this.shapeOf(id, block),
@@ -895,7 +910,7 @@ export class Hub {
     this.changed(id, { id: batchId, state: "landed" })
     this.holds.set(
       batchId,
-      setTimeout(() => void this.send(id, batchId), Math.max(0, this.holdMs)),
+      setTimeout(() => void this.send(id, batchId), Math.max(0, this.holdMs + this.graceMs)),
     )
     return batch
   }
@@ -931,7 +946,7 @@ export class Hub {
     const batch = this.getBatch(batchId)
     if (!batch) throw notFound(`batch "${batchId}"`)
     if (batch.state === "undone") return
-    if (batch.state !== "held" || this.now() >= new Date(batch.holdUntil)) {
+    if (batch.state !== "held" || this.holdCutoff() >= batch.holdUntil) {
       throw new HubError(`batch "${batchId}" was already sent; it can no longer be undone`, 409)
     }
     this.cancelHold(batchId)
@@ -1163,7 +1178,7 @@ export class Hub {
   ): Promise<AnswersRead> {
     const page = this.page(workstream)
     if (page.state === "finished") throw new HubError(`workstream "${workstream}" is finished`, 409)
-    const due = this.now().toISOString()
+    const due = this.holdCutoff()
     for (const batch of this.store.readBatches(workstream)) {
       if (batch.nudge) continue
       const ready =
@@ -1256,7 +1271,7 @@ export class Hub {
   }
 
   private answeredKeys(page: Page): Set<string> {
-    return answerKeys(liveEvents(page, this.store.readEvents(page.id)))
+    return answerKeys(liveEvents(page.blocks, this.store.readEvents(page.id)))
   }
 
   // The responses the agent may read: a batch still in its hold is not visible, so an undo cannot
@@ -1270,7 +1285,7 @@ export class Hub {
     const picked = new Map<string, Set<string>>()
     const found = ids
       .flatMap((id) => {
-        const now = this.now().toISOString()
+        const now = this.holdCutoff()
         const held = new Set(
           this.store
             .readBatches(id)
@@ -1321,7 +1336,7 @@ export class Hub {
         .map((b) => b.id),
     )
     const print = messageFingerprint(message)
-    const events = liveEvents(this.page(id), this.store.readEvents(id))
+    const events = liveEvents(this.page(id).blocks, this.store.readEvents(id))
     const approved = decisionsOn(events, block.block).some(
       (r) => r.approved === print && !held.has(r.batch),
     )
@@ -1336,7 +1351,7 @@ export class Hub {
   // Decision (hub/settle.ts). The question as asked is archived, and the send keeps its labels.
   // Not an agent write: it acknowledges nothing and leaves the page's age as it was.
   private settleAnswered(id: string, blocks: Set<string | null>): void {
-    const now = this.now().toISOString()
+    const now = this.holdCutoff()
     const held = new Set(
       this.store
         .readBatches(id)
@@ -1347,7 +1362,7 @@ export class Hub {
       if (!blocks.has(block)) continue
       const page = this.page(id)
       const ref = page.blocks.find((b) => b.id === block) as BlockRef
-      const events = liveEvents(page, this.store.readEvents(id))
+      const events = liveEvents(page.blocks, this.store.readEvents(id))
       const responses = events.filter((e): e is Response => e.type === "response")
       const source = this.readBlock(id, block)
       const { interactive } = describeBlock(block, source, { internal: true })
@@ -1437,7 +1452,7 @@ export class Hub {
     const stored = this.store.readEvents(id)
     const quiet = this.stoppedFor(page, stored)
     const stale =
-      this.staleFor(page, stored, this.turnFor(page, liveEvents(page, stored))) ??
+      this.staleFor(page, stored, this.turnFor(page, liveEvents(page.blocks, stored))) ??
       (quiet
         ? {
             since: quiet.at,
@@ -1530,7 +1545,7 @@ export class Hub {
     const page = this.page(id)
     const stored = this.store.readEvents(id)
     // Only what still belongs to the page: responses and drafts on a removed block are archived.
-    const events = liveEvents(page, stored)
+    const events = liveEvents(page.blocks, stored)
     return {
       workstream: toWorkstream(page),
       turn: this.turnFor(page, events),
@@ -1549,6 +1564,13 @@ export class Hub {
       stopped: this.stoppedFor(page, stored),
       nudges: this.nudgesFor(id),
     }
+  }
+
+  // The view plus the owning session, which takes a question to OpenCode (cached).
+  async pageView(id: string): Promise<PageResponse> {
+    const view = this.view(id)
+    const { owner } = view.workstream
+    return { ...view, session: owner ? await this.desk.session(owner) : null }
   }
 
   block(id: string, block: string): BlockView {
@@ -1677,30 +1699,22 @@ export class Hub {
     mdx: string,
     opts: { internal?: boolean } = {},
   ): Prepared {
-    if (!isBlockId(block))
-      throw new HubError(`block id "${block}" must be lowercase letters, digits or dashes`)
     // An inline <Html> body is stored as an asset, so only the rewritten element is checked here.
-    const inline = inlineHtml(this.store.assetDir(id), mdx)
-    let text = inline ?? mdx
-    if (text.length > MAX_BLOCK_BYTES)
-      throw new HubError(`block "${block}" is over ${MAX_BLOCK_BYTES} bytes`)
-    let described: Described
-    let settled: string[]
+    const inline = isBlockId(block) ? inlineHtml(this.store.assetDir(id), mdx) : null
+    let checked: CheckedBlock
     try {
-      // The whole block is checked against the write limits first, so a settled Decision is too.
-      describeBlock(block, text, { ...opts, limits: true })
-      // Settled Decisions are cut out first; the live part is what the page keeps.
-      const split = settledDecisions(block, text)
-      settled = split.settled
-      text = split.live
-      if (text.trim() === "") {
-        return { block, source: "", kind: "Decision", interactive: null, settled, warnings: [] }
-      }
-      described = describeBlock(block, text, opts)
+      checked = checkBlock(block, inline ?? mdx, opts)
     } catch (error) {
-      if (error instanceof BlockError) throw new HubError(error.message)
+      if (error instanceof BlockError || error instanceof WriteRefused) {
+        throw new HubError(error.message)
+      }
       throw error
     }
+    const { source: text, settled } = checked
+    if (!checked.described) {
+      return { block, source: "", kind: "Decision", interactive: null, settled, warnings: [] }
+    }
+    let described = checked.described
     const source = this.importAssets(id, text, described)
     if (source !== text) described = describeBlock(block, source, opts)
     const soft = described.kind === "markdown" ? markdownWarning(block, source) : null
@@ -1727,36 +1741,15 @@ export class Hub {
     // The ref a reset took off, when it puts the same text back: its version stays.
     kept?: BlockRef,
   ): boolean {
-    const stamp = at.toISOString()
     const existing = page.blocks.find((b) => b.id === block.block)
     const rest = page.blocks.filter((b) => b.id !== block.block)
-    const before = existing ? this.readBlock(page.id, block.block) : undefined
-    const edited = existing !== undefined && before !== block.source
-    const changed = edited ? stamp : existing?.changed
-    // The version is the time of the last change, and never lower than the one before.
-    const version = existing
-      ? edited
-        ? Math.max(at.getTime(), existing.version + 1)
-        : existing.version
-      : at.getTime()
-    const prior = existing ?? kept
-    const started =
-      block.kind === "WorkInProgress"
-        ? prior?.kind === "WorkInProgress"
-          ? prior.started
-          : stamp
-        : prior?.started
-    const ref: BlockRef = {
-      ...(started ? { started } : {}),
-      id: block.block,
-      kind: block.kind,
-      since: existing ? existing.since : stamp,
-      ...(changed ? { changed } : {}),
-      createdAt: existing?.createdAt ?? kept?.createdAt ?? stamp,
-      updatedAt: existing && !edited ? existing.updatedAt : (kept?.updatedAt ?? stamp),
-      version: kept?.version ?? version,
-      revision: existing && !edited ? (existing.revision ?? 0) : revision,
-    }
+    const { ref, edited } = nextRef(
+      { id: block.block, kind: block.kind, source: block.source },
+      existing && { ref: existing, source: this.readBlock(page.id, block.block) },
+      at,
+      revision,
+      kept,
+    )
     const index =
       block.block === "finished"
         ? rest.length
@@ -1821,61 +1814,11 @@ export class Hub {
   }
 
   private blockView(page: Page, ref: BlockRef, events: HubEvent[]): BlockView {
-    const block = ref.id
-    const mdx = this.readBlock(page.id, block)
-    const described = describeBlock(block, mdx, { internal: true })
-    const answers = matchingAnswers(
-      liveEvents(page, events).filter((e): e is Response => e.type === "response" && isAnswer(e)),
-      block,
-      described.interactive,
-    )
-    const single = answers.filter((e) => e.question === undefined)
-    const questions =
-      described.interactive?.type === "asks"
-        ? questionStates(described.interactive.asks, answers)
-        : undefined
-    const left = new Set(
-      liveEvents(page, events)
-        .filter((e): e is Response => e.type === "response" && e.kind === "leave")
-        .filter((e) => e.block === block)
-        .map((e) => e.step),
-    )
-    const steps = described.steps.map((step) => ({ ...step, out: left.has(step.id) }))
-    const fingerprint = currentFingerprint(described.interactive)
-    const message =
-      described.interactive?.type === "message"
-        ? messageState(described.interactive, decisionsOn(liveEvents(page, events), block))
-        : undefined
-    return {
-      id: block,
-      kind: ref.kind,
-      tree: described.tree,
-      interactive: described.interactive,
-      ...(steps.length > 0 ? { steps } : {}),
-      ...(ref.kind === "WorkInProgress" && ref.started
-        ? { work: { started: ref.started, ...expectOf(described.tree) } }
-        : {}),
-      ...(message ? { message } : {}),
-      answered: message
-        ? pendingOf(block, described.interactive, answerKeys(liveEvents(page, events))) === 0
-        : questions
-          ? questions.every((q) => q.answered)
-          : single.length > 0,
-      chosen: single.at(-1)?.choice ?? [],
-      ...(single.at(-1)?.skipped ? { skipped: true } : {}),
-      ...(single.at(-1)?.text ? { text: single.at(-1)?.text } : {}),
-      ...(questions ? { questions } : {}),
-      ...(fingerprint ? { fingerprint } : {}),
-      changed: ref.changed ?? null,
-      version: ref.version,
-      createdAt: ref.createdAt,
-      updatedAt: ref.updatedAt,
-      threads: threadsOf(ref, events),
-    }
+    return blockView(ref, this.readBlock(page.id, ref.id), liveEvents(page.blocks, events), events)
   }
 
   private turnFor(page: Page, events: HubEvent[]): Turn {
-    const answered = answerKeys(liveEvents(page, events))
+    const answered = answerKeys(liveEvents(page.blocks, events))
     const pending = page.blocks.filter((b) => {
       const interactive = describeBlock(b.id, this.readBlock(page.id, b.id), {
         internal: true,
@@ -1991,13 +1934,6 @@ function limited(problem: string | null): void {
   if (problem) throw new HubError(problem)
 }
 
-// The rough length a WorkInProgress tree declares.
-function expectOf(tree: TreeNode): { expect?: string } {
-  const node = tree.children?.find((c) => c.name === "WorkInProgress")
-  const expect = node?.attributes?.find((a) => a.name === "expect")?.value
-  return expect ? { expect } : {}
-}
-
 // A workstream summary is one line within its limit. Empty clears it.
 function summaryLimit(summary: string): void {
   limited(lengthProblem("summary", summary.trim(), LIMITS.summary, ADVICE.summary, true))
@@ -2007,144 +1943,9 @@ function summaryOf(archive: Archive): ArchiveSummary {
   return { id: archive.id, at: archive.at, reason: archive.reason, blocks: archive.blocks.length }
 }
 
-// The events that count for the page as it is now. A response to a block counts only from the time
-// that block was put on the page, so an earlier block with the same id cannot answer for a new one.
-function liveEvents(page: Page, events: HubEvent[]): HubEvent[] {
-  const since = new Map(page.blocks.map((b) => [b.id, b.since ?? ""]))
-  return events.filter(
-    (e) =>
-      e.type !== "response" ||
-      e.block === null ||
-      (since.has(e.block) && e.at >= (since.get(e.block) ?? "")),
-  )
-}
-
-// The comments written on this instance of a block.
-function instanceComments(ref: BlockRef, events: HubEvent[]): Response[] {
-  return events.filter(
-    (e): e is Response =>
-      e.type === "response" &&
-      e.kind === "comment" &&
-      e.block === ref.id &&
-      e.at >= (ref.since ?? ""),
-  )
-}
-
-// A thread is resolved once a resolve covers it; otherwise outdated when its block changed after it.
-function threadsOf(ref: BlockRef, events: HubEvent[]): Thread[] {
-  const resolves = events.filter(
-    (e): e is Resolution => e.type === "resolve" && (e.block === null || e.block === ref.id),
-  )
-  return instanceComments(ref, events).map((c) => {
-    const status: ThreadStatus = resolves.some((r) => r.id > c.id)
-      ? "resolved"
-      : ref.changed && c.at < ref.changed
-        ? "outdated"
-        : "current"
-    return {
-      id: c.id,
-      at: c.at,
-      text: c.text ?? "",
-      ...(c.images?.length ? { images: c.images } : {}),
-      ...(c.quote ? { quote: c.quote } : {}),
-      ...(c.anchor ? { anchor: c.anchor } : {}),
-      status,
-    }
-  })
-}
-
-// Progress notes, newest first. Events are appended in order, so reversing keeps time order.
-function notesOf(events: HubEvent[]): Notification[] {
-  return events.filter((e): e is Notification => e.type === "notification").reverse()
-}
-
 function toWorkstream(page: Page): Workstream {
   const { blocks: _blocks, revision: _revision, ...rest } = page
   return rest
-}
-
-function decisionsOn(events: HubEvent[], block: string): Response[] {
-  return events.filter(
-    (e): e is Response => e.type === "response" && e.kind === "message" && e.block === block,
-  )
-}
-
-function isAnswer(event: Response): boolean {
-  return event.kind === "answer" || event.kind === "done"
-}
-
-// The keys of the answers on the page (see answerKey). An answer with no fingerprint cannot be
-// matched to an Ask, so it counts for nothing.
-function answerKeys(events: HubEvent[]): Set<string> {
-  const responses = events.filter((e): e is Response => e.type === "response" && e.block !== null)
-  return new Set([
-    ...responses
-      .filter(isAnswer)
-      .map((e) => storedAnswerKey(e.block as string, e.question, e.fingerprint ?? "")),
-    ...responses.filter((e) => e.kind === "message").flatMap(decisionKeys),
-  ])
-}
-
-// The answers that still match the Ask on the page. An answer to an earlier version of an Ask
-// (different question text, options or labels) does not count, so the question is open again.
-function matchingAnswers(
-  answers: Response[],
-  block: string,
-  interactive: Interactive | null,
-): Response[] {
-  return answers.filter(
-    (e) =>
-      e.block === block &&
-      e.fingerprint !== undefined &&
-      e.fingerprint === currentFingerprint(interactive, e.question),
-  )
-}
-
-// The "block/step" keys of the steps the user has left out, as the batch check reads them.
-function leftKeys(events: HubEvent[]): Set<string> {
-  return new Set(
-    events
-      .filter((e): e is Response => e.type === "response" && e.kind === "leave")
-      .map((e) => `${e.block}/${e.step}`),
-  )
-}
-
-function pendingOf(block: string, interactive: Interactive | null, answered: Set<string>): number {
-  if (!interactive) return 0
-  if (interactive.type === "asks") {
-    return interactive.asks.filter((a) => !answered.has(answerKeyNow(block, a.id, interactive)))
-      .length
-  }
-  if (interactive.type === "message") {
-    if (interactive.sent) return 0
-    const key = decisionKey(block, interactive, messageFingerprint(interactive))
-    return answered.has(key) ? 0 : 1
-  }
-  return answered.has(answerKeyNow(block, undefined, interactive)) ? 0 : 1
-}
-
-// The key an answer must be filed under to count for this Ask today.
-function answerKeyNow(
-  block: string,
-  question: string | undefined,
-  interactive: Interactive,
-): string {
-  return storedAnswerKey(block, question, currentFingerprint(interactive, question) ?? "")
-}
-
-// The last answer to each question of a group, in the order the group declares them.
-function questionStates(asks: GroupedAsk[], answers: Response[]): QuestionState[] {
-  return asks.map((ask) => {
-    const last = answers.filter((e) => e.question === ask.id).at(-1)
-    return {
-      id: ask.id,
-      answered: last !== undefined,
-      chosen: last?.choice ?? [],
-      ...(last?.skipped ? { skipped: true } : {}),
-      ...(last?.text ? { text: last.text } : {}),
-      fingerprint: askFingerprint(ask),
-    }
-  })
 }
 
 function responseOf(workstream: string, batch: string, at: Date, item: CheckedItem): Response {

@@ -36,7 +36,7 @@ export function NativePage(props: {
   covered: boolean
   onAnswer: () => void
   onComments: () => void
-  onSent: () => void
+  onSent: (command: Extract<PageCommand, { type: "sent" }>) => void
   onRejected: (rejected: Extract<PageCommand, { type: "rejected" }>) => void
 }) {
   const typing = typingSignal()
@@ -58,7 +58,7 @@ export function NativePage(props: {
         marked: counts.marked,
       },
       uploading: uploadsBlocked(props.drafts.workstream),
-      held: props.sends.find((s) => s.state === "held")?.id ?? null,
+      held: null,
       undelivered: props.sends.filter((s) => s.state === "undelivered").map((s) => s.id),
       sent: replied(props.sends),
       next: props.next,
@@ -75,7 +75,7 @@ export function NativePage(props: {
   const run = (c: PageCommand) => {
     if (c.type === "answer") props.onAnswer()
     else if (c.type === "comments") props.onComments()
-    else if (c.type === "sent") props.onSent()
+    else if (c.type === "sent") props.onSent(c)
     else if (c.type === "rejected") props.onRejected(c)
     else {
       const why = uploadsBlocked(props.drafts.workstream) ? "A picture is still uploading." : null

@@ -9,10 +9,14 @@ import {
   Camera,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   CircleAlert,
   CircleArrowRight,
   CircleCheck,
+  Copy,
   CornerDownRight,
   ExternalLink,
   History,
@@ -20,10 +24,12 @@ import {
   ListChecks,
   ListFilter,
   Mail,
+  Maximize2,
   MessageCircleQuestion,
   MessageSquare,
   MessageSquareWarning,
   Mic,
+  Minimize2,
   Minus,
   Pencil,
   PencilLine,
@@ -31,11 +37,16 @@ import {
   Quote,
   Sparkles,
   Square,
+  SquareTerminal,
   TriangleAlert,
   Undo2,
   User,
+  WrapText,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-solid"
+
 import type { JSX, ParentProps } from "solid-js"
 import { Show, splitProps } from "solid-js"
 import { Dynamic } from "solid-js/web"
@@ -49,6 +60,8 @@ const ICONS = {
   filter: ListFilter,
   x: X,
   back: ArrowLeft,
+  previous: ChevronLeft,
+  next: ChevronRight,
   comment: MessageSquare,
   edit: Pencil,
   minus: Minus,
@@ -74,6 +87,15 @@ const ICONS = {
   camera: Camera,
   mail: Mail,
   person: User,
+  copy: Copy,
+  wrap: WrapText,
+  expand: Maximize2,
+  collapse: Minimize2,
+  fold: ChevronsDownUp,
+  unfold: ChevronsUpDown,
+  terminal: SquareTerminal,
+  zoomIn: ZoomIn,
+  zoomOut: ZoomOut,
 } as const
 
 export type IconName = keyof typeof ICONS
@@ -111,12 +133,15 @@ const DOT: Record<DisplayKind, string> = {
 }
 
 // `time` is the formatted moment the turn passed to the agent, shown after "With agent".
-export function Status(props: { display: Display; time?: string }) {
+// `compact` drops the time on a phone, where a bar has no room for it.
+export function Status(props: { display: Display; time?: string; compact?: boolean }) {
   return (
     <span class="inline-flex h-6 items-center gap-2 whitespace-nowrap rounded-pill bg-muted px-2.5 text-caption text-foreground">
       <span class={`size-2 shrink-0 rounded-full ${DOT[props.display.kind]}`} aria-hidden="true" />
       {props.display.label}
-      <Show when={props.display.kind === "agent" && props.time}>{` · since ${props.time}`}</Show>
+      <Show when={props.display.kind === "agent" && props.time}>
+        <span classList={{ "max-sm:hidden": props.compact }}>· since {props.time}</span>
+      </Show>
     </span>
   )
 }

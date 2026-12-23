@@ -1,7 +1,7 @@
 // Message: an approval covers exactly the text and recipient the user saw; the hub never sends.
 import { afterEach, expect, test } from "bun:test"
 import type { BatchItem, MessageContent } from "@status-hub/contract"
-import { mailto } from "../src/shared/message.ts"
+import { mailto } from "@status-hub/pages/message-text"
 import { tempHub } from "./support.ts"
 
 const email = (body: string, extra = 'send="agent"', to = "Mara <mara@tents.example>") =>

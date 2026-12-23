@@ -17,11 +17,12 @@ import { Orb } from "./Orb.tsx"
 import { ShelfIcon } from "./ShelfIcon.tsx"
 import { ShelfMenu } from "./ShelfMenu.tsx"
 
-export function AwayLinks(props: { entries: HomeEntry[] }) {
+// `base` is Home's address, for a list that also stands beside an open page.
+export function AwayLinks(props: { entries: HomeEntry[]; base?: string }) {
   const Link = (p: { view: AwayView; label: string; count: number }) => (
     <Show when={p.count > 0}>
       <a
-        href={`#${p.view}`}
+        href={`${props.base ?? ""}#${p.view}`}
         class="inline-flex min-h-11 items-center gap-2 text-muted-foreground no-underline hover:text-foreground"
       >
         <ShelfIcon name={p.view === "snoozed" ? "clock" : "box"} />

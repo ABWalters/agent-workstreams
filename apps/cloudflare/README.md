@@ -2,21 +2,35 @@
 
 A partial hosted version of the hub. It does one round trip: an agent signs
 in, creates a workstream and subscribes to `answers`; you reply; the agent is told and reads it.
-Pages, blocks, the viewer, push and dictation are only in the local server.
+Agents can write pages, but the viewer, push and dictation are only in the local server
+([plan](../../docs/plans/2026-12-23-hosted-parity.md)).
 
 ## What is here
 
 - `/login`: an emailed one-time code. Sign-up is off and only `OWNER_EMAIL` gets a code; every
-  address gets the same answer.
-- `/mcp`: `create_workstream`, `list_workstreams`, `get_responses` and the `answers` event (poll or
+  address gets the same answer. See [Security](#security).
+- `/mcp`: `create_workstream`, `list_workstreams`, `get_page`, `put_blocks`,
+  `get_responses` and the `answers` event (poll or
   stream). OAuth protected, with protected resource metadata and client ID metadata documents for
   the clients in `src/auth/clients.ts`. Dynamic client registration is off.
-- `/w/<id>`: a plain reply box. `GET`, `POST /api/workstreams`, `POST /api/w/<id>/batches`.
+- `/w/<id>`: a plain reply box. `GET`, `POST /api/workstreams`, `GET /api/workstreams/<id>` (the
+  page as the viewer reads it), `POST /api/w/<id>/batches`.
 - One Durable Object with SQLite. A reply is held 5 s, then an alarm routes it to one subscriber.
 
 Production sends the codes with Cloudflare Email Sending (`src/auth/cloudflare-sender.ts`), from the
 `EMAIL_FROM` address. Not done: webhook delivery, undo.
 A polling or streaming agent keeps the Durable Object in memory, which is billed time.
+
+## Security
+
+- One owner. `OWNER_EMAIL` is checked at sign-in, authorize, consent, every token issue and
+  refresh, and on every request.
+- Codes: 6 digits, 5 minutes, 3 tries, single use. Mail to the owner: 1 per minute, 5 per hour,
+  20 per day, whoever asks. The form needs Turnstile.
+- Sessions last 14 days. Access tokens last 15 minutes, and an event stream ends with its token.
+  Refresh tokens rotate, lapse after 14 idle days and end 90 days after the sign-in.
+- Sign everyone out (browsers and agents): `pnpm revoke-all -c <your config copy>`. Open streams
+  end within 15 minutes. Do this after changing `OWNER_EMAIL`.
 
 ## Run it locally
 
@@ -44,7 +58,11 @@ pnpm test    # local workerd, no credentials
 3. `wrangler d1 create status-hub-auth`, its id in an untracked copy of
    `wrangler.jsonc` (such as `.wrangler/local.jsonc`, with its paths adjusted), then
    `wrangler d1 migrations apply DB --remote --env="" -c <copy>`. Pass `-c <copy>` below too.
-4. `wrangler secret put` for `PUBLIC_ORIGIN`, `BETTER_AUTH_SECRET`, `OWNER_EMAIL` and `EMAIL_FROM` (an address on that domain).
+4. `wrangler turnstile widget create status-hub-login --domain <hostname> --mode managed`, then
+   `wrangler secret put` for `PUBLIC_ORIGIN`, `BETTER_AUTH_SECRET`, `OWNER_EMAIL`, `EMAIL_FROM`
+   (an address on that domain), `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`.
+   In the config copy, restrict the mail binding to the owner:
+   `"send_email": [{ "name": "EMAIL", "destination_address": "<OWNER_EMAIL, verified>" }]`.
 5. `wrangler deploy --env=""`, which creates the Worker and the Durable Object. Never deploy
    `--env dev`: it prints sign-in codes to the log.
 

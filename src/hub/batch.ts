@@ -10,12 +10,12 @@ import {
   type StepSpec,
   storedAnswerKey,
 } from "@status-hub/contract"
+import { actionFingerprint, askFingerprint } from "@status-hub/pages/fingerprint"
+import { decisionKey, decisionKeys, messageFingerprint } from "@status-hub/pages/message"
+import { contentOf, contentProblem, sameContent } from "@status-hub/pages/message-text"
 import { BatchError } from "@status-hub/rules"
 import { anchorLabel, validAnchor } from "../shared/anchor.ts"
 import { imageList, imagesNote } from "../shared/images.ts"
-import { contentOf, contentProblem, sameContent } from "../shared/message.ts"
-import { actionFingerprint, askFingerprint } from "./fingerprint.ts"
-import { messageFingerprint } from "./message.ts"
 
 export const MAX_TEXT = 4000
 
@@ -30,19 +30,6 @@ export type CheckedItem = BatchItem & {
   message?: MessageSpec
   approved?: string
   edited?: boolean
-}
-
-// The keys a stored decision settles (see decisionKey): every one but an approval also settles a
-// message the agent failed to send.
-export function decisionKeys(d: {
-  block?: string | null
-  decision?: string
-  fingerprint?: string
-  approved?: string
-}): string[] {
-  const prints = [d.fingerprint ?? "", ...(d.approved ? [d.approved] : [])]
-  const all = d.decision === "approve" ? prints : [...prints, ...prints.map((p) => `done:${p}`)]
-  return all.map((p) => storedAnswerKey(d.block ?? "", undefined, p))
 }
 
 // `answered` holds the answer keys already stored on the page (see answerKey); `left` holds the
@@ -258,16 +245,6 @@ function checkDecision(
       : {}),
     line,
   }
-}
-
-// The key that says this draft of a message is already decided. A failed send is the user's to
-// finish, so the approval it had does not count.
-export function decisionKey(
-  block: string,
-  message: { failed?: string },
-  fingerprint: string,
-): string {
-  return storedAnswerKey(block, undefined, message.failed ? `done:${fingerprint}` : fingerprint)
 }
 
 // The Ask an answer is for: a block's only Ask, or one named question of an Asks group.
