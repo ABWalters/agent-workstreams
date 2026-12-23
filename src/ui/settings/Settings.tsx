@@ -35,7 +35,10 @@ export function Settings() {
             <>
               <Quiet value={data().settings} now={now()} off={off()} />
               <Section title="Notify me when" off={off()}>
-                <Row label="An agent needs you" note="It asks a question or is blocked">
+                <Row
+                  label="An agent needs you"
+                  note="It asks or is blocked. At most one notification every 30 minutes, none while you use the app."
+                >
                   <Toggle
                     label="An agent needs you"
                     on={data().settings.notify.needs}
