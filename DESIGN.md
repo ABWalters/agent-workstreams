@@ -322,6 +322,20 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   A closed fold paints nothing: no heading, gutter mark or change mark of the folded blocks shows
   over the pill or the time.
 
+## Code, terminal and diff blocks
+
+- **Icon tools** in the title bar, each with a name, a tooltip and a 44 px target on touch: wrap,
+  copy, expand or collapse, and on a diff fold all. Copy shows a tick only when something was
+  copied; otherwise it says "Copy failed".
+- **Long lines.** Prose (md, txt) and shell wrap; other code scrolls, and a fade with an arrow on
+  the right says there is more. The wrap button overrides either.
+- **Shell** (`sh`, `bash`, `zsh`, `shell`, `console`) is a terminal: the one dark surface in the
+  light product (`--terminal*`). A `$` marks each command, not continuations, comments or output,
+  which is muted. Wrapped lines hang indented. Copy takes the commands only. The column left of a
+  line still opens its comment.
+- **Pictures** have a full-size button (and a click, with a mouse): over the page, press to zoom,
+  Escape or the cross closes. A tap on a picture still picks it for a comment.
+
 ## Markdown
 
 - **Links are cobalt text with a hairline underline.** `--agent-ink`, a 1px underline in a 38%

@@ -29,7 +29,6 @@ const ALIASES: Record<string, string> = {
   shell: "sh",
   bash: "sh",
   zsh: "sh",
-  console: "sh",
   python: "py",
   htm: "html",
   svg: "xml",

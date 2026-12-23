@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-23 | [Code, terminal and picture blocks](2026-12-23-code-blocks/README.md) | Icon tools, a terminal frame for shell, full size for pictures. |
 | 2026-12-23 | [Orbit chat card](2026-12-23-orbit-card/README.md) | A, Orbit: the workstream's orb with a moon per open item. |
 | 2026-12-23 | [Sent at once, with undo](2026-12-23-sent-at-once/README.md) | A, one snackbar with a ring and Undo above the message box. |
 | 2026-12-23 | [Chat line](2026-12-23-chat-line/README.md) | One slim line that points at the page; answering in chat was dropped. |
