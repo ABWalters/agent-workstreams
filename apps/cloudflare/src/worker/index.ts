@@ -7,9 +7,10 @@ import { devSender } from "../auth/dev-sender.ts"
 import { sessionOwner, withAgent } from "../auth/identity.ts"
 import { serveAuth } from "../auth/surface.ts"
 import { createApi } from "../http/app.ts"
-import { consentPage, loginPage, replyPage } from "../ui/pages.ts"
+import { consentPage, loginPage } from "../ui/pages.ts"
 import type { Env } from "./env.ts"
 import { PRINCIPAL_HEADER } from "./hub-object.ts"
+import { isFile, isPage, viewerPage } from "./viewer.ts"
 
 export { HubObject } from "./hub-object.ts"
 
@@ -50,6 +51,7 @@ export default {
     if (path.startsWith("/api/")) {
       const hub: HubPort = {
         list: async () => stub.list(),
+        home: async () => stub.home() as never,
         // The block tree is plain JSON; the RPC types cannot follow its recursion.
         view: async (workstream) => stub.view(workstream) as never,
         create: async (body, owner) => stub.create(body, owner),
@@ -61,9 +63,11 @@ export default {
     if (request.method !== "GET") return new Response("Not found", { status: 404 })
     if (path === "/login") return loginPage()
     if (path === "/consent") return consentPage(url.searchParams)
-    const workstream = /^\/w\/([a-z0-9-]{1,48})$/.exec(path)?.[1]
-    if (workstream) {
-      if (await sessionOwner(auth, env, request)) return replyPage(workstream)
+    if (isFile(path)) return env.ASSETS.fetch(request)
+    if (isPage(path)) {
+      if (await sessionOwner(auth, env, request)) {
+        return viewerPage(env.ASSETS, env.PUBLIC_ORIGIN)
+      }
       return Response.redirect(`${env.PUBLIC_ORIGIN}/login`, 302)
     }
     return new Response("Not found", { status: 404 })

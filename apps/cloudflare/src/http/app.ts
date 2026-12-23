@@ -55,6 +55,11 @@ export function createApi({ hub, owner, origin }: ApiDeps) {
     await next()
   })
 
+  app.get(ROUTES.home, async (c) => {
+    const result = await hub.home()
+    return result.ok ? c.json(result.value, 200) : c.json({ error: result.error }, result.status)
+  })
+
   app.get(ROUTES.workstreams, async (c) => send<"GET /api/workstreams">(c, await hub.list(), 200))
 
   app.get(ROUTES.workstream, async (c) => {
@@ -70,7 +75,11 @@ export function createApi({ hub, owner, origin }: ApiDeps) {
 
   app.post(ROUTES.batches, async (c) => {
     const body = await parse(c, replyBody)
-    if (!body) return c.json({ error: "send reply items" }, 400)
+    // The viewer shows the reason beside each item it could not send.
+    if (!body) {
+      const error = "This hub takes a written reply only, for now"
+      return c.json({ error, items: [{ index: 0, error }] }, 400)
+    }
     const result = await hub.reply(c.req.param("workstream"), body)
     return send<"POST /api/w/:workstream/batches">(c, result, 201)
   })

@@ -6,8 +6,9 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "dev": "wrangler dev --env dev",
+    "viewer": "pnpm --dir ../.. exec vite build --logLevel warn",
+    "test": "pnpm run viewer && vitest run",
+    "dev": "pnpm run viewer && wrangler dev --env dev",
     "build": "wrangler deploy --dry-run --env=\"\" --outdir dist && node scripts/check-bundle.mjs dist",
     "migration": "bun scripts/gen-migration.ts > migrations/0001_auth.sql"
   },

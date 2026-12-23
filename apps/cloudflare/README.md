@@ -2,7 +2,8 @@
 
 A partial hosted version of the hub. It does one round trip: an agent signs
 in, creates a workstream and subscribes to `answers`; you reply; the agent is told and reads it.
-Agents can write pages, but the viewer, push and dictation are only in the local server
+You read them in the same viewer as the local hub; answering on the page, live updates, push and
+dictation are only in the local server
 ([plan](../../docs/plans/2026-12-23-hosted-parity.md)).
 
 ## What is here
@@ -13,7 +14,8 @@ Agents can write pages, but the viewer, push and dictation are only in the local
   `get_responses` and the `answers` event (poll or
   stream). OAuth protected, with protected resource metadata and client ID metadata documents for
   the clients in `src/auth/clients.ts`. Dynamic client registration is off.
-- `/w/<id>`: a plain reply box. `GET`, `POST /api/workstreams`, `GET /api/workstreams/<id>` (the
+- `/` and `/w/<id>`: the shared viewer, built into Worker assets. It takes a written reply only.
+  `GET /api/home`, `GET`, `POST /api/workstreams`, `GET /api/workstreams/<id>` (the
   page as the viewer reads it), `POST /api/w/<id>/batches`.
 - One Durable Object with SQLite. A reply is held 5 s, then an alarm routes it to one subscriber.
 

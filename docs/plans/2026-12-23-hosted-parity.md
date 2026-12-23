@@ -5,7 +5,7 @@ Each step is one small PR, stacked on the one before, deployable on its own.
 
 - [x] 1. Pages: `packages/pages` holds block checking and views; hosted `put_blocks`, `get_page`
       and `GET /api/workstreams/:id`.
-- [ ] 2. Viewer, read only: build the Solid viewer into Worker static assets behind the owner's
+- [x] 2. Viewer, read only: build the Solid viewer into Worker static assets behind the owner's
       session; add `GET /api/home`. Removes the plain reply page.
 - [ ] 3. Answering: batches with answers, comments and steps (the local batch rules move to
       `packages/pages`), so questions close and agents read them.
