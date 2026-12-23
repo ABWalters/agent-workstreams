@@ -52,7 +52,8 @@
     cursor: pointer;
     user-select: text;
   }
-  @media (max-width: 519px) { .what, .what + .dot { display: none; } }
+  /* Narrow: the counts already say a line is an update; a finished one keeps its words. */
+  @media (max-width: 519px) { .line:not(.finished) :is(.what, .what + .dot) { display: none; } }
 </style>
 </head>
 <body>
@@ -102,6 +103,7 @@
     if (line) {
       url = line.url
       const finished = line.kind === "finished"
+      $("line").classList.toggle("finished", finished)
       $("what").textContent = finished ? "Workstream finished" : "Workstream updated"
       $("title").textContent = line.title
       $("title").title = line.title
