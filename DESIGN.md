@@ -100,6 +100,13 @@ changed on a page is marked on the page itself (Changes, below).
 - **Phone top row.** A page's top row is one "‹ Workstreams" link (back and brand in one); from 640 px
   it is the brand and the page keeps "All workstreams".
 
+## Top bar and the owning session
+
+- The top bar sits in the same column as the content under it: Home's width on Home, the reading
+  column on a page, its earlier versions and Settings.
+- Under a page's status pill, one muted caption line names the session its answers go to:
+  "title · project", with "ended" or "status unknown" when that is so, or "No session".
+
 ## Changes since you last read
 
 The hub keeps what you last read of each block, so every device shows the same marks. A change is

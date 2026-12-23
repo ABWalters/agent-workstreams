@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { join } from "node:path"
+import { sessionLine } from "@status-hub/core"
 import { Hub } from "../src/hub/hub.ts"
 import type { Probe } from "../src/hub/sessions.ts"
 import { Store } from "../src/store/store.ts"
@@ -58,6 +59,24 @@ describe("sessions the hub knows", () => {
     })
     expect(a?.lastSeen).not.toBeNull()
     expect(sessions.find((s) => s.id === "ses_old")?.status).toBe("gone")
+  })
+})
+
+describe("a page's session", () => {
+  test("names the owner, its root chat, an ended or unknown one, and none", async () => {
+    const { hub } = setup()
+    const line = async (id: string) => sessionLine((await hub.pageView(id)).session)
+    expect(await line("one")).toBe("Offline map tiles · trail-notes")
+    expect(await line("three")).toBe("Old icon cleanup · sandbox · ended")
+    hub.create({ title: "Sub", owner: "ses_sub" })
+    expect(await line("sub")).toBe("Offline map tiles · trail-notes")
+    hub.create({ title: "Lost", owner: "ses_123456789" })
+    expect(await line("lost")).toBe("session 456789 · ended")
+    hub.create({ title: "Loose", owner: null })
+    expect(await line("loose")).toBe("No session")
+    expect(sessionLine({ id: "x", title: "T", project: "", status: "unknown" })).toBe(
+      "T · status unknown",
+    )
   })
 })
 

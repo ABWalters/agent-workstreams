@@ -824,7 +824,7 @@ html {
   padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
 }
 /* The keyboard covers the page's end: room below, so its last question can scroll above it. */
-.page-single > .page-column {
+.page-single:not(.top-bar) > .page-column {
   padding-bottom: var(--kb, 0px);
 }
 

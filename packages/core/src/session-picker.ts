@@ -1,6 +1,6 @@
 // What the To picker shows: sessions grouped by project folder, the recent ones first, a gone
 // session kept in its group (greyed, not selectable). Pure, so a test reads it without rendering.
-import type { KnownSession } from "@status-hub/contract"
+import type { KnownSession, PageSession } from "@status-hub/contract"
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -37,4 +37,11 @@ export function arrange(
     .map(([name, list]) => ({ name, sessions: list }))
     .sort((a, b) => a.name.localeCompare(b.name))
   return { recent: q ? [] : matches.filter(selectable).slice(0, RECENT), groups }
+}
+
+// The page header's line naming the session a workstream belongs to.
+export function sessionLine(session: PageSession | null): string {
+  if (!session) return "No session"
+  const state = { online: "", gone: "ended", unknown: "status unknown" }[session.status]
+  return [session.title, session.project, state].filter(Boolean).join(" · ")
 }

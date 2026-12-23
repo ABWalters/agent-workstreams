@@ -21,6 +21,7 @@ import {
   type Notification,
   type NudgeView,
   needsYou,
+  type PageResponse,
   type QuestionState,
   type Resolution,
   type Response,
@@ -1437,6 +1438,13 @@ export class Hub {
       stale: this.staleFor(page, stored, this.turnFor(page, events)),
       nudges: this.nudgesFor(id),
     }
+  }
+
+  // The view plus the owning session, which takes a question to OpenCode (cached).
+  async pageView(id: string): Promise<PageResponse> {
+    const view = this.view(id)
+    const { owner } = view.workstream
+    return { ...view, session: owner ? await this.desk.session(owner) : null }
   }
 
   block(id: string, block: string): BlockView {

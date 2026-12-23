@@ -2,8 +2,14 @@
 // hub owns one and passes it the facts it needs (who owns and holds the pages); the HTTP layer
 // calls it directly.
 import { existsSync } from "node:fs"
-import { join } from "node:path"
-import type { Holder, KnownSession, RequestView, SessionsResponse } from "@status-hub/contract"
+import { basename, join } from "node:path"
+import type {
+  Holder,
+  KnownSession,
+  PageSession,
+  RequestView,
+  SessionsResponse,
+} from "@status-hub/contract"
 import { IMAGE_NAME, imageList } from "../shared/images.ts"
 import { storeUpload } from "./assets.ts"
 import { HubError } from "./errors.ts"
@@ -67,6 +73,18 @@ export class Desk {
     const last = this.requests.lastRecipient()
     const lastUsed = known.find((s) => s.id === last && s.status !== "gone")?.id ?? null
     return { sessions: known, lastUsed }
+  }
+
+  // The session a page's answers go to, as the page header names it.
+  async session(owner: string): Promise<PageSession> {
+    const id = await this.rootOf(owner)
+    const probe = await this.book.info(id)
+    return {
+      id,
+      title: probe.title || `session ${id.slice(-6)}`,
+      project: probe.directory ? basename(probe.directory) : "",
+      status: probe.status,
+    }
   }
 
   private async known(): Promise<KnownSession[]> {

@@ -9,6 +9,7 @@ import {
   nextWorkstream,
   readsFor,
   STALE_RECHECK_MS,
+  sessionLine,
   shortcutFor,
   undeliveredBlocks,
 } from "@status-hub/core"
@@ -332,7 +333,7 @@ export function Page(props: { id: string }) {
 
   return (
     <>
-      <TopBar back />
+      <TopBar back column />
       <ActivityDot entries={() => home()?.home ?? []} />
       <Show
         when={view()}
@@ -421,6 +422,9 @@ export function Page(props: { id: string }) {
                       </Show>
                     </div>
                   </Show>
+                  <p class="mt-1.5 text-caption text-muted-foreground" data-session>
+                    {sessionLine(v().session)}
+                  </p>
                   <Show when={v().workstream.summary && !finished()}>
                     <p class="mt-2.5 font-serif text-lede text-muted-foreground">
                       {v().workstream.summary}
