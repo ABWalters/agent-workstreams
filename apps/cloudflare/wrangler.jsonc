@@ -10,7 +10,9 @@
   // Production never contains the dev sender (scripts/check-bundle.mjs checks the build).
   "define": { "__DEV_SENDER__": "false" },
   // Secrets, set with `wrangler secret put` and never committed:
-  // PUBLIC_ORIGIN, BETTER_AUTH_SECRET, OWNER_EMAIL.
+  // PUBLIC_ORIGIN, BETTER_AUTH_SECRET, OWNER_EMAIL, EMAIL_FROM.
+  // Sign-in codes are sent with Cloudflare Email Sending.
+  "send_email": [{ "name": "EMAIL" }],
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "HubObject" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HubObject"] }],
   "d1_databases": [

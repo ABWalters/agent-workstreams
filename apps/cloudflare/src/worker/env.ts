@@ -5,6 +5,9 @@ export type Env = AuthEnv & {
   HUB: DurableObjectNamespace<HubObject>
   // How long a reply is held before an agent hears of it (default 5000).
   HOLD_MS?: string
+  // Production mail; the dev environment has neither.
+  EMAIL?: SendEmail
+  EMAIL_FROM?: string
 }
 
 declare global {
@@ -18,6 +21,8 @@ declare global {
       BETTER_AUTH_SECRET: string
       OWNER_EMAIL: string
       HOLD_MS?: string
+      EMAIL?: SendEmail
+      EMAIL_FROM?: string
     }
   }
 }

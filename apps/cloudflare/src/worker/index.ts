@@ -2,8 +2,8 @@
 import { waitUntil } from "cloudflare:workers"
 import type { HubPort } from "@status-hub/rules"
 import { type Auth, createAuth } from "../auth/auth.ts"
+import { cloudflareSender } from "../auth/cloudflare-sender.ts"
 import { devSender } from "../auth/dev-sender.ts"
-import { unconfiguredSender } from "../auth/email.ts"
 import { sessionOwner, withAgent } from "../auth/identity.ts"
 import { serveAuth } from "../auth/surface.ts"
 import { createApi } from "../http/app.ts"
@@ -16,8 +16,10 @@ export { HubObject } from "./hub-object.ts"
 // Building Better Auth costs database reads, so there is one per environment in an isolate.
 const auths = new WeakMap<Env, Auth>()
 function authFor(env: Env): Auth {
-  const sender = __DEV_SENDER__ ? devSender : unconfiguredSender
-  const auth = auths.get(env) ?? createAuth(env, sender, waitUntil)
+  const known = auths.get(env)
+  if (known) return known
+  const sender = __DEV_SENDER__ ? devSender : cloudflareSender(env.EMAIL, env.EMAIL_FROM)
+  const auth = createAuth(env, sender, waitUntil)
   auths.set(env, auth)
   return auth
 }

@@ -14,7 +14,8 @@ Pages, blocks, the viewer, push and dictation are only in the local server.
 - `/w/<id>`: a plain reply box. `GET`, `POST /api/workstreams`, `POST /api/w/<id>/batches`.
 - One Durable Object with SQLite. A reply is held 5 s, then an alarm routes it to one subscriber.
 
-Not done: **no email provider** (a production build cannot send codes), webhook delivery, undo.
+Production sends the codes with Cloudflare Email Sending (`src/auth/cloudflare-sender.ts`), from the
+`EMAIL_FROM` address. Not done: webhook delivery, undo.
 A polling or streaming agent keeps the Durable Object in memory, which is billed time.
 
 ## Run it locally
@@ -36,11 +37,13 @@ pnpm test    # local workerd, no credentials
 ## Deploying (not done; needs the owner)
 
 1. A Cloudflare account. `PUBLIC_ORIGIN` is the Worker's free `workers.dev` address; a domain is needed only to send the login email.
-2. An email provider and an `EmailSender` for it (`src/auth/email.ts`), with the domain's DNS
-   records and any API key as a secret.
+2. A domain on that account onboarded to Cloudflare
+   [Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/), which
+   adds its DNS records. No API key is needed. Depending on the plan, mail may only go to verified
+   destination addresses; then verify `OWNER_EMAIL` as one.
 3. `wrangler d1 create status-hub-auth`, its id in `wrangler.jsonc`, then
    `wrangler d1 migrations apply DB --remote --env=""`.
-4. `wrangler secret put` for `PUBLIC_ORIGIN`, `BETTER_AUTH_SECRET` and `OWNER_EMAIL`.
+4. `wrangler secret put` for `PUBLIC_ORIGIN`, `BETTER_AUTH_SECRET`, `OWNER_EMAIL` and `EMAIL_FROM` (an address on that domain).
 5. `wrangler deploy --env=""`, which creates the Worker and the Durable Object. Never deploy
    `--env dev`: it prints sign-in codes to the log.
 
