@@ -59,6 +59,25 @@ test("a repeated send and a repeated alarm deliver once", async () => {
   expect(two.events).toEqual(one.events)
 })
 
+test("a reply moved to another subscriber is announced past its cursor", async () => {
+  await hub().create({ id: "moved", title: "Moved" }, "ses_a")
+  await runInDurableObject(hub(), async (object) => {
+    const service = (object as unknown as Internals).hub
+    await service.listen("sub-a", "moved", "ses_a")
+    await service.listen("sub-b", "moved", "ses_b")
+  })
+  await hub().reply("moved", reply("kept"))
+  await pastTheHold()
+  const [before, after] = await runInDurableObject(hub(), async (object) => {
+    const service = (object as unknown as Internals).hub
+    const seen = await service.answersAfter("moved", "ses_b", "0")
+    await service.unlisten("sub-a")
+    return [seen, await service.answersAfter("moved", "ses_b", seen.cursor)]
+  })
+  expect(before.events).toEqual([])
+  expect(after.events.map((e) => e.data.count)).toEqual([1])
+})
+
 type Internals = {
   hub: import("@status-hub/rules").AnswersService
   alarm(): Promise<void>

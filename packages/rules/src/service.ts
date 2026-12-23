@@ -46,6 +46,9 @@ export function createAnswersService(store: AnswerStore, options: ServiceOptions
     return [...new Set(live.map((s) => s.session))]
   }
 
+  const nextSeq = (workstream: string) =>
+    Math.max(0, ...store.batches(workstream).map((b) => b.seq)) + 1
+
   // Routes every batch whose hold is over. Safe to run any number of times.
   const routeDue = (): void => {
     const at = now().toISOString()
@@ -57,7 +60,9 @@ export function createAnswersService(store: AnswerStore, options: ServiceOptions
       const listener = chooseListener(sessions, get(batch.workstream).owner)
       if (listener !== undefined) {
         const wake = { delivered: true, via: "event" as const }
-        store.putBatch({ ...batch, state: "sent", listener, wake, sentAt: at })
+        // Moved to another subscriber: a new number, or it sits behind that one's cursor.
+        const seq = batch.state === "sent" ? nextSeq(batch.workstream) : batch.seq
+        store.putBatch({ ...batch, seq, state: "sent", listener, wake, sentAt: at })
       } else if (batch.state === "held") {
         const wake = { delivered: false, reason: "no agent is listening" }
         store.putBatch({ ...batch, state: "undelivered", wake })
@@ -119,7 +124,7 @@ export function createAnswersService(store: AnswerStore, options: ServiceOptions
       const batch: Batch = {
         id,
         workstream,
-        seq: Math.max(0, ...store.batches(workstream).map((b) => b.seq)) + 1,
+        seq: nextSeq(workstream),
         at: at.toISOString(),
         holdUntil: new Date(at.getTime() + holdMs).toISOString(),
         state: "held",
