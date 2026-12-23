@@ -9,7 +9,7 @@ const owner = process.env.EAS_OWNER
 const forExpoGo = process.env.WORKSTREAMS_EXPO_GO === "1"
 
 const config: ExpoConfig = {
-  name: "Workstreams",
+  name: "Threadwrangler",
   slug: "workstreams",
   ...(owner ? { owner } : {}),
   version: "0.1.0",

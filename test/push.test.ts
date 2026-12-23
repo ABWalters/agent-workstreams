@@ -66,7 +66,7 @@ describe("push", () => {
     await push.settled()
     expect(sent).toHaveLength(1)
     const [message] = sent as [PushMessage]
-    expect(message).toMatchObject({ title: "Workstreams", body: "A workstream needs you" })
+    expect(message).toMatchObject({ title: "Threadwrangler", body: "A workstream needs you" })
     expect(JSON.stringify(message).toLowerCase()).not.toContain("secret")
     expect(push.resolve(message.data.ref)).toBe(id)
 

@@ -3,7 +3,7 @@
 import type { PushProvider } from "./expo.ts"
 import { PushTokens } from "./tokens.ts"
 
-export const PUSH_TITLE = "Workstreams"
+export const PUSH_TITLE = "Threadwrangler"
 export const PUSH_BODY = "A workstream needs you"
 // A workstream that flips back and forth does not buzz the phone each time.
 const COOLDOWN_MS = 60_000

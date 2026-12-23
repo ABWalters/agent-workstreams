@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is a public repo: never commit personal details, machine paths, host names, secrets or
-private project names. Scope: this repo only. It is the status hub, one Bun and Solid app, with shared packages for other
+private project names. Scope: this repo only. It is Threadwrangler, one Bun and Solid app, with shared packages for other
 clients. Read `README.md` for what it
 does and how to run it, and `DESIGN.md` for the visual rules.
 

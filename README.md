@@ -1,7 +1,7 @@
-# agent-workstreams
+# Threadwrangler
 
 Status pages that AI agents keep up to date, and that you answer from a browser or phone. The app
-is called **Workstreams**; the package and service are named `status-hub`.
+is called **Threadwrangler**; the package and service are named `status-hub`.
 
 > **Warning: there is no authentication.** Anyone who can reach the port can read every page,
 > answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
@@ -14,8 +14,8 @@ is called **Workstreams**; the package and service are named `status-hub`.
 You need [mise](https://mise.jdx.dev) (it installs node, pnpm and bun from `mise.toml`).
 
 ```sh
-git clone https://github.com/ABWalters/agent-workstreams.git
-cd agent-workstreams
+git clone https://github.com/ABWalters/threadwrangler.git
+cd threadwrangler
 mise install
 pnpm install --frozen-lockfile
 pnpm build

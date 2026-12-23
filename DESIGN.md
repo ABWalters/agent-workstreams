@@ -1,4 +1,4 @@
-# Status hub design (v2)
+# Threadwrangler design (v2)
 
 One visual language for the viewer and the chat cards. Mocks: `design/mockups.html` (screens) and
 `design/board.html` (components and Updates variants). Tokens: `design/tokens.css`, in
@@ -65,7 +65,7 @@ One visual language for the viewer and the chat cards. Mocks: `design/mockups.ht
 
 ## Activity and Needs you (two indicators, each fact once)
 
-The header holds only "‹ Workstreams", the title and one status pill. There is no "N need you" pill,
+The header holds only "‹ Threadwrangler", the title and one status pill. There is no "N need you" pill,
 no "N updated · Mark all seen" chip and no edge cards. Two indicators carry those facts, and what
 changed on a page is marked on the page itself (Changes, below).
 
@@ -93,7 +93,7 @@ changed on a page is marked on the page itself (Changes, below).
   Activity card is open. It is absent on a finished page. When the last question is answered it
   leaves with no pill. A polite live region (not visible) says "New question: ..." and "All clear".
   Reduced motion drops the slides and fades.
-- **Phone top row.** A page's top row is one "‹ Workstreams" link (back and brand in one); from 640 px
+- **Phone top row.** A page's top row is one "‹ Threadwrangler" link (back and brand in one); from 640 px
   it is the brand and the page keeps "All workstreams".
 
 ## Changes since you last read

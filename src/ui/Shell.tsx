@@ -12,13 +12,13 @@ export function TopBar(props: { back?: boolean }) {
           href="/"
           class="-ml-1 inline-flex min-h-11 items-center gap-1 text-ui font-medium text-muted-foreground no-underline sm:hidden"
         >
-          <Icon name="back" /> Workstreams
+          <Icon name="back" /> Threadwrangler
         </a>
       </Show>
       <div class={`items-center gap-2.5 ${props.back ? "hidden sm:flex" : "flex"}`}>
         <Orb size={16} />
         <a href="/" class="inline-flex min-h-11 items-center text-foreground no-underline">
-          Workstreams
+          Threadwrangler
         </a>
       </div>
     </header>
