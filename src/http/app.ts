@@ -151,6 +151,11 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     if (req.method !== "GET") return json(res, 405, { error: "use GET" })
     return json(res, 200, await hub.desk.sessions())
   }
+  if (parts[0] === "sessions" && parts.length === 2) {
+    if (req.method !== "GET") return json(res, 405, { error: "use GET" })
+    const found = await hub.desk.knownSession(parts[1] as string)
+    return found ? json(res, 200, found) : json(res, 404, { error: "unknown session" })
+  }
   if (parts[0] === "requests") {
     if (parts.length === 1) {
       if (req.method !== "POST") return json(res, 405, { error: "use POST" })
@@ -306,7 +311,19 @@ function viewer(res: ServerResponse, viewerDir: string, path: string) {
       return json(res, 503, { error: "viewer is not built; run the app build" })
     return send(res, index)
   }
-  return send(res, file)
+  return /^\/panel(\/|$)/.test(path) ? sendPanel(res, file) : send(res, file)
+}
+
+// The entry page for the side panel carries its class from the start, so a dark host never sees a
+// white flash before the script runs.
+function sendPanel(res: ServerResponse, file: string) {
+  res.writeHead(200, {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-cache",
+    "content-security-policy": VIEWER_CSP,
+    "x-content-type-options": "nosniff",
+  })
+  res.end(readFileSync(file, "utf8").replace("<html ", '<html class="panel" '))
 }
 
 function send(res: ServerResponse, file: string) {

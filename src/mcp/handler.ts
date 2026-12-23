@@ -16,6 +16,7 @@ export function mcpHandler(hub: Hub, publicUrl: string, events?: EventsExtension
         skills: await skills,
         events,
         pageUrl: (id) => `${publicUrl}/w/${encodeURIComponent(id)}`,
+        panelUrl: (session) => `${publicUrl}/panel?to=${encodeURIComponent(session)}`,
       }),
     ),
   )

@@ -133,6 +133,11 @@ export function createStart(
 ) {
   const { tray } = options
   const now = options.now ?? Date.now
+  // The one session the composer sends to (the side panel), or null. Each has its own draft, so a
+  // message written beside one chat never goes to another.
+  let only: string | null = null
+  const key = () => (only ? `${KEY}:${only}` : KEY)
+  const bound = (draft: StartDraft) => (only ? { ...draft, to: only } : draft)
   const saved = (): Entry[] => {
     try {
       return JSON.parse(storage.get(OUTBOX) || "[]") as Entry[]
@@ -154,9 +159,10 @@ export function createStart(
     state = { ...state, ...patch }
     store.set(derive(state, now))
   }
-  const setDraft = (draft: StartDraft) => {
+  const setDraft = (next: StartDraft) => {
+    const draft = bound(next)
     try {
-      storage.set(KEY, JSON.stringify(draft))
+      storage.set(key(), JSON.stringify(draft))
     } catch {
       // No storage: the draft lives until the client closes.
     }
@@ -217,8 +223,14 @@ export function createStart(
     setDraft({ text, to: draft.to, ...(images.length > 0 ? { images } : {}) })
     set({ opens: state.opens + 1 })
   }
-  const back = (e: Entry) =>
-    restore({ text: e.text, to: e.to, ...(e.images.length > 0 ? { images: e.images } : {}) })
+  const back = (e: Entry) => {
+    const draft = { text: e.text, to: e.to, ...(e.images.length > 0 ? { images: e.images } : {}) }
+    if (!only || e.to === only) return restore(draft)
+    // Another session's message never enters this one's draft: it waits in Home's.
+    try {
+      storage.set(KEY, JSON.stringify(draft))
+    } catch {}
+  }
 
   // Tells the hub of an Undo made before it had answered.
   async function cancel(entry: Entry) {
@@ -300,6 +312,12 @@ export function createStart(
     getSnapshot: store.getSnapshot,
     subscribe: store.subscribe,
     setDraft,
+    // Binds the composer to one session, or to none (Home).
+    bind(session: string | null) {
+      if (session === only) return
+      only = session
+      set({ draft: bound(read(storage.get(key()))) })
+    },
     setText: (text: string) => edit({ text }),
     setImages: (images: string[]) => edit({ images }),
     pick: (to: string) => edit({ to }),

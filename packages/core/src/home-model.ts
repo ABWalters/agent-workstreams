@@ -122,6 +122,8 @@ export function deriveHome(
   picked: string[],
   route: { tab: HomeTab; awayView: AwayView | null },
   link: Link = { offline: false, readAt: null },
+  // A view of one session (the side panel): the filter is fixed, and nothing says it is on.
+  only: string | null = null,
 ) {
   // A hub from before Snooze, Archive and read marks sends no away list: nothing of it is shown.
   const outdated = !!read && read.away === undefined
@@ -160,18 +162,18 @@ export function deriveHome(
     loading: !read && !link.offline,
     outdated,
     sessions,
-    requests: data?.requests ?? [],
+    requests: (data?.requests ?? []).filter((r) => !only || r.to === only),
     fresh,
     shown,
     // With the agent, whichever tab is open.
     moving: groups.moving,
     counts,
     count: entries.length + fresh.length,
-    brief: briefOf(counts.needs, picked.length > 0),
+    brief: briefOf(counts.needs, !only && picked.length > 0),
     // Said when the open tab has no cards and a filter is on.
-    nothingHere: picked.length > 0 ? `Nothing ${IDLE_WORD[route.tab]} in ${where}.` : null,
+    nothingHere: !only && picked.length > 0 ? `Nothing ${IDLE_WORD[route.tab]} in ${where}.` : null,
     elsewhere:
-      picked.length > 0 && hidden > 0
+      !only && picked.length > 0 && hidden > 0
         ? `${hidden} more ${hidden === 1 ? "needs" : "need"} you in other sessions`
         : null,
     feed: feedOf(entries),

@@ -2,6 +2,7 @@
 // only a web page does: leaving for Home with the Undo, keys and motion.
 import { type ShelfAction, said } from "@status-hub/core"
 import { goTo, leaving, movesInPlace, pageHref } from "./desk/route.ts"
+import { homeHref } from "./panel.ts"
 import { shelfActions } from "./platform.ts"
 
 const CARRY = "status-hub:undo"
@@ -25,7 +26,7 @@ export async function shelveAndLeave(
     const carried = { id, text: said(action, until), at: Date.now() }
     sessionStorage.setItem(CARRY, JSON.stringify(carried))
   } catch {}
-  location.assign("/")
+  location.assign(homeHref())
 }
 
 export function showCarried(reread: () => void): void {

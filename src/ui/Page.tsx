@@ -6,7 +6,6 @@ import {
   createQueuePlace,
   initialSessions,
   keepRows,
-  nextHref,
   nextWorkstream,
   readsFor,
   STALE_RECHECK_MS,
@@ -74,6 +73,7 @@ import { finishedAt } from "./finished.ts"
 import { coalesce, connectLive } from "./live.ts"
 import { NativePage } from "./NativePage.tsx"
 import { can, haptic, onNative, tell } from "./native.ts"
+import { homeHref, pageHref, panelSession } from "./panel.ts"
 import { storage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
@@ -121,14 +121,17 @@ export function Page(props: { id: string }) {
   const next = createMemo(() => {
     const h = home()
     if (!h) return null
-    return nextWorkstream(h.home, initialSessions(location.search, storage), props.id)
+    const only = panelSession()
+    const picked = only === null ? initialSessions(location.search, storage) : [only]
+    return nextWorkstream(h.home, picked, props.id)
   })
   // Previous and next in the queue, keeping this page's place once it is answered.
   const place = createMemo(() => createQueuePlace(props.id))
   const around = createMemo(() => {
     const h = home()
     if (!h) return { previous: null, next: null }
-    return place()(h.home, initialSessions(location.search, storage))
+    const only = panelSession()
+    return place()(h.home, only === null ? initialSessions(location.search, storage) : [only])
   })
   // Blocks that arrived or changed while this page was open, for the arrival motion (1.2 s).
   const [arrivals, setArrivals] = createSignal<Record<string, "new" | "updated">>({})
@@ -275,7 +278,7 @@ export function Page(props: { id: string }) {
       const target = next()
       if (shortcutFor(e) !== "workstream" || !target) return
       e.preventDefault()
-      goTo(nextHref(target))
+      goTo(pageHref(target.id))
     }
     document.addEventListener("keydown", key)
     // Time passing makes a quiet workstream stale with no write to say so: read again now and then.
@@ -382,7 +385,10 @@ export function Page(props: { id: string }) {
 
   return (
     <>
-      <ActivityDot entries={() => home()?.home ?? []} />
+      {/* The panel has one session to show, and its bar holds the full view instead. */}
+      <Show when={panelSession() === null}>
+        <ActivityDot entries={() => home()?.home ?? []} />
+      </Show>
       <Show
         when={view()}
         fallback={
@@ -714,7 +720,7 @@ const workTitle = (block: BlockView) =>
 function EarlierVersion(props: { id: string; archive: { id: string; blocks: number } }) {
   return (
     <a
-      href={`/w/${encodeURIComponent(props.id)}?archive=${props.archive.id}`}
+      href={pageHref(props.id, `archive=${props.archive.id}`)}
       class="mt-1 inline-flex min-h-11 items-center gap-1 text-caption text-muted-foreground no-underline hover:text-foreground"
     >
       Earlier version ({props.archive.blocks} blocks) ›

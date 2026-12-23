@@ -14,6 +14,7 @@ import { createSignal, onCleanup } from "solid-js"
 import { uploadsBlocked } from "./attachments.ts"
 import { goTo, movesInPlace, pageHref } from "./desk/route.ts"
 import { type Drafts, draftsFor } from "./drafts.ts"
+import { homeHref, panelSession } from "./panel.ts"
 import { storage, transport, tray } from "./platform.ts"
 import { start } from "./startDraft.ts"
 
@@ -89,11 +90,12 @@ export function resume(): void {
 export async function undoSend(pill: Pill, here: string | null): Promise<void> {
   const { entry } = pill
   if (entry.kind === "start") {
+    start.bind(panelSession())
     await start.undo(entry.id)
     // Beside the list the composer is already on screen.
     if (here !== null && !movesInPlace()) {
       sessionStorage.setItem(OPEN_START, "1")
-      location.assign("/")
+      location.assign(homeHref())
     }
     return
   }

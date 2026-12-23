@@ -1,6 +1,7 @@
 /* The one hand-owned token file (DESIGN.md). Components use only the names below, so no raw colours
    or arbitrary Tailwind values appear anywhere else. `scripts/lint-design.ts` enforces that.
-   Light theme only. Values come from design/tokens.css. */
+   Light, but for the side panel, which follows the
+   system (it sits inside an app that may be dark). Light values come from design/tokens.css. */
 @import "tailwindcss";
 
 @font-face {
@@ -92,6 +93,50 @@
   --scrim: oklch(0.2 0.01 70 / 0.18);
   --overlay-foreground: oklch(0.97 0.004 85);
   --overlay-muted: oklch(0.34 0.006 70);
+}
+
+/* The side panel in a dark system. */
+@media (prefers-color-scheme: dark) {
+  html.panel {
+    color-scheme: dark;
+    --background: oklch(0.185 0.004 286);
+    --card: oklch(0.222 0.004 286);
+    --card-foreground: oklch(0.95 0.004 286);
+    --foreground: oklch(0.95 0.004 286);
+    --muted: oklch(0.275 0.004 286);
+    --muted-foreground: oklch(0.73 0.004 286);
+    --border: oklch(0.315 0.004 286);
+    --border-strong: oklch(0.42 0.004 286);
+    --primary: oklch(0.95 0.004 286);
+    --primary-foreground: oklch(0.2 0.004 286);
+    --secondary: oklch(0.222 0.004 286);
+    --secondary-foreground: oklch(0.95 0.004 286);
+    --accent: oklch(0.275 0.004 286);
+    --accent-foreground: oklch(0.95 0.004 286);
+    --ring: oklch(0.7 0.16 272);
+    --destructive: oklch(0.74 0.14 27);
+    --agent: oklch(0.56 0.19 272);
+    --agent-soft: oklch(0.3 0.06 272);
+    --agent-ink: oklch(0.81 0.095 272);
+    --state-waiting: oklch(0.7 0.16 272);
+    --state-blocked: oklch(0.74 0.14 27);
+    --tone-neutral: oklch(0.275 0.004 286);
+    --tone-attention: oklch(0.3 0.06 272);
+    --tone-attention-bar: oklch(0.7 0.16 272);
+    --tone-done: oklch(0.29 0.03 160);
+    --tone-warn: oklch(0.3 0.04 85);
+    --tone-caution: oklch(0.3 0.05 27);
+    --tone-caution-bar: oklch(0.74 0.14 27);
+    --overlay: oklch(0.34 0.006 286);
+    --overlay-muted: oklch(0.44 0.006 286);
+    --scrim: oklch(0 0 0 / 0.5);
+  }
+  /* What an author drew assumes a white page. */
+  html.panel iframe[sandbox],
+  html.panel img[src^="data:image/svg"] {
+    background: #ffffff;
+    color-scheme: light;
+  }
 }
 
 @theme inline {

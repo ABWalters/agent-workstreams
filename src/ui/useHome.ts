@@ -3,17 +3,19 @@
 import { createHome, type HomeController, type HomeTab, searchWith } from "@status-hub/core"
 import { createEffect, on, onCleanup, onMount } from "solid-js"
 import { moved } from "./desk/route.ts"
+import { onHome } from "./panel.ts"
 import { nextFrame, ports } from "./platform.ts"
 import { showCarried } from "./shelf.ts"
 import { useStore } from "./useStore.ts"
 
-export function useHome() {
-  const home = createHome(ports, location, nextFrame)
+// `only` is the side panel's session: its workstreams alone.
+export function useHome(only: string | null = null) {
+  const home = createHome(ports, location, nextFrame, only)
   const state = useStore(home)
   onMount(() => {
     const onHash = () => {
       // A page's # links name its blocks, not Home's tabs.
-      if (location.pathname !== "/") return
+      if (!onHome()) return
       home.navigate(location.hash)
       // A list of its own starts at the top.
       if (state().awayView) window.scrollTo?.(0, 0)
@@ -31,18 +33,20 @@ export function useHome() {
     on(
       moved,
       () => {
-        if (location.pathname === "/") home.navigate(location.hash)
+        if (onHome()) home.navigate(location.hash)
       },
       { defer: true },
     ),
   )
   // Beside an open page the address is the page's, so the choices stay out of it.
   const choose = (tab: HomeTab) => {
-    if (location.pathname === "/") history.replaceState(null, "", `#${tab}`)
-    home.choose(tab)
+    if (!onHome()) return home.choose(tab)
+    history.replaceState(null, "", `#${tab}`)
+    // Navigating also leaves the Snoozed or Archived list, which the panel shows under the pills.
+    home.navigate(`#${tab}`)
   }
   const chooseSessions = (ids: string[]) => {
-    if (location.pathname === "/") {
+    if (onHome()) {
       const query = searchWith(location.search, ids)
       history.replaceState(null, "", `${location.pathname}${query}${location.hash}`)
     }

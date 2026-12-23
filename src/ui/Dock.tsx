@@ -10,7 +10,6 @@ import {
   type ComposerModel,
   homeWords,
   type NextWorkstream,
-  nextHref,
   sendTip,
 } from "@status-hub/core"
 import { createEffect, createMemo, on, Show } from "solid-js"
@@ -19,6 +18,7 @@ import { Composer } from "./components/Composer.tsx"
 import { Icon } from "./components/ui.tsx"
 import type { Drafts } from "./drafts.ts"
 import { blurIn, press } from "./motion.ts"
+import { homeHref, pageHref } from "./panel.ts"
 
 const TONE = {
   accent: "bg-agent text-agent-foreground",
@@ -113,7 +113,7 @@ export function Dock(props: {
             >
               {props.model.primary.label}
               <Show when={kind() === "answer"}>
-                <span class="rounded-pill bg-agent-foreground px-2 text-caption font-semibold tabular-nums text-agent-ink">
+                <span class="rounded-pill bg-agent-foreground px-2 text-caption font-semibold tabular-nums text-agent">
                   {props.model.primary.badge}
                 </span>
               </Show>
@@ -126,7 +126,7 @@ export function Dock(props: {
             fallback={
               <a
                 ref={(el) => (cta = el)}
-                href="/"
+                href={homeHref()}
                 data-slot="go"
                 aria-label={
                   props.clear && !props.finished ? "All clear. Back to Home" : "Back to Home"
@@ -146,7 +146,7 @@ export function Dock(props: {
               return (
                 <a
                   ref={(el) => (cta = el)}
-                  href={nextHref(next())}
+                  href={pageHref(next().id)}
                   data-slot="go"
                   title="Next (Shift+N)"
                   aria-label={`Next: ${next().title}, ${next().needs} ${plural()} you`}

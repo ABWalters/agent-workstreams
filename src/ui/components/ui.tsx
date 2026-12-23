@@ -60,6 +60,7 @@ const ICONS = {
   filter: ListFilter,
   x: X,
   back: ArrowLeft,
+  external: ExternalLink,
   previous: ChevronLeft,
   next: ChevronRight,
   comment: MessageSquare,

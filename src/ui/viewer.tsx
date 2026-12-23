@@ -9,17 +9,26 @@ import { useDesk } from "./desk/useDesk.ts"
 import { Home } from "./Home.tsx"
 import { registerPush } from "./native.ts"
 import { Page } from "./Page.tsx"
+import { Panel } from "./Panel.tsx"
+import { panelSession } from "./panel.ts"
 import { reportPresence } from "./presence.ts"
 import { Settings } from "./settings/Settings.tsx"
 import "./theme.css"
+import "./panel.css"
+
+// The side panel has the same pages under /panel.
+const panel = panelSession() !== null
+const path = panel ? location.pathname.slice("/panel".length) || "/" : location.pathname
 
 function App() {
   const desk = useDesk()
   onCleanup(watchHistory())
-  const arrived = routeId()
+  const arrived = routeId(path)
   const archive = new URLSearchParams(location.search).get("archive")
-  if (location.pathname === "/settings") return <Settings />
+  if (path === "/settings") return <Settings />
   if (arrived && archive) return <ArchivePage id={arrived} archive={archive} />
+  // The panel is narrow by design: never the desk, and its pages are loads of their own.
+  if (panel) return arrived ? <Page id={arrived} /> : <Panel />
   return (
     <Show when={desk()} fallback={<Phone />}>
       <Desk />
@@ -36,6 +45,8 @@ function Phone() {
     </Show>
   )
 }
+
+if (panel) document.documentElement.classList.add("panel")
 
 const root = document.getElementById("app")
 if (root) render(() => <App />, root)

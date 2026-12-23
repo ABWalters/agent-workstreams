@@ -4,6 +4,8 @@
 import type { PageSession } from "@status-hub/contract"
 import { type Neighbours, sessionLabel } from "@status-hub/core"
 import { type ParentProps, Show } from "solid-js"
+import { homeHref, panelSession } from "../panel.ts"
+import { FullView } from "../Shell.tsx"
 import { Orb } from "./Orb.tsx"
 import { QueueButtons } from "./QueueButtons.tsx"
 import { Icon } from "./ui.tsx"
@@ -16,7 +18,7 @@ export function PageBar(
     <header class="page-bar page-single">
       <div class="relative flex min-h-14 items-center gap-1 sm:gap-3">
         <a
-          href="/"
+          href={homeHref()}
           aria-label="All workstreams"
           class="page-bar-nav web-chrome inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 sm:gap-1.5 text-ui font-semibold text-foreground no-underline"
         >
@@ -40,7 +42,9 @@ export function PageBar(
         </div>
         <QueueButtons around={props.around} />
         <span class="contents">{props.menu as never}</span>
-        <span class="page-bar-dot web-chrome" aria-hidden="true" />
+        <Show when={panelSession() === null} fallback={<FullView />}>
+          <span class="page-bar-dot web-chrome" aria-hidden="true" />
+        </Show>
       </div>
     </header>
   )

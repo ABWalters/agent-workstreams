@@ -117,6 +117,13 @@ export class Desk {
     )
   }
 
+  // The main chat a session belongs to, as the picker would list it, or undefined.
+  async knownSession(id: string): Promise<KnownSession | undefined> {
+    const known = await this.known()
+    const root = await this.rootOf(id)
+    return known.find((s) => s.id === root)
+  }
+
   async submit(input: Record<string, unknown>): Promise<RequestRecord> {
     if (typeof input.to !== "string" || !input.to) throw new HubError("choose a session to send to")
     if (typeof input.text !== "string") throw new HubError("write a message first")

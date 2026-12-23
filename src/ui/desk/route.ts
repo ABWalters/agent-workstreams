@@ -1,12 +1,13 @@
 // Which page the address names, and moving there. On the phone layout every link is a page load.
 // The desk turns on in-place moves, so the list stays where it is while the middle changes.
 import { createSignal } from "solid-js"
+import { pageHref } from "../panel.ts"
 
 const [address, setAddress] = createSignal(0)
 let inPlace = false
 let leaveTo: (id: string) => string = () => "/"
 
-export const pageHref = (id: string) => `/w/${encodeURIComponent(id)}`
+export { pageHref }
 
 export function routeId(path = location.pathname): string | null {
   const match = /^\/w\/([^/]+)\/?$/.exec(path)

@@ -1,0 +1,29 @@
+/* The side panel is 360 to 520 px wide: one column, with less air at the edges. */
+html.panel .page-grid,
+html.panel .page-single,
+html.panel .top-bar {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 1rem;
+}
+@media (min-width: 440px) {
+  html.panel .page-grid,
+  html.panel .top-bar {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* A smaller headline, titles on up to two lines, and the badge as a number while it is narrow. */
+html.panel .page-grid h1.text-display {
+  font-size: 1.625rem;
+}
+html.panel .row-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+@media (max-width: 439px) {
+  html.panel .row-need-words {
+    display: none;
+  }
+}

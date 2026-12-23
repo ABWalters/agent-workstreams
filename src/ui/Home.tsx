@@ -2,7 +2,7 @@
 // Today rail with the latest note of each workstream. A view over the core's Home controller
 // (packages/core/src/home.ts): what Home shows and does is decided there.
 
-import type { HomeEntry, Stale, WorkstreamState } from "@status-hub/contract"
+import type { HomeEntry, KnownSession, Stale, WorkstreamState } from "@status-hub/contract"
 import {
   backLine,
   backUnseen,
@@ -15,7 +15,7 @@ import {
 } from "@status-hub/core"
 import { For, Show } from "solid-js"
 import { ActivityDot } from "./components/ActivityDot.tsx"
-import { AwayLinks, AwayList } from "./components/Away.tsx"
+import { AwayLinks, AwayList, AwayRow } from "./components/Away.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
 import { Orb } from "./components/Orb.tsx"
 import { RequestCard } from "./components/RequestCard.tsx"
@@ -24,6 +24,7 @@ import { ShelfIcon } from "./components/ShelfIcon.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
 import { clock, Feed } from "./components/Updates.tsx"
 import { Icon, Status } from "./components/ui.tsx"
+import { pageHref } from "./panel.ts"
 import { storage } from "./platform.ts"
 import { SessionFilter } from "./SessionFilter.tsx"
 import { TopBar } from "./Shell.tsx"
@@ -33,15 +34,28 @@ import { state as start } from "./startDraft.ts"
 import { useHome } from "./useHome.ts"
 import "./shelf.css"
 
-export function Home() {
-  const { state, choose, chooseSessions, reread } = useHome()
+// `session` is the side panel's: the same Home, filtered to that one session, with its pills and
+// composer. The panel draws its own bar, and has no rail, filter or settings.
+export function Home(props: { session?: KnownSession }) {
+  const only = props.session?.id ?? null
+  const { state, choose, chooseSessions, reread } = useHome(only)
+  const away = () => state().awayView
+  const rail = () => !only && state().feed.length > 0
+  const nothing = () =>
+    !!only &&
+    !state().loading &&
+    state().empty &&
+    state().fresh.length === 0 &&
+    state().requests.length === 0
   return (
     <>
-      <TopBar />
-      <ActivityDot entries={() => state().all} />
-      <div class="page-grid home-grid pb-32" classList={{ "with-rail": state().feed.length > 0 }}>
+      <Show when={!only}>
+        <TopBar />
+        <ActivityDot entries={() => state().all} />
+      </Show>
+      <div class="page-grid home-grid pb-32" classList={{ "with-rail": rail() }}>
         <div class="min-w-0">
-          <Show when={state().awayView} keyed>
+          <Show when={!only && away()} keyed>
             {(view) => (
               <AwayList
                 view={view}
@@ -53,29 +67,65 @@ export function Home() {
               />
             )}
           </Show>
-          <Show when={!state().awayView}>
+          <Show when={nothing()}>
+            <h1 class="pt-6 font-serif text-title font-semibold text-foreground">
+              Nothing here yet.
+            </h1>
+            <p class="mt-2 text-body text-muted-foreground">
+              Write what you want done. This session starts a workstream for it, and it shows here.
+            </p>
+          </Show>
+          <Show when={(only || !away()) && !nothing()}>
             <Brief text={state().brief} moving={state().counts.moving} />
             <Show when={state().fresh.length > 0}>
               <div class="mt-5 flex flex-col gap-2.5">
                 <For each={state().fresh}>{(entry) => <Row entry={entry} reread={reread} />}</For>
               </div>
             </Show>
-            <For each={withStarting(state().requests, start())}>
+            <For
+              each={withStarting(state().requests, start()).filter((r) => !only || r.to === only)}
+            >
               {(request) => (
                 <div class="mt-5">
                   <RequestCard request={request} />
                 </div>
               )}
             </For>
-            <SessionFilter
-              sessions={state().sessions}
-              selected={state().picked}
-              onChange={chooseSessions}
-              count={state().count}
+            <Show
+              when={only}
+              fallback={
+                <SessionFilter
+                  sessions={state().sessions}
+                  selected={state().picked}
+                  onChange={chooseSessions}
+                  count={state().count}
+                >
+                  <Tabs active={state().tab} counts={state().counts} onChoose={choose} />
+                </SessionFilter>
+              }
             >
-              <Tabs active={state().tab} counts={state().counts} onChoose={choose} />
-            </SessionFilter>
-            <Cards state={state()} onChoose={choose} reread={reread} />
+              <div class="mt-5">
+                <Tabs
+                  active={away() ? null : state().tab}
+                  counts={state().counts}
+                  onChoose={choose}
+                  snoozed={{ count: state().snoozed.length, on: away() === "snoozed" }}
+                />
+              </div>
+            </Show>
+            <Show
+              when={away()}
+              fallback={<Cards state={state()} onChoose={choose} reread={reread} />}
+            >
+              <div class="mt-5 flex flex-col gap-2.5">
+                <For
+                  each={away() === "snoozed" ? state().snoozed : state().archived}
+                  fallback={<p class="py-6 text-body text-muted-foreground">Nothing {away()}.</p>}
+                >
+                  {(entry) => <AwayRow entry={entry} reread={reread} />}
+                </For>
+              </div>
+            </Show>
             <Show when={state().elsewhere}>
               <p class="mt-2 flex min-h-11 flex-wrap items-center gap-x-3.5 text-small text-muted-foreground">
                 {state().elsewhere}
@@ -84,26 +134,46 @@ export function Home() {
                 </button>
               </p>
             </Show>
-            <AwayLinks entries={state().away} />
-            <Show when={state().empty}>
+            <AwayLinks entries={state().away} snoozed={!only} />
+            <Show when={state().empty && !only}>
               <p class="mt-8 text-body text-muted-foreground">No workstreams yet.</p>
             </Show>
           </Show>
-          <p class="mt-6">
-            <a href="/settings" class="inline-flex min-h-11 items-center text-small text-link">
-              Settings
-            </a>
-          </p>
+          <Show when={!only}>
+            <p class="mt-6">
+              <a href="/settings" class="inline-flex min-h-11 items-center text-small text-link">
+                Settings
+              </a>
+            </p>
+          </Show>
         </div>
-        <Show when={state().feed.length > 0}>
+        <Show when={rail()}>
           <aside class="rail-sticky pt-14">
             <Feed items={state().feed} />
           </aside>
         </Show>
       </div>
-      <StartPill onSent={reread} />
+      <Show when={props.session?.status !== "gone"} fallback={<Ended />}>
+        <StartPill onSent={reread} />
+      </Show>
       <Snackbar anchor={() => document.querySelector<HTMLElement>(".start-box") ?? undefined} />
     </>
+  )
+}
+
+// A session that ended takes no new work; what it made stays readable and answerable.
+function Ended() {
+  return (
+    <div class="start-dock">
+      <div>
+        <div class="start-box rounded-lg border border-border bg-card p-4" role="status">
+          <b class="text-ui font-semibold text-foreground">This session has ended.</b>
+          <p class="mt-0.5 text-small text-muted-foreground">
+            It can’t take new work. You can still read its workstreams.
+          </p>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -120,12 +190,18 @@ function Brief(props: { text: string; moving: number }) {
 
 // Segmented pill tabs, as in the mail app reference: one muted track, the active pill raised.
 export function Tabs(props: {
-  active: HomeTab
+  active: HomeTab | null
   counts: Record<HomeTab, number>
   onChoose: (tab: HomeTab) => void
+  // The side panel's fourth pill. Its other pills take short names, to fit 360 px.
+  snoozed?: { count: number; on: boolean }
 }) {
   return (
-    <div role="tablist" aria-label="Workstreams" class="inline-flex rounded-pill bg-muted p-1">
+    <div
+      role="tablist"
+      aria-label="Workstreams"
+      class="inline-flex max-w-full overflow-x-auto rounded-pill bg-muted p-1"
+    >
       <For each={HOME_TABS}>
         {(t) => (
           <button
@@ -133,20 +209,36 @@ export function Tabs(props: {
             role="tab"
             aria-selected={props.active === t.id}
             onClick={() => props.onChoose(t.id)}
-            class={`inline-flex h-8 items-center gap-2 rounded-pill px-3.5 text-small font-medium cursor-pointer ${
-              props.active === t.id
-                ? "bg-card text-foreground shadow-card"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            class={pill(props.active === t.id, !!props.snoozed)}
           >
-            {t.label}
+            {props.snoozed ? SHORT[t.id] : t.label}
             <span class="tabular-nums text-muted-foreground">{props.counts[t.id]}</span>
           </button>
         )}
       </For>
+      <Show when={props.snoozed}>
+        {(s) => (
+          <a
+            href="#snoozed"
+            role="tab"
+            aria-selected={s().on}
+            class={`${pill(s().on, true)} no-underline`}
+          >
+            Snoozed
+            <span class="tabular-nums text-muted-foreground">{s().count}</span>
+          </a>
+        )}
+      </Show>
     </div>
   )
 }
+
+const SHORT: Record<HomeTab, string> = { needs: "You", moving: "Agent", idle: "Idle" }
+
+const pill = (on: boolean, tight: boolean) =>
+  `inline-flex h-8 shrink-0 items-center rounded-pill text-small font-medium cursor-pointer ${
+    tight ? "gap-1.5 px-3" : "gap-2 px-3.5"
+  } ${on ? "bg-card text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"}`
 
 function Cards(props: {
   state: HomeSnapshot
@@ -205,13 +297,13 @@ function Row(props: { entry: HomeEntry; reread: () => void }) {
     <ShelfCard id={w().id} title={w().title} reread={props.reread}>
       <a
         draggable={false}
-        href={`/w/${w().id}`}
+        href={pageHref(w().id)}
         class="flex gap-3.5 rounded-lg border border-border bg-card p-4 text-card-foreground no-underline shadow-card transition-colors hover:bg-accent"
       >
         <Tile id={w().id} state={card().orb} />
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2.5">
-            <span class="truncate text-strong font-semibold">{w().title}</span>
+            <span class="row-title truncate text-strong font-semibold">{w().title}</span>
             <Show when={card().blocked}>
               <Status display={card().display} />
             </Show>
@@ -230,7 +322,11 @@ function Row(props: { entry: HomeEntry; reread: () => void }) {
             <Show when={card().needs}>
               <span class="ml-auto inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-agent px-2.5 text-caption text-agent-ink">
                 <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
-                {card().needs}
+                {/* The narrow side panel shows the number alone. */}
+                <span>
+                  {props.entry.needsYou}
+                  <span class="row-need-words">{card().needs?.replace(/^\d+/, "")}</span>
+                </span>
               </span>
             </Show>
           </div>
