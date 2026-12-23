@@ -128,9 +128,10 @@ export class Push {
       this.tokens.list().length === 0
     )
       return
+    // What waited through a quiet time goes first: its "send nothing" must not drop this one.
+    // A finish also goes after what is due.
+    if (news === "finished" || this.held.wasQuiet) this.tick()
     if (news === "finished" && !quietState(rules, this.now()).quiet) {
-      // What is due goes first, so it does not count this one.
-      this.tick()
       if (this.now() - (this.sentAt.get(id) ?? -COOLDOWN_MS) < COOLDOWN_MS) return
       this.sentAt.set(id, this.now())
       this.track(this.deliver(FINISHED_BODY, this.tokens.ref(id)))

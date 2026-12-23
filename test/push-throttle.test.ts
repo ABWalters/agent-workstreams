@@ -22,13 +22,17 @@ function fixture() {
     receipts: async () => ({ done: [], gone: [] }),
   }
   let clock = 1_000_000
-  const store = new SettingsStore(root, {
-    zone: "UTC",
-    nudgeMinutes: 30,
-    undoSeconds: 5,
-    languages: [],
-    model: "m",
-  })
+  const store = new SettingsStore(
+    root,
+    {
+      zone: "UTC",
+      nudgeMinutes: 30,
+      undoSeconds: 5,
+      languages: [],
+      model: "m",
+    },
+    () => clock,
+  )
   const start = () =>
     new Push(
       root,
@@ -93,6 +97,20 @@ describe("needs-you throttle", () => {
     expect(bodies()).toEqual([])
     later(1)
     push.tick()
+    await push.settled()
+    expect(bodies()).toEqual(["A workstream needs you"])
+  })
+
+  test("discarding quiet-time news does not discard what comes after quiet", async () => {
+    const { store, start, later, ask, bodies } = fixture()
+    const until = new Date(1_000_000 + 60_000).toISOString()
+    store.patch({ notify: { needs: true }, after: "nothing" })
+    store.patch({ pauseUntil: until })
+    const push = start()
+    push.tokens.add("ExponentPushToken[aaaaaaaaaaaa]")
+    ask("During")
+    later(2)
+    ask("After")
     await push.settled()
     expect(bodies()).toEqual(["A workstream needs you"])
   })
