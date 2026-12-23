@@ -2,18 +2,24 @@
 // data live together. Only the Worker can reach it. An alarm routes each batch after its hold.
 import { DurableObject } from "cloudflare:workers"
 import type { CreateWorkstreamBody, ReplyBatchBody } from "@status-hub/contract"
-import { createAnswersService, HubError, type Result } from "@status-hub/rules"
+import { createAnswersService, createPagesService, HubError, type Result } from "@status-hub/rules"
 import { createHubMcp } from "../mcp/server.ts"
+import { sendBudget } from "../storage/send-budget.ts"
 import { sqliteStore } from "../storage/sqlite-store.ts"
 import type { Env } from "./env.ts"
 
 export const PRINCIPAL_HEADER = "x-hub-principal"
 
 export class HubObject extends DurableObject<Env> {
-  private readonly hub = createAnswersService(sqliteStore(this.ctx.storage.sql), {
+  private readonly store = sqliteStore(this.ctx.storage.sql, (write) =>
+    this.ctx.storage.transactionSync(write),
+  )
+  private readonly hub = createAnswersService(this.store, {
     holdMs: this.env.HOLD_MS ? Number(this.env.HOLD_MS) : undefined,
   })
-  private readonly mcp = createHubMcp(this.hub, {
+  private readonly sends = sendBudget(this.ctx.storage.sql)
+  private readonly pages = createPagesService(this.store)
+  private readonly mcp = createHubMcp(this.hub, this.pages, {
     pageUrl: (id) => `${this.env.PUBLIC_ORIGIN}/w/${id}`,
     wrote: () => this.arm(),
   })
@@ -24,8 +30,17 @@ export class HubObject extends DurableObject<Env> {
     return this.mcp(request, principal)
   }
 
+  // A stranger's request asks too, and records nothing, so both take the same path.
+  takeSend(owner: boolean): boolean {
+    return owner && this.sends()
+  }
+
   list() {
     return this.run(() => this.hub.list())
+  }
+
+  view(workstream: string) {
+    return this.run(() => this.pages.view(workstream))
   }
 
   create(body: CreateWorkstreamBody, owner: string | null) {

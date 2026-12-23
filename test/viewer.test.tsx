@@ -31,10 +31,12 @@ let createDrafts: typeof import("../src/ui/drafts.ts").createDrafts
 let draftsFor: typeof import("../src/ui/drafts.ts").draftsFor
 let forgetDrafts: typeof import("../src/ui/drafts.ts").forgetDrafts
 let render: typeof import("solid-js/web").render
+let forgetSends: typeof import("../src/ui/sends.ts").forgetSends
 let clearNotices: typeof import("../src/ui/snackbar.ts").clearNotices
 
 beforeAll(async () => {
   Page = (await import("../src/ui/Page.tsx")).Page
+  forgetSends = (await import("../src/ui/sends.ts")).forgetSends
   pageActions = (await import("../src/ui/actions.ts")).pageActions
   AskBlock = (await import("../src/ui/components/Ask.tsx")).AskBlock
   ;({ createDrafts, draftsFor, forgetDrafts } = await import("../src/ui/drafts.ts"))
@@ -47,6 +49,7 @@ afterEach(() => {
   globalThis.fetch = realFetch
   forgetDrafts()
   clearNotices()
+  forgetSends()
   win.localStorage.clear()
   win.document.body.innerHTML = ""
 })
@@ -137,8 +140,11 @@ function hub(batchReply: () => Response, posted: SendFixture["state"] = "held") 
       const reply = batchReply()
       if (reply.status === 201) {
         const data = (await reply.clone().json()) as { batch: string; holdUntil: string }
-        const body = JSON.parse(String(init?.body)) as { items: { kind: string }[] }
-        sends.push(sendFixture(data, body.items, posted))
+        const body = JSON.parse(String(init?.body)) as { id: string; items: { kind: string }[] }
+        // As the hub does: the client's id is the batch's.
+        const answer = { ...data, batch: body.id, holdMs: 60_000 }
+        sends.push(sendFixture(answer, body.items, posted))
+        return Response.json(answer, { status: 201 })
       }
       return reply
     }
@@ -265,7 +271,7 @@ describe("viewer drafts", () => {
     expect(body.items.map((i) => i.kind)).toEqual(["answer", "done", "comment", "reply"])
     await settle()
     expect(win.document.body.textContent).not.toContain("Sent to the agent")
-    expect(win.document.querySelector("#sent")?.textContent).toContain("Sending")
+    expect(win.document.querySelector("#sent")?.textContent).toContain("Sent.")
     expect(button("Undo")).toBeDefined()
     dispose()
   })
@@ -292,7 +298,7 @@ describe("viewer drafts", () => {
     dispose()
   })
 
-  test("Undo on the Sent card restores the drafts it sent", async () => {
+  test("Undo on the snackbar restores the drafts it sent", async () => {
     const { calls } = hub(() =>
       Response.json(
         { batch: "b2", holdUntil: new Date(Date.now() + 60_000).toISOString() },
@@ -312,7 +318,9 @@ describe("viewer drafts", () => {
 
     button("Undo")?.click()
     await settle()
-    expect(calls.some((c) => c.init?.method === "DELETE" && c.url === "/api/batches/b2")).toBe(true)
+    expect(
+      calls.some((c) => c.init?.method === "DELETE" && c.url.startsWith("/api/batches/")),
+    ).toBe(true)
     expect(draftsFor("ws").counts().answers).toBe(1)
     dispose()
   })

@@ -10,6 +10,7 @@ import { createRemotePage } from "./remote-page.ts"
 import { createSender, localSide } from "./sender.ts"
 import { createStore } from "./store.ts"
 import type { TransportPort } from "./transport.ts"
+import type { Tray } from "./tray.ts"
 
 // A picture on its way to the hub. `uri` shows it until the hub has it.
 export type Upload = { key: number; uri: string; base64: string; failed: boolean }
@@ -30,8 +31,11 @@ export function createReply(options: {
   workstream: string
   storage: StoragePort
   transport: Transport
+  title?: () => string
+  tray?: Tray
   now?: () => number
   onSent?: () => void
+  retryMs?: number
 }) {
   const { workstream, transport } = options
   const saved = debounced(options.storage)
@@ -63,15 +67,24 @@ export function createReply(options: {
     transport,
     page: remote.side,
     reply: mine,
+    tray: options.tray,
+    title: options.title,
     now: options.now,
-    onSent: () => {
-      options.onSent?.()
-      remote.tell({ type: "sent" })
-    },
+    retryMs: options.retryMs,
+    onSent: () => options.onSent?.(),
   })
+  // The page draws the Sent card, so it is told what is on its way.
+  const show = () => {
+    const { outgoing, gone } = sender.getSnapshot()
+    remote.tell({ type: "sent", outgoing, gone })
+  }
+  let shown = ""
   let marked: unknown = null
   sender.subscribe(() => {
-    const { rejected } = sender.getSnapshot()
+    const { rejected, outgoing, gone } = sender.getSnapshot()
+    const now = JSON.stringify([outgoing, gone])
+    if (now !== shown) show()
+    shown = now
     if (rejected === marked) return
     marked = rejected
     remote.tell({
@@ -111,12 +124,12 @@ export function createReply(options: {
 
   const undo = async (send: string) => {
     await sender.undo(send)
-    remote.tell({ type: "sent" })
+    show()
   }
   const redeliver = async () => {
     if (sender.getSnapshot().unsent) return sender.flush()
     await sender.redeliver(state().page?.undelivered ?? [])
-    remote.tell({ type: "sent" })
+    show()
   }
 
   return {
@@ -177,7 +190,10 @@ export function createReply(options: {
         const first = !state().page
         set({ page: request.payload })
         // A page loaded anew is given what is still owed to it.
-        if (first) void sender.flush()
+        if (first) {
+          show()
+          void sender.flush()
+        }
       } else if (request.type === "page.result") remote.answer(request.payload)
       else if (request.type === "reply.quote") {
         const reply = drafts.getSnapshot().reply

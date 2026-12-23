@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { describeBlock } from "../src/mdx/mdx.ts"
+import { describeBlock } from "@status-hub/pages/mdx"
 import { pendingCount } from "../src/ui/actions.ts"
 import { tempHub } from "./support.ts"
 

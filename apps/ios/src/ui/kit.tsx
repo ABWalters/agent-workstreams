@@ -27,14 +27,20 @@ export function Icon({ name, size = 20, tint }: { name: SFSymbol; size?: number;
   return <SymbolView name={name} size={size} tintColor={tint ?? color.foreground} />
 }
 
-export function IconButton(props: { icon: SFSymbol; label: string; onPress: () => void }) {
+export function IconButton(props: {
+  icon: SFSymbol
+  label: string
+  disabled?: boolean
+  onPress: () => void
+}) {
   return (
     <Glass style={styles.round}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={props.label}
+        disabled={props.disabled}
         onPress={props.onPress}
-        style={styles.hit}
+        style={[styles.hit, props.disabled && styles.disabled]}
       >
         <Icon name={props.icon} />
       </Pressable>

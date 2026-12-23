@@ -2,8 +2,14 @@
 // hub owns one and passes it the facts it needs (who owns and holds the pages); the HTTP layer
 // calls it directly.
 import { existsSync } from "node:fs"
-import { join } from "node:path"
-import type { Holder, KnownSession, RequestView, SessionsResponse } from "@status-hub/contract"
+import { basename, join } from "node:path"
+import type {
+  Holder,
+  KnownSession,
+  PageSession,
+  RequestView,
+  SessionsResponse,
+} from "@status-hub/contract"
 import { HubError } from "@status-hub/rules"
 import { IMAGE_NAME, imageList } from "../shared/images.ts"
 import { storeUpload } from "./assets.ts"
@@ -16,6 +22,7 @@ export type DeskOptions = {
   root: string
   wake: Waker
   holdMs: () => number
+  graceMs: number
   probe: SessionProbe
   roots: RootOf
   now: () => Date
@@ -37,6 +44,7 @@ export class Desk {
       options.root,
       options.wake,
       options.holdMs,
+      () => options.graceMs,
       options.emit,
       options.now,
     )
@@ -69,6 +77,18 @@ export class Desk {
     return { sessions: known, lastUsed }
   }
 
+  // The session a page's answers go to, as the page header names it.
+  async session(owner: string): Promise<PageSession> {
+    const id = await this.rootOf(owner)
+    const probe = await this.book.info(id)
+    return {
+      id,
+      title: probe.title || `session ${id.slice(-6)}`,
+      project: probe.directory ? basename(probe.directory) : "",
+      status: probe.status,
+    }
+  }
+
   private async known(): Promise<KnownSession[]> {
     const candidates = new Map<string, { workstreams: number }>()
     const add = async (session: string, workstreams = 0) => {
@@ -98,7 +118,7 @@ export class Desk {
   }
 
   // The main chat a session belongs to, as the picker would list it, or undefined.
-  async session(id: string): Promise<KnownSession | undefined> {
+  async knownSession(id: string): Promise<KnownSession | undefined> {
     const known = await this.known()
     const root = await this.rootOf(id)
     return known.find((s) => s.id === root)
@@ -107,6 +127,9 @@ export class Desk {
   async submit(input: Record<string, unknown>): Promise<RequestRecord> {
     if (typeof input.to !== "string" || !input.to) throw new HubError("choose a session to send to")
     if (typeof input.text !== "string") throw new HubError("write a message first")
+    const id = typeof input.id === "string" ? input.id : undefined
+    const known = id === undefined ? undefined : this.requests.repeat(id)
+    if (known) return known
     const subject = typeof input.subject === "string" ? input.subject : ""
     let images: string[]
     try {
@@ -117,7 +140,10 @@ export class Desk {
     const missing = images.find((name) => !this.uploadPath(name))
     if (missing) throw new HubError(`image "${missing}" was not uploaded; attach it again`)
     await this.reachable(input.to)
-    return this.requests.submit({ to: input.to, text: input.text, subject, images })
+    // Asked again: a repeat may have been stored, or taken back, while that was looked up.
+    const stored = id === undefined ? undefined : this.requests.repeat(id)
+    if (stored) return stored
+    return this.requests.submit({ id, to: input.to, text: input.text, subject, images })
   }
 
   // A picture uploaded for a request: there is no workstream to hold it yet, so it waits here.

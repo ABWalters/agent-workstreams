@@ -128,7 +128,7 @@ describe("the side panel", () => {
     await until(() => !(button("Start") as HTMLButtonElement).disabled)
     button("Start")?.click()
     await until(() => posted.length === 1)
-    expect(posted[0]).toEqual({ to: "ses_a", text: "Add an elevation chart" })
+    expect(posted[0]).toMatchObject({ to: "ses_a", text: "Add an elevation chart" })
     expect(location.search).toBe("?to=ses_a")
   })
 

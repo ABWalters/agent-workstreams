@@ -1,5 +1,7 @@
 // The page and a shell that owns the composer. The shell holds the reply, its pictures and the
-// sender; the page holds answers, ticks and comments. Nothing typed into the composer crosses.
+// sender; the page holds answers, ticks and comments. Nothing typed into the composer crosses
+// until it is sent.
+import type { SentSend } from "./types.ts"
 
 // What the page says about itself, for the shell's composer.
 export type PageState = {
@@ -11,11 +13,22 @@ export type PageState = {
   // Nothing at all on the page needs you.
   clear: boolean
   // The page's drafts.
-  counts: { answers: number; done: number; left: number; comments: number }
+  counts: {
+    answers: number
+    done: number
+    left: number
+    comments: number
+    approvals: number
+    rejections: number
+    skips: number
+    marked: number
+  }
   // A picture of an answer is still uploading.
   uploading: boolean
-  // The send still in its hold, and those the hub could not deliver.
-  held: string | null
+  // Always null. App bundles from before #31 require the field and drop a state without it, which
+  // leaves them with no composer at all.
+  held: null
+  // The sends the hub could not deliver.
   undelivered: string[]
   // Replied, and the agent has not written since. An older hub's page does not say.
   sent?: boolean
@@ -47,8 +60,8 @@ export type PageCommand =
   | { type: "take"; seq: number }
   | { type: "clear"; seq: number; drafts: PageDrafts }
   | { type: "restore"; seq: number; drafts: PageDrafts }
-  // A batch was sent, undone or delivered again: read the page anew.
-  | { type: "sent" }
+  // A batch was sent, undone or delivered again: show what is on its way, and read the page anew.
+  | { type: "sent"; outgoing?: SentSend[]; gone?: string[] }
   // The items the hub refused, to mark on their blocks; none clears the marks.
   | {
       type: "rejected"
@@ -101,9 +114,17 @@ const STATE = shape({
   finished: boolean,
   open: number,
   clear: boolean,
-  counts: shape({ answers: number, done: number, left: number, comments: number }),
+  counts: shape({
+    answers: number,
+    done: number,
+    left: number,
+    comments: number,
+    approvals: number,
+    rejections: number,
+    skips: number,
+    marked: number,
+  }),
   uploading: boolean,
-  held: orNull(string),
   undelivered: list(string),
   sent: maybe(boolean),
   next: orNull(shape({ id: string, title: string, needs: number, question: orNull(string) })),
@@ -123,7 +144,10 @@ const COMMANDS: Record<PageCommand["type"], Check> = {
   take: shape({ seq: number }),
   clear: shape({ seq: number, drafts: DRAFTS }),
   restore: shape({ seq: number, drafts: DRAFTS }),
-  sent: () => true,
+  sent: shape({
+    outgoing: maybe(list(shape({ id: string, at: string, state: string, items: list(record) }))),
+    gone: maybe(list(string)),
+  }),
   rejected: shape({
     items: list(shape({ kind: string })),
     errors: list(shape({ index: number, error: string })),

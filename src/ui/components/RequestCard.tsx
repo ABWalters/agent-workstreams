@@ -1,20 +1,19 @@
 // The card for a "start a workstream" message, at the top of Home until the agent creates the
-// workstream (then Home shows that workstream's card instead). Holding: undo ring. Waiting: sent,
-// no workstream yet. Not delivered: try again, or send to another session.
+// workstream (then Home shows that workstream's card instead). Sent at once (Undo is in the
+// snackbar), no workstream yet. Not delivered: try again, or send to another session.
 
 import type { RequestView } from "@status-hub/contract"
 import { clock, requestModel } from "@status-hub/core"
 import { createResource, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { panelSession } from "../panel.ts"
 import { transport } from "../platform.ts"
-import { restore } from "../startDraft.ts"
-import { HoldRing } from "./HoldRing.tsx"
+import { start } from "../startDraft.ts"
 import { Pictures } from "./Pictures.tsx"
 import { SentGlyph } from "./SentGlyph.tsx"
 import { SessionList } from "./SessionList.tsx"
-import { Button, Card, Icon } from "./ui.tsx"
+import { Button, Card } from "./ui.tsx"
 
-export function RequestCard(props: { request: RequestView; onHoldEnd: () => void }) {
+export function RequestCard(props: { request: RequestView }) {
   const r = () => props.request
   const [now, setNow] = createSignal(Date.now())
   const [busy, setBusy] = createSignal(false)
@@ -24,20 +23,11 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
     open ? transport.getSessions() : undefined,
   )
   const model = () => requestModel(r(), now())
-  const seconds = () => model().seconds
-  const progress = () => model().progress
   const gone = () => model().gone
   const stale = () => model().stale
 
   onMount(() => {
-    let ended = false
-    const timer = setInterval(() => {
-      setNow(Date.now())
-      if (r().state === "held" && seconds() === 0 && !ended) {
-        ended = true
-        props.onHoldEnd()
-      }
-    }, 250)
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
     onCleanup(() => clearInterval(timer))
   })
 
@@ -52,39 +42,27 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
       setBusy(false)
     }
   }
-  // Undo puts the message and the session back in the pill, as they were.
-  const undo = () =>
-    act(async () => {
-      await transport.undoRequest(r().id)
-      restore({
-        text: r().text,
-        to: r().to,
-        ...(r().images.length > 0 ? { images: r().images } : {}),
-      })
-    })
-
   return (
     <Card id={`request-${r().id}`} class="p-5">
-      <Show when={r().state === "held"}>
-        <div class="flex items-center gap-3">
-          <HoldRing seconds={seconds()} progress={progress()} />
-          <h3 class="font-serif text-heading font-medium text-foreground">
-            {model().fact}{" "}
-            <Show when={seconds() > 0}>
-              <span class="text-muted-foreground">{model().context}</span>
-            </Show>
+      <Show when={r().unsent}>
+        <div class="flex min-w-0 items-center gap-3">
+          <SentGlyph failed />
+          <h3 class="min-w-0 font-serif text-heading font-medium text-foreground">
+            Not sent yet. <span class="text-muted-foreground">No connection.</span>
           </h3>
         </div>
         <Message request={r()} />
-        <div class="mt-4 flex items-center justify-between gap-3">
-          <p class="text-small text-muted-foreground">Nothing goes out until the ring runs out.</p>
-          <Button variant="outline" size="sm" disabled={busy() || seconds() === 0} onClick={undo}>
-            <Icon name="undo" class="size-3.5" /> Undo
+        <div class="mt-4 flex gap-2">
+          <Button variant="agent" size="sm" onClick={() => void start.flush()}>
+            Try now
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => void start.undo(r().id)}>
+            Edit
           </Button>
         </div>
       </Show>
 
-      <Show when={r().state === "waiting"}>
+      <Show when={!r().unsent && (r().state === "held" || r().state === "waiting")}>
         <div class="flex items-center gap-3">
           <SentGlyph />
           <h3 class="font-serif text-heading font-medium text-foreground">
@@ -95,7 +73,9 @@ export function RequestCard(props: { request: RequestView; onHoldEnd: () => void
         <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
           <p class="flex items-center gap-2 text-small text-muted-foreground">
             <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
-            Delivered to the session at {clock(r().sentAt ?? r().at)}
+            {r().state === "held"
+              ? "Waiting for it to start the workstream"
+              : `Delivered to the session at ${clock(r().sentAt ?? r().at)}`}
           </p>
           <Show when={stale()}>
             <div class="flex gap-2">

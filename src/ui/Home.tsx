@@ -6,16 +6,14 @@ import type { HomeEntry, KnownSession, Stale, WorkstreamState } from "@status-hu
 import {
   backLine,
   backUnseen,
-  createHome,
   HOME_TABS,
-  type HomeController,
   type HomeSnapshot,
   type HomeTab,
   rowModel,
-  searchWith,
   sentLine,
+  withStarting,
 } from "@status-hub/core"
-import { For, onCleanup, onMount, Show } from "solid-js"
+import { For, Show } from "solid-js"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { AwayLinks, AwayList, AwayRow } from "./components/Away.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
@@ -27,44 +25,14 @@ import { Snackbar } from "./components/Snackbar.tsx"
 import { clock, Feed } from "./components/Updates.tsx"
 import { Icon, Status } from "./components/ui.tsx"
 import { pageHref } from "./panel.ts"
-import { nextFrame, ports, storage } from "./platform.ts"
+import { storage } from "./platform.ts"
 import { SessionFilter } from "./SessionFilter.tsx"
 import { TopBar } from "./Shell.tsx"
 import { StartPill } from "./StartPill.tsx"
-import { showCarried } from "./shelf.ts"
-import { useStore } from "./useStore.ts"
+import { notSent } from "./sends.ts"
+import { state as start } from "./startDraft.ts"
+import { useHome } from "./useHome.ts"
 import "./shelf.css"
-
-// The controller, with the address bar kept in step: the tab and the filter live in the URL.
-function useHome(only: string | null) {
-  const home = createHome(ports, location, nextFrame, only)
-  const state = useStore(home)
-  onMount(() => {
-    const onHash = () => {
-      home.navigate(location.hash)
-      // A list of its own starts at the top.
-      if (state().awayView) window.scrollTo?.(0, 0)
-    }
-    window.addEventListener("hashchange", onHash)
-    const stop = home.start()
-    showCarried(home.refresh)
-    onCleanup(() => {
-      window.removeEventListener("hashchange", onHash)
-      stop()
-    })
-  })
-  const choose = (tab: HomeTab) => {
-    history.replaceState(null, "", `#${tab}`)
-    // Navigating also leaves the Snoozed or Archived list, which the panel shows under the pills.
-    home.navigate(`#${tab}`)
-  }
-  const chooseSessions = (ids: string[]) => {
-    const query = searchWith(location.search, ids)
-    history.replaceState(null, "", `${location.pathname}${query}${location.hash}`)
-    home.chooseSessions(ids)
-  }
-  return { state, choose, chooseSessions, reread: home.refresh as HomeController["refresh"] }
-}
 
 // `session` is the side panel's: the same Home, filtered to that one session, with its pills and
 // composer. The panel draws its own bar, and has no rail, filter or settings.
@@ -114,10 +82,12 @@ export function Home(props: { session?: KnownSession }) {
                 <For each={state().fresh}>{(entry) => <Row entry={entry} reread={reread} />}</For>
               </div>
             </Show>
-            <For each={state().requests}>
+            <For
+              each={withStarting(state().requests, start()).filter((r) => !only || r.to === only)}
+            >
               {(request) => (
                 <div class="mt-5">
-                  <RequestCard request={request} onHoldEnd={() => setTimeout(reread, 600)} />
+                  <RequestCard request={request} />
                 </div>
               )}
             </For>
@@ -219,7 +189,7 @@ function Brief(props: { text: string; moving: number }) {
 }
 
 // Segmented pill tabs, as in the mail app reference: one muted track, the active pill raised.
-function Tabs(props: {
+export function Tabs(props: {
   active: HomeTab | null
   counts: Record<HomeTab, number>
   onChoose: (tab: HomeTab) => void
@@ -361,15 +331,20 @@ function Row(props: { entry: HomeEntry; reread: () => void }) {
             </Show>
           </div>
           <div class="mt-1 flex items-baseline gap-3">
+            <Show when={notSent(w().id)}>
+              {(line) => <p class="min-w-0 flex-1 truncate text-body text-destructive">{line()}</p>}
+            </Show>
             <Show
-              when={props.entry.sent}
+              when={!notSent(w().id) && props.entry.sent}
               fallback={
-                <p
-                  class="min-w-0 flex-1 truncate text-body text-muted-foreground"
-                  title={w().summary}
-                >
-                  {w().summary}
-                </p>
+                <Show when={!notSent(w().id)}>
+                  <p
+                    class="min-w-0 flex-1 truncate text-body text-muted-foreground"
+                    title={w().summary}
+                  >
+                    {w().summary}
+                  </p>
+                </Show>
               }
             >
               {(sent) => (

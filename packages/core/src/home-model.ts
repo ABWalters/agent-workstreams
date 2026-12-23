@@ -165,6 +165,8 @@ export function deriveHome(
     requests: (data?.requests ?? []).filter((r) => !only || r.to === only),
     fresh,
     shown,
+    // With the agent, whichever tab is open.
+    moving: groups.moving,
     counts,
     count: entries.length + fresh.length,
     brief: briefOf(counts.needs, !only && picked.length > 0),

@@ -11,19 +11,25 @@ import { Icon } from "./components/ui.tsx"
 import type { Field } from "./dictated.ts"
 import { connectLive } from "./live.ts"
 import { panelSession } from "./panel.ts"
-import { startFor } from "./startDraft.ts"
+import { OPEN_START } from "./sends.ts"
+import { start, state } from "./startDraft.ts"
 import { keyboardInset } from "./viewport.ts"
 
 export function StartPill(props: { onSent: () => void }) {
-  const { start, state } = startFor()
   // In the side panel the recipient is the panel's session: it is named, not picked.
-  const fixed = panelSession() !== null
-  const [open, setOpen] = createSignal(false)
+  const session = panelSession()
+  const fixed = session !== null
+  start.bind(session)
+  // Open when an Undo on a page sent the user here.
+  const [open, setOpen] = createSignal(sessionStorage.getItem(OPEN_START) === "1")
+  sessionStorage.removeItem(OPEN_START)
   const [picking, setPicking] = createSignal(false)
   let field: Field | undefined
   keyboardInset()
   const refetch = () => void start.load()
   refetch()
+  // "Hand to a session" on a page arrives with the message already written.
+  if (new URLSearchParams(location.search).has("start")) setOpen(true)
   onCleanup(connectLive({ change: refetch, resync: refetch }))
 
   const draft = () => state().draft
@@ -47,8 +53,8 @@ export function StartPill(props: { onSent: () => void }) {
     setPicking(false)
   }
 
-  const submit = async () => {
-    if (!(await start.submit())) return
+  const submit = () => {
+    if (!start.submit()) return
     setOpen(false)
     props.onSent()
   }
@@ -95,7 +101,7 @@ export function StartPill(props: { onSent: () => void }) {
               images={images()}
               onImages={start.setImages}
               fieldRef={(el) => (field = el)}
-              onVoiceSend={() => void submit()}
+              onVoiceSend={() => submit()}
               header={
                 <Show
                   when={!fixed}
@@ -172,7 +178,7 @@ export function StartPill(props: { onSent: () => void }) {
                 icon: "up",
                 tone: "agent",
                 disabled: !canStart(),
-                onClick: () => void submit(),
+                onClick: () => submit(),
               }}
             />
           </Show>

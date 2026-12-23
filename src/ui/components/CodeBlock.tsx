@@ -1,9 +1,11 @@
-// A fenced code block: title bar with copy and expand, a number column that opens a comment on
-// that line, long blocks folded to their first lines. Tokens are text nodes, never markup.
-import { createSignal, For, type JSX, onCleanup, Show } from "solid-js"
+// A fenced code block: a number column that opens a comment on that line, long blocks folded to
+// their first lines. A shell block is a terminal: prompts in place of numbers, and Copy takes the
+// commands only. Tokens are text nodes, never markup.
+import { type Tok, tokText } from "@status-hub/pages/code-model"
+import { createMemo, createSignal, For, Show } from "solid-js"
 import { codeAnchor } from "../../shared/anchor.ts"
-import { type Tok, tokText } from "../../shared/code-model.ts"
-import "./code.css"
+import { isShell, readShell } from "../shell.ts"
+import { CodeScroll, CodeShell } from "./CodeShell.tsx"
 
 // How the page lets a code or diff row start a comment, and which anchors already have one.
 export type LineComments = {
@@ -13,6 +15,7 @@ export type LineComments = {
 
 const FOLD_OVER = 400
 const FOLD_SHOWS = 20
+const PROSE = new Set(["md", "markdown", "mdx", "txt", "text", "plaintext"])
 
 export const lineText = (toks: Tok[]) => toks.map(tokText).join("")
 
@@ -24,44 +27,17 @@ export function Toks(props: { toks: Tok[] }) {
   )
 }
 
-// The frame shared by code and diffs: head with tools, then the body.
-export function CodeShell(props: {
-  title: string
-  note?: string
-  copy?: () => string
-  tools?: JSX.Element
-  children: JSX.Element
-}) {
-  const [max, setMax] = createSignal(false)
-  const [copied, setCopied] = createSignal(false)
-  const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMax(false)
-  document.addEventListener("keydown", onKey)
-  onCleanup(() => document.removeEventListener("keydown", onKey))
-  const copy = async () => {
-    await navigator.clipboard?.writeText(props.copy?.() ?? "").catch(() => {})
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
-  }
-  return (
-    <figure class="code" data-max={max() ? "" : undefined}>
-      <figcaption class="code-head">
-        <span class="code-title">{props.title}</span>
-        <Show when={props.note}>
-          <span>{props.note}</span>
-        </Show>
-        {props.tools}
-        <Show when={props.copy}>
-          <button type="button" class="code-tool" onClick={copy}>
-            {copied() ? "Copied" : "Copy"}
-          </button>
-        </Show>
-        <button type="button" class="code-tool" onClick={() => setMax(!max())}>
-          {max() ? "Close" : "Expand"}
-        </button>
-      </figcaption>
-      <div class="code-body">{props.children}</div>
-    </figure>
-  )
+// A line's tokens without its first `skip` characters (a typed prompt).
+function after(toks: Tok[], skip: number): Tok[] {
+  let left = skip
+  return toks.flatMap((t): Tok[] => {
+    const text = tokText(t)
+    const cut = Math.min(left, text.length)
+    left -= cut
+    if (cut === 0) return [t]
+    if (cut === text.length) return []
+    return [typeof t === "string" ? text.slice(cut) : [t[0], text.slice(cut)]]
+  })
 }
 
 export function CodeBlock(props: {
@@ -76,20 +52,29 @@ export function CodeBlock(props: {
   const [all, setAll] = createSignal(props.lines.length <= FOLD_OVER)
   const shown = () => (all() ? props.lines : props.lines.slice(0, FOLD_SHOWS))
   const hl = () => new Set(props.hl)
+  const term = createMemo(() =>
+    isShell(props.lang) ? readShell(props.lang, props.lines.map(lineText)) : undefined,
+  )
+  const whole = () => props.lines.map(lineText).join("\n")
   return (
     <CodeShell
       title={props.title ?? (props.lang || "text")}
       note={props.title && props.lang ? props.lang : undefined}
-      copy={() => props.lines.map(lineText).join("\n")}
+      term={!!term()}
+      wraps={!!term() || PROSE.has(props.lang)}
+      copy={() => term()?.copy || whole()}
+      copyLabel={term()?.copy ? "Copy commands" : "Copy"}
     >
-      <div class="code-scroll">
+      <CodeScroll>
         <For each={shown()}>
           {(toks, i) => {
             const no = () => props.start + i()
             const anchor = () => codeAnchor(props.n, no())
+            const shell = () => term()?.lines[i()]
             return (
               <div
                 class="code-row"
+                data-kind={shell()?.kind}
                 data-hl={hl().has(no()) ? "" : undefined}
                 data-commented={props.lc?.commented().has(anchor()) ? "" : undefined}
               >
@@ -100,16 +85,16 @@ export function CodeBlock(props: {
                   disabled={!props.lc}
                   onClick={() => props.lc?.comment(anchor(), lineText(toks).slice(0, 500))}
                 >
-                  {no()}
+                  <span class="code-no">{no()}</span>
                 </button>
                 <span class="code-t">
-                  <Toks toks={toks} />
+                  <Toks toks={shell() ? after(toks, shell()?.skip ?? 0) : toks} />
                 </span>
               </div>
             )
           }}
         </For>
-      </div>
+      </CodeScroll>
       <Show when={!all()}>
         <button type="button" class="code-more" onClick={() => setAll(true)}>
           Show all {props.lines.length} lines

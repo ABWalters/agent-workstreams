@@ -85,7 +85,10 @@ export function createHandler({
       const refusal = refuse(req, allowed, isWrite)
       if (refusal) return json(res, refusal.status, { error: refusal.error })
       if (path === "/mcp") return await serveMcp(req, res)
+      // Only the user's clients write here; agents use /mcp.
+      if (isWrite) push?.active()
       if (path === "/events") return changes(req, res, hub)
+      if (path === "/api/active" && method === "POST") return (res.writeHead(204).end(), undefined)
       if (path === "/api/push/tokens" && push) return await pushTokens(req, res, push)
       const answer = await serveSettings?.(req, path, () => readJson(req, 4096))
       if (answer) return json(res, answer.status, answer.body)
@@ -150,7 +153,7 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
   }
   if (parts[0] === "sessions" && parts.length === 2) {
     if (req.method !== "GET") return json(res, 405, { error: "use GET" })
-    const found = await hub.desk.session(parts[1] as string)
+    const found = await hub.desk.knownSession(parts[1] as string)
     return found ? json(res, 200, found) : json(res, 404, { error: "unknown session" })
   }
   if (parts[0] === "requests") {
@@ -158,7 +161,8 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
       if (req.method !== "POST") return json(res, 405, { error: "use POST" })
       const body = await readJson(req)
       const sent = await hub.desk.submit(body)
-      return json(res, 201, { request: sent.id, holdUntil: sent.holdUntil })
+      const holdMs = hub.holdLeft(sent.holdUntil)
+      return json(res, 201, { request: sent.id, holdUntil: sent.holdUntil, holdMs })
     }
     if (parts.length === 2 && req.method === "DELETE") {
       hub.desk.undo(parts[1] as string)
@@ -204,7 +208,8 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     const body = await readJson(req)
     const clientId = body.id === undefined ? undefined : String(body.id)
     const batch = hub.submitBatch(parts[1], body.items, clientId)
-    return json(res, 201, { batch: batch.id, holdUntil: batch.holdUntil })
+    const holdMs = hub.holdLeft(batch.holdUntil)
+    return json(res, 201, { batch: batch.id, holdUntil: batch.holdUntil, holdMs })
   }
   // The user asks the agent of an idle workstream for an update. 200 with the outcome, or 409
   // (not idle, finished) or 429 (nudged within the cooldown).
@@ -252,7 +257,10 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     res.end()
     return
   }
-  if (req.method === "GET" && parts.length === 2) return json(res, 200, hub.view(id))
+  if (req.method === "GET" && parts.length === 2) {
+    await hub.checkSession(id)
+    return json(res, 200, await hub.pageView(id))
+  }
   if (req.method === "GET" && parts[2] === "archive" && parts[3] && parts.length === 4) {
     return json(res, 200, hub.archiveView(id, parts[3]))
   }

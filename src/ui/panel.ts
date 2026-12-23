@@ -9,6 +9,9 @@ export function panelSession(): string | null {
 
 const to = (session: string) => `to=${encodeURIComponent(session)}`
 
+// Whether the address is Home's, in the viewer or the panel.
+export const onHome = () => location.pathname === "/" || location.pathname === "/panel"
+
 export function homeHref(): string {
   const session = panelSession()
   return session === null ? "/" : `/panel?${to(session)}`

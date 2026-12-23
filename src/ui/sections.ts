@@ -20,7 +20,7 @@ export type Section = {
 
 export type Piece = { heading: TreeNode; section: Section; children: Piece[] } | { node: TreeNode }
 
-const ASKS = new Set(["Ask", "Asks", "ActionRequired", "Steps"])
+const ASKS = new Set(["Ask", "Asks", "ActionRequired", "Steps", "Message"])
 
 // A question or step still waiting on the user: it shows even when its section is closed.
 export const staysOpen = (node: TreeNode, block: Pick<BlockView, "answered">) =>

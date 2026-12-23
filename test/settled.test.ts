@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { settledDecisions } from "../src/mdx/settled.ts"
+import { settledDecisions } from "@status-hub/pages/settled"
 import { tempHub } from "./support.ts"
 
 const LIVE = `<Decision question="Font?" by="you" at="2026-12-21T14:52">Hanken Grotesk</Decision>`

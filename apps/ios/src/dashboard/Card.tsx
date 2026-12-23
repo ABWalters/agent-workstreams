@@ -1,9 +1,9 @@
 // One workstream. What it says comes from the core's rowModel; this only draws it.
 import type { HomeEntry } from "@status-hub/contract"
-import { backLine, backUnseen, clock, nudgeButton, rowModel } from "@status-hub/core"
+import { backLine, backUnseen, clock, nudgeButton, rowModel, unsentLine } from "@status-hub/core"
 import { useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import { useHub } from "../ui/hub.tsx"
+import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, Pill, T } from "../ui/kit.tsx"
 import { Orb } from "../ui/Orb.tsx"
 import { color, font, shadow } from "../ui/theme.ts"
@@ -15,6 +15,7 @@ export function Card({ entry, selected, onOpen }: Props) {
   const w = entry.workstream
   const card = rowModel(entry)
   const back = backUnseen(w, hub.ports.storage)
+  const unsent = unsentLine(useStore(hub.tray), w.id, Date.now())
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,7 +30,8 @@ export function Card({ entry, selected, onOpen }: Props) {
           </T>
           <T style={styles.time}>{clock(card.at)}</T>
         </View>
-        {!!card.line && (
+        {!!unsent && <T style={[styles.line, styles.unsent]}>{unsent}</T>}
+        {!unsent && !!card.line && (
           <T style={[styles.line, card.sending && styles.sending]} numberOfLines={2}>
             {card.line}
           </T>
@@ -83,6 +85,7 @@ function Nudge({ entry }: { entry: HomeEntry }) {
 }
 
 const styles = StyleSheet.create({
+  unsent: { color: color.destructive },
   card: {
     flexDirection: "row",
     gap: 12,

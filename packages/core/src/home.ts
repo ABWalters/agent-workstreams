@@ -89,8 +89,9 @@ export function createHome(
       ports.storage.set(FILTER_KEY, JSON.stringify(ids))
       render()
     },
+    // Choosing a tab also leaves an away list, which the wide layout shows beside the tabs.
     choose(tab: HomeTab) {
-      route = { ...route, tab }
+      route = { tab, awayView: null }
       render()
     },
     // The address changed under us (back, forward, a link).

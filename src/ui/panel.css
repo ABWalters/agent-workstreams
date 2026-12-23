@@ -1,5 +1,6 @@
 /* The side panel is 360 to 520 px wide: one column, with less air at the edges. */
 html.panel .page-grid,
+html.panel .page-single,
 html.panel .top-bar {
   grid-template-columns: minmax(0, 1fr);
   padding-inline: 1rem;

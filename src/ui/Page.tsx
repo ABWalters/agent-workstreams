@@ -1,8 +1,9 @@
-import type { BatchItem, BlockView } from "@status-hub/contract"
+import type { BatchItem, BlockView, SentSend } from "@status-hub/contract"
 import { displayStatus, newBatchId } from "@status-hub/contract"
 import {
   attentionItems,
   composerModel,
+  createQueuePlace,
   initialSessions,
   keepRows,
   nextWorkstream,
@@ -10,6 +11,8 @@ import {
   STALE_RECHECK_MS,
   shortcutFor,
   undeliveredBlocks,
+  withAnswered,
+  withOutgoing,
 } from "@status-hub/core"
 // One workstream page. Everything you do here is a draft until the composer's one Send, which posts
 // a single batch. A rejected batch keeps the drafts and marks each bad item at its block. A sent one
@@ -26,6 +29,7 @@ import {
   onCleanup,
   onMount,
   Show,
+  useContext,
 } from "solid-js"
 import { pendingSends, replied, type SentPhase, sentPhase } from "../shared/sent.ts"
 import { pageActions, pendingCount } from "./actions.ts"
@@ -50,14 +54,20 @@ import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
 import { NeedsYouSliver } from "./components/NeedsYouSliver.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
-import { PageShelf } from "./components/PageShelf.tsx"
+import { PageBar } from "./components/PageBar.tsx"
+import { ShelfButton, ShelfNote } from "./components/PageShelf.tsx"
 import { RemovedLine } from "./components/RemovedLine.tsx"
 import { SentCard, SentReceipt } from "./components/SentCard.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
 import { ActionBar, CommentSheet, ThreadSheet } from "./components/TouchComment.tsx"
 import { clock } from "./components/Updates.tsx"
 import { Icon, Status, stateLabel } from "./components/ui.tsx"
+import { WorkHead } from "./components/WorkInProgress.tsx"
 import { Dock } from "./Dock.tsx"
+import { InDesk } from "./desk/context.ts"
+import { PageContext } from "./desk/PageContext.tsx"
+import { goTo } from "./desk/route.ts"
+import { sendAndNext } from "./desk/sendNext.ts"
 import { dismissDropNotice, draftsFor, dropNotice, dropNoticeText, type Stored } from "./drafts.ts"
 import { finishedAt } from "./finished.ts"
 import { coalesce, connectLive } from "./live.ts"
@@ -68,8 +78,10 @@ import { storage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
-import { createPageSender } from "./sender.ts"
+import { createPageSender } from "./sends.ts"
 import { foldSegments, REVEAL } from "./sent.ts"
+import "./components/message.css"
+import "./components/work.css"
 import "./shelf.css"
 import { notify } from "./snackbar.ts"
 import { createPageUi, watchTarget } from "./target.ts"
@@ -94,6 +106,7 @@ export function Page(props: { id: string }) {
   // Whether the page is open under the fold. Closed by default; a new send closes it again.
   const [open, setOpen] = createSignal(false)
   let composerBox: HTMLElement | undefined
+  const inDesk = useContext(InDesk)
   // A native shell that draws the composer says so; the page's own bar then steps aside.
   const [shell, setShell] = createSignal(can("drafts"))
   onNative(() => setShell(can("drafts")))
@@ -111,6 +124,14 @@ export function Page(props: { id: string }) {
     const only = panelSession()
     const picked = only === null ? initialSessions(location.search, storage) : [only]
     return nextWorkstream(h.home, picked, props.id)
+  })
+  // Previous and next in the queue, keeping this page's place once it is answered.
+  const place = createMemo(() => createQueuePlace(props.id))
+  const around = createMemo(() => {
+    const h = home()
+    if (!h) return { previous: null, next: null }
+    const only = panelSession()
+    return place()(h.home, only === null ? initialSessions(location.search, storage) : [only])
   })
   // Blocks that arrived or changed while this page was open, for the arrival motion (1.2 s).
   const [arrivals, setArrivals] = createSignal<Record<string, "new" | "updated">>({})
@@ -132,25 +153,48 @@ export function Page(props: { id: string }) {
       return after === id
     })
   }
+  // What is on its way, from this page's sender or the shell's.
+  const [fromShell, setFromShell] = createSignal<{ outgoing: SentSend[]; gone: string[] }>({
+    outgoing: [],
+    gone: [],
+  })
+  let sentFrom = 0
+  let sent: (() => void) | undefined
+  const sender = createPageSender(
+    drafts,
+    () => view()?.workstream.title ?? "",
+    () => {
+      haptic("success")
+      setOpen(false)
+      void refetch()
+      sent?.()
+    },
+  )
+  if (inDesk) sent = sendAndNext(props.id, () => void sender.send())
+  const sends = () => withOutgoing(view()?.sends ?? [], shell() ? fromShell() : sender.state())
+  // The blocks with what is on its way counted as answered.
+  const settled = createMemo(() => withAnswered(view()?.blocks ?? [], sends()))
   // What needs you here, in page order: the edge navigator (C18) reads this list.
   const attention = createMemo(() => {
     const v = view()
     if (!v || v.workstream.state === "finished") return []
     return attentionItems({
-      blocks: v.blocks,
+      blocks: settled(),
       drafts: drafts.state(),
       undelivered: undeliveredBlocks(v.undelivered, v.events),
     })
   })
   const dropped = () => dropNotice(props.id)
   // Blocks are split into runs: those that need you stay out of the fold, the rest fold.
-  const needsYou = (block: BlockView) => pendingCount(block) > 0
+  const needsYou = (block: BlockView) =>
+    pendingCount(settled().find((b) => b.id === block.id) ?? block) > 0
   // A finished page is read only: nothing needs you, so every block folds under the Finished card.
   const isFinished = () => view()?.workstream.state === "finished"
   const segments = () =>
     foldSegments(
       view()?.blocks.filter((b) => b.id !== "finished") ?? [],
-      (b) => !isFinished() && needsYou(b),
+      // Running work stays in view too: it is what is new while you wait.
+      (b) => !isFinished() && (needsYou(b) || !!b.work),
     )
 
   // True when every send that failed did so because no agent is subscribed to the workstream.
@@ -161,7 +205,6 @@ export function Page(props: { id: string }) {
 
   // The Sent card's phase: hold, waiting or failed while a send is pending; receipt after the agent
   // has written; null when there is nothing to show.
-  const sends = () => view()?.sends ?? []
   const phase = (): SentPhase | null => sentPhase(sends())
   const pendingPhase = (): Exclude<SentPhase, "receipt"> | null => {
     const p = phase()
@@ -173,11 +216,6 @@ export function Page(props: { id: string }) {
     const p = pendingPhase()
     return p === "hold" || p === "waiting" || view()?.workstream.state === "finished"
   }
-  const sender = createPageSender(drafts, () => {
-    haptic("success")
-    setOpen(false)
-    void refetch()
-  })
   const sending = () => sender.state().sending
   createEffect(() => {
     if (!coarse()) return
@@ -240,7 +278,7 @@ export function Page(props: { id: string }) {
       const target = next()
       if (shortcutFor(e) !== "workstream" || !target) return
       e.preventDefault()
-      location.assign(pageHref(target.id))
+      goTo(pageHref(target.id))
     }
     document.addEventListener("keydown", key)
     // Time passing makes a quiet workstream stale with no write to say so: read again now and then.
@@ -296,13 +334,22 @@ export function Page(props: { id: string }) {
     }),
   )
 
-  const send = () => sender.send()
+  const send = () => {
+    sentFrom = window.scrollY
+    return sender.send()
+  }
+  // Everything is back: where you were, too.
+  const undone = () => {
+    void refetch()
+    setTimeout(() => window.scrollTo?.(0, sentFrom))
+  }
   const undo = async (send: string) => {
     await sender.undo(send)
-    void refetch()
+    undone()
   }
   // Sends every undelivered send again. Their items stay on the page.
   const retry = async () => {
+    if (sends().some((s) => s.unsent)) return sender.flush()
     setRetrying(true)
     await sender.redeliver(
       sends()
@@ -316,36 +363,54 @@ export function Page(props: { id: string }) {
   // The bottom bar's one primary action (bar.ts): what is still open here, what is staged, and
   // whether another workstream needs you decide it.
   const openHere = () =>
-    attention().filter((i) => i.kind === "question" || i.kind === "action").length
+    attention().filter((i) => i.kind === "question" || i.kind === "action" || i.kind === "message")
+      .length
   const model = createMemo(() =>
     composerModel({
       open: openHere(),
       counts: drafts.counts(),
       finished: view()?.workstream.state === "finished",
-      failed: pendingPhase() === "failed",
-      sent: replied(sends()),
+      failed: pendingPhase() === "failed" || sends().some((s) => s.unsent),
+      sent: replied(sends()) && !sends().some((s) => s.unsent),
       next: next(),
       clear: attention().length === 0,
     }),
   )
   const answerFirst = () => {
-    const first = attention().find((i) => i.kind === "question" || i.kind === "action")
+    const first = attention().find(
+      (i) => i.kind === "question" || i.kind === "action" || i.kind === "message",
+    )
     if (first) jumpToBlock(first.block, first.question)
   }
 
   return (
     <>
-      <TopBar back />
       {/* The panel has one session to show, and its bar holds the full view instead. */}
       <Show when={panelSession() === null}>
         <ActivityDot entries={() => home()?.home ?? []} />
       </Show>
       <Show
         when={view()}
-        fallback={<p class="px-8 py-6 text-small text-muted-foreground">Loading…</p>}
+        fallback={
+          <>
+            <TopBar back column />
+            <p class="px-8 py-6 text-small text-muted-foreground">Loading…</p>
+          </>
+        }
       >
         {(v) => {
-          const display = () => displayStatus(v().workstream.state, v().turn)
+          const display = () => {
+            const phase = pendingPhase()
+            const sent = !finished() && (phase === "hold" || phase === "waiting")
+            const turn = v().turn
+            const mine = sent && !sends().some((s) => s.unsent)
+            return displayStatus(
+              v().workstream.state,
+              mine && turn.turn === "you"
+                ? { turn: "agent", since: sends().at(-1)?.at ?? null }
+                : turn,
+            )
+          }
           const sinceTime = () => {
             const since = display().since
             return since ? clock(since) : undefined
@@ -367,49 +432,88 @@ export function Page(props: { id: string }) {
               />
             </Show>
           )
+          // Neighbouring WorkInProgress blocks are one list: the run a block is in, or null.
+          const workRun = (block: BlockView) => {
+            if (!block.work) return null
+            const all = v().blocks
+            const at = all.findIndex((b) => b.id === block.id)
+            let from = at
+            let to = at
+            while (all[from - 1]?.work) from--
+            while (all[to + 1]?.work) to++
+            return { first: at === from, last: at === to, blocks: all.slice(from, to + 1) }
+          }
           const frame = (block: BlockView) => (
             <>
-              <BlockFrame
-                workstream={props.id}
-                block={block}
-                assetUrl={ASSET(props.id)}
-                actions={actions}
-                drafts={drafts}
-                ui={ui}
-                coarse={coarse()}
-                error={problems().blocks[block.id]}
-                mark={finished() ? undefined : changes.marks()[block.id]}
-                readOnly={finished()}
-                arrival={arrivals()[block.id]}
-                onUnread={() => changes.markUnread(block.id)}
-              />
+              <Show when={workRun(block)?.first && workRun(block)}>
+                {(run) => (
+                  <div>
+                    <WorkHead
+                      workstream={v().workstream}
+                      titles={run().blocks.map(workTitle)}
+                      stopped={v().stopped}
+                      nudge={v().nudges.at(-1) ?? null}
+                      onNudged={() => void refetch()}
+                    />
+                  </div>
+                )}
+              </Show>
+              <div
+                data-work={block.work ? "joined" : undefined}
+                data-work-last={workRun(block)?.last ? "" : undefined}
+                class="empty:hidden"
+              >
+                <BlockFrame
+                  workstream={props.id}
+                  block={block}
+                  assetUrl={ASSET(props.id)}
+                  actions={actions}
+                  drafts={drafts}
+                  ui={ui}
+                  coarse={coarse()}
+                  error={problems().blocks[block.id]}
+                  mark={finished() || block.work ? undefined : changes.marks()[block.id]}
+                  readOnly={finished() || !!block.work}
+                  stopped={!!v().stopped}
+                  arrival={arrivals()[block.id]}
+                  onUnread={() => changes.markUnread(block.id)}
+                />
+              </div>
               {removedLine(block.id)}
             </>
           )
           return (
             <>
+              <PageBar
+                session={v().session}
+                around={around()}
+                menu={<ShelfButton workstream={v().workstream} reread={() => void refetch()} />}
+              >
+                <Show when={!finished()}>
+                  <span class="shrink-0">
+                    <Status display={display()} time={sinceTime()} compact />
+                  </span>
+                </Show>
+                <Show when={!finished() && changes.newPage()}>
+                  <span class="hidden h-6 shrink-0 items-center rounded-pill bg-agent px-2.5 text-caption font-semibold text-agent-foreground sm:inline-flex">
+                    New page
+                  </span>
+                </Show>
+              </PageBar>
               <div class="page-single pb-6">
                 <div class="page-column min-w-0">
-                  <a
-                    href={homeHref()}
-                    class="hidden min-h-11 items-center gap-1 text-ui font-medium text-muted-foreground no-underline sm:inline-flex"
-                  >
-                    <Icon name="back" /> All workstreams
-                  </a>
-                  <PageShelf workstream={v().workstream} reread={() => void refetch()}>
-                    <h1 class="font-serif text-title font-medium tracking-tight text-foreground">
-                      {v().workstream.title}
-                    </h1>
-                  </PageShelf>
-                  <Show when={!finished()}>
+                  <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
+                    {v().workstream.title}
+                  </h1>
+                  <ShelfNote workstream={v().workstream} reread={() => void refetch()} />
+                  <Show when={v().workstream.summary && !finished()}>
+                    <p class="mt-2.5 font-serif text-lede text-muted-foreground">
+                      {v().workstream.summary}
+                    </p>
+                  </Show>
+                  <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
                     <div class="mt-3 flex flex-wrap items-center gap-2.5">
-                      <Status display={display()} time={sinceTime()} />
-                      <Show when={changes.newPage()}>
-                        <span class="inline-flex h-6.5 items-center rounded-pill bg-agent px-2.5 text-caption font-semibold text-agent-foreground">
-                          New page
-                        </span>
-                      </Show>
-                      <Show when={v().stale}>
+                      <Show when={!v().stopped && v().stale}>
                         {(stale) => (
                           <NudgeButton
                             workstream={props.id}
@@ -427,11 +531,6 @@ export function Page(props: { id: string }) {
                       </Show>
                     </div>
                   </Show>
-                  <Show when={v().workstream.summary && !finished()}>
-                    <p class="mt-2.5 font-serif text-lede text-muted-foreground">
-                      {v().workstream.summary}
-                    </p>
-                  </Show>
                   <Show when={!finished() && v().archives.at(-1)}>
                     {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
                   </Show>
@@ -443,11 +542,10 @@ export function Page(props: { id: string }) {
                           blocks={v().blocks}
                           phase={p()}
                           busy={retrying()}
-                          onUndo={(send) =>
+                          onRetry={() => (shell() ? tell("sent.retry") : void retry())}
+                          onEdit={(send) =>
                             shell() ? tell("sent.undo", { send }) : void undo(send)
                           }
-                          onRetry={() => (shell() ? tell("sent.retry") : void retry())}
-                          onHoldEnd={() => void refetch()}
                         />
                       )}
                     </Show>
@@ -501,20 +599,9 @@ export function Page(props: { id: string }) {
                     </Show>
                   </div>
                   <div class="dock mt-6 pt-10 pb-5">
-                    <Show when={!finished() && sender.state().error}>
-                      <p class="mb-2 text-small text-destructive">
-                        {sender.state().error}
-                        <Show when={sender.state().unsent}>
-                          {" "}
-                          <button
-                            type="button"
-                            class="text-link"
-                            onClick={() => void sender.flush()}
-                          >
-                            Retry
-                          </button>
-                        </Show>
-                      </p>
+                    {/* An unsent one is the Sent card's to say. */}
+                    <Show when={!finished() && !sender.state().unsent && sender.state().error}>
+                      <p class="mb-2 text-small text-destructive">{sender.state().error}</p>
                     </Show>
                     <Show when={!finished() && problems().general.length > 0}>
                       <p class="mb-2 text-small text-destructive">
@@ -553,7 +640,10 @@ export function Page(props: { id: string }) {
                             covered={!!ui.thread() || !!drafts.state().compose}
                             onAnswer={answerFirst}
                             onComments={() => ui.openThread("all")}
-                            onSent={() => {
+                            onSent={(c) => {
+                              if (c.outgoing) {
+                                setFromShell({ outgoing: c.outgoing, gone: c.gone ?? [] })
+                              }
                               setOpen(false)
                               void refetch()
                             }}
@@ -574,7 +664,12 @@ export function Page(props: { id: string }) {
                         />
                       </Show>
                     </div>
-                    <Snackbar anchor={() => composerBox} />
+                    <Snackbar
+                      anchor={() => composerBox}
+                      here={props.id}
+                      sends={!shell()}
+                      onUndone={undone}
+                    />
                   </div>
                 </div>
               </div>
@@ -594,6 +689,15 @@ export function Page(props: { id: string }) {
                   />
                 )}
               </Show>
+              <Show when={inDesk}>
+                <PageContext
+                  id={props.id}
+                  session={v().session}
+                  items={attention()}
+                  changes={changes}
+                  entries={home()?.home ?? []}
+                />
+              </Show>
               <NeedsYouSliver
                 items={attention()}
                 finished={finished()}
@@ -606,6 +710,11 @@ export function Page(props: { id: string }) {
     </>
   )
 }
+
+const workTitle = (block: BlockView) =>
+  block.tree.children
+    ?.find((c) => c.name === "WorkInProgress")
+    ?.attributes?.find((a) => a.name === "title")?.value ?? ""
 
 // The link to the page's last archived version. On a finished page it sits inside the fold.
 function EarlierVersion(props: { id: string; archive: { id: string; blocks: number } }) {

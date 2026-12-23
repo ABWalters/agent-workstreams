@@ -9,7 +9,7 @@ import { toUrl } from "./links.ts"
 const HIDDEN = [
   ".top-bar,.activity-dot,.activity-scrim,.activity-card",
   ".shelf-title-more,.dock-box [data-bar]",
-  '.page-column>a[href="/"]',
+  ".web-chrome",
 ].join(",")
 
 export const hideChrome = `(function () {
