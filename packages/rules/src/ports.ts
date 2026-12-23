@@ -5,6 +5,7 @@ import type {
   ReplyBatchBody,
   Workstream,
 } from "@status-hub/contract"
+import type { HubError } from "./errors.ts"
 
 // What the service needs from storage. Calls are synchronous: a mode's storage (SQLite in a
 // Durable Object) answers in-process, so a read followed by a write cannot interleave.
@@ -29,7 +30,7 @@ export type Subscription = { id: string; workstream: string; session: string; se
 // An outcome that can cross a process boundary (Workers RPC drops error classes).
 export type Result<T> =
   | { ok: true; value: T }
-  | { ok: false; status: 400 | 404 | 409 | 413 | 429 | 502 | 503; error: string }
+  | { ok: false; status: HubError["status"]; error: string }
 
 // What an HTTP adapter calls. Asynchronous, because the hub may live in another isolate.
 export type HubPort = {
