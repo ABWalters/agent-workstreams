@@ -78,9 +78,10 @@ export const snoozedOf = (entries: HomeEntry[]) =>
   entries
     .filter((e) => e.workstream.snoozed)
     // Those waiting for a reply have no time and go last.
-    .sort((a, b) =>
-      (a.workstream.snoozed?.until ?? "~").localeCompare(b.workstream.snoozed?.until ?? "~"),
-    )
+    .sort((a, b) => {
+      const [x, y] = [a.workstream.snoozed?.until, b.workstream.snoozed?.until]
+      return x && y ? x.localeCompare(y) : Number(!x) - Number(!y)
+    })
 export const archivedOf = (entries: HomeEntry[]) =>
   entries
     .filter((e) => e.workstream.archived)

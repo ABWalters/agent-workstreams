@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import type { HomeEntry, HomeResponse } from "@status-hub/contract"
+import { type HomeEntry, type HomeResponse, UNTIL_REPLY } from "@status-hub/contract"
 import {
   createHome,
   createHttpTransport,
@@ -165,5 +165,26 @@ describe("Home in the core", () => {
     c.hub.refuse = "already archived"
     expect(await shelve("seeds", "archive", undefined, () => reread++)).toBe(false)
     expect(notices.getSnapshot().map((n) => n.text)).toEqual(["already archived"])
+  })
+
+  test("snoozing until the agent replies is listed after the timed ones, with an Undo", async () => {
+    const away = (id: string, until?: string) =>
+      entry(id, {
+        workstream: { ...entry(id).workstream, snoozed: { at: "", until, open: [] } },
+      })
+    const c = client([])
+    c.hub.response.away = [away("reply"), away("later", "2026-12-25T09:00:00.000Z")]
+    c.hub.response.away.push(away("soon", "2026-12-24T09:00:00.000Z"))
+    const home = await open(c)
+    const ids = home.getSnapshot().snoozed.map((e) => e.workstream.id)
+    expect(ids).toEqual(["soon", "later", "reply"])
+
+    const notices = createNotices()
+    const { shelve } = createShelfActions(c.ports.transport, notices)
+    expect(await shelve("seeds", "snooze", UNTIL_REPLY, () => {})).toBe(true)
+    expect(notices.getSnapshot()[0]).toMatchObject({
+      text: "Snoozed until the agent replies",
+      undo: true,
+    })
   })
 })
