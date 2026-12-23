@@ -1,33 +1,42 @@
 // The side panel's list, /panel?to=<session>: Home for that one session, under a bar that names it.
 // A link to a session the hub does not know says so, and offers no composer.
 
-import { createResource, type JSX, Match, onCleanup, onMount, Switch } from "solid-js"
+import { createPanel } from "@status-hub/core"
+import { createEffect, createMemo, type JSX, Match, onCleanup, onMount, Switch } from "solid-js"
 import { Button } from "./components/ui.tsx"
 import { Home } from "./Home.tsx"
-import { connectLive } from "./live.ts"
 import { panelSession } from "./panel.ts"
-import { transport } from "./platform.ts"
+import { ports } from "./platform.ts"
 import { PanelBar } from "./Shell.tsx"
+import { useStore } from "./useStore.ts"
 
 export function Panel() {
   const asked = panelSession() ?? ""
-  const [session, { refetch }] = createResource(async () => {
-    const found = asked ? await transport.getSession(asked) : null
-    // A subagent's address shows its main chat: keep that one, so sends and links name it.
-    if (found && found.id !== asked) {
-      history.replaceState(null, "", `/panel?to=${encodeURIComponent(found.id)}${location.hash}`)
-    }
-    return found
-  })
-  // A session can end, or become known, while the panel stays open.
-  onMount(() => {
-    const again = () => void refetch()
-    onCleanup(connectLive({ change: again, resync: again }))
-  })
-  const found = () => (session.error ? undefined : session.latest)
+  const panel = createPanel(ports, asked)
+  // A subagent's address shows its main chat: keep that one, so sends and links name it. This
+  // listens before the view does, so the address is right by the time Home reads it.
+  onCleanup(
+    panel.subscribe(() => {
+      const now = panel.getSnapshot()
+      if (now.status !== "found" || now.session.id === asked) return
+      history.replaceState(
+        null,
+        "",
+        `/panel?to=${encodeURIComponent(now.session.id)}${location.hash}`,
+      )
+    }),
+  )
+  const state = useStore(panel)
+  onMount(() => onCleanup(panel.start()))
+  // Memoised, so a re-read does not remount Home.
+  const status = createMemo(() => state().status)
+  const session = () => {
+    const now = state()
+    return now.status === "found" ? now.session : undefined
+  }
   return (
     <Switch>
-      <Match when={found()}>
+      <Match when={session()}>
         {(s) => (
           <>
             <PanelBar
@@ -38,14 +47,14 @@ export function Panel() {
           </>
         )}
       </Match>
-      <Match when={session.error}>
+      <Match when={status() === "offline"}>
         <Blank title="Can’t reach the hub." text="Check that it is running, then try again.">
-          <Button variant="outline" onClick={() => void refetch()}>
+          <Button variant="outline" onClick={() => void panel.refresh()}>
             Try again
           </Button>
         </Blank>
       </Match>
-      <Match when={found() === null}>
+      <Match when={status() === "unknown"}>
         <Blank
           title="We can’t find this session."
           text="The link may be old or cut short. Ask the agent to open the panel again. You can’t write here, because we don’t know who should get the message."
