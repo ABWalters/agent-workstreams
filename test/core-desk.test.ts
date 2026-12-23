@@ -3,9 +3,11 @@ import type { HomeEntry, HomeResponse } from "@status-hub/contract"
 import {
   afterLeaving,
   comingBack,
+  createHome,
   deriveHome,
   deskList,
   deskRow,
+  type Ports,
   sameSession,
   stepId,
 } from "@status-hub/core"
@@ -42,6 +44,16 @@ const home = (entries: HomeEntry[], away: HomeEntry[] = []) =>
   })
 
 describe("the desk", () => {
+  test("choosing a tab leaves the snoozed list", () => {
+    const home = createHome({ storage: { get: () => null, set: () => {} } } as unknown as Ports, {
+      search: "",
+      hash: "#snoozed",
+    })
+    expect(home.getSnapshot().awayView).toBe("snoozed")
+    home.choose("moving")
+    expect(home.getSnapshot()).toMatchObject({ awayView: null, tab: "moving" })
+  })
+
   test("lists the open tab, and keeps what the agent has beside it", () => {
     const state = home([asking("tiles"), entry("pump")])
     expect(deskList(state).map((e) => e.workstream.id)).toEqual(["tiles"])
