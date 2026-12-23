@@ -90,12 +90,15 @@ export function createChanges(
     void post({ action: "read", items }, ids)
   }
 
-  const markUnread = (id: string) => {
-    const mark = marks()[id]
-    if (!mark) return
-    held.add(id)
-    change(id, () => ({ ...mark, read: false, badge: "shown" }))
-    void post({ action: "unread", ids: [id] }, [id])
+  const markUnread = (...ids: string[]) => {
+    const list = ids.flatMap((id) => marks()[id] ?? [])
+    if (list.length === 0) return
+    for (const mark of list) {
+      held.add(mark.id)
+      change(mark.id, () => ({ ...mark, read: false, badge: "shown" }))
+    }
+    const known = list.map((m) => m.id)
+    void post({ action: "unread", ids: known }, known)
   }
 
   let away = 0

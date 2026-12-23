@@ -152,7 +152,8 @@ function snapshot(page: PageText, ref: BlockRef, at: string): Snapshot {
 function mergeOrder(page: PageText, record: ReadRecord): string[] {
   const order = page.blocks.map((b) => b.id)
   record.order.forEach((id, i) => {
-    if (order.includes(id) || !(id in record.blocks)) return
+    // A removed block that was read keeps its place while its mark lasts: unread brings it back.
+    if (order.includes(id) || !(id in record.blocks || id in record.marks)) return
     const prior = record.order
       .slice(0, i)
       .reverse()
@@ -196,7 +197,8 @@ function bounded(page: PageText, record: ReadRecord): ReadRecord {
   for (const [id, mark] of Object.entries(marks)) {
     if (mark.before && !fits(mark.before.mdx)) marks[id] = { ...mark, before: null }
   }
-  return { blocks, marks, order: record.order.filter((id) => live.has(id) || id in blocks) }
+  const order = record.order.filter((id) => live.has(id) || id in blocks || id in marks)
+  return { blocks, marks, order }
 }
 
 // Old text as a read-only block. Text the viewer can no longer parse is shown as it was written.
