@@ -107,7 +107,7 @@ export function Page(props: { id: string }) {
       if (!value) opening.begin()
       try {
         const view = await getWorkstream(id)
-        opening.arrived()
+        if (read === reads) opening.arrived()
         return view
       } catch {
         if (!value && read === reads) opening.fail()

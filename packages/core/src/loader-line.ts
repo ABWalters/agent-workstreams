@@ -175,4 +175,7 @@ export function lineAt(line: LoaderLine, distance: number): { x: number; y: numb
 }
 
 // Reduced motion: the orb rests here on a fully drawn line.
-export const lineRest = (line: LoaderLine) => line.length * 0.14
+export function lineRest(line: LoaderLine) {
+  "worklet"
+  return line.length * 0.14
+}
