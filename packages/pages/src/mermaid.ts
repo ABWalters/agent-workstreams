@@ -2,7 +2,7 @@
 // the block is written, so an invalid diagram is rejected with Pele's message and the SVG is
 // stored in the block's tree. The viewer only inserts that SVG; it never loads a renderer.
 import { PeleError, render } from "pele"
-import { unsafeSvg } from "../shared/diagram.ts"
+import { unsafeSvg } from "./diagram.ts"
 
 export const MAX_DIAGRAM_CHARS = 20_000
 

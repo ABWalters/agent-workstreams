@@ -2,16 +2,19 @@
 
 A partial hosted version of the hub. It does one round trip: an agent signs
 in, creates a workstream and subscribes to `answers`; you reply; the agent is told and reads it.
-Pages, blocks, the viewer, push and dictation are only in the local server.
+Agents can write pages, but the viewer, push and dictation are only in the local server
+([plan](../../docs/plans/2026-12-23-hosted-parity.md)).
 
 ## What is here
 
 - `/login`: an emailed one-time code. Sign-up is off and only `OWNER_EMAIL` gets a code; every
   address gets the same answer.
-- `/mcp`: `create_workstream`, `list_workstreams`, `get_responses` and the `answers` event (poll or
+- `/mcp`: `create_workstream`, `list_workstreams`, `get_page`, `put_blocks`,
+  `get_responses` and the `answers` event (poll or
   stream). OAuth protected, with protected resource metadata and client ID metadata documents for
   the clients in `src/auth/clients.ts`. Dynamic client registration is off.
-- `/w/<id>`: a plain reply box. `GET`, `POST /api/workstreams`, `POST /api/w/<id>/batches`.
+- `/w/<id>`: a plain reply box. `GET`, `POST /api/workstreams`, `GET /api/workstreams/<id>` (the
+  page as the viewer reads it), `POST /api/w/<id>/batches`.
 - One Durable Object with SQLite. A reply is held 5 s, then an alarm routes it to one subscriber.
 
 Production sends the codes with Cloudflare Email Sending (`src/auth/cloudflare-sender.ts`), from the

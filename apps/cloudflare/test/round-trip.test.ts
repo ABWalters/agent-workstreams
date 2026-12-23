@@ -5,7 +5,10 @@ import { agentToken, mcpClient, post } from "./support.ts"
 
 const reply = (text: string) => ({ items: [{ kind: "reply" as const, text }] })
 
-test("a signed-in agent hears that the owner answered, then reads the answer", async () => {
+// A whole OAuth sign-in and a held reply: over 3 s on a CI runner, so more than the default 5 s.
+test("a signed-in agent hears that the owner answered, then reads the answer", {
+  timeout: 30_000,
+}, async () => {
   const { token, owner } = await agentToken()
   const { client, events } = await mcpClient(token)
   await client.callTool({
