@@ -9,6 +9,7 @@ import {
   replyPart,
   withoutSent,
   withRestored,
+  written,
 } from "./draft-batch.ts"
 import type { AnswerDraft, CommentDraft, Stored } from "./draft-shapes.ts"
 import type { StoragePort } from "./ports.ts"
@@ -40,6 +41,12 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
     }
   }
 
+  // The draft an edit builds on. A skip holds nothing to build on, so any edit replaces it.
+  function editable(block: string, question?: string): AnswerDraft {
+    const cur = state().answers[answerKey(block, question)]
+    return cur && !cur.skipped ? cur : { choice: [], text: "" }
+  }
+
   return {
     workstream,
     getSnapshot: store.getSnapshot,
@@ -49,7 +56,7 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
     // replaces the typed answer, so the two never mix.
     // `fp` is the version of the Ask the user is looking at; it is recorded with the draft.
     pick(block: string, id: string, multi: boolean, question?: string, fp?: string) {
-      const cur = state().answers[answerKey(block, question)] ?? { choice: [], text: "" }
+      const cur = editable(block, question)
       const choice = !multi
         ? [id]
         : cur.choice.includes(id)
@@ -59,22 +66,22 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
     },
     // Selects the typed answer: no option stays chosen. The typed text itself is kept.
     chooseOther(block: string, question?: string, fp?: string) {
-      const cur = state().answers[answerKey(block, question)] ?? { choice: [], text: "" }
+      const cur = editable(block, question)
       this.putAnswer(block, { ...cur, choice: [] }, question, fp)
     },
     setAnswerText(block: string, text: string, question?: string, fp?: string) {
-      const cur = state().answers[answerKey(block, question)] ?? { choice: [], text: "" }
+      const cur = editable(block, question)
       this.putAnswer(block, { ...cur, text }, question, fp)
     },
     setAnswerImages(block: string, images: string[], question?: string, fp?: string) {
-      const cur = state().answers[answerKey(block, question)] ?? { choice: [], text: "" }
+      const cur = editable(block, question)
       this.putAnswer(block, { ...cur, images }, question, fp)
     },
     putAnswer(block: string, draft: AnswerDraft, question?: string, fp?: string) {
       const key = answerKey(block, question)
       const answers = { ...state().answers }
       const seen = { ...state().seen }
-      if (draft.choice.length === 0 && draft.text.trim() === "" && !draft.images?.length) {
+      if (!written(draft)) {
         delete answers[key]
         delete seen[key]
       } else {
@@ -82,6 +89,12 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
         if (fp) seen[key] = fp
       }
       commit({ ...state(), answers, seen })
+    },
+
+    // Skips a question, or takes the skip back. A skip replaces whatever was drafted.
+    toggleSkip(block: string, question?: string, fp?: string) {
+      const skipped = !state().answers[answerKey(block, question)]?.skipped
+      this.putAnswer(block, { choice: [], text: "", skipped }, question, fp)
     },
 
     // Leaving a plan step out is a draft; leaving it in again drops the draft.

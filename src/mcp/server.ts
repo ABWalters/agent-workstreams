@@ -350,18 +350,28 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
         kind: z.enum(["answer", "done"]),
         question: z.string().optional(),
         choice: z.array(z.string()).optional(),
+        skipped: z.boolean().optional(),
         text: z.string().optional(),
         fingerprint: z.string().optional().describe("The Ask version the card showed."),
       }),
       _meta: { ui: { visibility: ["app"] } },
     },
-    async ({ workstream, block, kind, question, choice, text, fingerprint }, ctx) => {
+    async (input, ctx) => {
+      const { workstream, block, kind, question, choice, skipped, text, fingerprint } = input
       lease(ctx, workstream)
       // The card answers one question at a time; it goes through the same batch path as the viewer.
       const item =
         kind === "done"
           ? { kind: "done" as const, block, fingerprint }
-          : { kind: "answer" as const, block, question, choice: choice ?? [], text, fingerprint }
+          : {
+              kind: "answer" as const,
+              block,
+              question,
+              choice: choice ?? [],
+              skipped,
+              text,
+              fingerprint,
+            }
       const batch = hub.submitBatch(workstream, [item])
       return textResult(`Recorded in batch ${batch.id}. The agent hears of it after a short hold.`)
     },

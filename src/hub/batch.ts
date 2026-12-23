@@ -111,6 +111,20 @@ function checkItem(
         throw new Error(`${which} is already answered`)
       }
       const choice = stringList(item.choice)
+      const where = question ? `block "${block}", question "${question}"` : `block "${block}"`
+      const answer = {
+        kind: "answer" as const,
+        block,
+        ...(question ? { question } : {}),
+        fingerprint,
+      }
+      if (item.skipped === true) {
+        if (choice.length > 0 || text || images.length > 0) {
+          throw new Error("a skipped question takes no choice, text or image")
+        }
+        const line = `Skipped "${ask.question}" (${where}): the user chose not to answer. Ask again under a new block id, or proceed without it.`
+        return { ...answer, choice, skipped: true, line }
+      }
       const labels = new Map(ask.options.map((o) => [o.id, o.label]))
       const bad = choice.find((c) => !labels.has(c))
       if (bad) throw new Error(`"${bad}" is not an option of block "${block}"`)
@@ -119,18 +133,14 @@ function checkItem(
         throw new Error("answer with a choice, text or an image")
       }
       const picked = choice.map((c) => labels.get(c) ?? c)
-      const where = question ? `block "${block}", question "${question}"` : `block "${block}"`
       const parts = [`Answer to "${ask.question}" (${where}): ${picked.join(", ")}`]
       if (text) parts.push(`text: ${text}`)
       if (images.length > 0) parts.push(`images: ${images.join(", ")}`)
       return {
-        kind: "answer",
-        block,
-        ...(question ? { question } : {}),
+        ...answer,
         choice,
         text,
         ...withImages,
-        fingerprint,
         line: `${parts.join("; ")}`,
       }
     }

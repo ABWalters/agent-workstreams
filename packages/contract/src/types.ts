@@ -65,6 +65,8 @@ export type BatchItem =
       block: string
       question?: string
       choice: string[]
+      // The user chose not to answer: no choice, text or picture goes with it.
+      skipped?: boolean
       text?: string
       // Hub asset names of pictures sent with the answer (see shared/images.ts).
       images?: string[]
@@ -96,6 +98,8 @@ export type Response = {
   // The step id of a "leave" item.
   step?: string
   choice?: string[]
+  // Set on an answer the user skipped, so it reads apart from a question still unanswered.
+  skipped?: boolean
   text?: string
   // Pictures the user attached, as asset names in this workstream: read one with get_asset.
   images?: string[]
@@ -209,6 +213,7 @@ export type QuestionState = {
   id: string
   answered: boolean
   chosen: string[]
+  skipped?: boolean
   text?: string
   fingerprint: string
 }
@@ -244,6 +249,8 @@ export type BlockView = {
   interactive: Interactive | null
   answered: boolean
   chosen: string[]
+  // The user skipped the single Ask (a group says so per question).
+  skipped?: boolean
   // The free text the user wrote with the last answer, when they wrote any.
   text?: string
   questions?: QuestionState[]
