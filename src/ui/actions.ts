@@ -1,6 +1,5 @@
 // What a block can do with the viewer's state. The page backs it with drafts (nothing is sent until
-// the composer's Send); a chat card backs it with its own state and sends at once, so only the card
-// sets `submitAnswer`, which shows the card's own Send button. `question` names one Ask of an Asks
+// the composer's Send); a read-only view shows the record. `question` names one Ask of an Asks
 // group; a single Ask leaves it out.
 import { type BlockView, fingerprintOf } from "@status-hub/contract"
 import { uploadsBlocked } from "./attachments.ts"
@@ -82,19 +81,17 @@ export type AnswerView = {
 export type DoneView = { on: boolean; locked: boolean; draft: boolean }
 
 export type Actions = {
-  // Set on a page, which sends every draft with its one Send. A chat card sends each answer alone.
+  // Set on a page, which sends every draft with its one Send; unset where the view only reads.
   page?: boolean
   answer(block: BlockView, question?: string): AnswerView
   pick(block: BlockView, option: string, multi: boolean, question?: string): void
   // Selects the typed answer: clears any chosen option.
   other(block: BlockView, question?: string): void
   setText(block: BlockView, text: string, question?: string): void
-  // Skips a question. A page drafts it (and takes it back); a chat card sends it at once.
-  // Absent where the view only reads.
+  // Skips a question as a draft, or takes it back. Absent where the view only reads.
   skip?(block: BlockView, question?: string): void
-  submitAnswer?(block: BlockView, question?: string): void
-  // Pictures on the typed answer, uploaded to `scope` (a workstream). Absent where the viewer cannot
-  // reach the hub (a chat card), which keeps the plain one-line box.
+  // Pictures on the typed answer, uploaded to `scope` (a workstream). Absent where the view only reads,
+  // which keeps the plain one-line box.
   images?: {
     scope: string
     get(block: BlockView, question?: string): string[]
@@ -102,8 +99,8 @@ export type Actions = {
   }
   done(block: BlockView): DoneView
   toggleDone(block: BlockView): void
-  // Plan steps: whether a step is left out as a draft, and leaving it out or back in. Absent where
-  // the page does not take plan answers (a chat card), so the steps read only.
+  // Plan steps: whether a step is left out as a draft, and leaving it out or back in. Absent where the view
+  // only reads.
   leftOut?(block: BlockView, step: string): boolean
   toggleLeave?(block: BlockView, step: string): void
 }

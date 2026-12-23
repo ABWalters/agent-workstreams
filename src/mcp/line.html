@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workstream</title>
+<style>
+  /* Host style variables first; the fallbacks follow the host's theme. */
+  :root {
+    color-scheme: light;
+    --bg: var(--color-background-primary, #ffffff);
+    --fg: var(--color-text-primary, #1c1b19);
+    --muted: var(--color-text-secondary, #6b6e76);
+    --line: var(--color-border-primary, #e4e4e7);
+    --link: var(--color-text-info, #3f43b5);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: var(--color-background-primary, #19191b);
+    --fg: var(--color-text-primary, #ededee);
+    --muted: var(--color-text-secondary, #a0a2a9);
+    --line: var(--color-border-primary, #34343a);
+    --link: var(--color-text-info, #a9adff);
+  }
+  html, body { margin: 0; overflow: hidden; background: transparent; }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    max-width: 720px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--border-radius-md, 8px);
+    background: var(--bg);
+    color: var(--fg);
+    font: 13px/20px var(--font-sans, system-ui, sans-serif);
+    white-space: nowrap;
+  }
+  .line[hidden] { display: none; }
+  .what, .counts { color: var(--muted); }
+  .title { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 600; }
+  .open {
+    margin-left: auto;
+    padding: 0 0 0 6px;
+    border: 0;
+    background: none;
+    color: var(--link);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+    user-select: text;
+  }
+  @media (max-width: 519px) { .what, .what + .dot { display: none; } }
+</style>
+</head>
+<body>
+<div class="line" id="line" hidden>
+  <span class="what" id="what"></span><span class="what dot">·</span>
+  <span class="title" id="title"></span>
+  <span class="dot" id="countsDot">·</span><span class="counts" id="counts"></span>
+  <button class="open" id="open" type="button">Open</button>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id)
+  const pending = new Map()
+  let nextId = 1
+  let url = ""
+  let ready = false
+  let height = -1
+
+  const post = (message) => window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*")
+  const request = (method, params) =>
+    new Promise((resolve, reject) => {
+      const id = nextId++
+      pending.set(id, { resolve, reject })
+      post({ id, method, params })
+    })
+
+  const report = () => {
+    if (!ready) return
+    const box = document.body.getBoundingClientRect()
+    const next = Math.ceil(box.height)
+    if (next === height) return
+    height = next
+    post({ method: "ui/notifications/size-changed", params: { width: box.width, height } })
+  }
+
+  const applyContext = (context) => {
+    const root = document.documentElement
+    if (context?.theme) root.dataset.theme = context.theme
+    for (const [name, value] of Object.entries(context?.styles?.variables ?? {}))
+      if (value !== undefined) root.style.setProperty(name, value)
+  }
+
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`
+
+  const draw = (line) => {
+    $("line").hidden = !line
+    if (line) {
+      url = line.url
+      const finished = line.kind === "finished"
+      $("what").textContent = finished ? "Workstream finished" : "Workstream updated"
+      $("title").textContent = line.title
+      $("title").title = line.title
+      const counts = []
+      if (!finished && line.questions > 0) counts.push(plural(line.questions, "question"))
+      if (!finished && line.actions > 0) counts.push(plural(line.actions, "action"))
+      $("counts").textContent = counts.length ? `${counts.join(", ")} needed` : ""
+      $("countsDot").hidden = counts.length === 0
+      $("open").textContent = "Open"
+    }
+    report()
+  }
+
+  $("open").addEventListener("click", () => {
+    // The sandbox cannot open a tab itself. If the host will not, show the address to copy.
+    request("ui/open-link", { url }).catch(() => {
+      $("open").textContent = url
+      report()
+    })
+  })
+
+  window.addEventListener("message", ({ data }) => {
+    if (!data || typeof data !== "object") return
+    const { id, method, params } = data
+    if (method === undefined) {
+      const waiting = pending.get(id)
+      pending.delete(id)
+      if (data.error) waiting?.reject(data.error)
+      else waiting?.resolve(data.result)
+    } else if (method === "ui/notifications/tool-result") {
+      draw(params?.isError ? null : params?._meta?.["status-hub/line"])
+    } else if (method === "ui/notifications/tool-cancelled") {
+      draw(null)
+    } else if (method === "ui/notifications/host-context-changed") {
+      applyContext(params)
+    } else if (id !== undefined) {
+      post({ id, result: {} })
+    }
+  })
+
+  new ResizeObserver(report).observe(document.body)
+  request("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "status-hub-line", version: "0.1.0" },
+    appCapabilities: {},
+  }).then((result) => {
+    applyContext(result?.hostContext)
+    post({ method: "ui/notifications/initialized", params: {} })
+    ready = true
+    report()
+  })
+})()
+</script>
+</body>
+</html>

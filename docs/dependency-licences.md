@@ -1,11 +1,11 @@
 # Dependency licences
 
-All 238 packages that `pnpm-lock.yaml` installs on Linux x64, runtime and development, from
+All 237 packages that `pnpm-lock.yaml` installs on Linux x64, runtime and development, from
 `pnpm licenses list`. Regenerate it when dependencies change. None are copied into this repo.
 
 | Licence           | Packages |
 | ----------------- | -------: |
-| MIT               |      213 |
+| MIT               |      212 |
 | Apache-2.0        |        9 |
 | ISC               |        8 |
 | MIT OR Apache-2.0 |        2 |
@@ -246,7 +246,6 @@ All 238 packages that `pnpm-lock.yaml` installs on Linux x64, runtime and develo
 | vfile                                              | 6.0.3                  | MIT               |
 | vfile-message                                      | 4.0.4                  | MIT               |
 | vite                                               | 8.4.5                  | MIT               |
-| vite-plugin-singlefile                             | 2.3.4                  | MIT               |
 | vite-plugin-solid                                  | 2.11.17                | MIT               |
 | vitefu                                             | 1.1.4                  | MIT               |
 | whatwg-mimetype                                    | 3.0.0                  | MIT               |

@@ -51,12 +51,7 @@ describe("status-hub over MCP", () => {
     const created = await call("create_workstream", { title: "Path choice" })
     expect(text(created)).toContain('"owner": "ses_owner_test"')
 
-    const card = await call("put_block", { workstream: "path-choice", id: "decision", mdx: ask })
-    expect(card._meta).toEqual({ ui: { resourceUri: "ui://status-hub/card" } })
-    expect(card.structuredContent).toMatchObject({
-      view: "block",
-      block: { id: "decision", interactive: { type: "ask" } },
-    })
+    await call("put_block", { workstream: "path-choice", id: "decision", mdx: ask })
 
     const bad = await call("put_block", {
       workstream: "path-choice",
@@ -144,10 +139,5 @@ describe("status-hub over MCP", () => {
       choice: ["b"],
       batch: sent.batch,
     })
-  })
-
-  test("the card resource is served as an MCP App with the profile mime type", async () => {
-    const resource = await client.readResource({ uri: "ui://status-hub/card" })
-    expect(resource.contents[0]?.mimeType).toBe("text/html;profile=mcp-app")
   })
 })
