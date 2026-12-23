@@ -6,6 +6,9 @@ import { displayStatus } from "./status.ts"
 export const STATES = ["active", "waiting", "blocked", "finished"] as const
 export type WorkstreamState = (typeof STATES)[number]
 
+// Sent as a snooze's `until` to wait for the agent's reply instead of a time.
+export const UNTIL_REPLY = "reply"
+
 export type Workstream = {
   id: string
   title: string
@@ -20,9 +23,10 @@ export type Workstream = {
   // `by` is "user" for the viewer's Archive; `tell` is when the agent is still to be told of it.
   archived?: { at: string; reason: string; by?: "user"; tell?: string }
   // Set while the user has put it off (hub/shelf.ts). `open` names the questions open then.
-  snoozed?: { at: string; until: string; open: string[] }
+  // Without `until` it waits for the agent's reply, not for a time.
+  snoozed?: { at: string; until?: string; open: string[] }
   // Why it is on Home again, until the user opens the page.
-  back?: { at: string; from: "snooze" | "archive"; why: "question" | "time" | "agent" }
+  back?: { at: string; from: "snooze" | "archive"; why: "question" | "time" | "agent" | "reply" }
   // The id of the request that started it ("Start a workstream" on Home), when there was one.
   request?: string
 }

@@ -1,6 +1,6 @@
 // A snoozed or archived workstream: when it is back, or who put it away.
 import type { HomeEntry } from "@status-hub/contract"
-import { archivedLine, rowModel, sayTime } from "@status-hub/core"
+import { archivedLine, backWhen, rowModel } from "@status-hub/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Pill, T } from "../ui/kit.tsx"
 import { Orb } from "../ui/Orb.tsx"
@@ -11,11 +11,7 @@ type Props = { entry: HomeEntry; selected?: boolean; onOpen: (id: string) => voi
 export function AwayCard({ entry, selected, onOpen }: Props) {
   const w = entry.workstream
   const needs = w.snoozed ? rowModel(entry).needs : null
-  const line = w.snoozed
-    ? `Back ${sayTime(new Date(w.snoozed.until))}`
-    : w.archived
-      ? archivedLine(w.archived)
-      : ""
+  const line = w.snoozed ? backWhen(w.snoozed) : w.archived ? archivedLine(w.archived) : ""
   return (
     <Pressable
       accessibilityRole="button"

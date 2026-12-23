@@ -1,5 +1,6 @@
 // The one Snooze and Archive menu: a popover beside its button, or a bottom sheet on a phone.
-import { hhmm, month, sayTime, snoozeTimes, weekday } from "@status-hub/core"
+import { UNTIL_REPLY } from "@status-hub/contract"
+import { hhmm, month, REPLY_CHOICE, sayTime, snoozeTimes, weekday } from "@status-hub/core"
 import { createSignal, For, onMount, Show } from "solid-js"
 import { Portal } from "solid-js/web"
 import { useCoarse } from "../pointer.ts"
@@ -16,7 +17,7 @@ export function ShelfMenu(props: {
   const coarse = useCoarse()
   const narrow = () => coarse() && window.innerWidth < 640
   const [custom, setCustom] = createSignal(false)
-  const title = () => (custom() ? "Pick a time" : props.snoozed ? "Change snooze" : "Snooze until")
+  const title = () => (custom() ? "Pick a time" : props.snoozed ? "Change snooze" : "Snooze")
   let list: HTMLDivElement | undefined
   const items = () => [...(list?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])]
   const focusFirst = () =>
@@ -62,6 +63,14 @@ export function ShelfMenu(props: {
             </button>
           )}
         </For>
+        <button
+          type="button"
+          role="menuitem"
+          class="shelf-item"
+          onClick={() => props.onSnooze(UNTIL_REPLY)}
+        >
+          {REPLY_CHOICE}
+        </button>
         <button
           type="button"
           role="menuitem"

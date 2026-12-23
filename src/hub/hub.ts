@@ -80,6 +80,8 @@ export type Change = {
   request?: { id: string; state: string }
   // Set when the user or the clock moved the workstream: it is not news to push.
   quiet?: boolean
+  // A reply ended a snooze: push even if nothing is left to answer.
+  woke?: boolean
 }
 
 export type HubOptions = {
@@ -375,6 +377,7 @@ export class Hub {
     }
     page.state = state
     if (summary !== undefined) page.summary = summary.trim()
+    const woke = state !== "active" && this.answersSend(page)
     this.touch(page)
     this.store.appendEvent(id, {
       type: "state",
@@ -383,7 +386,7 @@ export class Hub {
       state,
       summary,
     })
-    this.changed(id)
+    this.changed(id, undefined, undefined, true, false, woke)
     return toWorkstream(page)
   }
 
@@ -393,6 +396,7 @@ export class Hub {
     page.state = "finished"
     if (summary !== undefined) page.summary = summary.trim()
     this.place(page, this.prepareBlock(id, "finished", "<Finished />", { internal: true }))
+    const woke = this.answersSend(page)
     this.touch(page)
     this.store.appendEvent(id, {
       type: "state",
@@ -401,7 +405,7 @@ export class Hub {
       state: "finished",
       summary,
     })
-    this.changed(id)
+    this.changed(id, undefined, undefined, true, false, woke)
     return toWorkstream(page)
   }
 
@@ -609,6 +613,13 @@ export class Hub {
     if (block !== undefined && !page.blocks.some((b) => b.id === block)) {
       throw notFound(`block "${block}" in ${id}`)
     }
+    // Resolving an open comment thread is the agent's reply to it.
+    const events = liveEvents(page, this.store.readEvents(id))
+    const closes = page.blocks
+      .filter((b) => block === undefined || b.id === block)
+      .some((b) => threadsOf(b, events).some((t) => t.status !== "resolved"))
+    const woke = closes && this.shelf.replied(page)
+    if (woke) this.store.writePage(page)
     const at = this.stamp()
     const resolution: Resolution = {
       type: "resolve",
@@ -618,8 +629,17 @@ export class Hub {
     }
     this.store.appendEvent(id, resolution)
     this.wroteAgent(id)
-    this.changed(id)
+    this.changed(id, undefined, undefined, true, false, woke)
     return resolution
+  }
+
+  // A state change that hands back to the user replies to their message, once they sent one the
+  // agent was given. True when that ends a snooze.
+  private answersSend(page: Page): boolean {
+    const given = this.store
+      .readBatches(page.id)
+      .some((b) => !b.nudge && (b.state === "sent" || b.pickedAt))
+    return given && this.shelf.replied(page)
   }
 
   // Every workstream with the facts the cleanup skill judges by. Archived ones are listed only when
@@ -1464,6 +1484,7 @@ export class Hub {
     blocks?: string[],
     home = true,
     quiet = false,
+    woke = false,
   ): void {
     for (const listener of this.listeners)
       listener({
@@ -1471,6 +1492,7 @@ export class Hub {
         home,
         batch,
         ...(quiet ? { quiet } : {}),
+        ...(woke ? { woke } : {}),
         ...(blocks && blocks.length > 0 ? { blocks } : {}),
       })
   }
