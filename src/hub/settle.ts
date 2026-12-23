@@ -1,7 +1,7 @@
 // Turns an answered question into a one-line Decision, once the agent has read the answer. Only a
 // clear answer settles: a listed option (or a ticked action) with no typed text or picture, no
 // reply in the same send and no unresolved comment on the block. A group settles only when every
-// question in it is clear. Anything else stays for the agent. Pure: the hub stores the result.
+// question in it is clear. A skip is clear: it reads "Skipped". Anything else stays for the agent. Pure: the hub stores the result.
 
 import type { Interactive, Response } from "@status-hub/contract"
 import { LIMITS } from "../mdx/limits.ts"
@@ -73,6 +73,7 @@ function clearLabels(
   multi: boolean,
 ): string[] | null {
   const choice = answer?.choice ?? []
+  if (answer?.skipped) return ["Skipped"]
   if (!answer || answer.text?.trim() || answer.images?.length) return null
   if (choice.length === 0 || (!multi && choice.length > 1)) return null
   const labels = choice.map((id) => options.find((o) => o.id === id)?.label)

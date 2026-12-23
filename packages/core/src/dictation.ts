@@ -1,6 +1,7 @@
 // Voice dictation: tap to record, tap to stop, the hub turns the clip into text and `onText` gets
-// it. It never sends anything. The clip is kept in memory when turning it into text fails, so Try
-// again does not lose it. The microphone is the client's (the `mic` port).
+// it. `send` stops the same way and asks the client to send once the text is in. That ask is dropped
+// if anything goes wrong, so a later Try again only writes the text. The clip is kept in memory when
+// turning it into text fails, so Try again does not lose it. The microphone is the client's (the `mic` port).
 import { createStore } from "./store.ts"
 
 export const MAX_SECONDS = 300
@@ -50,7 +51,8 @@ export type DictationPorts<Audio> = {
   // Calls `fn` every `ms` until the returned function is called.
   repeat(fn: () => void, ms: number): () => void
   online(): boolean
-  onText(text: string): void
+  // `send`: append the text and send with the composer's normal send.
+  onText(text: string, send: boolean): void
 }
 
 type State = {
@@ -59,6 +61,8 @@ type State = {
   levels: number[]
   message: string | null
   notice: string | null
+  // Stopped with `send`: the composer's own send waits for the text.
+  sendNext: boolean
 }
 
 const BLOCKED = ["NotAllowedError", "SecurityError", "PermissionDeniedError"]
@@ -71,6 +75,7 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
     levels: silent(),
     message: null,
     notice: null,
+    sendNext: false,
   })
   const set = (patch: Partial<State>) => store.set({ ...store.getSnapshot(), ...patch })
   const phase = () => store.getSnapshot().phase
@@ -86,19 +91,26 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
   const run = async () => {
     if (!clip) return
     set({ message: null })
-    if (!ports.online()) return set({ phase: "offline" })
+    if (!ports.online()) return set({ phase: "offline", sendNext: false })
     set({ phase: "transcribing" })
     abort = new AbortController()
     const signal = abort.signal
     try {
       const text = (await ports.transcribe(clip, signal)).trim()
+      // Cancelled or discarded after the hub had already answered.
+      if (signal.aborted) throw new Error("cancelled")
       if (!text) {
-        return set({ phase: "failed", message: "Nothing was heard. The recording is kept." })
+        const message = "Nothing was heard. The recording is kept."
+        return set({ phase: "failed", message, sendNext: false })
       }
       clip = null
-      set({ phase: "idle" })
-      ports.onText(text)
+      const send = store.getSnapshot().sendNext
+      set({ phase: "idle", sendNext: false })
+      ports.onText(text, send)
     } catch (error) {
+      // Discarded: there is nothing left to report.
+      if (!clip) return
+      set({ sendNext: false })
       if (signal.aborted) {
         set({ phase: "failed", message: "Stopped. The recording is kept." })
       } else if (error instanceof TypeError) {
@@ -110,17 +122,20 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
   }
 
   // Stops the take; the clip is turned into text once the recorder has flushed it.
-  const stop = async (reason: string | null = null) => {
+  const stop = async (reason: string | null = null, send = false) => {
     const current = take
     if (!current) return
     take = null
     stopTicks()
+    set({ sendNext: send })
     const at = turn
     const length = Math.max(1, (ports.now() - startedAt) / 1000)
     const recorded = await current.stop().catch(() => null)
     if (at !== turn) return
     set({ notice: reason })
-    if (!recorded) return set({ phase: "failed", message: "Nothing was recorded." })
+    if (!recorded) {
+      return set({ phase: "failed", message: "Nothing was recorded.", sendNext: false })
+    }
     clip = { ...recorded, seconds: Math.min(length, MAX_SECONDS) }
     await run()
   }
@@ -128,7 +143,7 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
   let starting = false
   const start = async () => {
     if (starting || phase() === "recording" || phase() === "transcribing") return
-    set({ message: null, notice: null })
+    set({ message: null, notice: null, sendNext: false })
     clip = null
     if (!ports.mic) return set({ phase: "blocked", message: ports.words.unsupported })
     starting = true
@@ -169,6 +184,8 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
     subscribe: store.subscribe,
     start: () => void start(),
     stop: (reason?: string) => void stop(reason),
+    // Stop, turn it into text and send. Only the user's own tap: never an interruption or the limit.
+    send: () => void stop(null, true),
     // Stops a transcription in flight; the clip stays for Try again.
     cancel: () => abort?.abort(),
     retry: () => void run(),
@@ -178,7 +195,7 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
     },
     discard() {
       drop()
-      set({ phase: "idle", message: null })
+      set({ phase: "idle", message: null, sendNext: false })
     },
     clearNotice: () => set({ notice: null }),
     hasClip: () => clip !== null,

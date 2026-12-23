@@ -57,7 +57,7 @@ export function watchReading(watch: Watch): () => void {
     const dock = document.querySelector(".dock-box")?.getBoundingClientRect().top
     const view = { top: 0, bottom: Math.min(window.innerHeight, dock || window.innerHeight) }
     const targets = watch.unread().flatMap(({ id, version }): Target[] => {
-      const el = document.querySelector<HTMLElement>(`[data-change="${id}"]`)
+      const el = document.querySelector<HTMLElement>(`[data-change~="${id}"]`)
       // A folded block is not on screen, whatever its box says. A changed section that is still
       // closed has not been read, so its block keeps its mark.
       if (!el || el.closest("[inert]") || el.hasAttribute("data-read-hold")) return []

@@ -1730,6 +1730,7 @@ export class Hub {
       ...(steps.length > 0 ? { steps } : {}),
       answered: questions ? questions.every((q) => q.answered) : single.length > 0,
       chosen: single.at(-1)?.choice ?? [],
+      ...(single.at(-1)?.skipped ? { skipped: true } : {}),
       ...(single.at(-1)?.text ? { text: single.at(-1)?.text } : {}),
       ...(questions ? { questions } : {}),
       ...(fingerprint ? { fingerprint } : {}),
@@ -1788,6 +1789,22 @@ export class Hub {
       return interactive.asks
         .filter((a) => !answered.has(answerKeyNow(b.id, a.id, interactive)))
         .map((a) => `${b.id}/${a.id}`)
+    })
+  }
+
+  // What the user has open here, one entry per question or action. A reworded one gets a new key.
+  waiting(id: string): { key: string; action: boolean }[] {
+    const page = this.page(id)
+    const answered = this.answeredKeys(page)
+    return page.blocks.flatMap((b) => {
+      const { interactive } = describeBlock(b.id, this.readBlock(id, b.id), { internal: true })
+      if (!interactive || pendingOf(b.id, interactive, answered) === 0) return []
+      const action = interactive.type === "action"
+      const questions =
+        interactive.type === "asks" ? interactive.asks.map((a) => a.id) : [undefined]
+      return questions
+        .map((q) => ({ key: answerKeyNow(b.id, q, interactive), action }))
+        .filter((w) => !answered.has(w.key))
     })
   }
 
@@ -1955,6 +1972,7 @@ function questionStates(asks: GroupedAsk[], answers: Response[]): QuestionState[
       id: ask.id,
       answered: last !== undefined,
       chosen: last?.choice ?? [],
+      ...(last?.skipped ? { skipped: true } : {}),
       ...(last?.text ? { text: last.text } : {}),
       fingerprint: askFingerprint(ask),
     }
@@ -1988,6 +2006,7 @@ function responseOf(workstream: string, batch: string, at: Date, item: CheckedIt
     block: item.block,
     ...(item.question ? { question: item.question } : {}),
     choice: item.choice,
+    ...(item.skipped ? { skipped: true } : {}),
     text: item.text,
     ...images,
     fingerprint: item.fingerprint,

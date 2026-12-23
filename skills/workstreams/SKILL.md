@@ -124,8 +124,9 @@ event says a batch of answers is ready. Then:
    Replies, comments and answers can carry images (`images` on the response, up to four). The
    text may be empty. Look at each with `get_asset` (`workstream`, `asset`) before you act; the
    same goes for a request that starts a workstream (`get_asset` with `request`).
-3. Update the page. When you read a clear answer (a listed option or a done tick, with no typed
-   text or comment), the hub turns that question into a `Decision`: set `actedOn=` once you have
+3. Update the page. A response with `skipped: true` means the user chose not to answer: ask again
+   under a new block id only if you still need it, else proceed and say what you assumed. When you
+   read a clear answer (a listed option, a skip or a done tick, with no typed text or comment), the hub turns that question into a `Decision`: set `actedOn=` once you have
    acted. Other answers stay for you to replace or remove.
 4. Call `resolve_comments` for the block once you have addressed it.
 

@@ -1,4 +1,4 @@
-// Wire types shared by the server, the viewer, the chat cards and native clients.
+// Wire types shared by the server, the viewer and native clients.
 
 import type { PageChanges, ReadCounts } from "./reads.ts"
 import { displayStatus } from "./status.ts"
@@ -65,6 +65,8 @@ export type BatchItem =
       block: string
       question?: string
       choice: string[]
+      // The user chose not to answer: no choice, text or picture goes with it.
+      skipped?: boolean
       text?: string
       // Hub asset names of pictures sent with the answer (see shared/images.ts).
       images?: string[]
@@ -96,6 +98,8 @@ export type Response = {
   // The step id of a "leave" item.
   step?: string
   choice?: string[]
+  // Set on an answer the user skipped, so it reads apart from a question still unanswered.
+  skipped?: boolean
   text?: string
   // Pictures the user attached, as asset names in this workstream: read one with get_asset.
   images?: string[]
@@ -209,6 +213,7 @@ export type QuestionState = {
   id: string
   answered: boolean
   chosen: string[]
+  skipped?: boolean
   text?: string
   fingerprint: string
 }
@@ -244,6 +249,8 @@ export type BlockView = {
   interactive: Interactive | null
   answered: boolean
   chosen: string[]
+  // The user skipped the single Ask (a group says so per question).
+  skipped?: boolean
   // The free text the user wrote with the last answer, when they wrote any.
   text?: string
   questions?: QuestionState[]
@@ -390,14 +397,8 @@ export function needsYou(entry: HomeEntry): boolean {
   return kind === "blocked" || kind === "needs"
 }
 
-// Structured content a chat card renders. The card reads it from the tool result.
-export type CardData =
-  | { view: "block"; workstream: Workstream; block: BlockView; turn: Turn }
-  | { view: "notify"; workstream: Workstream; notification: Notification }
-  | { view: "finished"; workstream: Workstream }
-
 // The fingerprint of the Ask a block answers, or of one question of its group; undefined when the
-// block has nothing to answer. The viewer and cards send it back with the answer they gave.
+// block has nothing to answer. The viewer sends it back with the answer they gave.
 export function fingerprintOf(block: BlockView, question?: string): string | undefined {
   if (block.interactive?.type === "asks") {
     return question === undefined

@@ -1,5 +1,5 @@
-// The mic button and the strip it opens: recording (timer and wave), turning it into text, and the
-// ways it can go wrong. The strip sits above the box it dictates into.
+// The mic button, the row that takes the tools' place while recording (discard, wave, stop, send),
+// and the strip above the box: turning it into text and the ways it can go wrong.
 import { createEffect, For, onCleanup, onMount, Show } from "solid-js"
 import type { Dictated } from "../dictated.ts"
 import { BARS, clockText, MAX_SECONDS } from "../dictation.ts"
@@ -26,66 +26,97 @@ export function MicButton(props: { into: Dictated }) {
   return (
     <button
       type="button"
-      aria-label={recording() ? "Stop recording" : "Dictate"}
-      title={recording() ? "Stop recording" : "Dictate (tap, talk, tap to stop)"}
+      aria-label="Dictate"
+      title="Dictate (tap, talk, tap to stop)"
       disabled={d().phase() === "transcribing"}
       onClick={toggle}
-      class={`inline-flex size-11 shrink-0 items-center justify-center rounded-full cursor-pointer disabled:cursor-default disabled:opacity-45 ${
-        recording()
-          ? "bg-primary text-primary-foreground"
-          : "text-muted-foreground hover:text-foreground"
-      }`}
+      class="inline-flex size-11 shrink-0 items-center justify-center rounded-full cursor-pointer text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-45"
     >
-      <Icon name={recording() ? "square" : "mic"} class="size-5" />
+      <Icon name="mic" class="size-5" />
     </button>
+  )
+}
+
+const ROUND = "inline-flex size-11 shrink-0 items-center justify-center rounded-full cursor-pointer"
+
+export function RecordingBar(props: { into: Dictated; canSend: boolean }) {
+  const d = () => props.into.dictation
+  const left = () => Math.max(0, Math.ceil(MAX_SECONDS - d().seconds()))
+  const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)")
+  return (
+    <div class="mt-2">
+      <Show when={d().seconds() >= MAX_SECONDS - 60}>
+        <p class="mb-2 text-caption text-muted-foreground">
+          {left()} s left. It stops at {clockText(MAX_SECONDS)} and turns into text.
+        </p>
+      </Show>
+      <div class="flex items-center gap-2 rounded-pill border border-border bg-card p-1">
+        <button
+          type="button"
+          class={`${ROUND} bg-muted text-foreground`}
+          aria-label="Discard recording"
+          title="Discard recording"
+          onClick={d().discard}
+        >
+          <Icon name="x" class="size-5" />
+        </button>
+        <span class="sr-only" role="status">
+          Recording
+        </span>
+        <Wave levels={still && still.matches ? Array(BARS).fill(0) : d().levels()} />
+        <span class="shrink-0 text-caption tabular-nums text-muted-foreground">
+          {clockText(d().seconds())}
+        </span>
+        <button
+          type="button"
+          class={`${ROUND} bg-muted text-foreground`}
+          aria-label="Stop and write the text"
+          title="Stop and write the text"
+          onClick={d().stop}
+        >
+          <Icon name="square" class="size-4 fill-current" />
+        </button>
+        <Show when={props.canSend}>
+          <button
+            type="button"
+            class={`${ROUND} bg-primary text-primary-foreground`}
+            aria-label="Stop and send"
+            title="Stop and send"
+            onClick={d().send}
+          >
+            <Icon name="up" class="size-5" />
+          </button>
+        </Show>
+      </div>
+    </div>
   )
 }
 
 export function DictationPanel(props: { into: Dictated }) {
   const d = () => props.into.dictation
-  const left = () => Math.max(0, Math.ceil(MAX_SECONDS - d().seconds()))
   let strip: HTMLDivElement | undefined
   // A new state is announced politely; the strip is a live region.
   createEffect(() => {
     d().phase()
     strip?.setAttribute("aria-live", "polite")
   })
+  const shown = () => {
+    const phase = d().phase()
+    if (phase === "recording") return false
+    return phase !== "idle" || props.into.inserted() || !!d().notice()
+  }
   return (
-    <Show when={d().phase() !== "idle" || props.into.inserted() || d().notice()}>
+    <Show when={shown()}>
       <div
         ref={strip}
         class="mb-2 rounded-lg border border-border bg-card p-3 text-small text-foreground shadow-float"
       >
-        <Show when={d().phase() === "recording"}>
-          <div class="flex items-center gap-3">
-            <span class="inline-flex shrink-0 items-center gap-2 font-semibold">
-              <span class="size-2 rounded-full bg-destructive" aria-hidden="true" />
-              Recording
-            </span>
-            <span class="tabular-nums text-muted-foreground">{clockText(d().seconds())}</span>
-            <Wave levels={d().levels()} />
-            <Button
-              variant="ghost"
-              size="sm"
-              class="min-h-11"
-              aria-label="Discard recording"
-              onClick={d().discard}
-            >
-              <Icon name="x" />
-            </Button>
-          </div>
-          <p class="mt-2 text-caption text-muted-foreground">
-            <Show
-              when={d().seconds() >= MAX_SECONDS - 60}
-              fallback={`Tap ■ to finish · up to ${clockText(MAX_SECONDS)}`}
-            >
-              {left()} s left. It stops at {clockText(MAX_SECONDS)} and turns into text.
-            </Show>
-          </p>
-        </Show>
         <Show when={d().phase() === "transcribing"}>
           <div class="flex items-center justify-between gap-3">
-            <p>Turning {clockText(d().seconds())} of audio into text…</p>
+            <p>
+              Turning {clockText(d().seconds())} of audio into text
+              {d().sendNext() ? ", then sending" : ""}…
+            </p>
             <Button variant="ghost" size="sm" class="min-h-11" onClick={d().cancel}>
               Cancel
             </Button>

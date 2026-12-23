@@ -1,6 +1,7 @@
 // The shapes of unsent drafts. The store that holds them is still the web's (src/ui/drafts.ts).
 // `images` are asset names of pictures uploaded with the draft (see attachments.ts).
-export type AnswerDraft = { choice: string[]; text: string; images?: string[] }
+// `skipped` is a draft too: the user's choice not to answer, with nothing else in it.
+export type AnswerDraft = { choice: string[]; text: string; images?: string[]; skipped?: boolean }
 // `at` is when the draft was written: a block changed after it is flagged on the page.
 export type CommentDraft = {
   id: string

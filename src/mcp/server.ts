@@ -5,16 +5,23 @@
 import { McpServer } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
-import { type CardData, STATES } from "@status-hub/contract"
+import { STATES } from "@status-hub/contract"
 import { z } from "zod"
 import { HubError } from "../hub/errors.ts"
 import type { Hub } from "../hub/hub.ts"
 import { LIMITS } from "../mdx/limits.ts"
 import { registerAssetTool } from "./asset-tool.ts"
-import { readCardBundle } from "./bundle.ts"
-import { CARD_MIME, CARD_URI, cardResult, textResult } from "./cards.ts"
 import { registerCleanupTools } from "./cleanup-tools.ts"
 import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
+import {
+  LINE_MIME,
+  LINE_UI,
+  LINE_URI,
+  lineResult,
+  readLineView,
+  textResult,
+  watchNeeds,
+} from "./line.ts"
 import { listenHint } from "./listen.ts"
 import { registerHubPrompts } from "./prompts.ts"
 import { remindOnReplies } from "./remind.ts"
@@ -86,15 +93,15 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   }
 
   server.registerResource(
-    "status-hub-card",
-    CARD_URI,
+    "status-hub-line",
+    LINE_URI,
     {
-      mimeType: CARD_MIME,
-      description: "Threadwrangler chat card",
-      _meta: { ui: { prefersBorder: true } },
+      mimeType: LINE_MIME,
+      description: "Threadwrangler chat line",
+      _meta: { ui: { prefersBorder: false } },
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: CARD_MIME, text: readCardBundle() }],
+      contents: [{ uri: uri.href, mimeType: LINE_MIME, text: readLineView() }],
     }),
   )
 
@@ -167,28 +174,21 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     "put_block",
     {
       description:
-        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Steps, Decision, Decisions, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Ask, Asks and ActionRequired return a chat card.',
+        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Steps, Decision, Decisions, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
       inputSchema: z.object({ workstream: Id, id: Block, mdx: z.string(), after: After }),
-      _meta: { ui: { resourceUri: CARD_URI } },
+      _meta: LINE_UI,
     },
     async ({ workstream, id, mdx, after }, ctx) => {
       lease(ctx, workstream)
-      const { kind, interactive, warnings } = checked(() =>
-        hub.putBlock(workstream, id, mdx, after),
-      )
       const link = pageUrl(workstream)
+      const { saved: block, line } = watchNeeds(hub, workstream, link, () =>
+        checked(() => hub.putBlock(workstream, id, mdx, after)),
+      )
+      const { kind, interactive, warnings } = block
       const saved = interactive
         ? `Block ${id} (${kind}) saved in ${workstream}. Give the user this page to answer: ${link}`
         : `Block ${id} (${kind}) saved in ${workstream}.`
-      const text = saved + warningText(warnings) + hint(workstream)
-      if (!interactive) return textResult(text)
-      const data: CardData = {
-        view: "block",
-        workstream: hub.get(workstream),
-        block: hub.block(workstream, id),
-        turn: hub.view(workstream).turn,
-      }
-      return cardResult(data, text)
+      return lineResult(line, saved + warningText(warnings) + hint(workstream))
     },
   )
 
@@ -207,15 +207,20 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
           .optional()
           .describe("Archive every current block first, so the page becomes exactly these."),
       }),
+      _meta: LINE_UI,
     },
     async ({ workstream, blocks, reset }, ctx) => {
       lease(ctx, workstream)
-      const saved = checked(() => hub.putBlocks(workstream, blocks, reset === true))
+      const link = pageUrl(workstream)
+      const { saved, line } = watchNeeds(hub, workstream, link, () =>
+        checked(() => hub.putBlocks(workstream, blocks, reset === true)),
+      )
       const ids = saved.map((b) => b.id).join(", ")
       const archived = reset ? " The previous blocks are in Earlier version." : ""
       const warnings = saved.flatMap((b) => b.warnings)
-      return textResult(
-        `Saved ${saved.length} blocks in ${workstream}: ${ids}.${archived} Page: ${pageUrl(workstream)}${warningText(warnings)}${hint(workstream)}`,
+      return lineResult(
+        line,
+        `Saved ${saved.length} blocks in ${workstream}: ${ids}.${archived} Page: ${link}${warningText(warnings)}${hint(workstream)}`,
       )
     },
   )
@@ -269,18 +274,16 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   server.registerTool(
     "notify",
     {
-      description: "Append a short progress note to a workstream. Shows as a chat card.",
+      description: "Append a short progress note to a workstream. Shows on the page, not in chat.",
       inputSchema: z.object({
         workstream: Id,
         text: z.string().describe(`One short note, at most ${LIMITS.notification} characters.`),
       }),
-      _meta: { ui: { resourceUri: CARD_URI } },
     },
     async ({ workstream, text }, ctx) => {
       lease(ctx, workstream)
       const notification = checked(() => hub.notify(workstream, text))
-      const data: CardData = { view: "notify", workstream: hub.get(workstream), notification }
-      return cardResult(data, `Note on ${workstream}: ${notification.text}${hint(workstream)}`)
+      return textResult(`Note on ${workstream}: ${notification.text}${hint(workstream)}`)
     },
   )
 
@@ -310,15 +313,16 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   server.registerTool(
     "finish_workstream",
     {
-      description:
-        "Mark a workstream finished. Renders the Finished card; no page content needs writing for it.",
+      description: "Mark a workstream finished. No page content needs writing for it.",
       inputSchema: z.object({ workstream: Id, summary: z.string().optional() }),
-      _meta: { ui: { resourceUri: CARD_URI } },
+      _meta: LINE_UI,
     },
     async ({ workstream, summary }, ctx) => {
       lease(ctx, workstream)
       const finished = checked(() => hub.finish(workstream, summary))
-      return cardResult({ view: "finished", workstream: finished }, `${finished.title} finished.`)
+      const { title } = finished
+      const line = { kind: "finished" as const, title, url: pageUrl(workstream) }
+      return lineResult(line, `${title} finished.`)
     },
   )
 
@@ -337,33 +341,6 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
       return textResult(
         JSON.stringify(hub.responses({ workstream, since, pickup: !peek }), null, 2),
       )
-    },
-  )
-
-  server.registerTool(
-    "respond_from_card",
-    {
-      description: "Answer from a chat card. Used by the card itself, not by the agent.",
-      inputSchema: z.object({
-        workstream: Id,
-        block: Block,
-        kind: z.enum(["answer", "done"]),
-        question: z.string().optional(),
-        choice: z.array(z.string()).optional(),
-        text: z.string().optional(),
-        fingerprint: z.string().optional().describe("The Ask version the card showed."),
-      }),
-      _meta: { ui: { visibility: ["app"] } },
-    },
-    async ({ workstream, block, kind, question, choice, text, fingerprint }, ctx) => {
-      lease(ctx, workstream)
-      // The card answers one question at a time; it goes through the same batch path as the viewer.
-      const item =
-        kind === "done"
-          ? { kind: "done" as const, block, fingerprint }
-          : { kind: "answer" as const, block, question, choice: choice ?? [], text, fingerprint }
-      const batch = hub.submitBatch(workstream, [item])
-      return textResult(`Recorded in batch ${batch.id}. The agent hears of it after a short hold.`)
     },
   )
 

@@ -7,6 +7,7 @@ let dom: ReturnType<typeof installDom>
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
 let realCustomEvent: typeof CustomEvent
+const realFrame = globalThis.requestAnimationFrame
 const realFetch = globalThis.fetch
 
 beforeAll(async () => {
@@ -14,6 +15,8 @@ beforeAll(async () => {
   realCustomEvent = globalThis.CustomEvent
   Object.assign(globalThis, {
     CustomEvent: dom.win.CustomEvent,
+    // The page gathers its re-reads into one frame.
+    requestAnimationFrame: (run: () => void) => setTimeout(run, 0),
     IntersectionObserver: class {
       observe() {}
       unobserve() {}
@@ -28,7 +31,7 @@ beforeAll(async () => {
   render = (await import("solid-js/web")).render
 })
 afterAll(() => {
-  Object.assign(globalThis, { CustomEvent: realCustomEvent })
+  Object.assign(globalThis, { CustomEvent: realCustomEvent, requestAnimationFrame: realFrame })
   dom.restore()
 })
 
@@ -125,6 +128,67 @@ describe("changes on the page", () => {
     await click("Mark unread")
     expect(hub.list()[0]?.changes.updated).toBe(1)
     expect(text()).toContain("1 change")
+  })
+
+  test("neighbours removed together share one line that opens, reads and unreads as one", async () => {
+    const { hub, open } = fair()
+    hub.putBlock("fair", "quiet", "## Quiet hour\n\nNo loudspeaker.")
+    hub.putBlock("fair", "stalls", "Six stalls.")
+    hub.markRead("fair", { action: "open" })
+    hub.removeBlock("fair", "parking")
+    hub.removeBlock("fair", "quiet")
+    await open()
+
+    expect(doc().querySelectorAll("[data-change~=parking]")).toHaveLength(1)
+    expect(doc().querySelector("[data-change~=parking]")?.getAttribute("data-change")).toContain(
+      "quiet",
+    )
+    expect(text()).toContain("2 removedParking, Quiet hour")
+    expect(text()).not.toContain("Up to forty cars.")
+
+    await click("2 removedParking, Quiet hour")
+    await click("Parking")
+    expect(text()).toContain("Up to forty cars.")
+    expect(text()).not.toContain("No loudspeaker.")
+
+    await click("2 changes")
+    await click("Mark all read")
+    // The page re-reads after a write; the opened line must stay open.
+    hub.putBlock("fair", "stalls", "Seven stalls.")
+    doc().dispatchEvent(new dom.win.Event("visibilitychange") as never)
+    await settle()
+    expect(text()).toContain("Seven stalls.")
+    expect(text()).toContain("Up to forty cars.")
+    await click("Mark unread")
+    const removed = hub.view("fair").changes.entries.filter((e) => e.kind === "removed")
+    expect(removed.map((e) => e.read)).toEqual([false, false])
+  })
+
+  test("a name in the changes list opens the shared line", async () => {
+    const { hub, open } = fair()
+    hub.putBlock("fair", "quiet", "## Quiet hour\n\nNo loudspeaker.")
+    hub.markRead("fair", { action: "open" })
+    hub.removeBlock("fair", "parking")
+    hub.removeBlock("fair", "quiet")
+    await open()
+
+    await click("2 changes")
+    await click("Quiet hour")
+    expect(doc().querySelector("[data-removed=quiet]")).not.toBeNull()
+  })
+
+  test("removals in separate places keep separate lines", async () => {
+    const { hub, open } = fair()
+    hub.putBlock("fair", "stalls", "Six stalls.")
+    hub.putBlock("fair", "quiet", "## Quiet hour\n\nNo loudspeaker.")
+    hub.markRead("fair", { action: "open" })
+    hub.removeBlock("fair", "parking")
+    hub.removeBlock("fair", "quiet")
+    await open()
+
+    expect(doc().querySelectorAll(".removed")).toHaveLength(2)
+    await click("Show")
+    expect(text()).toContain("Up to forty cars.")
   })
 
   test("a read the hub did not take stays unread", async () => {

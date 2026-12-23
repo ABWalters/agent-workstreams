@@ -13,7 +13,7 @@ export function Link(props: { url: string; title?: string; children: JSX.Element
   const href = createMemo(() => safeHref(props.url))
   const kind = (h: string): LinkKind => {
     try {
-      return linkKind(h, location.origin, window.parent !== window)
+      return linkKind(h, location.origin)
     } catch {
       return "external"
     }

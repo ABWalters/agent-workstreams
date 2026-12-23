@@ -214,3 +214,56 @@ describe("review fixes", () => {
     await until(() => !uploadsBlocked("ws"))
   })
 })
+
+describe("recording", () => {
+  const button = (label: string) =>
+    document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+
+  test("stop and send appears only where the composer can send", async () => {
+    const saved = { media: navigator.mediaDevices, recorder: globalThis.MediaRecorder }
+    class Recorder {
+      state = "recording"
+      start() {}
+      stop() {}
+    }
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [] }) },
+    })
+    globalThis.MediaRecorder = Recorder as never
+    try {
+      for (const send of [undefined, () => {}]) {
+        const host = document.createElement("div")
+        document.body.appendChild(host)
+        const close = render(
+          () => (
+            <Composer
+              label="Reply"
+              placeholder="Reply…"
+              scope="ws"
+              text=""
+              onText={() => {}}
+              images={[]}
+              onImages={() => {}}
+              onVoiceSend={send}
+            />
+          ),
+          host,
+        )
+        button("Dictate")?.click()
+        await until(() => button("Discard recording") !== null)
+        for (const label of ["Discard recording", "Stop and write the text"]) {
+          expect(button(label)?.className).toContain("size-11")
+        }
+        expect(button("Stop and send") !== null).toBe(send !== undefined)
+        button("Discard recording")?.click()
+        await until(() => button("Discard recording") === null)
+        close()
+        host.remove()
+      }
+    } finally {
+      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: saved.media })
+      globalThis.MediaRecorder = saved.recorder
+    }
+  })
+})

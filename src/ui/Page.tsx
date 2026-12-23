@@ -22,6 +22,7 @@ import {
   createResource,
   createSignal,
   For,
+  Index,
   on,
   onCleanup,
   onMount,
@@ -51,7 +52,7 @@ import { jumpToBlock } from "./components/jump.ts"
 import { NeedsYouSliver } from "./components/NeedsYouSliver.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
 import { PageShelf } from "./components/PageShelf.tsx"
-import { RemovedStub } from "./components/RemovedStub.tsx"
+import { RemovedLine } from "./components/RemovedLine.tsx"
 import { SentCard, SentReceipt } from "./components/SentCard.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
 import { ActionBar, CommentSheet, ThreadSheet } from "./components/TouchComment.tsx"
@@ -120,7 +121,7 @@ export function Page(props: { id: string }) {
     // A list, a thread or the phone's comment sheet hides the page.
     () => listOpen() || !!ui.thread() || (coarse() && !!drafts.state().compose),
   )
-  // Removed blocks keep their line after the block they followed; null is the top of the page.
+  // Removed blocks share a line after the block they followed; null is the top of the page.
   const removedAfter = (id: string | null) => {
     const shown = new Set(view()?.blocks.map((b) => b.id))
     return Object.values(changes.marks()).filter((m) => {
@@ -350,22 +351,14 @@ export function Page(props: { id: string }) {
             const at = first ? (first.sentAt ?? first.at) : v().workstream.updatedAt
             return clock(at)
           }
-          const stubs = (after: string | null) => (
-            <Show when={!finished()}>
-              <For each={removedAfter(after).map((m) => m.id)}>
-                {(id) => (
-                  <Show when={changes.marks()[id]}>
-                    {(mark) => (
-                      <RemovedStub
-                        workstream={props.id}
-                        mark={mark()}
-                        assetUrl={ASSET(props.id)}
-                        onUnread={() => changes.markUnread(id)}
-                      />
-                    )}
-                  </Show>
-                )}
-              </For>
+          const removedLine = (after: string | null) => (
+            <Show when={!finished() && removedAfter(after).length > 0}>
+              <RemovedLine
+                workstream={props.id}
+                marks={removedAfter(after)}
+                assetUrl={ASSET(props.id)}
+                onUnread={(ids) => changes.markUnread(...ids)}
+              />
             </Show>
           )
           const frame = (block: BlockView) => (
@@ -384,7 +377,7 @@ export function Page(props: { id: string }) {
                 arrival={arrivals()[block.id]}
                 onUnread={() => changes.markUnread(block.id)}
               />
-              {stubs(block.id)}
+              {removedLine(block.id)}
             </>
           )
           return (
@@ -463,17 +456,18 @@ export function Page(props: { id: string }) {
                         at={finishedAt(v().workstream, v().events)}
                       />
                     </Show>
-                    {stubs(null)}
-                    <For each={segments()}>
+                    {removedLine(null)}
+                    {/* By position: a re-read makes new runs, and the blocks must stay. */}
+                    <Index each={segments()}>
                       {(run) => (
                         <Show
-                          when={run.fold && foldable()}
-                          fallback={<For each={run.blocks}>{(block) => frame(block)}</For>}
+                          when={run().fold && foldable()}
+                          fallback={<For each={run().blocks}>{(block) => frame(block)}</For>}
                         >
                           <div class="flex flex-col">
                             <FoldRow
                               open={open()}
-                              count={run.blocks.length}
+                              count={run().blocks.length}
                               label={
                                 !finished() && pendingPhase()
                                   ? "the page as you sent it"
@@ -484,7 +478,7 @@ export function Page(props: { id: string }) {
                             />
                             <FoldBody open={open()}>
                               <div class="flex flex-col gap-8">
-                                <For each={run.blocks}>{(block) => frame(block)}</For>
+                                <For each={run().blocks}>{(block) => frame(block)}</For>
                                 <Show when={finished() && v().archives.at(-1)}>
                                   {(archive) => (
                                     <EarlierVersion id={props.id} archive={archive()} />
@@ -495,7 +489,7 @@ export function Page(props: { id: string }) {
                           </div>
                         </Show>
                       )}
-                    </For>
+                    </Index>
                     <Show when={finished() && segments().length === 0 && v().archives.at(-1)}>
                       {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
                     </Show>

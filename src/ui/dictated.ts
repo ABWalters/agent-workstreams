@@ -11,15 +11,25 @@ export function dictateInto(box: {
   el: () => Field | undefined
   get: () => string
   set: (value: string) => void
+  // The composer's normal send, where it has one.
+  send?: () => void
   env?: Partial<DictationEnv>
 }) {
   const [before, setBefore] = createSignal<string | null>(null)
   const [hint, setHint] = createSignal(false)
   const dictation: Dictation = createDictation({
     env: box.env,
-    onText: (text) => {
+    onText: (text, send) => {
       const field = box.el()
       const value = box.get()
+      // Sending: the words go after what was typed, and the composer sends it as usual. If it
+      // cannot (a picture still uploading, nobody to send to), the text stays in the box.
+      if (send) {
+        setBefore(null)
+        box.set(insertAt(value, value.length, value.length, text).value)
+        box.send?.()
+        return
+      }
       const start = field?.selectionStart ?? value.length
       const end = field?.selectionEnd ?? value.length
       const next = insertAt(value, start, end, text)
