@@ -2,9 +2,11 @@
 // Send and Undo as under the web page.
 import { assetsUrl, createPage, dropNoticeText, nextWorkstream } from "@status-hub/core"
 import * as Linking from "expo-linking"
+import { useFocusEffect } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
+  AccessibilityInfo,
   RefreshControl,
   ScrollView,
   type ScrollViewInstance,
@@ -19,9 +21,12 @@ import { pageBottom } from "../logic/composer-layout.ts"
 import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { PageLoader } from "../ui/PageLoader.tsx"
+import { ArchiveBody } from "./ArchiveBody.tsx"
+import { ChangesPill } from "./ChangesPill.tsx"
 import { Page } from "./context.ts"
 import { follow } from "./links.ts"
 import { PageBody } from "./PageBody.tsx"
+import { useReading } from "./use-reading.ts"
 
 type Props = {
   id: string
@@ -117,8 +122,38 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
     }, 350)
     return () => clearTimeout(later)
   }, [boxKey, bottom])
+  // An earlier version of the page, read in place of it.
+  const [archive, setArchive] = useState<string | null>(null)
+  const [listOpen, setListOpen] = useState(false)
+  const [screenReader, setScreenReader] = useState(false)
+  useEffect(() => {
+    void AccessibilityInfo.isScreenReaderEnabled().then(setScreenReader)
+    const heard = AccessibilityInfo.addEventListener("screenReaderChanged", setScreenReader)
+    return () => heard.remove()
+  }, [])
+  const [focused, setFocused] = useState(true)
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true)
+      return () => setFocused(false)
+    }, []),
+  )
+  const watch = useReading(page, frame, !focused || covered || listOpen || !!box || !!archive)
+  // The first unread change below the top of the screen, else the first of all.
+  const next = () => {
+    const at = snapshot.changes.unread
+      .flatMap((m) => {
+        // A removed block's place is its line's, which follows the block it came after.
+        const block = m.kind === "removed" ? (m.after ?? "") : m.id
+        const y = places.current.get(block)
+        return y === undefined ? [] : [{ id: m.kind === "removed" ? block : m.id, y }]
+      })
+      .sort((a, b) => a.y - b.y)
+    const target = at.find((c) => c.y > offset.current + 110) ?? at[0]
+    if (target) page.show(target.id)
+  }
   return (
-    <Page.Provider value={{ page, snapshot, link, asset, web: onWeb, reveal }}>
+    <Page.Provider value={{ page, snapshot, link, asset, web: onWeb, reveal, screenReader, watch }}>
       <View style={styles.page}>
         <View
           ref={frame}
@@ -142,8 +177,15 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
               <RefreshControl refreshing={false} onRefresh={() => void page.refresh()} />
             }
           >
-            <PageBody snapshot={snapshot} onPlace={onPlace} />
+            {archive ? (
+              <ArchiveBody id={archive} onBack={() => setArchive(null)} />
+            ) : (
+              <PageBody snapshot={snapshot} onPlace={onPlace} onArchive={setArchive} />
+            )}
           </ScrollView>
+          {!archive && !box && keyboard === 0 && (
+            <ChangesPill snapshot={snapshot} open={listOpen} onOpen={setListOpen} onNext={next} />
+          )}
           {covered && (
             <PageLoader
               id={id}

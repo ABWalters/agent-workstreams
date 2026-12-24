@@ -26,15 +26,11 @@ export function ChangesPill(props: {
   const count = createMemo(() => unread().length)
   let timer: ReturnType<typeof setTimeout> | undefined
   createEffect(
-    on(
-      count,
-      (now, before) => {
-        clearTimeout(timer)
-        setDone(now === 0 && !!before)
-        if (now === 0 && before) timer = setTimeout(() => setDone(false), ALL_READ_MS)
-      },
-      { defer: true },
-    ),
+    on(count, (now, before) => {
+      clearTimeout(timer)
+      setDone(now === 0 && !!before)
+      if (now === 0 && before) timer = setTimeout(() => setDone(false), ALL_READ_MS)
+    }),
   )
 
   const element = (id: string) => document.querySelector<HTMLElement>(`[data-change~="${id}"]`)

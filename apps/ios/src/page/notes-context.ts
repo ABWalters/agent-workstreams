@@ -1,6 +1,6 @@
 // What a block's drawn nodes need to take comments: its pieces, and its threads and pending ones.
 import type { BlockView, TreeNode } from "@status-hub/contract"
-import type { BlockPart, blockNotes } from "@status-hub/core"
+import type { BlockPart, blockNotes, Section, SectionState } from "@status-hub/core"
 import { createContext, useContext } from "react"
 
 export type BlockNotes = {
@@ -11,6 +11,14 @@ export type BlockNotes = {
   commented: Set<string>
   // A finished page and running work are only read.
   readOnly: boolean
+  // The collapsible sections, when this block is drawn with them.
+  sections?: Folding
+}
+
+export type Folding = {
+  byHeading: Map<TreeNode, Section>
+  state: (section: Section) => SectionState
+  set: (section: Section, closed: boolean) => void
 }
 
 export const Comments = createContext<BlockNotes | null>(null)

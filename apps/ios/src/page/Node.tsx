@@ -9,9 +9,11 @@ import { CodeBlock } from "./Code.tsx"
 import { Asset, Component } from "./Component.tsx"
 import { DiffBlock } from "./Diff.tsx"
 import { Inline, isInline } from "./Inline.tsx"
+import { useNotes } from "./notes-context.ts"
 import { Part } from "./Part.tsx"
 import { Diagram } from "./Picture.tsx"
 import { Alert, Details, List } from "./Prose.tsx"
+import { SectionView } from "./Section.tsx"
 import { Table } from "./Table.tsx"
 import { type } from "./text.ts"
 
@@ -26,8 +28,20 @@ export function Nodes({ nodes, draw }: { nodes: TreeNode[]; draw: Draw }) {
     if (isInline(node) && last?.[0] && isInline(last[0])) last.push(node)
     else runs.push([node])
   }
+  const folding = useNotes()?.sections
+  // What a section holds is drawn by it, not beside it.
+  const inside = new Set<TreeNode>()
   return runs.map((run, i) => {
     const first = run[0] as TreeNode
+    if (inside.has(first)) return null
+    const section = folding?.byHeading.get(first)
+    if (section) {
+      for (const node of section.body) inside.add(node)
+      return (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the tree is fixed for each version
+        <SectionView key={i} heading={first} section={section} draw={draw} />
+      )
+    }
     if (!isInline(first)) {
       return (
         // biome-ignore lint/suspicious/noArrayIndexKey: the tree is fixed for each version
@@ -40,6 +54,24 @@ export function Nodes({ nodes, draw }: { nodes: TreeNode[]; draw: Draw }) {
     // biome-ignore lint/suspicious/noArrayIndexKey: as above
     return <Line key={i} nodes={run} />
   })
+}
+
+export function Heading({ node, children }: { node: TreeNode; children?: ReactNode }) {
+  const depth = Number(node.depth ?? 2)
+  return (
+    <View style={styles.headingBox}>
+      <T
+        accessibilityRole="header"
+        style={[
+          styles.headingText,
+          depth <= 1 ? type.title : depth === 2 ? type.heading : type.strong,
+        ]}
+      >
+        <Inline nodes={node.children ?? []} />
+      </T>
+      {children}
+    </View>
+  )
 }
 
 function Line({ nodes, style }: { nodes: TreeNode[]; style?: object }) {
@@ -62,16 +94,7 @@ function Node({ node, draw }: { node: TreeNode; draw: Draw }): ReactNode {
     case "paragraph":
       return <View style={styles.paragraph}>{inner}</View>
     case "heading":
-      return (
-        <View style={styles.headingBox}>
-          <T
-            accessibilityRole="header"
-            style={n.depth <= 1 ? type.title : n.depth === 2 ? type.heading : type.strong}
-          >
-            <Inline nodes={n.children} />
-          </T>
-        </View>
-      )
+      return <Heading node={node} />
     case "list":
       return <List node={n} draw={draw} />
     case "blockquote":
@@ -119,7 +142,14 @@ function Node({ node, draw }: { node: TreeNode; draw: Draw }): ReactNode {
 
 const styles = StyleSheet.create({
   paragraph: { marginVertical: 6 },
-  headingBox: { marginTop: 14, marginBottom: 4 },
+  headingBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 14,
+    marginBottom: 4,
+  },
+  headingText: { flex: 1 },
   quote: { borderLeftWidth: 2, borderLeftColor: color.borderStrong, paddingLeft: 14 },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: color.border, marginVertical: 18 },
   footnotes: {

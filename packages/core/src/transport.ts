@@ -1,5 +1,6 @@
 // The hub's HTTP routes, over whatever fetch the client has. Only what moved areas call.
 import type {
+  ArchiveView,
   BatchItem,
   HomeResponse,
   KnownSession,
@@ -115,6 +116,12 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
     },
     // A lost call only leaves the mark where it was.
     // False when the hub did not take it, so the change is still unread there.
+    async getArchive(workstream: string, archive: string): Promise<ArchiveView> {
+      const path = `/api/workstreams/${part(workstream)}/archive/${part(archive)}`
+      const res = await send(path, "GET")
+      if (!res.ok) throw new Error(`archive: ${res.status}`)
+      return (await res.json()) as ArchiveView
+    },
     // Resolves or reopens one comment thread. Nothing is sent to the agent.
     async resolveThread(workstream: string, thread: string, resolved: boolean) {
       const path = `/api/workstreams/${part(workstream)}/threads/${part(thread)}`
