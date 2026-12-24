@@ -58,7 +58,8 @@ const ALERTS: Record<AlertKind, { title: string; bar: string; tint: string }> = 
 export function Alert({ kind, children }: { kind: AlertKind; children: ReactNode }) {
   const spec = ALERTS[kind] ?? ALERTS.note
   return (
-    <View style={[styles.alert, { borderLeftColor: spec.bar, backgroundColor: spec.tint }]}>
+    <View style={[styles.alert, { backgroundColor: spec.tint }]}>
+      <View style={[styles.alertBar, { backgroundColor: spec.bar }]} />
       <T style={[type.small, type.bold]}>{spec.title}</T>
       {children}
     </View>
@@ -112,9 +113,11 @@ const styles = StyleSheet.create({
   alert: {
     marginVertical: 8,
     padding: 12,
-    borderLeftWidth: 4,
+    paddingLeft: 20,
     borderRadius: 8,
   },
+  // A bar inside the box, not a border: a border on a rounded box bends into a crescent.
+  alertBar: { position: "absolute", top: 10, bottom: 10, left: 8, width: 4, borderRadius: 2 },
   details: {
     marginVertical: 6,
     borderWidth: 1,
