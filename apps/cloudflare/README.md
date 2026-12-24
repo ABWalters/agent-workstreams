@@ -10,10 +10,11 @@ dictation, settings and push are only in the local server
 
 - `/login`: an emailed one-time code. Sign-up is off and only `OWNER_EMAIL` gets a code; every
   address gets the same answer. See [Security](#security).
-- `/mcp`: `create_workstream`, `list_workstreams`, `get_page`, `put_blocks`,
-  `get_responses` and the `answers` event (poll or
-  stream). OAuth protected, with protected resource metadata and client ID metadata documents for
-  the clients in `src/auth/clients.ts`. Dynamic client registration is off.
+- `/mcp`: every agent tool and the `answers` event (poll or stream), from the same server code as
+  the local hub (`packages/mcp`). Skills are offered as prompts. A request is at most 1 MB, so
+  `put_asset` takes pictures up to about 750 KB; `file=` paths are refused (the hub cannot read your
+  disk). OAuth protected, with protected resource metadata and client ID metadata documents for the
+  clients in `src/auth/clients.ts`. Dynamic client registration is off.
 - `/` and `/w/<id>`: the shared viewer, built into Worker assets, with its API under `/api/`
   (the shared routes in `packages/rules/src/api.ts`) and its live stream on `/events`.
 - One Durable Object with SQLite. A send is held 5 s, so it can be undone, then routed to one

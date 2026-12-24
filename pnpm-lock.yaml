@@ -335,6 +335,15 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 2.6.0
         version: 2.6.0
+      '@status-hub/contract':
+        specifier: workspace:*
+        version: link:../contract
+      '@status-hub/core':
+        specifier: workspace:*
+        version: link:../core
+      '@status-hub/pages':
+        specifier: workspace:*
+        version: link:../pages
       '@status-hub/rules':
         specifier: workspace:*
         version: link:../rules

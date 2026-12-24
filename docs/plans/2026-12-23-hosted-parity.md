@@ -4,7 +4,7 @@ Goal: the hosted hub does what the local one does, so the iOS app and remote Ope
 switch to it. Both run the same rules: the local `Hub` class lives in `packages/rules`, and each
 mode gives it storage, a waker and a transport.
 
-## Gaps (from the code)
+## Gaps (from the code, before phase 1)
 
 | Area        | Hosted today              | Missing                                                    |
 | :---------- | :------------------------ | :--------------------------------------------------------- |
@@ -19,7 +19,7 @@ mode gives it storage, a waker and a transport.
 - [x] 1. Move the hub rules to `packages/rules` behind `HubStore`. No behaviour change.
 - [x] 2. Run that hub on the Durable Object: answers, comments, hold and undo, retry, read marks,
       snooze, archive and nudge through a shared viewer API; live updates on `/events`.
-- [ ] 3. Every agent tool through the shared MCP server, and the `answers` event over it.
+- [x] 3. Every agent tool through the shared MCP server, and the `answers` event over it.
 
 ## Later
 

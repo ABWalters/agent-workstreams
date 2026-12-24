@@ -7,9 +7,9 @@ import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
 import { STATES } from "@status-hub/contract"
 import { LIMITS } from "@status-hub/pages/limits"
+import type { Hub } from "@status-hub/rules"
 import { HubError } from "@status-hub/rules"
 import { z } from "zod"
-import type { Hub } from "../hub/hub.ts"
 import { registerAssetTool } from "./asset-tool.ts"
 import {
   CARD_MIME,
@@ -17,7 +17,6 @@ import {
   CARD_URI,
   cardResult,
   finishedCard,
-  readCardView,
   textResult,
   watchNeeds,
 } from "./card.ts"
@@ -26,6 +25,7 @@ import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
 import { listenHint } from "./listen.ts"
 import { registerHubPrompts } from "./prompts.ts"
 import { remindOnReplies } from "./remind.ts"
+import type { SkillText } from "./skill-text.ts"
 
 export const SESSION_META = "ai.opencode/sessionID"
 
@@ -36,6 +36,11 @@ export type McpOptions = {
   pageUrl?: (workstream: string) => string
   // The `answers` event layer, shared by every server this process makes (see events.ts).
   events?: EventsExtension
+  // The hub's skills, as prompts.
+  prompts: SkillText[]
+  // The chat card view (see cardView).
+  card: () => string
+  readAsset: (ref: string) => Uint8Array | undefined
 }
 
 const Id = z.string().describe("Workstream id, for example billing-service.")
@@ -62,7 +67,7 @@ Skills: "workstreams" (skill://workstreams/SKILL.md) and "workstream-cleanup" (s
 
 ${ROUTING}`
 
-export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
+export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   const pageUrl = options.pageUrl ?? ((id: string) => `/w/${encodeURIComponent(id)}`)
   const server = new McpServer(
     { name: "status-hub", version: "0.1.0" },
@@ -71,7 +76,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
       extensions: [options.skills, options.events].filter((e) => e !== undefined),
     },
   )
-  registerHubPrompts(server)
+  registerHubPrompts(server, options.prompts)
   remindOnReplies(server, hub, sessionOf)
 
   // Every call that names a workstream renews the calling session's lease on it. A call with no
@@ -102,7 +107,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
       _meta: { ui: { prefersBorder: false } },
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: CARD_MIME, text: readCardView() }],
+      contents: [{ uri: uri.href, mimeType: CARD_MIME, text: options.card() }],
     }),
   )
 
@@ -344,7 +349,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     },
   )
 
-  registerAssetTool(server, hub, lease)
+  registerAssetTool(server, hub, lease, options.readAsset)
 
   return server
 }

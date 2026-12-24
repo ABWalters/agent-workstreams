@@ -22,7 +22,7 @@ export const LAYERS: Record<string, Layer> = {
   },
   "shared-mcp": {
     dir: "packages/mcp/src",
-    layers: ["contract", "rules"],
+    layers: ["contract", "rules", "pages", "core"],
     packages: /^(@modelcontextprotocol\/server(\/.*)?|zod)$/,
   },
   storage: { dir: `${WORKER}/storage`, layers: ["contract", "rules"], packages: null },
@@ -45,7 +45,7 @@ export const LAYERS: Record<string, Layer> = {
   ui: { dir: `${WORKER}/ui`, layers: ["contract"], packages: null },
   worker: {
     dir: `${WORKER}/worker`,
-    layers: ["contract", "rules", "storage", "http", "mcp", "webhook", "auth", "ui"],
+    layers: ["contract", "rules", "shared-mcp", "storage", "http", "mcp", "webhook", "auth", "ui"],
     packages: RUNTIME,
   },
 }
@@ -55,6 +55,7 @@ const WORKSPACE: Record<string, string> = {
   "@status-hub/pages": "pages",
   "@status-hub/rules": "rules",
   "@status-hub/mcp": "shared-mcp",
+  "@status-hub/core": "core",
 }
 
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm
@@ -68,6 +69,8 @@ export function checkImports(path: string, source: string): string[] {
   const layer = LAYERS[name] as Layer
   const problems: string[] = []
   for (const [, spec = ""] of source.matchAll(IMPORT)) {
+    // Text and font files are content, not code.
+    if (/\.(md|html|woff2)$/.test(spec)) continue
     let target: string | undefined
     if (spec.startsWith(".")) {
       target = layerOf(new URL(spec, `file:///${path}`).pathname.slice(1)) ?? "outside"

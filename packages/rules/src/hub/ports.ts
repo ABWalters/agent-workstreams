@@ -81,6 +81,8 @@ export type DeskPort = {
   start(request: string, workstream: string): void
   views(): Promise<RequestView[]>
   flushHeld(): Promise<void>
+  // A picture sent with a request, where the desk keeps them.
+  uploadPath?(name: string): string | undefined
 }
 
 export type RequestChange = { id: string; state: string; workstream?: string }

@@ -101,7 +101,7 @@ describe("which calls show a card", () => {
 type Message = { id?: number; method?: string; params?: Record<string, unknown> }
 
 async function mount(hostContext: object, openReply: object = { result: {} }) {
-  const html = await Bun.file(new URL("../src/mcp/card.html", import.meta.url)).text()
+  const html = await Bun.file(new URL("../packages/mcp/src/card.html", import.meta.url)).text()
   const window = new Window()
   const posted: Message[] = []
   const send = (data: object) =>

@@ -4,17 +4,22 @@
 import { toNodeHandler } from "@modelcontextprotocol/node"
 import { createMcpHandler } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
+import { createMcpServer } from "@status-hub/mcp"
 import type { Hub } from "../hub/hub.ts"
-import { createMcpServer } from "./server.ts"
-import { hubSkills } from "./skills.ts"
+import { readAsset, readCardView } from "./files.ts"
+import { hubSkills, skillTexts } from "./skills.ts"
 
 export function mcpHandler(hub: Hub, publicUrl: string, events?: EventsExtension) {
   const skills = hubSkills()
+  const prompts = skillTexts()
   return toNodeHandler(
     createMcpHandler(async () =>
       createMcpServer(hub, {
         skills: await skills,
         events,
+        prompts,
+        card: readCardView,
+        readAsset,
         pageUrl: (id) => `${publicUrl}/w/${encodeURIComponent(id)}`,
       }),
     ),

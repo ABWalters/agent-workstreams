@@ -7,6 +7,11 @@
   "workers_dev": true,
   "preview_urls": false,
   "send_metrics": false,
+  // The chat card, its fonts and the skills travel in the Worker.
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html", "**/*.md"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }
+  ],
   // Production never contains the dev sender (scripts/check-bundle.mjs checks the build).
   "define": { "__DEV_SENDER__": "false" },
   // Secrets, set with `wrangler secret put` and never committed:

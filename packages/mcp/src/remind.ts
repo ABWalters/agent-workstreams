@@ -1,7 +1,7 @@
 // Adds the hub's upkeep reminder to tool replies, as a content item of its own so a JSON reply
 // stays parseable. Call before the tools are registered.
 import type { McpServer } from "@modelcontextprotocol/server"
-import type { Hub } from "../hub/hub.ts"
+import type { Hub } from "@status-hub/rules"
 
 type Result = { content: { type: "text"; text: string }[]; isError?: boolean }
 type Handler = (args: unknown, ctx: unknown) => Promise<Result>
