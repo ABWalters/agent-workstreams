@@ -32,21 +32,21 @@ out.
 
 ## What works where
 
-| Feature                                          | Local                 | Cloudflare                                             |
-| :----------------------------------------------- | :-------------------- | :----------------------------------------------------- |
-| Sign-in                                          | None                  | Email code, one owner                                  |
-| Where data lives                                 | Files on your machine | Your Cloudflare account                                |
-| Agent writes pages                               | Yes                   | Partly: no pictures or live previews                   |
-| Agent marks a workstream finished, notes, status | Yes                   | No tools for this yet                                  |
-| View a page                                      | Yes                   | No                                                     |
-| Home                                             | Yes                   | No                                                     |
-| Text reply                                       | Yes                   | Yes, from a plain reply box                            |
-| Undo a send                                      | Yes                   | No                                                     |
-| Answer questions, tick actions, approve, comment | Yes                   | No                                                     |
+| Feature                                          | Local                 | Cloudflare                                              |
+| :----------------------------------------------- | :-------------------- | :------------------------------------------------------ |
+| Sign-in                                          | None                  | Email code, one owner                                   |
+| Where data lives                                 | Files on your machine | Your Cloudflare account                                 |
+| Agent writes pages                               | Yes                   | Partly: no pictures or live previews                    |
+| Agent marks a workstream finished, notes, status | Yes                   | No tools for this yet                                   |
+| View a page                                      | Yes                   | No                                                      |
+| Home                                             | Yes                   | No                                                      |
+| Text reply                                       | Yes                   | Yes, from a plain reply box                             |
+| Undo a send                                      | Yes                   | No                                                      |
+| Answer questions, tick actions, approve, comment | Yes                   | No                                                      |
 | Agent hears your reply                           | Yes                   | Yes, if it is subscribed; else it reads it when it asks |
-| Waking an OpenCode session directly              | Yes                   | No, and not planned                                    |
-| Nudge, snooze, archive, tidy up                  | Yes                   | No                                                     |
-| Notifications and iOS app                        | Yes                   | No                                                     |
-| Dictation and settings                           | Yes                   | No                                                     |
+| Waking an OpenCode session directly              | Yes                   | No, and not planned                                     |
+| Nudge, snooze, archive, tidy up                  | Yes                   | No                                                      |
+| Notifications and iOS app                        | Yes                   | No                                                      |
+| Dictation and settings                           | Yes                   | No                                                      |
 
 The gaps are tracked in the [hosted parity plan](../plans/2026-12-23-hosted-parity.md).
