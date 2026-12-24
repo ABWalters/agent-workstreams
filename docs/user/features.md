@@ -73,11 +73,12 @@ the next).
 ## Native page in the iOS app (trial)
 
 Settings → **Native page** makes the app draw a workstream itself instead of showing the web page.
-It is off until you turn it on. It draws a page's text, code, diffs, diagrams, pictures, previews and
-cards, with Send and Undo. Attached files, and a diff kept as a file, show **Open web version**, which
-shows the web page for that visit. Tap a paragraph, list item, card or a code line's number to comment on it. Change marks, and
-commenting on selected words, are only on the web page for now. Answers you draft in one of the two
-pages do not show in the other, so send them where you made them.
+It is off until you turn it on. It draws a page's text, code, diffs, diagrams, pictures, previews
+and cards, with Send and Undo. Attached files, and a diff kept as a file, show **Open web version**,
+which shows the web page for that visit. Tap a paragraph, list item, card or a code line's number to
+comment on it. With VoiceOver, each piece has its own comment button. Sections close, changes are
+marked and can be read back, and earlier versions of the page open in the app. Commenting on
+selected words is only on the web page for now.
 
 ## Notifications
 

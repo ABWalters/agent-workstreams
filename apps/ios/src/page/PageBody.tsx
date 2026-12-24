@@ -6,7 +6,8 @@ import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Pill, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
-import { Block } from "./Block.tsx"
+import { MarkedBlock } from "./Marked.tsx"
+import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
 import { type } from "./text.ts"
 import { OpenWeb } from "./Unbuilt.tsx"
@@ -15,10 +16,11 @@ import { WorkHead } from "./Work.tsx"
 type Props = {
   snapshot: PageSnapshot
   // Where a block starts, for a jump to it.
-  onPlace: (block: string, y: number) => void
+  onPlace: (id: string, y: number, parent?: string) => void
+  onArchive: (id: string) => void
 }
 
-export function PageBody({ snapshot, onPlace }: Props) {
+export function PageBody({ snapshot, onPlace, onArchive }: Props) {
   const { view, blocks, sends, problems, jump } = snapshot
   const [open, setOpen] = useState(false)
   const newest = sends.at(-1)?.id
@@ -45,6 +47,30 @@ export function PageBody({ snapshot, onPlace }: Props) {
     (b) => !finished && (pendingCount(b) > 0 || !!b.work),
   )
   const otherFiles = view.files ?? []
+  const removed = Object.values(snapshot.changes.marks).filter((m) => m.kind === "removed")
+  // Removed blocks share a line after the block they followed; null is the top of the page.
+  const removedAfter = (after: string | null) => {
+    const known = new Set(blocks.map((b) => b.id))
+    const marks = finished
+      ? []
+      : removed.filter((m) => (m.after && known.has(m.after) ? m.after : null) === after)
+    if (marks.length === 0) return null
+    return (
+      <View
+        onLayout={(e) => {
+          for (const m of marks) onPlace(m.id, e.nativeEvent.layout.y, after ?? "")
+        }}
+      >
+        <RemovedLine marks={marks} />
+      </View>
+    )
+  }
+  const last = view.archives.at(-1)
+  const earlier = last && (
+    <Pressable accessibilityRole="button" onPress={() => onArchive(last.id)} style={styles.earlier}>
+      <T style={[type.caption, type.muted]}>Earlier version ({last.blocks} blocks) ›</T>
+    </Pressable>
+  )
   // Neighbouring work rows are one list, with its head over the first.
   const running = (i: number) => {
     let n = 0
@@ -61,10 +87,11 @@ export function PageBody({ snapshot, onPlace }: Props) {
         {running(blocks.indexOf(block)) > 0 && (
           <WorkHead count={running(blocks.indexOf(block))} stopped={view.stopped} />
         )}
-        <Block
+        <MarkedBlock
           block={block}
           {...(problems.blocks[block.id] ? { error: problems.blocks[block.id] } : {})}
         />
+        {removedAfter(block.id)}
       </View>
     ))
   return (
@@ -76,6 +103,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
             ink={status.kind === "needs" ? color.agentInk : color.foreground}
           />
         )}
+        {!finished && snapshot.changes.newPage && <Pill text="New page" ink={color.agentInk} />}
         {session && (
           <T numberOfLines={1} style={[type.caption, type.muted, styles.session]}>
             {session.title} · {session.project}
@@ -93,6 +121,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
           Not delivered. Your items are kept on this page.
         </T>
       )}
+      {!finished && earlier}
       <View style={styles.cards}>
         {!finished && phase && phase !== "receipt" && (
           <SentCard sends={sends} blocks={view.blocks} phase={phase} />
@@ -105,6 +134,8 @@ export function PageBody({ snapshot, onPlace }: Props) {
           </View>
         )}
       </View>
+      {/* A removed block at the top has no block to sit under. */}
+      <View onLayout={(e) => onPlace("", e.nativeEvent.layout.y)}>{removedAfter(null)}</View>
       {/* Every block is a child of one list, so its place is measured from the same top. */}
       {segments.map((run) =>
         run.fold && (waiting || finished) && !open ? (
@@ -123,6 +154,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
           draw(run.blocks)
         ),
       )}
+      {finished && earlier}
       {otherFiles.length > 0 && (
         <OpenWeb what="Attached files" about={otherFiles.map((f) => f.path).join("\n")} />
       )}
@@ -137,6 +169,7 @@ const styles = StyleSheet.create({
   block: { marginTop: 24 },
   cards: { marginTop: 20, marginBottom: 4 },
   finished: { padding: 20, gap: 8, borderRadius: 18, backgroundColor: "#eef6f1" },
+  earlier: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   fold: {
     alignSelf: "center",
     minHeight: 40,

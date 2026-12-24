@@ -94,3 +94,19 @@ export function partsOf(tree: TreeNode): Map<TreeNode, BlockPart> {
   walk(tree)
   return parts.size > 1 ? parts : new Map()
 }
+
+const gone = (node: TreeNode): boolean =>
+  node.type === "del" || (!!node.children?.length && node.children.every(gone))
+
+// The pieces of a tree drawn with its changes marked, anchored as in the block's own tree: removed
+// pieces take no comment, and do not shift the numbers of the ones that stayed.
+export function comparedParts(shown: TreeNode, current: TreeNode): Map<TreeNode, BlockPart> {
+  const now = [...partsOf(current).values()]
+  const kept = [...partsOf(shown).keys()].filter((node) => !gone(node))
+  return new Map(
+    kept.flatMap((node, i) => {
+      const part = now[i]
+      return part ? [[node, part] as const] : []
+    }),
+  )
+}

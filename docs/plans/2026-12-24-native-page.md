@@ -33,7 +33,7 @@ Each step is one PR, stacked on the one before.
 - [x] 3. Code, diffs, cards, pictures, diagrams (the hub's SVG, CSS variables flattened, `react-native-svg`),
       SVG, and `Html` in a small locked-down web view.
 - [x] 4. Comments, threads and comments on a code line.
-- [ ] 5. Change marks.
+- [x] 5. Change marks, closed sections, earlier versions, and commenting with VoiceOver.
 - [ ] 6. Comment on a selection: a patched `@bsky.app/react-native-uitextview` behind a
       `SelectableText` component, and `expo-clipboard`. Needs a new TestFlight build.
 - [ ] 7. The files reader.

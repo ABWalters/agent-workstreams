@@ -9,9 +9,11 @@ import {
   type SentSend,
 } from "@status-hub/contract"
 import { attentionItems, undeliveredBlocks } from "./attention.ts"
+import { type ChangesSnapshot, createChanges } from "./changes.ts"
 import { commentKey, type Place } from "./comments.ts"
 import { countsOf } from "./draft-batch.ts"
 import type { Compose, MessageDraft, Stored } from "./draft-shapes.ts"
+import { type Closed, createFolds } from "./folds.ts"
 import { coalesce, connectLive } from "./live.ts"
 import type { NextWorkstream } from "./next.ts"
 import { createOpening } from "./opening.ts"
@@ -40,6 +42,10 @@ export type PageSnapshot = {
   jump: Jump | null
   // The discussion being read, on a block or a piece of it.
   open: Place | null
+  // What changed since the user last read the page.
+  changes: ChangesSnapshot
+  // The closed sections.
+  folds: Closed
 }
 
 const NO_PROBLEMS = { blocks: {}, general: [] }
@@ -47,7 +53,7 @@ const PAGE_DRAFTS = ["answers", "done", "left", "messages", "comments"] as const
 
 export function createPage(options: {
   workstream: string
-  ports: Pick<Ports, "transport" | "network" | "focus">
+  ports: Pick<Ports, "storage" | "transport" | "network" | "focus">
   reply: Reply
   // Drafts were dropped because what they were on has changed or gone.
   onDropped?: (count: number) => void
@@ -66,6 +72,8 @@ export function createPage(options: {
   let started = false
 
   let comments: ReturnType<typeof createPageComments> | undefined
+  const changes = createChanges((request) => ports.transport.postReads(workstream, request))
+  const folds = createFolds(ports.storage, workstream)
 
   const derive = (): PageSnapshot => {
     const sends = withOutgoing(view?.sends ?? [], reply.sender.getSnapshot())
@@ -85,6 +93,8 @@ export function createPage(options: {
       problems: rejected ? problems : NO_PROBLEMS,
       jump,
       open: comments?.open() ?? null,
+      changes: changes.getSnapshot(),
+      folds: folds.getSnapshot(),
     }
   }
   const store = createStore<PageSnapshot>(derive())
@@ -144,11 +154,10 @@ export function createPage(options: {
       const live = [...fresh.blocks, ...(fresh.files ?? [])].map((b) => b.id)
       const dropped = drafts.dropOrphans(live) + drafts.dropStale(fresh.blocks)
       if (dropped > 0) options.onDropped?.(dropped)
+      changes.server(fresh.changes)
+      changes.open(fresh.changes, fresh.workstream.state === "finished")
       render()
       opening.arrived()
-      if (!fresh.changes.opened) {
-        void ports.transport.postReads(workstream, { action: "open" })
-      }
     } catch {
       // A failed first read is the loader's to show; a failed re-read keeps the page as it is.
       if (n === reads && !view) opening.fail()
@@ -183,6 +192,15 @@ export function createPage(options: {
     subscribe: store.subscribe,
     opening,
     comments: own,
+    changes,
+    folds,
+    // Takes the view to a block, opening what hides it.
+    show(block: string) {
+      jump = { block, n: (jump?.n ?? 0) + 1 }
+      render()
+    },
+    // An earlier version of the page, read only.
+    archive: (id: string) => ports.transport.getArchive(workstream, id),
     resolve(thread: string, resolved: boolean) {
       return ports.transport.resolveThread(workstream, thread, resolved).then(() => read())
     },
@@ -194,6 +212,8 @@ export function createPage(options: {
       opening.begin()
       reply.attachPage(hear, () => {})
       let held = drafts.getSnapshot()
+      const offChanges = changes.subscribe(render)
+      const offFolds = folds.subscribe(render)
       const offDrafts = drafts.subscribe(() => {
         const now = drafts.getSnapshot()
         // The box's words change with every key; only another box is drawn anew.
@@ -220,6 +240,9 @@ export function createPage(options: {
         started = false
         reads++
         offDrafts()
+        offChanges()
+        offFolds()
+        changes.dispose()
         offSender()
         disconnect()
         opening.dispose()

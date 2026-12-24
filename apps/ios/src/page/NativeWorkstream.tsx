@@ -2,9 +2,11 @@
 // Send and Undo as under the web page.
 import { assetsUrl, createPage, dropNoticeText, nextWorkstream } from "@status-hub/core"
 import * as Linking from "expo-linking"
+import { useFocusEffect } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
+  AccessibilityInfo,
   RefreshControl,
   ScrollView,
   type ScrollViewInstance,
@@ -19,9 +21,12 @@ import { pageBottom } from "../logic/composer-layout.ts"
 import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { PageLoader } from "../ui/PageLoader.tsx"
+import { ArchiveBody } from "./ArchiveBody.tsx"
+import { ChangesPill } from "./ChangesPill.tsx"
 import { Page } from "./context.ts"
 import { follow } from "./links.ts"
 import { PageBody } from "./PageBody.tsx"
+import { useReading } from "./use-reading.ts"
 
 type Props = {
   id: string
@@ -60,16 +65,24 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
 
   // A jump follows its block while the page still moves (folds open above it), until a drag.
   const scroll = useRef<ScrollViewInstance>(null)
-  const places = useRef(new Map<string, number>())
+  // A place is measured from the page's top, or from the block it sits in.
+  const places = useRef(new Map<string, { y: number; parent?: string }>())
+  const position = useCallback((id: string): number | undefined => {
+    const place = places.current.get(id)
+    if (!place || place.parent === undefined) return place?.y
+    const parent = places.current.get(place.parent)
+    return parent && parent.y + place.y
+  }, [])
   const wanted = useRef<string | null>(null)
   const go = useCallback(() => {
-    const y = wanted.current === null ? undefined : places.current.get(wanted.current)
+    const y = wanted.current === null ? undefined : position(wanted.current)
     if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 8), animated: true })
-  }, [])
+  }, [position])
   const onPlace = useCallback(
-    (block: string, y: number) => {
-      places.current.set(block, y)
-      if (block === wanted.current) go()
+    (id: string, y: number, parent?: string) => {
+      places.current.set(id, { y, ...(parent === undefined ? {} : { parent }) })
+      const at = wanted.current
+      if (at !== null && (id === at || id === places.current.get(at)?.parent)) go()
     },
     [go],
   )
@@ -117,8 +130,36 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
     }, 350)
     return () => clearTimeout(later)
   }, [boxKey, bottom])
+  // An earlier version of the page, read in place of it.
+  const [archive, setArchive] = useState<string | null>(null)
+  const [listOpen, setListOpen] = useState(false)
+  const [screenReader, setScreenReader] = useState(false)
+  useEffect(() => {
+    void AccessibilityInfo.isScreenReaderEnabled().then(setScreenReader)
+    const heard = AccessibilityInfo.addEventListener("screenReaderChanged", setScreenReader)
+    return () => heard.remove()
+  }, [])
+  const [focused, setFocused] = useState(true)
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true)
+      return () => setFocused(false)
+    }, []),
+  )
+  const watch = useReading(page, frame, !focused || covered || listOpen || !!box || !!archive)
+  // The first unread change below the top of the screen, else the first of all.
+  const next = () => {
+    const at = snapshot.changes.unread
+      .flatMap((m) => {
+        const y = position(m.id)
+        return y === undefined ? [] : [{ id: m.id, y }]
+      })
+      .sort((a, b) => a.y - b.y)
+    const target = at.find((c) => c.y > offset.current + 110) ?? at[0]
+    if (target) page.show(target.id)
+  }
   return (
-    <Page.Provider value={{ page, snapshot, link, asset, web: onWeb, reveal }}>
+    <Page.Provider value={{ page, snapshot, link, asset, web: onWeb, reveal, screenReader, watch }}>
       <View style={styles.page}>
         <View
           ref={frame}
@@ -142,8 +183,15 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
               <RefreshControl refreshing={false} onRefresh={() => void page.refresh()} />
             }
           >
-            <PageBody snapshot={snapshot} onPlace={onPlace} />
+            {archive ? (
+              <ArchiveBody id={archive} onBack={() => setArchive(null)} />
+            ) : (
+              <PageBody snapshot={snapshot} onPlace={onPlace} onArchive={setArchive} />
+            )}
           </ScrollView>
+          {!archive && !box && keyboard === 0 && (
+            <ChangesPill snapshot={snapshot} open={listOpen} onOpen={setListOpen} onNext={next} />
+          )}
           {covered && (
             <PageLoader
               id={id}

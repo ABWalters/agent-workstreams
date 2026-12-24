@@ -1,7 +1,7 @@
 // The running text of a paragraph, heading or cell: nested text, so it wraps as one.
 import { pageNode, type TreeNode } from "@status-hub/contract"
 import type { ReactNode } from "react"
-import { Text } from "react-native"
+import { StyleSheet, Text } from "react-native"
 import { usePage } from "./context.ts"
 import { type } from "./text.ts"
 
@@ -50,8 +50,11 @@ function Span({ node }: { node: TreeNode }): ReactNode {
     case "emphasis":
       return <Text style={type.italic}>{inner}</Text>
     case "delete":
-    case "del":
       return <Text style={type.struck}>{inner}</Text>
+    case "del":
+      return <Text style={[type.struck, type.muted]}>{inner}</Text>
+    case "ins":
+      return <Text style={styles.added}>{inner}</Text>
     case "link":
       return (
         <Text accessibilityRole="link" style={type.link} onPress={() => link(n.url)}>
@@ -68,3 +71,5 @@ function Span({ node }: { node: TreeNode }): ReactNode {
       return inner
   }
 }
+
+const styles = StyleSheet.create({ added: { backgroundColor: "rgba(74,83,196,0.16)" } })

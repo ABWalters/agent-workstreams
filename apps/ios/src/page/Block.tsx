@@ -1,7 +1,17 @@
 // One block of the page: its tree, with the block's own Ask drawn over the page's drafts.
 import { attrOf, type BlockView, pageNode, type TreeNode } from "@status-hub/contract"
-import { blockNotes, commentedAnchors, partsOf } from "@status-hub/core"
-import { memo, useMemo } from "react"
+import {
+  blockNotes,
+  commentedAnchors,
+  comparedParts,
+  foldId,
+  partsOf,
+  type Section,
+  sectionState,
+  sectionsOf,
+  unreadSections,
+} from "@status-hub/core"
+import { memo, useEffect, useMemo } from "react"
 import { StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
@@ -13,12 +23,21 @@ import { Message } from "./Message.tsx"
 import { type Draw, Nodes } from "./Node.tsx"
 import { Notes } from "./Notes.tsx"
 import { Comments } from "./notes-context.ts"
-import { Target } from "./Part.tsx"
+import { SpokenComment, Target } from "./Part.tsx"
 import { Steps } from "./Steps.tsx"
 import { type } from "./text.ts"
 import { WorkRow } from "./Work.tsx"
 
-export const Block = memo(function Block({ block, error }: { block: BlockView; error?: string }) {
+type Props = {
+  block: BlockView
+  error?: string
+  // The tree with its changes marked, drawn in place of the block's own.
+  shownTree?: TreeNode | undefined
+  // A block as it was: only read.
+  old?: boolean
+}
+
+export const Block = memo(function Block({ block, error, shownTree, old }: Props) {
   const draw: Draw = (node: TreeNode) => {
     const { interactive } = block
     const n = pageNode(node)
@@ -48,24 +67,65 @@ export const Block = memo(function Block({ block, error }: { block: BlockView; e
     }
     return null
   }
-  const { snapshot } = usePage()
+  const { page, snapshot } = usePage()
   const { comments, compose } = snapshot.drafts
-  const parts = useMemo(() => partsOf(block.tree), [block.tree])
+  const shown = shownTree ?? block.tree
+  const parts = useMemo(
+    () => (shownTree ? comparedParts(shownTree, block.tree) : partsOf(block.tree)),
+    [shownTree, block.tree],
+  )
   const pending = comments.filter((c) => c.block === block.id)
+  // A marked-up copy of the tree has no sections of its own to fold.
+  const plain = old || !!shownTree
+  const byHeading = useMemo(
+    () => (plain ? null : sectionsOf(block.tree, block).byHeading),
+    [block, plain],
+  )
+  const at = compose ?? snapshot.open
+  const state = (section: Section) =>
+    sectionState(section, {
+      stored: snapshot.folds[foldId(block.id, section)],
+      block,
+      pending,
+      parts,
+      writing: at?.block === block.id ? at.anchor : undefined,
+    })
+  const set = (section: Section, closed: boolean) =>
+    page.folds.set([{ id: foldId(block.id, section), hashes: section.hashes }], closed)
+  // Going to this block opens what changed inside it.
+  const { jump } = snapshot
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each jump once
+  useEffect(() => {
+    if (jump?.block !== block.id || !byHeading) return
+    const mark = snapshot.changes.marks[block.id]
+    const hides = unreadSections(mark)
+    for (const section of byHeading.values()) {
+      const now = state(section)
+      if (now.closed && (now.updated > 0 || hides(section))) set(section, false)
+    }
+  }, [jump])
   const notes = {
     block,
     parts,
     layout: blockNotes(block, pending, parts.values()),
     commented: commentedAnchors(block, pending, compose),
-    readOnly: snapshot.view?.workstream.state === "finished" || !!block.work,
+    readOnly: !!old || snapshot.view?.workstream.state === "finished" || !!block.work,
+    ...(byHeading ? { sections: { byHeading, state, set } } : {}),
   }
-  const tree = <Nodes nodes={block.tree.children ?? []} draw={draw} />
+  const tree = <Nodes nodes={shown.children ?? []} draw={draw} />
   return (
     <Comments.Provider value={notes}>
       <View style={error ? styles.refused : undefined}>
         {error ? <T style={[type.small, styles.error]}>{error}</T> : null}
         {/* A block of one piece is the target itself. */}
-        {parts.size === 0 ? <Target>{tree}</Target> : tree}
+        {parts.size === 0 ? (
+          <>
+            <Target>{tree}</Target>
+            <SpokenComment word="block" />
+          </>
+        ) : (
+          tree
+        )}
         <Notes at={null} />
       </View>
     </Comments.Provider>
