@@ -83,7 +83,9 @@ export function Home(props: { session?: KnownSession }) {
               </div>
             </Show>
             <For
-              each={withStarting(state().requests, start()).filter((r) => !only || r.to === only)}
+              each={withStarting(state().requests, start(), state().now).filter(
+                (r) => !only || r.to === only,
+              )}
             >
               {(request) => (
                 <div class="mt-5">

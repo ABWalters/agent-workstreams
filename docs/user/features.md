@@ -61,6 +61,10 @@ sending a message to a known agent session. On a wide screen the list stays besi
 with keyboard shortcuts (`J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open
 the next).
 
+Once your start message is sent, only a short notice confirms it, and the workstream appears when
+the agent creates it. A card appears if the message is not delivered, or if no workstream has
+appeared after 15 minutes, so you can try again.
+
 ## Snooze, Archive and Tidy up
 
 - **Snooze** hides a workstream for 3 hours, until tomorrow or next week, until a time you pick,

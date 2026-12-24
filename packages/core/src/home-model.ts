@@ -158,6 +158,8 @@ export function deriveHome(
     picked,
     all,
     ...link,
+    // When this was derived: a request's card appears with time alone.
+    now: Date.now(),
     // Nothing has been read yet, and nothing has failed.
     loading: !read && !link.offline,
     outdated,

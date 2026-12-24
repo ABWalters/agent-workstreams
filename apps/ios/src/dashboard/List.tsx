@@ -16,7 +16,7 @@ type Props = { open?: string | null; onOpen: (id: string) => void }
 export function List({ open, onOpen }: Props) {
   const hub = useHub()
   const state = useStore(hub.home)
-  const requests = withStarting(state.requests, useStore(hub.start))
+  const requests = withStarting(state.requests, useStore(hub.start), state.now)
   const away = state.awayView
   const entries = away ? state[away] : state.shown
   const fresh = away ? [] : state.fresh
