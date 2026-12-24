@@ -191,3 +191,59 @@ describe("Expo provider", () => {
     expect(await receipts.receipts(["a", "b", "c"])).toEqual({ done: ["a", "b"], gone: ["a"] })
   })
 })
+
+describe("push after a reply", () => {
+  test("is not repeated for a question the user was told of", async () => {
+    const { hub, push, sent, later } = fixture()
+    push.tokens.add(TOKEN)
+    const id = ask(hub)
+    await push.settled()
+    later(60)
+    hub.putBlock(id, "other", "Some context.")
+    submitSeen(hub, id, [{ kind: "comment", block: "other", text: "Why?" }])
+
+    hub.notify(id, "not yet delivered")
+    await hub.flushHeld()
+    hub.notify(id, "Answered your comment.")
+    push.tick()
+    await push.settled()
+
+    expect(hub.needsUser(id)).toBe(true)
+    expect(sent).toHaveLength(1)
+  })
+
+  test("is sent for a question added after the reply", async () => {
+    const { hub, push, sent, later } = fixture()
+    push.tokens.add(TOKEN)
+    const id = ask(hub)
+    await push.settled()
+    later(60)
+    hub.putBlock(id, "other", "Some context.")
+    submitSeen(hub, id, [{ kind: "comment", block: "other", text: "Why?" }])
+    await hub.flushHeld()
+    hub.notify(id, "Answered your comment.")
+
+    hub.putBlock(id, "second", ASK)
+    push.tick()
+    await push.settled()
+
+    expect(sent).toHaveLength(2)
+  })
+
+  test("is sent when the reply brings a new question", async () => {
+    const { hub, push, sent, later } = fixture()
+    push.tokens.add(TOKEN)
+    const id = ask(hub)
+    await push.settled()
+    later(60)
+    hub.putBlock(id, "other", "Some context.")
+    submitSeen(hub, id, [{ kind: "comment", block: "other", text: "Why?" }])
+    await hub.flushHeld()
+
+    hub.putBlock(id, "second", ASK)
+    push.tick()
+    await push.settled()
+
+    expect(sent).toHaveLength(2)
+  })
+})

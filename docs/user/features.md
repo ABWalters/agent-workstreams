@@ -52,6 +52,9 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
 - A reply, comment or answer can carry up to 4 pictures. You can also dictate, if an OpenAI key
   is set up.
 - If no agent is listening, the page says so and your answers wait.
+- After you send, the thread is **With agent** until the agent writes back. Questions you have not
+  answered, and a wait or block that still holds, then show as waiting on you again. You are not
+  notified twice about the same question.
 - **Nudge** appears when an agent has written nothing for 30 minutes while it is its turn.
 
 ## Home

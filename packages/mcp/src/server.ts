@@ -345,7 +345,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
     "set_state",
     {
       description:
-        "Set a thread to active, waiting (needs the user), or blocked. Use finish_thread to finish. Sending puts the thread with you until you post something that needs the user.",
+        "Set a thread to active, waiting (needs the user), or blocked. Use finish_thread to finish. A send from the user puts the thread with you until you write to it; open questions then show as waiting on them again.",
       inputSchema: z.object({
         thread: Id,
         state: State,

@@ -52,6 +52,7 @@ export type Watched = {
   ): () => void
   threadIds(): string[]
   needsUser(id: string): boolean
+  owedKeys(id: string): string[]
   finished(id: string): boolean
   shelved(id: string): boolean
 }
@@ -60,6 +61,9 @@ export class Push {
   readonly tokens: PushTokens
   private readonly needing = new Set<string>()
   private readonly done = new Set<string>()
+  // What the user owes and has been told of, per thread. It outlasts the agent's turn, so an old
+  // question coming back to them is not news.
+  private readonly told = new Map<string, Set<string>>()
   // Kept in held.json so a restart neither loses news nor forgets when the phone last buzzed.
   private held: Held
   private readonly heldPath: string
@@ -93,6 +97,7 @@ export class Push {
     // What already waits or is finished at start is not news.
     for (const id of hub.threadIds()) {
       if (hub.needsUser(id)) this.needing.add(id)
+      this.told.set(id, new Set(hub.owedKeys(id)))
       if (hub.finished(id)) this.done.add(id)
     }
     this.stop = hub.subscribe((c) => this.changed(c.thread, c.quiet, c.woke))
@@ -107,13 +112,28 @@ export class Push {
 
   private changed(id: string, quiet?: boolean, woke?: boolean): void {
     if (!id) return
-    const needs = this.turned(this.needing, id, this.hub.needsUser(id))
+    const needing = this.hub.needsUser(id)
+    const fresh = this.fresh(id, needing)
+    // A thread that came back with nothing new is not counted yet, so its next question is news.
+    const needs = this.turned(this.needing, id, needing && (fresh || this.needing.has(id)))
     const finished = this.turned(this.done, id, this.hub.finished(id))
     if (quiet) return
     // One push for a change: a finish that also answers a snooze is told as a finish, if wanted.
     if (finished && this.rules().notify.finished) this.announce("finished", id)
     else if (needs) this.announce("needs", id)
     else if (woke) this.announce("replied", id)
+  }
+
+  // Whether the thread owes something the user has not been told of; keeps `told` in step.
+  private fresh(id: string, needing: boolean): boolean {
+    const keys = this.hub.owedKeys(id)
+    const known = this.told.get(id)
+    const fresh = keys.length === 0 || keys.some((key) => !known?.has(key))
+    if (needing) this.told.set(id, new Set(keys))
+    // A thread the user put away starts over when it comes back.
+    else if (this.hub.shelved(id)) this.told.delete(id)
+    else this.told.set(id, new Set(keys.filter((key) => known?.has(key))))
+    return fresh
   }
 
   // Keeps `set` in step, and says whether `id` has just joined it.
