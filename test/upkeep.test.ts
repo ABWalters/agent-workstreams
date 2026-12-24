@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import type { BatchItem } from "@status-hub/contract"
+import { REMINDER_CHARS, reminderText, UNUPDATED_MINUTES } from "@status-hub/rules"
 import { Hub } from "../src/hub/hub.ts"
-import { REMINDER_CHARS, reminderText, UNUPDATED_MINUTES } from "../src/hub/upkeep.ts"
 import { Store } from "../src/store/store.ts"
 import { sentLines } from "../src/ui/sent.ts"
 import { submitSeen, tempHub } from "./support.ts"

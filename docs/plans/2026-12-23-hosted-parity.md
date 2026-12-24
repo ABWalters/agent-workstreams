@@ -1,20 +1,31 @@
 # Hosted parity (stage 2)
 
-Goal: the hosted hub serves the full viewer with pages and blocks, sharing the local hub's code.
-Each step is one small PR, stacked on the one before, deployable on its own.
+Goal: the hosted hub does what the local one does, so the iOS app and remote OpenCode servers can
+switch to it. Both run the same rules: the local `Hub` class lives in `packages/rules`, and each
+mode gives it storage, a waker and a transport.
 
-- [x] 1. Pages: `packages/pages` holds block checking and views; hosted `put_blocks`, `get_page`
-      and `GET /api/workstreams/:id`.
-- [x] 2. Viewer, read only: build the Solid viewer into Worker static assets behind the owner's
-      session; add `GET /api/home`. Removes the plain reply page.
-- [ ] 3. Answering: batches with answers, comments and steps (the local batch rules move to
-      `packages/pages`), so questions close and agents read them.
-- [ ] 4. Live and read state: a change stream (WebSocket with hibernation, so an idle page costs
-      nothing), read marks and change marks.
-- [ ] 5. The rest of the agent tools: `put_block`, `remove_block`, `move_block`, `set_state`,
-      `finish_workstream`, `notify`, `resolve_comments`, `help`; earlier versions.
-- [ ] 6. Pictures and `<Html>`: small files in the Durable Object. Larger ones need R2, a new
-      resource the owner must approve.
-- [ ] 7. Shelf (snooze, archive), nudge, leases, push and dictation.
+## Gaps (from the code)
 
-Not planned: waking OpenCode sessions directly. Hosted agents hear through `answers` or a webhook.
+| Area        | Hosted today              | Missing                                                    |
+| :---------- | :------------------------ | :--------------------------------------------------------- |
+| Viewer API  | home, page, create, reply | answers, comments, undo, retry, reads, shelf, nudge        |
+| Agent tools | 5                         | 11 (`help`, `put_block`, `finish_workstream`, cleanup ...) |
+| Events      | `answers`                 | nudges; live `/events` for the viewer                      |
+| Clients     | browser session           | iOS sign-in                                                |
+| Extras      | none                      | push, settings, voice, pictures, Start a workstream        |
+
+## Phase 1: answer and follow along (stacked PRs on #35)
+
+- [x] 1. Move the hub rules to `packages/rules` behind `HubStore`. No behaviour change.
+- [ ] 2. Run that hub on the Durable Object: answers, comments, hold and undo, retry, read marks,
+      snooze, archive and nudge through a shared viewer API; live updates on `/events`.
+- [ ] 3. Every agent tool through the shared MCP server, and the `answers` event over it.
+
+## Later
+
+- Phase 2: the iOS app signs in to a hosted hub.
+- Phase 3: push, settings, voice, pictures and `<Html>` (small files in the Durable Object; larger
+  ones need R2, which the owner must approve), tidying.
+
+Not planned: waking OpenCode sessions directly, so no Start a workstream. Hosted agents hear
+through `answers` or a webhook.

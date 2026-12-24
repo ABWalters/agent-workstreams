@@ -2,9 +2,9 @@
 // comments, and the popover over them. What a tap does is the core's (comments.ts).
 
 import type { BlockView, Thread, TreeNode } from "@status-hub/contract"
+import { partKey, partWord } from "@status-hub/contract"
 import { commentTap, type Place, typedIn } from "@status-hub/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { partKey, partWord } from "../shared/anchor.ts"
 import { resolveThread } from "./api.ts"
 import { CommentPopover } from "./components/CommentPopover.tsx"
 import { ComposeBox, PendingComment, type ThreadActs, ThreadCard } from "./components/Comments.tsx"

@@ -3,19 +3,21 @@
 
 import {
   type AskSpec,
+  anchorLabel,
   type BatchItem,
   type Interactive,
+  imageList,
+  imagesNote,
   MESSAGE_DECISIONS,
   type MessageSpec,
   type StepSpec,
   storedAnswerKey,
+  validAnchor,
 } from "@status-hub/contract"
 import { actionFingerprint, askFingerprint } from "@status-hub/pages/fingerprint"
 import { decisionKey, decisionKeys, messageFingerprint } from "@status-hub/pages/message"
 import { contentOf, contentProblem, sameContent } from "@status-hub/pages/message-text"
-import { BatchError } from "@status-hub/rules"
-import { anchorLabel, validAnchor } from "../shared/anchor.ts"
-import { imageList, imagesNote } from "../shared/images.ts"
+import { BatchError } from "../errors.ts"
 
 export const MAX_TEXT = 4000
 

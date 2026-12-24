@@ -1,7 +1,6 @@
 // The hub's side of tidying: gathers each workstream's facts, asks the core rule what is due and
 // does it. It keeps nothing in memory that matters: nudges are stored batches, and tidy.json holds
 // when tidying first ran, so a restart changes nothing.
-import { join } from "node:path"
 import type { Batch, Settings } from "@status-hub/contract"
 import {
   FINISHED_REASON,
@@ -12,8 +11,7 @@ import {
   type TidyFacts,
   tidyDue,
 } from "@status-hub/core"
-import { readJsonFile, writeJsonFile } from "../settings/file.ts"
-import type { Page, Store } from "../store/store.ts"
+import type { HubStore, Page } from "./ports.ts"
 
 const TICK_MS = 60_000
 const BACKLOG_MS = 86_400_000
@@ -29,7 +27,7 @@ export type TidyPage = {
 }
 
 export type TidyDeps = {
-  store: Store
+  store: HubStore
   now: () => Date
   rules: () => Settings
   look: (id: string) => TidyPage
@@ -72,7 +70,7 @@ export class Tidy {
     this.running = true
     try {
       const now = this.deps.now().getTime()
-      const started = this.startedAt(now)
+      const started = this.deps.store.tidyStartedAt(now)
       const due: { id: string; since: number }[] = []
       let lastAuto = 0
       for (const id of this.deps.store.listIds()) {
@@ -128,14 +126,6 @@ export class Tidy {
       backlog: since < started - BACKLOG_MS,
     }
     return { action: tidyDue(facts, this.deps.rules(), this.deps.now().getTime()), found }
-  }
-
-  private startedAt(now: number): number {
-    const path = join(this.deps.store.root, "tidy.json")
-    const kept = readJsonFile<{ startedAt: number }>(path).startedAt
-    if (typeof kept === "number") return kept
-    writeJsonFile(path, { startedAt: now })
-    return now
   }
 }
 

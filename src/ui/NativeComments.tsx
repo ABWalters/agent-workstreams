@@ -1,9 +1,9 @@
 // The page's half of commenting when the shell draws the box: it says what is commented on, keeps
 // what is typed, brings the piece to just above the box, and answers the shell's selection menu.
 import type { CommentBox, PageCommand } from "@status-hub/contract"
+import { partWord } from "@status-hub/contract"
 import { commentKey, composeWords, type Place } from "@status-hub/core"
 import { createEffect, createMemo, onCleanup } from "solid-js"
-import { partWord } from "../shared/anchor.ts"
 import type { Drafts } from "./drafts.ts"
 import { onCommand, tell } from "./native.ts"
 import { quoteInReply } from "./quote.ts"

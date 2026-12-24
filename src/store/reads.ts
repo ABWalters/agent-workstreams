@@ -2,23 +2,8 @@
 // No file means the page was never opened. The text kept here is bounded (hub/reads.ts).
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { writeAtomic } from "./store.ts"
-
-export type Snapshot = { version: number; mdx: string; at: string }
-
-// A change already read, kept for its lasting mark and for "mark unread".
-export type ReadMark = {
-  kind: "new" | "updated" | "removed"
-  changedAt: string
-  before: Snapshot | null
-}
-
-export type ReadRecord = {
-  blocks: Record<string, Snapshot>
-  marks: Record<string, ReadMark>
-  // Block ids in page order, removed ones kept at their old place.
-  order: string[]
-}
+import type { ReadRecord } from "@status-hub/rules"
+import { writeAtomic } from "./atomic.ts"
 
 const file = (dir: string) => join(dir, "reads.json")
 

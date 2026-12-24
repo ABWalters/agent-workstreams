@@ -14,7 +14,12 @@ export const LAYERS: Record<string, Layer> = {
     layers: ["contract"],
     packages: /^(pele|remark-.*|unified|node:crypto)$/,
   },
-  rules: { dir: "packages/rules/src", layers: ["contract", "pages"], packages: null },
+  rules: {
+    dir: "packages/rules/src",
+    layers: ["contract", "pages", "core"],
+    // Both exist on bun and on Workers.
+    packages: /^node:(crypto|path)$/,
+  },
   "shared-mcp": {
     dir: "packages/mcp/src",
     layers: ["contract", "rules"],
@@ -50,6 +55,7 @@ const WORKSPACE: Record<string, string> = {
   "@status-hub/pages": "pages",
   "@status-hub/rules": "rules",
   "@status-hub/mcp": "shared-mcp",
+  "@status-hub/core": "core",
 }
 
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm

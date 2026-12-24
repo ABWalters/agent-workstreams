@@ -4,9 +4,9 @@
 // the agent is working, only how long the send has been with it.
 
 import type { BlockView, SentSend } from "@status-hub/contract"
+import { pendingSends } from "@status-hub/contract"
 import { agentWords, clock, items } from "@status-hub/core"
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { pendingSends } from "../../shared/sent.ts"
 import { keptLine, markHeld, type SentLine, sentDay, sentLines } from "../sent.ts"
 import { Pictures } from "./Pictures.tsx"
 import { SentGlyph, SentWord } from "./SentGlyph.tsx"

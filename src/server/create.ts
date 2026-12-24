@@ -1,11 +1,11 @@
 // Wires the store, the hub and the OpenCode waker. Tests build the same graph over a temp root.
 import { homedir } from "node:os"
 import { join } from "node:path"
+import { STALE_MINUTES } from "@status-hub/rules"
 import { allowedHosts, parseHostList } from "../http/security.ts"
 import { Hub, type HubOptions } from "../hub/hub.ts"
 import { openCodeRoots, openCodeSessionInfo } from "../hub/owner.ts"
 import { openCodeProbe, type SessionProbe } from "../hub/sessions.ts"
-import { STALE_MINUTES } from "../hub/stale.ts"
 import { openCodeWaker, type Waker } from "../hub/wake.ts"
 import { Store } from "../store/store.ts"
 

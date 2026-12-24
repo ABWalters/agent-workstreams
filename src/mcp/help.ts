@@ -4,7 +4,7 @@
 
 import { LIMITS } from "@status-hub/pages/limits"
 import { MESSAGE_LIMITS } from "@status-hub/pages/message-text"
-import { OUTDATED_REVISIONS } from "../hub/outdated.ts"
+import { OUTDATED_REVISIONS } from "@status-hub/rules"
 
 import { LISTEN_STEPS } from "./listen.ts"
 

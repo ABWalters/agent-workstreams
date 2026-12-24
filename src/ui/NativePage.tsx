@@ -1,9 +1,9 @@
 // The page's half when a native shell owns the composer: nothing is rendered here. The page says
 // what it holds and answers for its own drafts.
 import type { PageCommand, PageState, SentSend } from "@status-hub/contract"
+import { replied } from "@status-hub/contract"
 import { answerDrafts, type NextWorkstream } from "@status-hub/core"
 import { createEffect, createSignal, onCleanup } from "solid-js"
-import { replied } from "../shared/sent.ts"
 import { uploadsBlocked } from "./attachments.ts"
 import type { Drafts } from "./drafts.ts"
 import { onCommand, tell } from "./native.ts"

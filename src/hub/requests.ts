@@ -5,8 +5,7 @@
 import { mkdirSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { RequestState } from "@status-hub/contract"
-import { HubError, notFound } from "@status-hub/rules"
-import { eventId } from "../store/ids.ts"
+import { eventId, HubError, notFound } from "@status-hub/rules"
 import { writeAtomic } from "../store/store.ts"
 import type { WakeResult, Waker } from "./wake.ts"
 

@@ -18,7 +18,13 @@ import { HubError, notFound } from "./errors.ts"
 import type { AnswerStore, PageStore, StoredBlock } from "./ports.ts"
 
 const questionOf = (i: Interactive): string =>
-  i.type === "ask" ? i.question : i.type === "action" ? i.label : (i.asks[0]?.question ?? i.title)
+  i.type === "ask"
+    ? i.question
+    : i.type === "action"
+      ? i.label
+      : i.type === "asks"
+        ? (i.asks[0]?.question ?? i.title)
+        : i.to
 
 // What the viewer's Sent card shows. Here a send is acknowledged once the agent has read it. There
 // is no Undo yet, so a held send is shown as sent.

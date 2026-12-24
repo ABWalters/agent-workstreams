@@ -2,8 +2,9 @@
 // button, and the primary action. Home's "start a workstream", the workstream's reply bar, the comment
 // sheet and a typed answer all use it; each passes what differs: the recipient row (`header`), the
 // placeholder and the primary action. Nothing here knows what the text is for.
+
+import { MAX_IMAGES } from "@status-hub/contract"
 import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js"
-import { MAX_IMAGES } from "../../shared/images.ts"
 import { type AttachEnv, assetUrl, createAttachments, holdSends } from "../attachments.ts"
 import { dictateInto, type Field } from "../dictated.ts"
 import { DictationPanel, MicButton, RecordingBar } from "./Dictation.tsx"

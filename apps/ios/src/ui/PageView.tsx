@@ -3,6 +3,7 @@
 // Every navigation goes through `decide`; the library's own allow-list is opened up because it
 // would otherwise launch whatever it refuses, even for a frame.
 
+import { reply as bridgeReply } from "@status-hub/contract"
 import {
   assetsUrl,
   type CommentCardState,
@@ -20,7 +21,6 @@ import { StyleSheet, View } from "react-native"
 import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
-import { reply as bridgeReply } from "../../../../packages/contract/src/bridge.ts"
 import { CommentCard } from "../composer/CommentCard.tsx"
 import { NativeComposer } from "../composer/NativeComposer.tsx"
 import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"

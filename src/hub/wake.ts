@@ -3,9 +3,9 @@
 // basic-auth password; OPENCODE_SERVER_URL / OPENCODE_SERVER_PASSWORD override it.
 import { OpenCode } from "@opencode/client"
 import { Service } from "@opencode/client/service"
+import type { WakeResult, Waker } from "@status-hub/rules"
 
-export type WakeResult = { delivered: boolean; reason?: string }
-export type Waker = (sessionID: string, text: string) => Promise<WakeResult>
+export type { WakeResult, Waker }
 
 export type OpenCodeClient = ReturnType<typeof OpenCode.make>
 

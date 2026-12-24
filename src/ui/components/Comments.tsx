@@ -2,9 +2,9 @@
 // threads with their replies. The popover shows these; an archive shows the threads alone.
 
 import type { Thread, ThreadMessage } from "@status-hub/contract"
+import { anchorLabel } from "@status-hub/contract"
 import { composeWords } from "@status-hub/core"
 import { createSignal, For, type JSX, Show } from "solid-js"
-import { anchorLabel } from "../../shared/anchor.ts"
 import type { CommentDraft } from "../drafts.ts"
 import { Composer } from "./Composer.tsx"
 import { Pictures } from "./Pictures.tsx"

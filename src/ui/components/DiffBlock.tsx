@@ -1,6 +1,7 @@
 // A unified diff: one section per file with a status tag and +/- counts, folded when large, with
 // the same line-number comment buttons as code. Paired removed and added lines get word marks.
 
+import { diffAnchor } from "@status-hub/contract"
 import {
   type DiffFileView,
   type DiffRowView,
@@ -8,7 +9,6 @@ import {
   patchText,
 } from "@status-hub/pages/code-model"
 import { createMemo, createResource, createSignal, For, Show } from "solid-js"
-import { diffAnchor } from "../../shared/anchor.ts"
 import { type Part, wordDiff } from "../diff.ts"
 import { type LineComments, lineText, Toks } from "./CodeBlock.tsx"
 import { CodeScroll, CodeShell, ToolButton } from "./CodeShell.tsx"

@@ -3,8 +3,8 @@
 // them. A block of several pieces (parts.ts) takes comments piece by piece.
 
 import type { BlockView } from "@status-hub/contract"
+import { partKey, partWord } from "@status-hub/contract"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { partKey, partWord } from "../shared/anchor.ts"
 import type { Actions } from "./actions.ts"
 import { createBlockComments } from "./block-comments.tsx"
 import type { Mark } from "./changes.ts"

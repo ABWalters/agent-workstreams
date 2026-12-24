@@ -12,38 +12,25 @@ import {
   readdirSync,
   readFileSync,
   readSync,
-  renameSync,
   rmSync,
-  writeFileSync,
 } from "node:fs"
 import { join } from "node:path"
-import type {
-  Archive,
-  Batch,
-  BlockRef,
-  Holder,
-  HubEvent,
-  Response,
-  Workstream,
-} from "@status-hub/contract"
+import type { Archive, Batch, HubEvent, Response, Workstream } from "@status-hub/contract"
+import {
+  ASSET_NAME,
+  type HubStore,
+  type Page,
+  type ReadRecord,
+  storeHtml,
+  storeUpload,
+} from "@status-hub/rules"
+import { importAsset, saveTo } from "../hub/assets.ts"
+import { readJsonFile, writeJsonFile } from "../settings/file.ts"
+import { writeAtomic } from "./atomic.ts"
+import { loadReads, saveReads } from "./reads.ts"
 
-// `revision` counts the writes that changed the page's blocks.
-export type Page = Workstream & {
-  // When the user ended a snooze by hand. The quiet spell restarts then (hub/tidy.ts); no notice.
-  snoozeEnded?: string
-  blocks: BlockRef[]
-  holder?: Holder | null
-  revision?: number
-  // The user brought it back by hand: tidying leaves it until the agent writes.
-  kept?: boolean
-}
-
-// Writes `data` to a temp file beside `path`, then renames it over `path`.
-export function writeAtomic(path: string, data: string | Buffer): void {
-  const tmp = `${path}.${process.pid}.tmp`
-  writeFileSync(tmp, data)
-  renameSync(tmp, path)
-}
+export { writeAtomic } from "./atomic.ts"
+export type { Page }
 
 function parseLine<T>(what: string, text: string): T | undefined {
   try {
@@ -54,7 +41,7 @@ function parseLine<T>(what: string, text: string): T | undefined {
   }
 }
 
-export class Store {
+export class Store implements HubStore {
   constructor(readonly root: string) {
     mkdirSync(root, { recursive: true })
   }
@@ -201,6 +188,44 @@ export class Store {
 
   assetDir(id: string): string {
     return join(this.dir(id), "assets")
+  }
+
+  // The path of a stored asset.
+  asset(id: string, name: string): string | undefined {
+    const path = `${this.assetDir(id)}/${name}`
+    return ASSET_NAME.test(name) && existsSync(path) ? path : undefined
+  }
+
+  hasAsset(id: string, name: string): boolean {
+    return existsSync(`${this.assetDir(id)}/${name}`)
+  }
+
+  uploadAsset(id: string, name: string, base64: string): string {
+    return storeUpload(saveTo(this.assetDir(id)), name, base64)
+  }
+
+  htmlAsset(id: string, body: string): string {
+    return storeHtml(saveTo(this.assetDir(id)), body)
+  }
+
+  importAsset(id: string, file: string): string {
+    return importAsset(this.assetDir(id), file)
+  }
+
+  tidyStartedAt(now: number): number {
+    const path = join(this.root, "tidy.json")
+    const kept = readJsonFile<{ startedAt: number }>(path).startedAt
+    if (typeof kept === "number") return kept
+    writeJsonFile(path, { startedAt: now })
+    return now
+  }
+
+  loadReads(id: string): ReadRecord | null {
+    return loadReads(this.dir(id))
+  }
+
+  saveReads(id: string, record: ReadRecord): void {
+    saveReads(this.dir(id), record)
   }
 
   private readJsonDir<T>(dir: string, what: string): T[] {
