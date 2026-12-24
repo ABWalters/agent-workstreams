@@ -17,7 +17,8 @@ export type ToolCall = {
 type Result = { content: { type: string; text?: string }[]; isError?: boolean }
 type Handler = (args: unknown, ctx: unknown) => Promise<Result>
 
-// Tools whose success line is a confirmation, not something read back.
+// Tools whose success line is a confirmation. notify and finish_thread are left out: their replies
+// repeat the note or the title.
 const WRITES = new Set([
   "put_block",
   "put_blocks",
@@ -25,9 +26,7 @@ const WRITES = new Set([
   "move_block",
   "reply_to_comment",
   "resolve_comments",
-  "notify",
   "set_state",
-  "finish_thread",
 ])
 // Arguments that name things rather than carry words.
 const NAMES = new Set(["thread", "id", "block", "after", "comment", "state", "since"])

@@ -65,15 +65,18 @@ describe("threadwrangler over MCP", () => {
     expect(text(bad)).toContain('block "progress" line 3')
 
     await call("get_page", { thread: "path-choice" })
+    await call("notify", { thread: "path-choice", text: "秘" })
     expect(logged.map((c) => [c.tool, c.thread, c.ok])).toEqual([
       ["create_thread", "path-choice", true],
       ["put_block", "path-choice", true],
       ["put_block", "path-choice", false],
       ["get_page", "path-choice", true],
+      ["notify", "path-choice", true],
     ])
     expect(logged.every((c) => c.session === SESSION)).toBe(true)
     expect(JSON.stringify(logged)).not.toContain("Which path")
     expect(JSON.stringify(logged)).not.toContain("import x")
+    expect(JSON.stringify(logged)).not.toContain("秘")
 
     const submitted = await fetch(`${base}/api/threads/path-choice/batches`, {
       method: "POST",
