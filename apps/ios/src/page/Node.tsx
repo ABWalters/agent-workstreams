@@ -1,13 +1,16 @@
 // The nodes of a block's tree: prose, lists, quotes, alerts, tables, footnotes, code, diffs and
 // pictures.
 import { pageNode, type TreeNode } from "@threadwrangler/contract"
+import { type Lookup, rowsOf } from "@threadwrangler/core"
 import type { ReactNode } from "react"
 import { StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { CodeBlock } from "./Code.tsx"
 import { Asset, Component } from "./Component.tsx"
+import { usePage } from "./context.ts"
 import { DiffBlock } from "./Diff.tsx"
+import { FileRows } from "./FileRows.tsx"
 import { Inline, isInline } from "./Inline.tsx"
 import { useNotes } from "./notes-context.ts"
 import { PageText } from "./PageText.tsx"
@@ -30,6 +33,7 @@ export function Nodes({ nodes, draw }: { nodes: TreeNode[]; draw: Draw }) {
     else runs.push([node])
   }
   const folding = useNotes()?.sections
+  const { look } = usePage()
   // What a section holds is drawn by it, not beside it.
   const inside = new Set<TreeNode>()
   return runs.map((run, i) => {
@@ -47,7 +51,7 @@ export function Nodes({ nodes, draw }: { nodes: TreeNode[]; draw: Draw }) {
       return (
         // biome-ignore lint/suspicious/noArrayIndexKey: the tree is fixed for each version
         <Part key={i} node={first}>
-          <Node node={first} draw={draw} />
+          <Block node={first} draw={draw} look={look} />
         </Part>
       )
     }
@@ -55,6 +59,12 @@ export function Nodes({ nodes, draw }: { nodes: TreeNode[]; draw: Draw }) {
     // biome-ignore lint/suspicious/noArrayIndexKey: as above
     return <Line key={i} nodes={run} />
   })
+}
+
+// A paragraph or list of nothing but attached paths is their rows.
+function Block({ node, draw, look }: { node: TreeNode; draw: Draw; look: Lookup }) {
+  const files = rowsOf(node, look)
+  return files ? <FileRows files={files} /> : <Node node={node} draw={draw} />
 }
 
 export function Heading({ node, children }: { node: TreeNode; children?: ReactNode }) {

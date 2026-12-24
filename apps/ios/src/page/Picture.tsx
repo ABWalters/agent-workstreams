@@ -114,10 +114,16 @@ export function Diagram({ node }: { node: Extract<PageNode, { type: "mermaid" }>
   return <Drawing xml={xml} label="Diagram" natural />
 }
 
-export function Picture({ uri, svg, alt }: { uri?: string; svg?: string; alt?: string }) {
+// `vector` marks an SVG whose address does not say so.
+export function Picture(props: { uri?: string; svg?: string; alt?: string; vector?: boolean }) {
+  const { uri, svg, alt } = props
   if (svg) return <Drawing xml={svg} label={alt ?? "Picture"} css />
   if (!uri) return <Missing alt={alt} />
-  return uri.endsWith(".svg") ? <Stored uri={uri} alt={alt} /> : <Photo uri={uri} alt={alt} />
+  return props.vector || uri.endsWith(".svg") ? (
+    <Stored uri={uri} alt={alt} />
+  ) : (
+    <Photo uri={uri} alt={alt} />
+  )
 }
 
 function Missing({ alt }: { alt: string | undefined }) {

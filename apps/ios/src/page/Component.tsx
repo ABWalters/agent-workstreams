@@ -12,10 +12,11 @@ import { Picture } from "./Picture.tsx"
 import { OpenWeb } from "./Unbuilt.tsx"
 
 export function Asset({ name, svg, alt }: { name?: string; svg?: string; alt?: string }) {
-  const { asset } = usePage()
+  const { asset, look } = usePage()
+  // The hub stores no pictures for an attached file.
   return (
     <Picture
-      {...(name ? { uri: asset(name) } : {})}
+      {...(name && !look.inFile ? { uri: asset(name) } : {})}
       {...(svg ? { svg } : {})}
       {...(alt ? { alt } : {})}
     />

@@ -1,10 +1,10 @@
 // The compact marker of an attached file: a row of its own, joined with its neighbours, or a link
 // inside a sentence. Never a preview.
 import type { FileEntry } from "@threadwrangler/contract"
-import { type Lookup, textRuns } from "@threadwrangler/core"
+import { fileSubline, type Lookup, textRuns } from "@threadwrangler/core"
 import { createContext, For, Show, useContext } from "solid-js"
 import { Icon } from "../components/ui.tsx"
-import { fileHash, subline } from "./words.ts"
+import { fileHash } from "./words.ts"
 import "./files.css"
 
 export type Files = { look: () => Lookup; open: (id: string) => void }
@@ -32,7 +32,7 @@ export function FileRows(props: { files: FileEntry[] }) {
             <Icon name={file.kind} class="size-5 text-muted-foreground" />
             <span class="min-w-0">
               <span class="file-title">{file.title}</span>
-              <span class="file-sub">{subline(file)}</span>
+              <span class="file-sub">{fileSubline(file)}</span>
             </span>
             <Show when={file.unread} fallback={<span />}>
               <span class="file-badge">{file.unread === "new" ? "New" : "Updated"}</span>

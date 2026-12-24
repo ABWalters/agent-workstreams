@@ -17,7 +17,6 @@ import {
   foldSegments,
   initialSessions,
   keepRows,
-  mentioned,
   nextPending,
   nextThread,
   pendingCount,
@@ -25,6 +24,7 @@ import {
   STALE_RECHECK_MS,
   shortcutFor,
   undeliveredBlocks,
+  unmentioned,
   withAnswered,
   withOutgoing,
 } from "@threadwrangler/core"
@@ -146,11 +146,7 @@ export function Page(props: { id: string }) {
   const attached = () => view()?.files ?? []
   const files = { look: () => ({ files: attached(), base: "" }), open: address.open }
   // Files the text never names are listed at the end of the page.
-  const otherFiles = createMemo(() => {
-    const named = new Set<string>()
-    for (const block of view()?.blocks ?? []) mentioned(block.tree, files.look(), named)
-    return attached().filter((f) => !named.has(f.id))
-  })
+  const otherFiles = createMemo(() => unmentioned(view()?.blocks ?? [], attached()))
   const [stage, setStage] = createSignal<HTMLDivElement>()
   createEffect(() => {
     const { phase } = opening.state()

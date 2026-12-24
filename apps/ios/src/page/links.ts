@@ -6,17 +6,28 @@ import { canOpenOutside, isHubPage, toUrl } from "../logic/links.ts"
 
 export type Target =
   | { to: "nowhere" }
-  | { to: "web" }
+  | { to: "file"; id: string }
   | { to: "home" }
   | { to: "page"; id: string }
   | { to: "outside"; url: string }
 
-export function follow(url: string, origin: string, id: string, files: FileEntry[]): Target {
+// `from` is the path of the file the link is written in: relative links are read from there.
+export function follow(
+  url: string,
+  origin: string,
+  id: string,
+  files: FileEntry[],
+  from?: string,
+): Target {
   // An anchor stays where it is; the native page has no headings to jump to yet.
   if (url.startsWith("#")) return { to: "nowhere" }
-  // Attached files are read in the web page.
-  const path = repoPath(url)
-  if (path && files.some((f) => f.path === path)) return { to: "web" }
+  const base = from?.slice(0, from.lastIndexOf("/") + 1) ?? ""
+  const file = [repoPath(url, base), repoPath(url)]
+    .map((path) => files.find((f) => f.path === path))
+    .find(Boolean)
+  if (file) return { to: "file", id: file.id }
+  // Inside a file, a relative link to anything not attached has nowhere to go.
+  if (from !== undefined && repoPath(url) !== null) return { to: "nowhere" }
   const current = `/thread/${id}`
   const whole = toUrl(url)?.href ?? (url.startsWith("/") ? `${origin}${url}` : null)
   if (!whole) return { to: "nowhere" }
