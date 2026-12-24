@@ -85,3 +85,9 @@ test("a reply to an outdated thread stays under the block, where the thread show
   expect(notes.placeOf({ anchor: thread.anchor, thread: "t" })).toBeNull()
   expect(notes.placeOf({ anchor: thread.anchor })).toBe("paragraph:1")
 })
+
+test("words picked on the page are quoted in the reply", async () => {
+  const { reply, page } = await setup()
+  page.quote("First.")
+  expect(reply.drafts.getSnapshot().reply).toContain('"First."')
+})

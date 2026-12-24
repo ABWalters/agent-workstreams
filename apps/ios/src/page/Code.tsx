@@ -3,15 +3,9 @@
 import { codeAnchor, type PageNode, type Tok } from "@status-hub/contract"
 import { isShell, lineText, readShell, withoutPrompt } from "@status-hub/core"
 import { type ReactNode, useRef, useState } from "react"
-import {
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-  type ViewInstance,
-} from "react-native"
+import { Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from "react-native"
+import { copyText } from "../ui/copy.ts"
+import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
@@ -58,12 +52,13 @@ export function Toks({ toks, theme = LIGHT }: { toks: Tok[]; theme?: typeof LIGH
 export function Frame(props: {
   title: string
   note?: string | undefined
-  // What the share sheet gets, which has Copy.
+  // What the Copy button takes.
   copy: () => string
   theme?: typeof LIGHT
   children: ReactNode
 }) {
   const theme = props.theme ?? LIGHT
+  const { notices } = useHub()
   return (
     <View style={[styles.frame, { backgroundColor: theme.back, borderColor: theme.border }]}>
       <View style={[styles.head, { backgroundColor: theme.bar }]}>
@@ -73,11 +68,11 @@ export function Frame(props: {
         {props.note ? <T style={[type.caption, { color: theme.dim }]}>{props.note}</T> : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Share or copy"
+          accessibilityLabel="Copy"
           hitSlop={10}
-          onPress={() => Share.share({ message: props.copy() }).catch(() => {})}
+          onPress={() => void copyText(props.copy(), notices)}
         >
-          <Icon name="square.and.arrow.up" size={14} tint={theme.dim} />
+          <Icon name="doc.on.doc" size={14} tint={theme.dim} />
         </Pressable>
       </View>
       {props.children}

@@ -1,0 +1,131 @@
+diff --git a/ios/RNUITextView.mm b/ios/RNUITextView.mm
+index 03d556f8b2f5d9efbb17b184ffab6b942b33df19..a27664ab05865a695392925b926a294438ee9ea5 100644
+--- a/ios/RNUITextView.mm
++++ b/ios/RNUITextView.mm
+@@ -836,6 +836,42 @@ static NSLineBreakMode RCTNSLineBreakModeFromEllipsizeMode(RNUITextViewEllipsize
+ 
+ // MARK: - UITextViewDelegate
+ 
++- (UIMenu *)textView:(UITextView *)textView
++    editMenuForTextInRange:(NSRange)range
++          suggestedActions:(NSArray<UIMenuElement *> *)suggestedActions API_AVAILABLE(ios(16.0))
++{
++  const auto &props = *std::static_pointer_cast<RNUITextViewProps const>(_props);
++  if (range.length == 0 || props.menuItems.empty() || NSMaxRange(range) > textView.text.length) {
++    return nil;
++  }
++  NSString *selected = [textView.text substringWithRange:range];
++  NSMutableArray<UIMenuElement *> *actions = [NSMutableArray array];
++  __weak RNUITextView *weakSelf = self;
++  for (size_t i = 0; i < props.menuItems.size(); i++) {
++    NSString *title = [NSString stringWithUTF8String:props.menuItems[i].c_str()];
++    const int index = static_cast<int>(i);
++    [actions addObject:[UIAction actionWithTitle:title
++                                           image:nil
++                                      identifier:nil
++                                         handler:^(__unused UIAction *action) {
++                                           [weakSelf emitMenuItem:index text:selected];
++                                         }]];
++  }
++  [actions addObjectsFromArray:suggestedActions];
++  return [UIMenu menuWithChildren:actions];
++}
++
++- (void)emitMenuItem:(int)index text:(NSString *)text
++{
++  _textView.selectedTextRange = nil;
++  if (_eventEmitter == nullptr) {
++    return;
++  }
++  std::dynamic_pointer_cast<const facebook::react::RNUITextViewEventEmitter>(_eventEmitter)
++      ->onMenuItem(facebook::react::RNUITextViewEventEmitter::OnMenuItem{
++          static_cast<int>(self.tag), index, std::string(text.UTF8String)});
++}
++
+ - (void)textViewDidChangeSelection:(UITextView *)textView
+ {
+   if (_suppressSelectionChange) {
+diff --git a/lib/commonjs/RNUITextViewNativeComponent.ts b/lib/commonjs/RNUITextViewNativeComponent.ts
+index 44da0226a005188896711783929d5c5d4a95a6e5..7ce0ca2c9d97016dfb1d81a0a9ecb8ba547305f7 100644
+--- a/lib/commonjs/RNUITextViewNativeComponent.ts
++++ b/lib/commonjs/RNUITextViewNativeComponent.ts
+@@ -24,6 +24,13 @@ interface SelectionChangeEvent extends TargetedEvent {
+   end: CodegenTypes.Int32
+ }
+ 
++interface SelectionMenuEvent extends TargetedEvent {
++  /** Which of `menuItems` was chosen. */
++  index: CodegenTypes.Int32
++  /** The selected words. */
++  text: string
++}
++
+ type EllipsizeMode = 'head' | 'middle' | 'tail' | 'clip'
+ 
+ interface NativeProps extends ViewProps {
+@@ -32,6 +39,9 @@ interface NativeProps extends ViewProps {
+   ellipsizeMode?: CodegenTypes.WithDefault<EllipsizeMode, 'tail'>
+   selectable?: boolean
+   selectionColor?: ColorValue
++  /** Items put first in the selection menu, before the system's own. */
++  menuItems?: ReadonlyArray<string>
++  onMenuItem?: CodegenTypes.DirectEventHandler<SelectionMenuEvent>
+   onTextLayout?: CodegenTypes.BubblingEventHandler<TextLayoutEvent>
+   /**
+    * Callback fired when the text selection changes.
+diff --git a/lib/module/RNUITextViewNativeComponent.ts b/lib/module/RNUITextViewNativeComponent.ts
+index 44da0226a005188896711783929d5c5d4a95a6e5..7ce0ca2c9d97016dfb1d81a0a9ecb8ba547305f7 100644
+--- a/lib/module/RNUITextViewNativeComponent.ts
++++ b/lib/module/RNUITextViewNativeComponent.ts
+@@ -24,6 +24,13 @@ interface SelectionChangeEvent extends TargetedEvent {
+   end: CodegenTypes.Int32
+ }
+ 
++interface SelectionMenuEvent extends TargetedEvent {
++  /** Which of `menuItems` was chosen. */
++  index: CodegenTypes.Int32
++  /** The selected words. */
++  text: string
++}
++
+ type EllipsizeMode = 'head' | 'middle' | 'tail' | 'clip'
+ 
+ interface NativeProps extends ViewProps {
+@@ -32,6 +39,9 @@ interface NativeProps extends ViewProps {
+   ellipsizeMode?: CodegenTypes.WithDefault<EllipsizeMode, 'tail'>
+   selectable?: boolean
+   selectionColor?: ColorValue
++  /** Items put first in the selection menu, before the system's own. */
++  menuItems?: ReadonlyArray<string>
++  onMenuItem?: CodegenTypes.DirectEventHandler<SelectionMenuEvent>
+   onTextLayout?: CodegenTypes.BubblingEventHandler<TextLayoutEvent>
+   /**
+    * Callback fired when the text selection changes.
+diff --git a/src/RNUITextViewNativeComponent.ts b/src/RNUITextViewNativeComponent.ts
+index 44da0226a005188896711783929d5c5d4a95a6e5..7ce0ca2c9d97016dfb1d81a0a9ecb8ba547305f7 100644
+--- a/src/RNUITextViewNativeComponent.ts
++++ b/src/RNUITextViewNativeComponent.ts
+@@ -24,6 +24,13 @@ interface SelectionChangeEvent extends TargetedEvent {
+   end: CodegenTypes.Int32
+ }
+ 
++interface SelectionMenuEvent extends TargetedEvent {
++  /** Which of `menuItems` was chosen. */
++  index: CodegenTypes.Int32
++  /** The selected words. */
++  text: string
++}
++
+ type EllipsizeMode = 'head' | 'middle' | 'tail' | 'clip'
+ 
+ interface NativeProps extends ViewProps {
+@@ -32,6 +39,9 @@ interface NativeProps extends ViewProps {
+   ellipsizeMode?: CodegenTypes.WithDefault<EllipsizeMode, 'tail'>
+   selectable?: boolean
+   selectionColor?: ColorValue
++  /** Items put first in the selection menu, before the system's own. */
++  menuItems?: ReadonlyArray<string>
++  onMenuItem?: CodegenTypes.DirectEventHandler<SelectionMenuEvent>
+   onTextLayout?: CodegenTypes.BubblingEventHandler<TextLayoutEvent>
+   /**
+    * Callback fired when the text selection changes.

@@ -8,13 +8,17 @@ import {
   StyleSheet,
   Text,
   type TextProps,
+  type TextStyle,
   View,
   type ViewStyle,
 } from "react-native"
 import { color, font, shadow } from "./theme.ts"
 
+// The face of all text, for what cannot be a <T>.
+export const textStyle: TextStyle = { fontFamily: font.sans, fontSize: 15, color: color.foreground }
+
 export function T({ style, ...props }: TextProps) {
-  return <Text {...props} style={[styles.text, style]} />
+  return <Text {...props} style={[textStyle, style]} />
 }
 
 export function Glass({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
@@ -80,7 +84,6 @@ export function Pill({ text, ink = color.agentInk }: { text: string; ink?: strin
 }
 
 const styles = StyleSheet.create({
-  text: { fontFamily: font.sans, fontSize: 15, color: color.foreground },
   plain: {
     backgroundColor: color.background,
     borderWidth: StyleSheet.hairlineWidth,

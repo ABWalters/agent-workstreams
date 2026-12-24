@@ -14,6 +14,11 @@
       "channel": "development",
       "environment": "development"
     },
+    "simulator": {
+      "extends": "base",
+      "ios": { "simulator": true },
+      "environment": "production"
+    },
     "production": {
       "extends": "base",
       "autoIncrement": true,

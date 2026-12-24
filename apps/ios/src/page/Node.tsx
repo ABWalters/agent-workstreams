@@ -10,6 +10,7 @@ import { Asset, Component } from "./Component.tsx"
 import { DiffBlock } from "./Diff.tsx"
 import { Inline, isInline } from "./Inline.tsx"
 import { useNotes } from "./notes-context.ts"
+import { PageText } from "./PageText.tsx"
 import { Part } from "./Part.tsx"
 import { Diagram } from "./Picture.tsx"
 import { Alert, Details, List } from "./Prose.tsx"
@@ -60,15 +61,11 @@ export function Heading({ node, children }: { node: TreeNode; children?: ReactNo
   const depth = Number(node.depth ?? 2)
   return (
     <View style={styles.headingBox}>
-      <T
-        accessibilityRole="header"
-        style={[
-          styles.headingText,
-          depth <= 1 ? type.title : depth === 2 ? type.heading : type.strong,
-        ]}
-      >
-        <Inline nodes={node.children ?? []} />
-      </T>
+      <View accessibilityRole="header" style={styles.headingText}>
+        <PageText style={depth <= 1 ? type.title : depth === 2 ? type.heading : type.strong}>
+          <Inline nodes={node.children ?? []} />
+        </PageText>
+      </View>
       {children}
     </View>
   )
@@ -76,9 +73,9 @@ export function Heading({ node, children }: { node: TreeNode; children?: ReactNo
 
 function Line({ nodes, style }: { nodes: TreeNode[]; style?: object }) {
   return (
-    <T selectable style={[type.body, style]}>
+    <PageText style={[type.body, style]}>
       <Inline nodes={nodes} />
-    </T>
+    </PageText>
   )
 }
 

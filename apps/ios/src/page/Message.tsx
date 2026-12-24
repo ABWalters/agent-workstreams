@@ -5,7 +5,9 @@ import { type BlockView, type MessageContent, mailto, recipient } from "@status-
 import { clock, type MessageDraft, messageView, stagedWords, wordDiff } from "@status-hub/core"
 import * as Linking from "expo-linking"
 import { useEffect, useState } from "react"
-import { Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native"
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
+import { copyText } from "../ui/copy.ts"
+import { useHub } from "../ui/hub.tsx"
 import { Button, Icon, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
 import { card } from "./card.ts"
@@ -35,7 +37,8 @@ export function Message({ block }: { block: BlockView }) {
     setRejecting(false)
     set({ decision, ...extra })
   }
-  const copy = () => Share.share({ message: shown.body }).catch(() => {})
+  const { notices } = useHub()
+  const copy = () => void copyText(shown.body, notices)
   const openApp = () => {
     set({ opened: true })
     if (view.email) {
