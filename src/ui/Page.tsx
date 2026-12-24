@@ -27,6 +27,7 @@ import {
   unmentioned,
   withAnswered,
   withOutgoing,
+  workTitle,
 } from "@threadwrangler/core"
 // One thread page. Everything you do here is a draft until the composer's one Send, which posts
 // a single batch. A rejected batch keeps the drafts and marks each bad item at its block. A sent one
@@ -832,11 +833,6 @@ export function Page(props: { id: string }) {
     </>
   )
 }
-
-const workTitle = (block: BlockView) =>
-  block.tree.children
-    ?.find((c) => c.name === "WorkInProgress")
-    ?.attributes?.find((a) => a.name === "title")?.value ?? ""
 
 // The link to the page's last archived version. On a finished page it sits inside the fold.
 function EarlierVersion(props: { id: string; archive: { id: string; blocks: number } }) {

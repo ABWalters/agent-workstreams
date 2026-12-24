@@ -9,12 +9,13 @@ import {
   type PageResponse,
   type SentSend,
 } from "@threadwrangler/contract"
+import { createAnswerUploads } from "./answer-uploads.ts"
 import { attentionItems, undeliveredBlocks } from "./attention.ts"
 import { type ChangesSnapshot, createChanges } from "./changes.ts"
 import { commentKey, type Place } from "./comments.ts"
 import { countsOf } from "./draft-batch.ts"
 import type { Compose, MessageDraft, Stored } from "./draft-shapes.ts"
-import { type Closed, createFolds } from "./folds.ts"
+import { type Closed, createFolds, foldId } from "./folds.ts"
 import { coalesce, connectLive } from "./live.ts"
 import type { NextThread } from "./next.ts"
 import { createOpening } from "./opening.ts"
@@ -26,10 +27,13 @@ import { pageState } from "./page-state.ts"
 import type { Ports } from "./ports.ts"
 import type { Reply } from "./reply.ts"
 import { keepRows } from "./rows.ts"
+import { holdsAnchor, sectionsOf } from "./sections.ts"
 import { createStore } from "./store.ts"
+import type { UploadState } from "./uploads.ts"
 
 // The question the user asked to be taken to; `n` rises with each ask.
-export type Jump = { block: string; question?: string; n: number }
+// `anchor` is a heading or footnote inside the block.
+export type Jump = { block: string; question?: string; anchor?: string; n: number }
 
 export type PageSnapshot = {
   // Null until the first read.
@@ -50,6 +54,8 @@ export type PageSnapshot = {
   folds: Closed
   // The file the reader shows over the page.
   file: OpenFile | null
+  // Pictures uploading for your own answers, by answer key.
+  uploads: Record<string, UploadState>
 }
 
 const NO_PROBLEMS = { blocks: {}, general: [] }
@@ -84,6 +90,13 @@ export function createPage(options: {
     changed: () => render(),
     marked: () => void read(),
   })
+  const pictures = createAnswerUploads({
+    thread,
+    transport: ports.transport,
+    drafts,
+    fingerprint: fingerprintOf,
+    changed: () => render(),
+  })
   // Everything a comment can be on: the page's blocks and the open file.
   const commentable = (blocks: BlockView[]) => {
     const file = files.block()
@@ -111,6 +124,7 @@ export function createPage(options: {
       changes: changes.getSnapshot(),
       folds: folds.getSnapshot(),
       file: files.shown(),
+      uploads: pictures.states(),
     }
   }
   const store = createStore<PageSnapshot>(derive())
@@ -136,7 +150,7 @@ export function createPage(options: {
       clear: attention().length === 0,
       next,
       hidden: typing,
-      uploading: false,
+      uploading: pictures.uploading(),
     })
     const text = JSON.stringify(payload)
     if (text === said) return
@@ -175,6 +189,7 @@ export function createPage(options: {
       const live = [...fresh.blocks, ...(fresh.files ?? [])].map((b) => b.id)
       const dropped = drafts.dropOrphans(live) + drafts.dropStale(fresh.blocks)
       if (dropped > 0) options.onDropped?.(dropped)
+      pictures.keep(fresh.blocks)
       changes.server(fresh.changes)
       changes.open(fresh.changes, fresh.thread.state === "finished")
       render()
@@ -233,6 +248,21 @@ export function createPage(options: {
     closeFile() {
       own.close()
       files.close()
+    },
+    answerPictures: (block: BlockView, question?: string) => pictures.for(block, question),
+    // Takes the view to a heading or footnote, opening the sections around it.
+    showAnchor(id: string) {
+      const block = commentable(store.getSnapshot().blocks).find((b) => holdsAnchor(b.tree, id))
+      if (!block) return
+      const around = [...sectionsOf(block.tree, block).byHeading.values()].filter((s) =>
+        s.body.some((n) => holdsAnchor(n, id)),
+      )
+      folds.set(
+        around.map((s) => ({ id: foldId(block.id, s), hashes: s.hashes })),
+        false,
+      )
+      jump = { block: block.id, anchor: id, n: (jump?.n ?? 0) + 1 }
+      render()
     },
     // An earlier version of the page, read only.
     archive: (id: string) => ports.transport.getArchive(thread, id),

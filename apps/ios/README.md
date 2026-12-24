@@ -1,21 +1,18 @@
 # Threadwrangler for iOS
 
 The hub's app for iPhone and iPad. It is native: Home, filter, snooze and archive, activity,
-starting a thread and settings, all driven by the shared [core](../../packages/core). Only a
-thread's content is the hub's web page in a web view, which keeps your answers, comments and
-drafts; the app owns its bars, menus and composer: the reply, its pictures, dictation, Send, Undo
-and Retry, over a saved outbox. A link in the page to anything else of the hub opens the native
-screen; other links open in the browser.
-Settings (⋯ → Settings) is native too: quiet times, notifications, voice and agent timings. iOS
-asks for notification permission only when you turn notifications on there. They are off until then
-on the device. There is no web version inside the app. Also haptics, push
+starting a thread, settings and a thread's page, all driven by the shared
+[core](../../packages/core). The page keeps your answers, comments and drafts, and the composer under
+it sends them, with pictures, dictation, Undo and Retry, over a saved outbox. A link to anything
+else of the hub opens the native screen; other links open in the browser. Settings (⋯ → Settings)
+holds quiet times, notifications, voice and agent timings. iOS asks for notification permission only
+when you turn notifications on there. They are off until then on the device. Also haptics, push
 notices and `threadwrangler://thread/<id>` links. It is its own package: the hub's install, build and
 `mise run ci` never touch it. It runs in Expo Go (no Apple account) or as your own build through
 TestFlight.
 
-**Native page** (Settings, off by default) draws a thread's content with React Native instead,
-over the core's page controller. It does not draw everything yet
-([plan](../../docs/plans/2026-12-24-native-page.md)).
+Turning **Native page** off in Settings shows the hub's web page in a web view instead. That
+fallback goes later ([plan](../../docs/plans/2026-12-24-native-page.md)).
 
 An older hub gets an "Update your hub" screen.
 

@@ -2,9 +2,12 @@
 // asks for anything.
 import { type BlockView, elapsedWords, expectWords, type Stopped } from "@threadwrangler/contract"
 import { clock } from "@threadwrangler/core"
+import { router } from "expo-router"
 import { type ReactNode, useEffect, useState } from "react"
 import { ActivityIndicator, StyleSheet, View } from "react-native"
-import { T } from "../ui/kit.tsx"
+import { useHub } from "../ui/hub.tsx"
+import { Button, T } from "../ui/kit.tsx"
+import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { color } from "../ui/theme.ts"
 import { card } from "./card.ts"
 import { usePage } from "./context.ts"
@@ -41,7 +44,11 @@ export function WorkRow(props: { block: BlockView; title: string; children: Reac
 }
 
 // Over the first of neighbouring rows.
-export function WorkHead({ count, stopped }: { count: number; stopped: Stopped | null }) {
+export function WorkHead(props: { count: number; stopped: Stopped | null; titles: string[] }) {
+  const { count, stopped } = props
+  const { page, snapshot } = usePage()
+  const { start } = useHub()
+  const view = snapshot.view
   if (!stopped) {
     return (
       <View style={styles.head}>
@@ -58,6 +65,23 @@ export function WorkHead({ count, stopped }: { count: number; stopped: Stopped |
           ? "The session has ended."
           : `No word from the agent since ${clock(stopped.at)}.`}
       </T>
+      {view && stopped.why === "quiet" ? (
+        <NudgeButton
+          thread={view.thread.id}
+          stale={{ since: stopped.at, minutes: 0 }}
+          nudge={view.nudges.at(-1) ?? null}
+          onDone={() => void page.refresh()}
+        />
+      ) : view ? (
+        <Button
+          quiet
+          label="Hand to a session"
+          onPress={() => {
+            start.handOver(view.thread, props.titles)
+            router.push("/start")
+          }}
+        />
+      ) : null}
     </View>
   )
 }

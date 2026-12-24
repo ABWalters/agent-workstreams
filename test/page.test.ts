@@ -138,3 +138,43 @@ test("an open file takes comments, and leaving it marks it read", async () => {
   expect(posted).toEqual([])
   stop()
 })
+
+test("a picture on your own answer holds Send until the hub has it", async () => {
+  let done = (_: string) => {}
+  const { page, reply, posted } = setup({
+    uploadAsset: () => new Promise<string>((resolve) => (done = resolve)),
+  })
+  const stop = page.start()
+  await settle()
+
+  page.answerPictures(BLOCK).addPicture({ uri: "file://a", base64: "a" })
+  expect(reply.getSnapshot().page?.uploading).toBe(true)
+  done("photo.jpg")
+  await settle()
+  expect(reply.getSnapshot().page?.uploading).toBe(false)
+
+  await reply.send()
+  expect(posted).toEqual([[expect.objectContaining({ images: ["photo.jpg"] })]])
+  stop()
+})
+
+test("a link to a heading opens the section around it", async () => {
+  const tree = {
+    type: "root",
+    children: [
+      { type: "heading", depth: 2, id: "q:one", children: [{ type: "text", value: "One" }] },
+      { type: "heading", depth: 3, id: "q:two", children: [{ type: "text", value: "Two" }] },
+      { type: "paragraph", children: [{ type: "text", value: "words" }] },
+    ],
+  }
+  const block = { ...BLOCK, kind: "Markdown", interactive: null, tree }
+  const { page } = setup({
+    getThread: async () => ({ ...VIEW, blocks: [block] }) as unknown as PageResponse,
+  })
+  const stop = page.start()
+  await settle()
+
+  page.showAnchor("q:two")
+  expect(page.getSnapshot().jump).toMatchObject({ block: "q", anchor: "q:two" })
+  stop()
+})

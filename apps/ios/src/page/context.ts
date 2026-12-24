@@ -17,8 +17,8 @@ export type PageContext = {
   bring?: (target: ViewInstance | null) => void
   // The address of a picture or page the hub stored for this thread.
   asset: (name: string) => string
-  // Opens the hub's web page, which draws everything.
-  web: () => void
+  // Where a heading or footnote is drawn, for links to it.
+  place: (id: string, view: ViewInstance | null) => void
   // What the comment box should stay above.
   reveal: (target: ViewInstance | null) => void
   // Whether a screen reader is on: each piece then gets a button to comment on it.

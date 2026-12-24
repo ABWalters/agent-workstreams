@@ -51,3 +51,9 @@ export function answerView(
     draft: draft !== undefined,
   }
 }
+
+// The title of a block's running work.
+export const workTitle = (block: BlockView): string =>
+  block.tree.children
+    ?.find((c) => c.name === "WorkInProgress")
+    ?.attributes?.find((a) => a.name === "title")?.value ?? ""
