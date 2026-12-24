@@ -10,6 +10,7 @@ import {
   type Counts,
   countsOf,
   createDraftStore,
+  dropNoticeText,
   type StoragePort,
   type Stored,
   sendLabel,
@@ -73,12 +74,6 @@ export function dismissDropNotice(workstream: string) {
   setNotice(workstream, 0)
 }
 
-export function dropNoticeText(count: number): string {
-  return count === 1
-    ? "1 draft was removed: its block or question changed or was removed."
-    : `${count} drafts were removed: their blocks or questions changed or were removed.`
-}
-
 function defaultStorage(): Storage | null {
   return typeof localStorage === "undefined" ? null : localStorage
 }
@@ -101,4 +96,4 @@ export function forgetDrafts() {
 }
 
 // How many things the one Send would post, and what the button calls it: the core's words.
-export { sendLabel, staged as sendableCount }
+export { dropNoticeText, sendLabel, staged as sendableCount }

@@ -1,0 +1,140 @@
+// The page from its title down: status, the Sent or Finished card, and the blocks. Blocks that need
+// nothing fold away while a send waits and on a finished page.
+import { displayStatus, sentPhase } from "@status-hub/contract"
+import { clock, foldSegments, type PageSnapshot, pendingCount } from "@status-hub/core"
+import { useEffect, useState } from "react"
+import { Pressable, StyleSheet, View } from "react-native"
+import { Pill, T } from "../ui/kit.tsx"
+import { color } from "../ui/theme.ts"
+import { Block } from "./Block.tsx"
+import { Receipt, SentCard } from "./Sent.tsx"
+import { type } from "./text.ts"
+import { OpenWeb } from "./Unbuilt.tsx"
+
+type Props = {
+  snapshot: PageSnapshot
+  // Where a block starts, for a jump to it.
+  onPlace: (block: string, y: number) => void
+}
+
+export function PageBody({ snapshot, onPlace }: Props) {
+  const { view, blocks, sends, problems, jump } = snapshot
+  const [open, setOpen] = useState(false)
+  const newest = sends.at(-1)?.id
+  // A new send folds the page again; a jump opens it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new send
+  useEffect(() => setOpen(false), [newest])
+  useEffect(() => {
+    if (jump) setOpen(true)
+  }, [jump])
+  if (!view) return null
+  const { workstream, session } = view
+  const finished = workstream.state === "finished"
+  const phase = sentPhase(sends)
+  const waiting = phase === "hold" || phase === "waiting"
+  // A send on its way has handed the turn over, before the hub says so.
+  const handed = waiting && view.turn.turn === "you" && !sends.some((s) => s.unsent)
+  const status = displayStatus(
+    workstream.state,
+    handed ? { turn: "agent", since: sends.at(-1)?.at ?? null } : view.turn,
+  )
+  const receipt = sends.find((s) => s.ackedAt)
+  const segments = foldSegments(
+    blocks.filter((b) => b.id !== "finished"),
+    (b) => !finished && (pendingCount(b) > 0 || !!b.work),
+  )
+  const otherFiles = view.files ?? []
+  const draw = (list: typeof blocks) =>
+    list.map((block) => (
+      <View
+        key={block.id}
+        style={styles.block}
+        onLayout={(e) => onPlace(block.id, e.nativeEvent.layout.y)}
+      >
+        <Block
+          block={block}
+          {...(problems.blocks[block.id] ? { error: problems.blocks[block.id] } : {})}
+        />
+      </View>
+    ))
+  return (
+    <>
+      <View style={styles.status}>
+        {!finished && (
+          <Pill
+            text={status.since ? `${status.label} · ${clock(status.since)}` : status.label}
+            ink={status.kind === "needs" ? color.agentInk : color.foreground}
+          />
+        )}
+        {session && (
+          <T numberOfLines={1} style={[type.caption, type.muted, styles.session]}>
+            {session.title} · {session.project}
+          </T>
+        )}
+      </View>
+      <T accessibilityRole="header" style={type.title}>
+        {workstream.title}
+      </T>
+      {!finished && !!workstream.summary && (
+        <T style={[type.lede, type.muted, styles.summary]}>{workstream.summary}</T>
+      )}
+      {!finished && view.undelivered.length > 0 && (
+        <T style={[type.small, type.muted, styles.summary]}>
+          Not delivered. Your items are kept on this page.
+        </T>
+      )}
+      <View style={styles.cards}>
+        {!finished && phase && phase !== "receipt" && (
+          <SentCard sends={sends} blocks={view.blocks} phase={phase} />
+        )}
+        {!finished && phase === "receipt" && receipt && <Receipt send={receipt} />}
+        {finished && (
+          <View style={styles.finished}>
+            <T style={type.title}>Finished.</T>
+            {!!workstream.summary && <T style={type.body}>{workstream.summary}</T>}
+          </View>
+        )}
+      </View>
+      {/* Every block is a child of one list, so its place is measured from the same top. */}
+      {segments.map((run) =>
+        run.fold && (waiting || finished) && !open ? (
+          <Pressable
+            key={run.blocks[0]?.id}
+            accessibilityRole="button"
+            onPress={() => setOpen(true)}
+            style={styles.fold}
+          >
+            <T style={[type.small, type.muted]}>
+              Show {finished ? "the page" : "the page as you sent it"} · {run.blocks.length}{" "}
+              {run.blocks.length === 1 ? "block" : "blocks"}
+            </T>
+          </Pressable>
+        ) : (
+          draw(run.blocks)
+        ),
+      )}
+      {otherFiles.length > 0 && (
+        <OpenWeb what="Attached files" about={otherFiles.map((f) => f.path).join("\n")} />
+      )}
+    </>
+  )
+}
+
+const styles = StyleSheet.create({
+  status: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 },
+  session: { flex: 1 },
+  summary: { marginTop: 8 },
+  block: { marginTop: 24 },
+  cards: { marginTop: 20, marginBottom: 4 },
+  finished: { padding: 20, gap: 8, borderRadius: 18, backgroundColor: "#eef6f1" },
+  fold: {
+    alignSelf: "center",
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    marginVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: color.border,
+  },
+})

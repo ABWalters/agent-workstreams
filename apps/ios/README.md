@@ -13,6 +13,10 @@ notices and `workstreams://w/<id>` links. It is its own package: the hub's insta
 `mise run ci` never touch it. It runs in Expo Go (no Apple account) or as your own build through
 TestFlight.
 
+**Native page** (Settings, off by default) draws a workstream's content with React Native instead,
+over the core's page controller. It does not draw everything yet
+([plan](../../docs/plans/2026-12-24-native-page.md)).
+
 An older hub gets an "Update your hub" screen.
 
 ## On an iPhone or iPad with Expo Go

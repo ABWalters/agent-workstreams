@@ -2,7 +2,7 @@
 // the composer's Send); a read-only view shows the record. `question` names one Ask of an Asks
 // group; a single Ask leaves it out.
 import { type BlockView, fingerprintOf } from "@status-hub/contract"
-import { type MessageDraft, settledAnswer } from "@status-hub/core"
+import { type AnswerView, answerView, type MessageDraft } from "@status-hub/core"
 import { uploadsBlocked } from "./attachments.ts"
 import { type Drafts, sendableCount, sendLabel } from "./drafts.ts"
 
@@ -10,21 +10,7 @@ import { type Drafts, sendableCount, sendLabel } from "./drafts.ts"
 export function pageActions(drafts: Drafts): Actions {
   return {
     page: true,
-    answer(block, question) {
-      const settled = settledAnswer(block, question)
-      if (settled) {
-        const { chosen, text = "", skipped = false } = settled
-        return { choice: chosen, text, skipped, locked: true, draft: false }
-      }
-      const d = drafts.answerFor(block.id, question)
-      return {
-        choice: d?.choice ?? [],
-        text: d?.text ?? "",
-        skipped: d?.skipped ?? false,
-        locked: false,
-        draft: d !== undefined,
-      }
-    },
+    answer: (block, question) => answerView(block, drafts.answerFor(block.id, question), question),
     // Each draft records the Ask version on the page now, so the hub can tell a stale answer.
     message: {
       get: (block) => drafts.messageFor(block.id),
@@ -54,13 +40,6 @@ export function pageActions(drafts: Drafts): Actions {
   }
 }
 
-export type AnswerView = {
-  choice: string[]
-  text: string
-  skipped?: boolean
-  locked: boolean
-  draft: boolean
-}
 export type DoneView = { on: boolean; locked: boolean; draft: boolean }
 
 export type Actions = {
@@ -92,3 +71,5 @@ export type Actions = {
   leftOut?(block: BlockView, step: string): boolean
   toggleLeave?(block: BlockView, step: string): void
 }
+
+export type { AnswerView }

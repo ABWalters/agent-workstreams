@@ -1,0 +1,94 @@
+// The page controller against a fake hub: an answer picked on a page leaves with the composer's Send,
+// counts as answered while it is held, and comes back on Undo.
+import { expect, test } from "bun:test"
+import type { BatchItem, BlockView, PageResponse } from "@status-hub/contract"
+import { createPage, createReply, type TransportPort } from "@status-hub/core"
+
+const BLOCK: BlockView = {
+  id: "q",
+  kind: "Ask",
+  tree: { type: "root", children: [] },
+  interactive: {
+    type: "ask",
+    question: "Ship it?",
+    multi: false,
+    allowText: false,
+    options: [{ id: "yes", label: "Yes", recommended: false }],
+  },
+  answered: false,
+  chosen: [],
+  fingerprint: "f1",
+  changed: null,
+  version: 1,
+  createdAt: "2026-12-01T00:00:00Z",
+  updatedAt: "2026-12-01T00:00:00Z",
+  threads: [],
+}
+
+const VIEW = {
+  workstream: { id: "w", title: "W", state: "active", summary: "" },
+  turn: { turn: "you", since: null },
+  blocks: [BLOCK],
+  events: [],
+  undelivered: [],
+  sends: [],
+  changes: { opened: true, entries: [] },
+} as unknown as PageResponse
+
+const settle = () => new Promise((done) => setTimeout(done, 10))
+
+function setup() {
+  const kept = new Map<string, string>()
+  const posted: BatchItem[][] = []
+  const transport = {
+    getWorkstream: async () => VIEW,
+    postBatch: async (_: string, items: BatchItem[]) => {
+      posted.push(items)
+      return { batch: "b", holdUntil: "", holdMs: 60_000 }
+    },
+    undoBatch: async () => {},
+  } as unknown as TransportPort
+  const ports = {
+    storage: {
+      get: (key: string) => kept.get(key) ?? null,
+      set: (key: string, value: string) => void kept.set(key, value),
+    },
+    transport,
+    network: { onOnline: () => () => {} },
+    focus: { isFocused: () => true, onFocus: () => () => {} },
+  }
+  const reply = createReply({ workstream: "w", ...ports })
+  return { reply, page: createPage({ workstream: "w", ports, reply }), posted }
+}
+
+test("an answer picked on the page is sent by the composer and Undo brings it back", async () => {
+  const { reply, page, posted } = setup()
+  const stop = page.start()
+  await settle()
+  expect(reply.getSnapshot().page?.open).toBe(1)
+
+  page.pick(BLOCK, "yes", false)
+  expect(reply.getSnapshot().page?.counts.answers).toBe(1)
+
+  await reply.send()
+  await settle()
+  expect(posted).toEqual([[expect.objectContaining({ choice: ["yes"], fingerprint: "f1" })]])
+  expect(page.getSnapshot().blocks[0]?.answered).toBe(true)
+  expect(page.getSnapshot().drafts.answers).toEqual({})
+
+  const send = page.getSnapshot().sends[0]?.id ?? ""
+  await page.undo(send)
+  await settle()
+  expect(page.getSnapshot().sends).toEqual([])
+  expect(page.getSnapshot().drafts.answers.q?.choice).toEqual(["yes"])
+  stop()
+})
+
+test("Answer points at the first open question", async () => {
+  const { reply, page } = setup()
+  const stop = page.start()
+  await settle()
+  reply.answer()
+  expect(page.getSnapshot().jump).toMatchObject({ block: "q", n: 1 })
+  stop()
+})

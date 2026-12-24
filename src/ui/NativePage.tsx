@@ -1,8 +1,7 @@
 // The page's half when a native shell owns the composer: nothing is rendered here. The page says
 // what it holds and answers for its own drafts.
 import type { PageCommand, PageState, SentSend } from "@status-hub/contract"
-import { replied } from "@status-hub/contract"
-import { answerDrafts, type NextWorkstream } from "@status-hub/core"
+import { answerDrafts, type NextWorkstream, pageState } from "@status-hub/core"
 import { createEffect, createSignal, onCleanup } from "solid-js"
 import { uploadsBlocked } from "./attachments.ts"
 import type { Drafts } from "./drafts.ts"
@@ -40,30 +39,17 @@ export function NativePage(props: {
   onRejected: (rejected: Extract<PageCommand, { type: "rejected" }>) => void
 }) {
   const typing = typingSignal()
-  const state = (): PageState => {
-    const counts = props.drafts.counts()
-    return {
-      hidden: typing() || props.covered,
+  const state = () =>
+    pageState({
+      counts: props.drafts.counts(),
+      sends: props.sends,
       finished: props.finished,
       open: props.open,
       clear: props.clear,
-      counts: {
-        answers: counts.answers,
-        done: counts.done,
-        left: counts.left,
-        comments: counts.comments,
-        approvals: counts.approvals,
-        rejections: counts.rejections,
-        skips: counts.skips,
-        marked: counts.marked,
-      },
-      uploading: uploadsBlocked(props.drafts.workstream),
-      held: null,
-      undelivered: props.sends.filter((s) => s.state === "undelivered").map((s) => s.id),
-      sent: replied(props.sends),
       next: props.next,
-    }
-  }
+      hidden: typing() || props.covered,
+      uploading: uploadsBlocked(props.drafts.workstream),
+    })
   let last = ""
   createEffect(() => {
     const now = state()

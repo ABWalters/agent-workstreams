@@ -26,6 +26,8 @@ import { AppState } from "react-native"
 import { createPorts } from "../native/ports.ts"
 import { register } from "../native/push.ts"
 
+const NATIVE_PAGE = "native-page"
+
 function createHub(origin: string) {
   const ports = createPorts(origin)
   const home = createHome(ports, { search: "", hash: "" })
@@ -33,6 +35,8 @@ function createHub(origin: string) {
   const tray = createTray(ports.storage)
   const start = createStart(ports, { tray, retryMs: 5000 })
   const notices = createNotices()
+  // This device draws pages itself instead of showing the web ones (Settings).
+  const nativePage = createStore(ports.storage.get(NATIVE_PAGE) === "on")
   // One composer for each workstream opened, so a send goes on when its page is left.
   const replies = new Map<string, Reply>()
   const reply = (workstream: string) => {
@@ -67,6 +71,11 @@ function createHub(origin: string) {
     replies,
     origin,
     ports,
+    nativePage,
+    setNativePage(on: boolean) {
+      ports.storage.set(NATIVE_PAGE, on ? "on" : "")
+      nativePage.set(on)
+    },
     home,
     start,
     notices,

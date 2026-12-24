@@ -1,0 +1,122 @@
+// The Markdown blocks of a block's tree: prose, lists, quotes, alerts, tables and footnotes. What is
+// not drawn yet shows a card that opens the web page.
+import { pageNode, type TreeNode } from "@status-hub/contract"
+import type { ReactNode } from "react"
+import { StyleSheet, View } from "react-native"
+import { T } from "../ui/kit.tsx"
+import { color } from "../ui/theme.ts"
+import { Inline, isInline } from "./Inline.tsx"
+import { Alert, Details, List } from "./Prose.tsx"
+import { Table } from "./Table.tsx"
+import { type } from "./text.ts"
+import { OpenWeb, unbuiltName } from "./Unbuilt.tsx"
+
+// Draws the components that belong to the block itself (its Ask); the rest is Markdown.
+export type Draw = (node: TreeNode) => ReactNode
+
+export function Nodes({ nodes, draw }: { nodes: TreeNode[]; draw: Draw }) {
+  // Text and marks side by side are one line; a block between them starts a new one.
+  const runs: TreeNode[][] = []
+  for (const node of nodes) {
+    const last = runs.at(-1)
+    if (isInline(node) && last?.[0] && isInline(last[0])) last.push(node)
+    else runs.push([node])
+  }
+  return runs.map((run, i) => {
+    const first = run[0] as TreeNode
+    if (!isInline(first)) {
+      // biome-ignore lint/suspicious/noArrayIndexKey: the tree is fixed for each version
+      return <Node key={i} node={first} draw={draw} />
+    }
+    if (run.every((n) => n.type === "text" && !String(n.value).trim())) return null
+    // biome-ignore lint/suspicious/noArrayIndexKey: as above
+    return <Line key={i} nodes={run} />
+  })
+}
+
+function Line({ nodes, style }: { nodes: TreeNode[]; style?: object }) {
+  return (
+    <T selectable style={[type.body, style]}>
+      <Inline nodes={nodes} />
+    </T>
+  )
+}
+
+function Node({ node, draw }: { node: TreeNode; draw: Draw }): ReactNode {
+  const n = pageNode(node)
+  const inner = <Nodes nodes={node.children ?? []} draw={draw} />
+  if (!n) return inner
+  switch (n.type) {
+    case "root":
+    case "tableRow":
+    case "tableCell":
+      return inner
+    case "paragraph":
+      return <View style={styles.paragraph}>{inner}</View>
+    case "heading":
+      return (
+        <View style={styles.headingBox}>
+          <T
+            accessibilityRole="header"
+            style={n.depth <= 1 ? type.title : n.depth === 2 ? type.heading : type.strong}
+          >
+            <Inline nodes={n.children} />
+          </T>
+        </View>
+      )
+    case "list":
+      return <List node={n} draw={draw} />
+    case "blockquote":
+      return <View style={styles.quote}>{inner}</View>
+    case "alert":
+      return <Alert kind={n.kind}>{inner}</Alert>
+    case "thematicBreak":
+      return <View style={styles.rule} />
+    case "table":
+      return <Table node={node} />
+    case "footnotes":
+      return (
+        <View style={styles.footnotes}>
+          {n.children.map((item, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: footnotes keep their order
+            <View key={i} style={styles.item}>
+              <T style={[type.small, type.muted, styles.marker]}>{i + 1}.</T>
+              <View style={styles.grow}>
+                <Nodes nodes={(item as { children?: TreeNode[] }).children ?? []} draw={draw} />
+              </View>
+            </View>
+          ))}
+        </View>
+      )
+    case "mdxJsxFlowElement":
+    case "mdxJsxTextElement":
+      if (n.name === "details") return <Details node={node} draw={draw} />
+      if (n.name === "summary") return null
+      if (n.name === "Notification") return inner
+      return draw(node) ?? <OpenWeb {...unbuiltName(node)} />
+    case "codeBlock":
+    case "code":
+    case "diffBlock":
+    case "mermaid":
+    case "image":
+      return <OpenWeb {...unbuiltName(node)} />
+    default:
+      return inner
+  }
+}
+
+const styles = StyleSheet.create({
+  paragraph: { marginVertical: 6 },
+  headingBox: { marginTop: 14, marginBottom: 4 },
+  quote: { borderLeftWidth: 2, borderLeftColor: color.borderStrong, paddingLeft: 14 },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: color.border, marginVertical: 18 },
+  footnotes: {
+    marginTop: 14,
+    paddingTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: color.border,
+  },
+  item: { flexDirection: "row", gap: 8, marginVertical: 2 },
+  marker: { minWidth: 18, textAlign: "right" },
+  grow: { flex: 1 },
+})

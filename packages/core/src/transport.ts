@@ -3,6 +3,7 @@ import type {
   BatchItem,
   HomeResponse,
   KnownSession,
+  PageResponse,
   ReadRequest,
   SessionsResponse,
   SettingsPatch,
@@ -88,6 +89,7 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
   const part = encodeURIComponent
   return {
     getHome: () => get<HomeResponse>("/api/home"),
+    getWorkstream: (id: string) => get<PageResponse>(`/api/workstreams/${encodeURIComponent(id)}`),
     // Throws an ApiError 404 on a hub from before Settings.
     getSettings: () => settings("/api/settings", "GET"),
     patchSettings: (patch: SettingsPatch) => settings("/api/settings", "PATCH", patch),

@@ -5,8 +5,6 @@
 
 import { reply as bridgeReply } from "@status-hub/contract"
 import {
-  assetsUrl,
-  type CommentCardState,
   createOpening,
   createStore,
   FILTER_KEY,
@@ -18,11 +16,9 @@ import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { StyleSheet, View } from "react-native"
-import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller"
+import { useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
-import { CommentCard } from "../composer/CommentCard.tsx"
-import { NativeComposer } from "../composer/NativeComposer.tsx"
 import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
 import {
@@ -36,6 +32,7 @@ import {
 import { pageBottom } from "../logic/composer-layout.ts"
 import { canOpenOutside, decide, isHubPage } from "../logic/links.ts"
 import { perform } from "../native/actions.ts"
+import { ComposerDock, useCommentBox } from "./ComposerDock.tsx"
 import { useHub, useStore } from "./hub.tsx"
 import { PageLoader } from "./PageLoader.tsx"
 
@@ -57,15 +54,6 @@ const idOf = (url: string) => /\/w\/([^/?#]+)/.exec(url)?.[1]
 const OFFLINE = -1009
 // The app has no way to hear that the connection is back, so it tries again.
 const OFFLINE_RETRY_MS = 5000
-
-const noCard = createStore<CommentCardState>({
-  box: null,
-  text: "",
-  images: [],
-  uploads: [],
-  problem: null,
-  undo: null,
-})
 
 // The selection menu over the page. Setting it replaces the system's own, so Copy is here too.
 const MENU = [
@@ -140,7 +128,7 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
     return next
   }
   // The comment box takes the composer's place while the page asks for one.
-  const box = useStore(reply?.card ?? noCard).box
+  const box = useCommentBox(reply)
   const pick = (key: string) => {
     // Run in the page: the copy counts as the user's own act there, on any hub.
     if (key === "copy") view.current?.injectJavaScript('document.execCommand("copy"); true;')
@@ -251,45 +239,18 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
           />
         )}
       </View>
-      {reply && shown && (
-        <KeyboardStickyView
-          style={[styles.composer, shown.hidden && !box && styles.hidden]}
-          offset={{ opened: insets.bottom }}
-        >
-          <View style={{ paddingBottom: insets.bottom }}>
-            {snack}
-            <View onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-              {box ? (
-                <CommentCard
-                  key={box.key}
-                  card={reply.card}
-                  assets={assetsUrl(origin, id ?? reply.workstream)}
-                />
-              ) : (
-                <NativeComposer
-                  key={reply.workstream}
-                  reply={reply}
-                  assets={assetsUrl(origin, id ?? reply.workstream)}
-                  onHome={onHome}
-                  onPage={onPage}
-                />
-              )}
-            </View>
-          </View>
-        </KeyboardStickyView>
-      )}
-      {/* Until the page speaks there is no composer to sit on. */}
-      {!(reply && shown) && (
-        <View pointerEvents="box-none" style={[styles.composer, { bottom: insets.bottom }]}>
-          {snack}
-        </View>
-      )}
+      <ComposerDock
+        reply={reply}
+        shown={shown}
+        snack={snack}
+        onHeight={setHeight}
+        onHome={onHome}
+        onPage={onPage}
+      />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  composer: { position: "absolute", left: 0, right: 0, bottom: 0 },
-  hidden: { display: "none" },
 })

@@ -1,5 +1,6 @@
 // Holds the hub address (asking for it first), loads the fonts and follows tapped pushes.
 import { HankenGrotesk_400Regular } from "@expo-google-fonts/hanken-grotesk/400Regular"
+import { HankenGrotesk_400Regular_Italic } from "@expo-google-fonts/hanken-grotesk/400Regular_Italic"
 import { HankenGrotesk_500Medium } from "@expo-google-fonts/hanken-grotesk/500Medium"
 import { HankenGrotesk_600SemiBold } from "@expo-google-fonts/hanken-grotesk/600SemiBold"
 import { Newsreader_500Medium } from "@expo-google-fonts/newsreader/500Medium"
@@ -26,6 +27,7 @@ export default function Layout() {
   const [hub, setHub] = useState<string | null | undefined>(undefined)
   const [fonts, fontError] = useFonts({
     HankenGrotesk_400Regular,
+    HankenGrotesk_400Regular_Italic,
     HankenGrotesk_500Medium,
     HankenGrotesk_600SemiBold,
     Newsreader_500Medium,

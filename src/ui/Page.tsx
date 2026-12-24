@@ -13,6 +13,7 @@ import {
   commentPlace,
   composerModel,
   createQueuePlace,
+  finishedAt,
   foldSegments,
   initialSessions,
   keepRows,
@@ -84,7 +85,6 @@ import { createFileAddress } from "./files/address.ts"
 import { FileRows, FilesContext } from "./files/FileRows.tsx"
 import { Reader } from "./files/Reader.tsx"
 import { ReaderFoot } from "./files/ReaderFoot.tsx"
-import { finishedAt } from "./finished.ts"
 import { coalesce, connectLive } from "./live.ts"
 import { createPageOpening } from "./loader/opening.ts"
 import { PageLoader } from "./loader/PageLoader.tsx"

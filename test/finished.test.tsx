@@ -23,13 +23,13 @@ Object.assign(globalThis, {
 
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
-let finishedLine: typeof import("../src/ui/finished.ts").finishedLine
-let duration: typeof import("../src/ui/finished.ts").duration
+let finishedLine: typeof import("@status-hub/core").finishedLine
+let duration: typeof import("@status-hub/core").duration
 
 beforeAll(async () => {
   Page = (await import("../src/ui/Page.tsx")).Page
   render = (await import("solid-js/web")).render
-  ;({ finishedLine, duration } = await import("../src/ui/finished.ts"))
+  ;({ finishedLine, duration } = await import("@status-hub/core"))
 })
 
 const realFetch = globalThis.fetch
