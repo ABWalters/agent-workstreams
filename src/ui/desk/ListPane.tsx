@@ -74,7 +74,7 @@ export function ListPane(props: {
         </SessionFilter>
       </div>
       <div ref={rows} class="desk-scroll px-2 pb-3">
-        <For each={withStarting(props.state.requests, start())}>
+        <For each={withStarting(props.state.requests, start(), props.state.now)}>
           {(request) => (
             <div class="mb-2">
               <RequestCard request={request} />

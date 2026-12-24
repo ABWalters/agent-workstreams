@@ -10,6 +10,8 @@ import { keepRows } from "./rows.ts"
 import { FILTER_KEY, initialSessions } from "./session-filter.ts"
 import { createStore } from "./store.ts"
 
+const REQUEST_CLOCK_MS = 30_000
+
 export type HomeController = ReturnType<typeof createHome>
 
 export function createHome(
@@ -75,7 +77,12 @@ export function createHome(
       )
       // Time passing changes which workstreams are stale, and no write says so: read now and then.
       const tick = setInterval(refresh, STALE_RECHECK_MS)
+      // A request's card appears after a long wait, which no read and no write announces.
+      const clock = setInterval(() => {
+        if (data?.requests?.length) render()
+      }, REQUEST_CLOCK_MS)
       return () => {
+        clearInterval(clock)
         clearInterval(tick)
         disconnect()
         off()

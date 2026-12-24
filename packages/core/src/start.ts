@@ -6,6 +6,7 @@ import {
   type SessionsResponse,
 } from "@status-hub/contract"
 import type { Ports } from "./ports.ts"
+import { showsRequestCard } from "./request.ts"
 import { selectable } from "./session-picker.ts"
 import { createStore } from "./store.ts"
 import { ApiError } from "./transport.ts"
@@ -113,14 +114,16 @@ const asRequest = (e: Entry, now: number): RequestView => ({
   reason: null,
 })
 
-// Home's requests with what is on its way: the hub's own copy wins once it has one.
+// Home's requests that get a card, with what is on its way: the hub's own copy wins once it has
+// one. A sent message that is on its way has no card (see showsRequestCard).
 export function withStarting(
   requests: RequestView[],
   state: { outgoing: RequestView[]; gone: string[] },
+  now = Date.now(),
 ): RequestView[] {
   const have = new Set(requests.map((r) => r.id))
   return [...requests, ...state.outgoing.filter((r) => !have.has(r.id))].filter(
-    (r) => !state.gone.includes(r.id),
+    (r) => !state.gone.includes(r.id) && showsRequestCard(r, now),
   )
 }
 

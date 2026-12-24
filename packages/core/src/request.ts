@@ -24,6 +24,15 @@ export function requestModel(r: RequestView, now: number) {
   return { gone, stale, fact, context }
 }
 
+// Whether Home draws a request's card. A message that went through ("Sent") draws nothing: the
+// snackbar confirms it, and the workstream takes the card's place once the agent creates it. A
+// message that failed, or has waited too long, stays visible so the user can act on it.
+export function showsRequestCard(r: RequestView, now: number): boolean {
+  if (r.unsent || r.state === "undelivered") return true
+  if (r.state !== "held" && r.state !== "waiting") return false
+  return requestModel(r, now).stale
+}
+
 export function createRequestActions(transport: TransportPort, notices: Notices) {
   return {
     async retry(r: RequestView, to?: string): Promise<boolean> {

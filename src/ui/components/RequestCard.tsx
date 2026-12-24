@@ -1,6 +1,6 @@
-// The card for a "start a workstream" message, at the top of Home until the agent creates the
-// workstream (then Home shows that workstream's card instead). Sent at once (Undo is in the
-// snackbar), no workstream yet. Not delivered: try again, or send to another session.
+// The card for a "start a workstream" message that needs the user: not sent yet, not delivered, or
+// still waiting too long (which pass showsRequestCard in core). A message that went through has
+// no card; the snackbar confirms it, and the workstream takes its place.
 
 import type { RequestView } from "@status-hub/contract"
 import { clock, requestModel } from "@status-hub/core"
