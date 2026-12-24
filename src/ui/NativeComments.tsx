@@ -65,7 +65,7 @@ export function NativeComments(props: { drafts: Drafts; ui: PageUi }) {
     sent = at
     // A whole piece's words are already highlighted: only chosen words are quoted in the box.
     const pointed = shownAt()
-    const lead = pointed instanceof Element ? pointed.getAttribute("data-lead") : null
+    const lead = pointed && "getAttribute" in pointed ? pointed.getAttribute("data-lead") : null
     const quote = c.thread || c.quote === lead ? undefined : c.quote
     const words = composeWords({ ...c, quote }, kindOf(c.anchor))
     const rect = pointed?.getBoundingClientRect()
