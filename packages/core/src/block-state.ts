@@ -3,7 +3,7 @@ import type { BlockView } from "@threadwrangler/contract"
 import type { AnswerDraft } from "./draft-shapes.ts"
 
 // The server's record of an answer: a single Ask, or one question of an Asks group.
-function settledAnswer(
+export function settledAnswer(
   block: BlockView,
   question?: string,
 ): { chosen: string[]; text?: string; skipped?: boolean } | null {

@@ -56,6 +56,8 @@ export type PageSnapshot = {
   file: OpenFile | null
   // Pictures uploading for your own answers, by answer key.
   uploads: Record<string, UploadState>
+  // Stored texts the view asked for, by name; null when one could not be read.
+  texts: Record<string, string | null>
 }
 
 const NO_PROBLEMS = { blocks: {}, general: [] }
@@ -97,6 +99,8 @@ export function createPage(options: {
     fingerprint: fingerprintOf,
     changed: () => render(),
   })
+  let texts: Record<string, string | null> = {}
+  const fetching = new Set<string>()
   // Everything a comment can be on: the page's blocks and the open file.
   const commentable = (blocks: BlockView[]) => {
     const file = files.block()
@@ -125,6 +129,7 @@ export function createPage(options: {
       folds: folds.getSnapshot(),
       file: files.shown(),
       uploads: pictures.states(),
+      texts,
     }
   }
   const store = createStore<PageSnapshot>(derive())
@@ -216,7 +221,8 @@ export function createPage(options: {
       rejected = command.errors.length > 0 ? command : null
       render()
     } else {
-      const result = answerDrafts(command, drafts, null)
+      const refused = pictures.uploading() ? "A picture is still uploading." : null
+      const result = answerDrafts(command, drafts, refused)
       if (result) reply.receive({ v: 1, id: "page", type: "page.result", payload: result })
     }
   }
@@ -248,6 +254,17 @@ export function createPage(options: {
     closeFile() {
       own.close()
       files.close()
+    },
+    // Reads a stored text once; the snapshot holds it. A failed one is read again when asked.
+    loadText(name: string) {
+      if (fetching.has(name) || texts[name]) return
+      fetching.add(name)
+      const done = (text: string | null) => {
+        fetching.delete(name)
+        texts = { ...texts, [name]: text }
+        render()
+      }
+      void ports.transport.getAssetText(thread, name).then(done, () => done(null))
     },
     answerPictures: (block: BlockView, question?: string) => pictures.for(block, question),
     // Takes the view to a heading or footnote, opening the sections around it.

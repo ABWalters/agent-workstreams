@@ -178,3 +178,55 @@ test("a link to a heading opens the section around it", async () => {
   expect(page.getSnapshot().jump).toMatchObject({ block: "q", anchor: "q:two" })
   stop()
 })
+
+test("the composer cannot take drafts while an answer's picture uploads", async () => {
+  const { page, reply, posted } = setup({ uploadAsset: () => new Promise<string>(() => {}) })
+  const stop = page.start()
+  await settle()
+  page.pick(BLOCK, "yes", false)
+  page.answerPictures(BLOCK).addPicture({ uri: "file://a", base64: "a" })
+
+  await reply.send()
+  await settle()
+  expect(posted).toEqual([])
+  stop()
+})
+
+test("a removed question's failed upload no longer holds Send", async () => {
+  const ask = (id: string) => ({ id, question: id, multi: false, allowText: true, options: [] })
+  const group = (...ids: string[]) =>
+    ({
+      ...VIEW,
+      blocks: [{ ...BLOCK, kind: "Asks", interactive: { type: "asks", asks: ids.map(ask) } }],
+    }) as unknown as PageResponse
+  let view = group("a", "b")
+  const { page, reply } = setup({
+    getThread: async () => view,
+    uploadAsset: async () => {
+      throw new Error("too big")
+    },
+  })
+  const stop = page.start()
+  await settle()
+  page.answerPictures(page.getSnapshot().blocks[0] as BlockView, "b").addPicture({
+    uri: "file://a",
+    base64: "a",
+  })
+  await settle()
+  expect(reply.getSnapshot().page?.uploading).toBe(true)
+
+  view = group("a")
+  await page.refresh()
+  expect(reply.getSnapshot().page?.uploading).toBe(false)
+  stop()
+})
+
+test("a stored diff is read through the page", async () => {
+  const { page } = setup({ getAssetText: async () => "--- a/x" })
+  const stop = page.start()
+  await settle()
+  page.loadText("x.diff")
+  await settle()
+  expect(page.getSnapshot().texts["x.diff"]).toBe("--- a/x")
+  stop()
+})

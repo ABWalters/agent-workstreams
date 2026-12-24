@@ -37,7 +37,7 @@ export function Component({ node, draw }: { node: TreeNode; draw: Draw }) {
     case "Diff":
       return (
         <DiffFile
-          uri={attr("file") && asset(String(attr("file")))}
+          name={attr("file")}
           n={Number(attr("n") ?? 1)}
           title={attr("title")}
           fold={String(attr("fold") ?? "")
