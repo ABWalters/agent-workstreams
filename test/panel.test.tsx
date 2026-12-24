@@ -101,11 +101,11 @@ describe("the side panel", () => {
     expect(card?.getAttribute("href")).toBe("/panel/thread/maps?to=ses_a")
   })
 
-  test("has the You, Agent, Idle and Snoozed pills, scoped to the session", async () => {
+  test("has the You, Agent and Snoozed pills, scoped to the session", async () => {
     await open("ses_a")
     await shows("Offline maps")
     const tabs = () => [...container.querySelectorAll('[role="tab"]')].map((t) => t.textContent)
-    expect(tabs()).toEqual(["You1", "Agent0", "Idle0", "Snoozed1"])
+    expect(tabs()).toEqual(["You1", "Agent0", "Snoozed1"])
     dom.win.history.replaceState(null, "", "/panel?to=ses_a#snoozed")
     dom.win.dispatchEvent(new dom.win.Event("hashchange"))
     await shows("Battery drain")

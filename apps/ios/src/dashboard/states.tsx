@@ -49,7 +49,6 @@ export function Loading() {
 const EMPTY = {
   needs: "You get a notification when an agent asks something.",
   moving: "Nothing is with an agent.",
-  idle: "Nothing is idle.",
   snoozed: "Nothing is snoozed.",
   archived: "Nothing is archived.",
 }

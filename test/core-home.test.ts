@@ -5,6 +5,7 @@ import {
   createHttpTransport,
   createNotices,
   createShelfActions,
+  deriveHome,
   type Ports,
   parseRoute,
 } from "@threadwrangler/core"
@@ -102,12 +103,40 @@ describe("Home in the core", () => {
     done.thread.state = "finished"
     const home = await open(client([asking("seeds"), entry("frost"), done]))
     const state = home.getSnapshot()
-    expect(state.counts).toEqual({ needs: 1, moving: 1, idle: 1 })
+    expect(state.counts).toEqual({ needs: 1, moving: 1 })
     expect(state.brief).toBe("1 thing needs you.")
     expect(state.shown.map((e) => e.thread.id)).toEqual(["seeds"])
+    expect(state.finished.map((e) => e.thread.id)).toEqual(["done"])
     expect(home.getSnapshot()).toBe(state)
-    home.choose("idle")
-    expect(home.getSnapshot().shown.map((e) => e.thread.id)).toEqual(["done"])
+    home.choose("moving")
+    expect(home.getSnapshot().shown.map((e) => e.thread.id)).toEqual(["frost"])
+    expect(home.getSnapshot().finished).toEqual([])
+  })
+
+  test("finished threads sit under You, and never count as needing the user", () => {
+    const done = entry("done", { needsYou: 1, turn: { turn: "you", since: null } })
+    done.thread.state = "finished"
+    const state = deriveHome(
+      { home: [done, asking("seeds")], sessions: [], requests: [], away: [] } as HomeResponse,
+      [],
+      { tab: "needs", awayView: null },
+    )
+    expect(state.counts.needs).toBe(1)
+    expect(state.brief).toBe("1 thing needs you.")
+    expect(state.shown.map((e) => e.thread.id)).toEqual(["seeds"])
+    expect(state.finished.map((e) => e.thread.id)).toEqual(["done"])
+    expect(state.empty).toBe(false)
+  })
+
+  test("the Snoozed and Archived lists show no finished threads", () => {
+    const done = entry("done")
+    done.thread.state = "finished"
+    const state = deriveHome(
+      { home: [done], sessions: [], requests: [], away: [] } as HomeResponse,
+      [],
+      { tab: "needs", awayView: "archived" },
+    )
+    expect(state.finished).toEqual([])
   })
 
   test("the session filter narrows every group and is remembered", async () => {
@@ -145,6 +174,10 @@ describe("Home in the core", () => {
   test("the hash names the tab and the away list", () => {
     expect(parseRoute("#moving")).toEqual({ tab: "moving", awayView: null })
     expect(parseRoute("#snoozed")).toEqual({ tab: "needs", awayView: "snoozed" })
+  })
+
+  test("a hash from the removed Idle tab opens You", () => {
+    expect(parseRoute("#idle")).toEqual({ tab: "needs", awayView: null })
   })
 
   test("archiving offers an Undo, and a refusal is said instead", async () => {

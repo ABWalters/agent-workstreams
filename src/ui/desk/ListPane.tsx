@@ -4,7 +4,6 @@ import {
   backLine,
   backUnseen,
   clock,
-  deskList,
   deskRow,
   type HomeSnapshot,
   type HomeTab,
@@ -35,7 +34,6 @@ export function ListPane(props: {
   current?: string | null
   onHide: () => void
 }) {
-  const list = () => deskList(props.state)
   let rows: HTMLDivElement | undefined
   // The current row stays in sight as it moves.
   createEffect(
@@ -81,11 +79,17 @@ export function ListPane(props: {
             </div>
           )}
         </For>
-        <For each={list()}>
+        <For each={props.state.fresh.concat(props.state.shown)}>
           {(entry) => <Row entry={entry} current={props.current} reread={props.reread} />}
         </For>
+        <Show when={props.state.finished.length > 0}>
+          <h2 class="px-3 pt-3 pb-1 text-small font-medium text-muted-foreground">Finished</h2>
+          <For each={props.state.finished}>
+            {(entry) => <Row entry={entry} current={props.current} reread={props.reread} />}
+          </For>
+        </Show>
         <div class="px-3 pt-1">
-          <Show when={list().length === 0}>
+          <Show when={props.state.fresh.length + props.state.shown.length === 0}>
             <p class="py-4 text-small text-muted-foreground">
               {props.state.nothingHere ?? "Nothing here."}
             </p>

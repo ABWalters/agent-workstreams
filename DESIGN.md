@@ -94,9 +94,9 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
   the phone uses U4 (one latest line).
 - **Thread cards.** Each thread is a card: state tile, title, a status pill, and an outline
   needs-you badge pinned right; summary and time on the second row, latest note below. Home shows
-  one group at a time behind segmented pill tabs (Needs you · Moving · Idle), kept in the URL hash.
-  Idle is the finished work. A card never holds a question, option or Send: it links to the
-  thread, where questions are answered.
+  one group at a time behind segmented pill tabs (You · Agent), kept in the URL hash. Finished
+  threads sit at the bottom of You, under a "Finished" heading, and are not counted there. A card
+  never holds a question, option or Send: it links to the thread, where questions are answered.
 
 ## The desk (wide screens, web)
 

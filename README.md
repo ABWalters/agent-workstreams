@@ -48,7 +48,7 @@ Answers go back to the agent's OpenCode session.
   `images`, `svg`, `diagrams`). The server's instructions are a pointer to the skills and `help`.
   Results that show a thread carry its page URL (`THREADWRANGLER_PUBLIC_URL`).
 - **Side panel** at `/panel?to=<sessionID>`: Home for one session, 360 to 520 px wide, to keep beside
-  the chat. It has the You, Agent, Idle and Snoozed pills, opens pages inside itself, and its
+  the chat. It has the You, Agent and Snoozed pills, opens pages inside itself, and its
   composer starts a thread in that session. It follows the system's dark mode. An agent gets the
   address from the `panel_url` tool (OpenCode sends the session id it needs). The microphone works in
   a panel that is an iframe only if the host sets `allow="microphone"` on it, and the hub is served

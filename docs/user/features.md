@@ -64,6 +64,10 @@ sending a message to a known agent session. On a wide screen the list stays besi
 with keyboard shortcuts (`J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open
 the next).
 
+Home has two tabs. **You** holds the threads that need you, and **Agent** holds the ones an agent
+is working on. Finished threads sit at the bottom of You, under a "Finished" heading. They do not
+count toward the number of things that need you.
+
 Agents are asked to keep one thread per goal. A new goal gets a new thread that links the old
 one, and a finished goal's thread is finished. When a thread has changed a lot since its title
 was set, the agent is asked to rename it or start a new one.

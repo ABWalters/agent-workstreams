@@ -25,10 +25,12 @@ export function deskRow(entry: HomeEntry, now = Date.now()) {
   }
 }
 
-// The list as shown: asked-for threads not yet opened, then the open tab's.
-export const deskList = (home: Pick<HomeSnapshot, "fresh" | "shown">): HomeEntry[] => [
+// The list as shown, top to bottom: asked-for threads not yet opened, the open tab's, then the
+// Finished ones under the You tab. Keyboard steps follow this order.
+export const deskList = (home: Pick<HomeSnapshot, "fresh" | "shown" | "finished">): HomeEntry[] => [
   ...home.fresh,
   ...home.shown,
+  ...home.finished,
 ]
 
 // One step along the list, stopping at its ends. From outside it, the first row.

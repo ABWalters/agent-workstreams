@@ -1,4 +1,4 @@
-// Home: a brief headline, the threads behind pill tabs (needs you, moving, idle), and the
+// Home: a brief headline, the threads behind pill tabs (You, Agent), and the
 // Today rail with the latest note of each thread. A view over the core's Home controller
 // (packages/core/src/home.ts): what Home shows and does is decided there.
 
@@ -195,7 +195,7 @@ export function Tabs(props: {
   active: HomeTab | null
   counts: Record<HomeTab, number>
   onChoose: (tab: HomeTab) => void
-  // The side panel's fourth pill. Its other pills take short names, to fit 360 px.
+  // The side panel's fourth pill. Its tabs are short, so all of them fit 360 px.
   snoozed?: { count: number; on: boolean }
 }) {
   return (
@@ -213,7 +213,7 @@ export function Tabs(props: {
             onClick={() => props.onChoose(t.id)}
             class={pill(props.active === t.id, !!props.snoozed)}
           >
-            {props.snoozed ? SHORT[t.id] : t.label}
+            {t.label}
             <span class="tabular-nums text-muted-foreground">{props.counts[t.id]}</span>
           </button>
         )}
@@ -234,8 +234,6 @@ export function Tabs(props: {
     </div>
   )
 }
-
-const SHORT: Record<HomeTab, string> = { needs: "You", moving: "Agent", idle: "Idle" }
 
 const pill = (on: boolean, tight: boolean) =>
   `inline-flex h-8 shrink-0 items-center rounded-pill text-small font-medium cursor-pointer ${
@@ -258,13 +256,23 @@ function Cards(props: {
               props.state.tab === "needs" ? (
                 <NeedsEmpty moving={props.state.counts.moving} onChoose={props.onChoose} />
               ) : (
-                <p>{props.state.tab === "moving" ? "Nothing moving." : "Nothing idle."}</p>
+                <p>Nothing moving.</p>
               )
             }
           >
             <p class="break-words">{props.state.nothingHere}</p>
           </Show>
         </div>
+      </Show>
+      <Show when={props.state.finished.length > 0}>
+        <section class="mt-3 flex flex-col gap-2.5" aria-labelledby="finished-heading">
+          <h2 id="finished-heading" class="text-small font-medium text-muted-foreground">
+            Finished
+          </h2>
+          <For each={props.state.finished}>
+            {(entry) => <Row entry={entry} reread={props.reread} />}
+          </For>
+        </section>
       </Show>
     </div>
   )
