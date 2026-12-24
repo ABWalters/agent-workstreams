@@ -42,10 +42,19 @@ function useHeld(block: BlockView, mark: Mark | undefined) {
   })
 }
 
-export function MarkedBlock({ block, error }: { block: BlockView; error?: string }) {
+type Props = {
+  block: BlockView
+  error?: string
+  // A file's own mark in place of the page's; null is none.
+  mark?: Mark | null
+  readOnly?: boolean
+}
+
+export function MarkedBlock({ block, error, mark: own, readOnly }: Props) {
   const { page, snapshot, watch } = usePage()
   const finished = snapshot.view?.thread.state === "finished"
-  const mark = finished || block.work ? undefined : snapshot.changes.marks[block.id]
+  const found = own === undefined ? snapshot.changes.marks[block.id] : (own ?? undefined)
+  const mark = finished || block.work ? undefined : found
   const [asked, setAsked] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)
   const before = diffOpen ? mark?.before : undefined
@@ -53,7 +62,8 @@ export function MarkedBlock({ block, error }: { block: BlockView; error?: string
   const inline = diff && !diff.heavy ? diff.tree : undefined
   const apart = inline ? undefined : before
   const held = useHeld(block, mark)
-  const unread = !!mark && !mark.read && !held
+  // A file is read by leaving its reader, not by what is on screen.
+  const unread = own === undefined && !!mark && !mark.read && !held
   const ref = useRef<ViewInstance>(null)
   const count = useMemo(() => words(block.tree), [block.tree])
   useEffect(() => {
@@ -101,7 +111,7 @@ export function MarkedBlock({ block, error }: { block: BlockView; error?: string
           <T style={[type.caption, type.bold, styles.now]}>Now</T>
         </View>
       ) : null}
-      <Block block={block} shownTree={inline} {...(error ? { error } : {})} />
+      <Block block={block} shownTree={inline} readOnly={readOnly} {...(error ? { error } : {})} />
       {diffOpen && mark?.since ? (
         <T style={[type.caption, type.muted]}>
           Compared with what you last read,{" "}

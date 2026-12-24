@@ -35,9 +35,12 @@ type Props = {
   shownTree?: TreeNode | undefined
   // A block as it was: only read.
   old?: boolean
+  // A file that takes no comments.
+  readOnly?: boolean | undefined
 }
 
-export const Block = memo(function Block({ block, error, shownTree, old }: Props) {
+export const Block = memo(function Block(props: Props) {
+  const { block, error, shownTree, old } = props
   const draw: Draw = (node: TreeNode) => {
     const { interactive } = block
     const n = pageNode(node)
@@ -109,7 +112,8 @@ export const Block = memo(function Block({ block, error, shownTree, old }: Props
     parts,
     layout: blockNotes(block, pending, parts.values()),
     commented: commentedAnchors(block, pending, compose),
-    readOnly: !!old || snapshot.view?.thread.state === "finished" || !!block.work,
+    readOnly:
+      !!old || !!props.readOnly || snapshot.view?.thread.state === "finished" || !!block.work,
     ...(byHeading ? { sections: { byHeading, state, set } } : {}),
   }
   const tree = <Nodes nodes={shown.children ?? []} draw={draw} />

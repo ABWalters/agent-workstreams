@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import type { FileEntry } from "@threadwrangler/contract"
 import {
   canOpenOutside,
   decide,
@@ -6,6 +7,7 @@ import {
   pushPath,
   threadFromLink,
 } from "../src/logic/links.ts"
+import { follow } from "../src/page/links.ts"
 
 const HUB = "https://hub.example.com"
 
@@ -54,6 +56,21 @@ describe("navigation", () => {
     expect(decide(`${HUB}/api/uploads/a.html`, false, HUB)).toBe("allow")
     expect(decide("https://evil.test/", false, HUB)).toBe("deny")
     expect(decide("mailto:a@example.com", false, HUB)).toBe("deny")
+  })
+})
+
+describe("a link on a native page", () => {
+  const files = [{ id: "file:0123456789ab", path: "docs/plans/a.md" }] as FileEntry[]
+  const to = (url: string, from?: string) => follow(url, HUB, "a", files, from)
+
+  test("an attached file opens in the reader, from the page or from another file", () => {
+    const file = { to: "file", id: "file:0123456789ab" } as const
+    expect(to("docs/plans/a.md")).toEqual(file)
+    expect(to("../plans/a.md#top", "docs/decisions/b.md")).toEqual(file)
+  })
+  test("a relative link inside a file that is not attached goes nowhere", () => {
+    expect(to("other.md", "docs/plans/a.md")).toEqual({ to: "nowhere" })
+    expect(to("https://example.com/", "docs/plans/a.md").to).toBe("outside")
   })
 })
 

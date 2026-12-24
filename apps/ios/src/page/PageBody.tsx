@@ -1,16 +1,22 @@
 // The page from its title down: status, the Sent or Finished card, and the blocks. Blocks that need
 // nothing fold away while a send waits and on a finished page.
 import { displayStatus, sentPhase } from "@threadwrangler/contract"
-import { clock, foldSegments, type PageSnapshot, pendingCount } from "@threadwrangler/core"
+import {
+  clock,
+  foldSegments,
+  type PageSnapshot,
+  pendingCount,
+  unmentioned,
+} from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Pill, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
+import { FileRows } from "./FileRows.tsx"
 import { MarkedBlock } from "./Marked.tsx"
 import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
 import { type } from "./text.ts"
-import { OpenWeb } from "./Unbuilt.tsx"
 import { WorkHead } from "./Work.tsx"
 
 type Props = {
@@ -46,7 +52,7 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
     blocks.filter((b) => b.id !== "finished"),
     (b) => !finished && (pendingCount(b) > 0 || !!b.work),
   )
-  const otherFiles = view.files ?? []
+  const otherFiles = unmentioned(view.blocks, view.files ?? [])
   const removed = Object.values(snapshot.changes.marks).filter((m) => m.kind === "removed")
   // Removed blocks share a line after the block they followed; null is the top of the page.
   const removedAfter = (after: string | null) => {
@@ -156,7 +162,12 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
       )}
       {finished && earlier}
       {otherFiles.length > 0 && (
-        <OpenWeb what="Attached files" about={otherFiles.map((f) => f.path).join("\n")} />
+        <View style={styles.block}>
+          <T accessibilityRole="header" style={type.strong}>
+            Other files
+          </T>
+          <FileRows files={otherFiles} />
+        </View>
       )}
     </>
   )

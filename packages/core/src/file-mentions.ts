@@ -112,3 +112,15 @@ export function mentioned(node: TreeNode, look: Lookup, into = new Set<string>()
   for (const child of node.children ?? []) mentioned(child, look, into)
   return into
 }
+
+// The files no block's text names, which are listed at the end of the page.
+export function unmentioned(blocks: { tree: TreeNode }[], files: FileEntry[]): FileEntry[] {
+  const named = new Set<string>()
+  for (const block of blocks) mentioned(block.tree, { files, base: "" }, named)
+  return files.filter((f) => !named.has(f.id))
+}
+
+// How a file's relative links are read: from its own folder.
+export function lookupIn(files: FileEntry[], path: string): Lookup {
+  return { files, base: path.slice(0, path.lastIndexOf("/") + 1), inFile: true }
+}

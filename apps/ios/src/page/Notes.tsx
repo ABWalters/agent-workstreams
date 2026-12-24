@@ -1,7 +1,8 @@
 // The comments at one place: a count that opens them, then the comments, the pending comments and a
 // way to add one more.
 import { partKey } from "@threadwrangler/contract"
-import { Pressable, StyleSheet, View } from "react-native"
+import { useEffect, useRef } from "react"
+import { Pressable, StyleSheet, View, type ViewInstance } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { CommentEntry, PendingComment } from "./CommentEntry.tsx"
@@ -12,7 +13,15 @@ import { type } from "./text.ts"
 // `at` is the piece's key, or null for the block itself; `anchor` is what a new comment there gets.
 export function Notes({ at, anchor }: { at: string | null; anchor?: string }) {
   const notes = useNotes()
-  const { page, snapshot } = usePage()
+  const { page, snapshot, bring } = usePage()
+  const ref = useRef<ViewInstance>(null)
+  const here = snapshot.drafts.compose ?? snapshot.open
+  const open = !!notes && here?.block === notes.block.id && notes.layout.placeOf(here) === at
+  const jump = notes && snapshot.jump?.block === notes.block.id ? snapshot.jump.n : null
+  // A pending comment was asked for: an open file scrolls to where it is.
+  useEffect(() => {
+    if (jump !== null && open) bring?.(ref.current)
+  }, [jump, open])
   if (!notes) return null
   const { block, layout, readOnly } = notes
   const comments = layout.commentsAt(at)
@@ -20,13 +29,11 @@ export function Notes({ at, anchor }: { at: string | null; anchor?: string }) {
   const total = comments.length + fresh.length
   if (total === 0) return null
   const waiting = fresh.length + comments.flatMap(layout.repliesTo).length
-  const here = snapshot.drafts.compose ?? snapshot.open
-  const open = here?.block === block.id && layout.placeOf(here) === at
   const quiet = waiting === 0 && comments.every((t) => t.status === "resolved")
   const lead = [...notes.parts.values()].find((p) => partKey(p.anchor) === at && at)?.lead
   const editing = snapshot.drafts.compose?.editing
   return (
-    <View>
+    <View ref={ref} collapsable={false}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}

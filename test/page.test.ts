@@ -1,7 +1,13 @@
 // The page controller against a fake hub: an answer picked on a page leaves with the composer's Send,
 // counts as answered while it is held, and comes back on Undo.
 import { expect, test } from "bun:test"
-import type { BatchItem, BlockView, PageResponse } from "@threadwrangler/contract"
+import type {
+  BatchItem,
+  BlockView,
+  FileDetail,
+  PageResponse,
+  PageState,
+} from "@threadwrangler/contract"
 import { createPage, createReply, type TransportPort } from "@threadwrangler/core"
 
 const BLOCK: BlockView = {
@@ -37,7 +43,7 @@ const VIEW = {
 
 const settle = () => new Promise((done) => setTimeout(done, 10))
 
-function setup() {
+function setup(over: Record<string, unknown> = {}) {
   const kept = new Map<string, string>()
   const posted: BatchItem[][] = []
   const transport = {
@@ -47,6 +53,7 @@ function setup() {
       return { batch: "b", holdUntil: "", holdMs: 60_000 }
     },
     undoBatch: async () => {},
+    ...over,
   } as unknown as TransportPort
   const ports = {
     storage: {
@@ -104,5 +111,30 @@ test("a step left out, a ticked action and a decided message are counted for the
   page.toggleDone(BLOCK)
   page.setMessage(BLOCK, null)
   expect(reply.getSnapshot().page?.counts).toMatchObject({ done: 0, approvals: 0 })
+  stop()
+})
+
+test("an open file takes comments, and leaving it marks it read", async () => {
+  const file = { id: "file:0123456789ab", path: "plan.md", version: 2, unread: "updated" }
+  const read: unknown[] = []
+  const block = { ...BLOCK, id: file.id, kind: "Markdown", interactive: null }
+  const { page, posted } = setup({
+    getThread: async () => ({ ...VIEW, files: [file] }) as unknown as PageResponse,
+    getFile: async () => ({ file, block }) as unknown as FileDetail,
+    markFileRead: async (...args: unknown[]) => void read.push(args),
+  })
+  const stop = page.start()
+  await settle()
+
+  page.openFile(file.id)
+  await settle()
+  page.comments.tap(block as BlockView, undefined, "the words")
+  expect(page.getSnapshot().drafts.compose?.block).toBe(file.id)
+  page.comments.close()
+  page.comments.start(block as BlockView, "words")
+  page.closeFile()
+  expect(page.getSnapshot().file).toBeNull()
+  expect(read).toEqual([["w", file.id, 2]])
+  expect(posted).toEqual([])
   stop()
 })

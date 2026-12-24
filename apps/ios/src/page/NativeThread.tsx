@@ -26,6 +26,7 @@ import { ChangesPill } from "./ChangesPill.tsx"
 import { Page } from "./context.ts"
 import { follow } from "./links.ts"
 import { PageBody } from "./PageBody.tsx"
+import { Reader } from "./Reader.tsx"
 import { useReading } from "./use-reading.ts"
 
 type Props = {
@@ -34,9 +35,11 @@ type Props = {
   onHome: () => void
   onPage: (id: string) => void
   onWeb: () => void
+  // Given where the app has a bar to hide while a file is read.
+  onReading?: (reading: boolean) => void
 }
 
-export function NativeThread({ id, title, onHome, onPage, onWeb }: Props) {
+export function NativeThread({ id, title, onHome, onPage, onWeb, onReading }: Props) {
   const hub = useHub()
   const reply = hub.reply(id)
   const page = useMemo(
@@ -92,9 +95,16 @@ export function NativeThread({ id, title, onHome, onPage, onWeb }: Props) {
     go()
   }, [jump, go])
 
-  const link = (url: string) => {
-    const target = follow(url, hub.origin, id, snapshot.view?.files ?? [])
-    if (target.to === "web") onWeb()
+  const attached = snapshot.view?.files ?? []
+  const file = snapshot.file
+  const reading = !!file
+  useEffect(() => {
+    onReading?.(reading)
+    return () => onReading?.(false)
+  }, [reading, onReading])
+  const link = (url: string, from?: string) => {
+    const target = follow(url, hub.origin, id, attached, from)
+    if (target.to === "file") page.openFile(target.id)
     else if (target.to === "home") onHome()
     else if (target.to === "page") onPage(target.id)
     else if (target.to === "outside") {
@@ -114,6 +124,21 @@ export function NativeThread({ id, title, onHome, onPage, onWeb }: Props) {
   const frame = useRef<ViewInstance>(null)
   const tapped = useRef<ViewInstance | null>(null)
   const offset = useRef(0)
+  // An open file has its own scroll, over the page's, which keeps its place.
+  const fileScroll = useRef<ScrollViewInstance>(null)
+  const fileOffset = useRef(0)
+  const fileId = file?.id
+  useEffect(() => {
+    fileOffset.current = 0
+  }, [fileId])
+  const bring = useCallback((target: ViewInstance | null) => {
+    target?.measureInWindow((_x, y) => {
+      frame.current?.measureInWindow((_fx, top) => {
+        const to = fileOffset.current + y - top - 120
+        fileScroll.current?.scrollTo({ y: Math.max(0, to), animated: true })
+      })
+    })
+  }, [])
   const reveal = useCallback((target: ViewInstance | null) => {
     tapped.current = target
   }, [])
@@ -124,12 +149,13 @@ export function NativeThread({ id, title, onHome, onPage, onWeb }: Props) {
       tapped.current?.measureInWindow((_x, y, _w, height) => {
         frame.current?.measureInWindow((_fx, top, _fw, tall) => {
           const over = y + height - (top + tall - 8)
-          if (over > 0) scroll.current?.scrollTo({ y: offset.current + over, animated: true })
+          const [list, at] = fileId ? [fileScroll, fileOffset] : [scroll, offset]
+          if (over > 0) list.current?.scrollTo({ y: at.current + over, animated: true })
         })
       })
     }, 350)
     return () => clearTimeout(later)
-  }, [boxKey, bottom])
+  }, [boxKey, bottom, fileId])
   // An earlier version of the page, read in place of it.
   const [archive, setArchive] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(false)
@@ -146,7 +172,11 @@ export function NativeThread({ id, title, onHome, onPage, onWeb }: Props) {
       return () => setFocused(false)
     }, []),
   )
-  const watch = useReading(page, frame, !focused || covered || listOpen || !!box || !!archive)
+  const watch = useReading(
+    page,
+    frame,
+    !focused || covered || listOpen || !!box || !!archive || reading,
+  )
   // The first unread change below the top of the screen, else the first of all.
   const next = () => {
     const at = snapshot.changes.unread
@@ -159,7 +189,21 @@ export function NativeThread({ id, title, onHome, onPage, onWeb }: Props) {
     if (target) page.show(target.id)
   }
   return (
-    <Page.Provider value={{ page, snapshot, link, asset, web: onWeb, reveal, screenReader, watch }}>
+    <Page.Provider
+      value={{
+        page,
+        snapshot,
+        link,
+        look: { files: attached, base: "" },
+        openFile: page.openFile,
+        origin: hub.origin,
+        asset,
+        web: onWeb,
+        reveal,
+        screenReader,
+        watch,
+      }}
+    >
       <View style={styles.page}>
         <View
           ref={frame}
@@ -176,6 +220,7 @@ export function NativeThread({ id, title, onHome, onPage, onWeb }: Props) {
               wanted.current = null
             }}
             contentContainerStyle={styles.content}
+            accessibilityElementsHidden={reading}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
             automaticallyAdjustKeyboardInsets={typing}
@@ -189,8 +234,19 @@ export function NativeThread({ id, title, onHome, onPage, onWeb }: Props) {
               <PageBody snapshot={snapshot} onPlace={onPlace} onArchive={setArchive} />
             )}
           </ScrollView>
-          {!archive && !box && keyboard === 0 && (
+          {!archive && !reading && !box && keyboard === 0 && (
             <ChangesPill snapshot={snapshot} open={listOpen} onOpen={setListOpen} onNext={next} />
+          )}
+          {file && (
+            <Reader
+              open={file}
+              top={onReading ? insets.top : 0}
+              scroll={fileScroll}
+              onScroll={(y) => {
+                fileOffset.current = y
+              }}
+              bring={bring}
+            />
           )}
           {covered && (
             <PageLoader

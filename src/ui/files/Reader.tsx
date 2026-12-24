@@ -1,6 +1,7 @@
 // The full-screen reader: one attached file over everything, the window scrolling it. Markdown and
 // text render through the page's own block, so comments, comments and change marks work as there.
 import type { FileDetail, FileEntry, TreeNode } from "@threadwrangler/contract"
+import { FILE_KIND, fileMark, fileNotice, lookupIn } from "@threadwrangler/core"
 import {
   createMemo,
   createSignal,
@@ -14,7 +15,6 @@ import {
 import { Portal } from "solid-js/web"
 import type { Actions } from "../actions.ts"
 import { BlockFrame } from "../BlockFrame.tsx"
-import type { Mark } from "../changes.ts"
 import { Sheet } from "../components/Sheet.tsx"
 import { clock } from "../components/Updates.tsx"
 import { Icon } from "../components/ui.tsx"
@@ -23,7 +23,6 @@ import { revealElement } from "../reveal.ts"
 import type { PageUi } from "../target.ts"
 import { createFileDetail, rawUrl } from "./detail.ts"
 import { FileRows, FilesContext } from "./FileRows.tsx"
-import { KIND, notice } from "./words.ts"
 
 type Props = {
   thread: string
@@ -69,11 +68,7 @@ export function Reader(props: Props) {
     onCleanup(() => document.removeEventListener("keydown", onKey))
   })
   // Links inside a file are written from its own folder.
-  const look = () => {
-    const path = entry()?.path ?? ""
-    const base = path.slice(0, path.lastIndexOf("/") + 1)
-    return { files: props.files, base, inFile: true }
-  }
+  const look = () => lookupIn(props.files, entry()?.path ?? "")
   const open = (id: string) => page?.open(id)
   const pick = (id: string) => {
     setList(false)
@@ -136,7 +131,7 @@ export function Reader(props: Props) {
             {(file) => (
               <>
                 <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-caption text-muted-foreground">
-                  <span>{KIND[file().kind]}</span>
+                  <span>{FILE_KIND[file().kind]}</span>
                   <Show when={file().state === "ok"}>
                     <span>Updated {clock(file().changedAt)}</span>
                   </Show>
@@ -145,7 +140,7 @@ export function Reader(props: Props) {
                   </Show>
                   <code class="min-w-0 break-all">{file().path}</code>
                 </p>
-                <Show when={notice(file())}>
+                <Show when={fileNotice(file())}>
                   {(n) => (
                     <p class="mt-3 rounded-md bg-muted px-3 py-2 text-small" role="status">
                       <b>{n().head}</b> {n().rest}
@@ -180,12 +175,6 @@ export function Reader(props: Props) {
 function Body(props: Props & { detail: FileDetail }) {
   const file = () => props.detail.file
   const src = () => rawUrl(props.thread, file().id, file().version)
-  const mark = (): Mark | undefined => {
-    const before = props.detail.before
-    if (!before) return undefined
-    const { id, version } = file()
-    return { id, version, kind: "updated", read: false, badge: "shown", before }
-  }
   return (
     <Show
       when={props.detail.block}
@@ -211,7 +200,7 @@ function Body(props: Props & { detail: FileDetail }) {
             ui={props.ui}
             coarse={props.coarse}
             shellBox={props.shellBox}
-            mark={mark()}
+            mark={fileMark(props.detail)}
             readOnly={props.finished || file().format !== "markdown" || file().state === "deleted"}
           />
         </div>

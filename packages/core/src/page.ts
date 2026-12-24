@@ -4,6 +4,7 @@
 import {
   type BlockView,
   fingerprintOf,
+  isFileId,
   type PageCommand,
   type PageResponse,
   type SentSend,
@@ -20,6 +21,7 @@ import { createOpening } from "./opening.ts"
 import { withAnswered, withOutgoing } from "./outgoing.ts"
 import { answerDrafts } from "./page-commands.ts"
 import { createPageComments } from "./page-comments.ts"
+import { createPageFiles, type OpenFile } from "./page-files.ts"
 import { pageState } from "./page-state.ts"
 import type { Ports } from "./ports.ts"
 import type { Reply } from "./reply.ts"
@@ -46,6 +48,8 @@ export type PageSnapshot = {
   changes: ChangesSnapshot
   // The closed sections.
   folds: Closed
+  // The file the reader shows over the page.
+  file: OpenFile | null
 }
 
 const NO_PROBLEMS = { blocks: {}, general: [] }
@@ -74,11 +78,22 @@ export function createPage(options: {
   let comments: ReturnType<typeof createPageComments> | undefined
   const changes = createChanges((request) => ports.transport.postReads(thread, request))
   const folds = createFolds(ports.storage, thread)
+  const files = createPageFiles({
+    thread,
+    transport: ports.transport,
+    changed: () => render(),
+    marked: () => void read(),
+  })
+  // Everything a comment can be on: the page's blocks and the open file.
+  const commentable = (blocks: BlockView[]) => {
+    const file = files.block()
+    return file ? [...blocks, file] : blocks
+  }
 
   const derive = (): PageSnapshot => {
     const sends = withOutgoing(view?.sends ?? [], reply.sender.getSnapshot())
     const blocks = withAnswered(view?.blocks ?? [], sends)
-    const shown = new Set(blocks.map((b) => b.id))
+    const shown = new Set(commentable(blocks).map((b) => b.id))
     const problems = { blocks: {} as Record<string, string>, general: [] as string[] }
     for (const e of rejected?.errors ?? []) {
       const block = rejected?.items[e.index]?.block
@@ -95,6 +110,7 @@ export function createPage(options: {
       open: comments?.open() ?? null,
       changes: changes.getSnapshot(),
       folds: folds.getSnapshot(),
+      file: files.shown(),
     }
   }
   const store = createStore<PageSnapshot>(derive())
@@ -134,11 +150,16 @@ export function createPage(options: {
   }
   comments = createPageComments({
     drafts,
-    blocks: () => store.getSnapshot().blocks,
+    blocks: () => commentable(store.getSnapshot().blocks),
     finished: () => view?.thread.state === "finished",
     box: (box) => reply.receive({ v: 1, id: "page", type: "comment.box", payload: { box } }),
     changed: (block) => {
-      if (block) jump = { block, n: (jump?.n ?? 0) + 1 }
+      // A pending comment may be on a file, or on the page under the open one.
+      if (block) {
+        jump = { block, n: (jump?.n ?? 0) + 1 }
+        if (isFileId(block)) files.open(block)
+        else files.close()
+      }
       render()
     },
   })
@@ -157,6 +178,7 @@ export function createPage(options: {
       changes.server(fresh.changes)
       changes.open(fresh.changes, fresh.thread.state === "finished")
       render()
+      files.refresh()
       opening.arrived()
     } catch {
       // A failed first read is the loader's to show; a failed re-read keeps the page as it is.
@@ -203,6 +225,15 @@ export function createPage(options: {
       jump = { block, n: (jump?.n ?? 0) + 1 }
       render()
     },
+    // Reads an attached file over the page. A box nothing was typed in does not follow.
+    openFile(id: string) {
+      own.close()
+      files.open(id)
+    },
+    closeFile() {
+      own.close()
+      files.close()
+    },
     // An earlier version of the page, read only.
     archive: (id: string) => ports.transport.getArchive(thread, id),
     resolve(comment: string, resolved: boolean) {
@@ -241,6 +272,7 @@ export function createPage(options: {
       render()
       void read()
       return () => {
+        files.leave()
         started = false
         reads++
         offDrafts()

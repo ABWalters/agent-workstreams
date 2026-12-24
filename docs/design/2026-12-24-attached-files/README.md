@@ -15,3 +15,5 @@ Where the build differs from the board:
 - A comment on a file goes out of date when its quoted words leave the file.
 - In the iPhone app the reader draws its own top bar; the app hides its bar while a file is open.
 - A PDF opens in the browser's own viewer from a link in the reader.
+- On the iOS app's native page, the composer stays under the reader and its Send takes the comments,
+  an unread file named in a sentence has a dot after its title, and there is no outline.

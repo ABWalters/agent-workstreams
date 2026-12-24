@@ -1,13 +1,20 @@
 // What every drawn node needs from the page around it.
-import type { PageController, PageSnapshot } from "@threadwrangler/core"
+import type { Lookup, PageController, PageSnapshot } from "@threadwrangler/core"
 import { createContext, useContext } from "react"
 import type { ViewInstance } from "react-native"
 
 export type PageContext = {
   page: PageController
   snapshot: PageSnapshot
-  // Follows a link of the page.
-  link: (url: string) => void
+  // Follows a link of the page, or of a file at `from`.
+  link: (url: string, from?: string) => void
+  // The attached files the drawn text may name, and how to read one.
+  look: Lookup
+  openFile: (id: string) => void
+  // The hub's address.
+  origin: string
+  // Scrolls the open file to something in it. The page scrolls by block instead.
+  bring?: (target: ViewInstance | null) => void
   // The address of a picture or page the hub stored for this thread.
   asset: (name: string) => string
   // Opens the hub's web page, which draws everything.

@@ -2,6 +2,7 @@
 import type {
   ArchiveView,
   BatchItem,
+  FileDetail,
   HomeResponse,
   KnownSession,
   PageResponse,
@@ -91,6 +92,11 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
   return {
     getHome: () => get<HomeResponse>("/api/home"),
     getThread: (id: string) => get<PageResponse>(`/api/threads/${encodeURIComponent(id)}`),
+    getFile: (thread: string, file: string) =>
+      get<FileDetail>(`/api/threads/${part(thread)}/files/${part(file)}`),
+    markFileRead: async (thread: string, file: string, version: number): Promise<void> => {
+      await call(`/api/threads/${part(thread)}/files/${part(file)}/read`, "POST", { version })
+    },
     // Throws an ApiError 404 on a hub from before Settings.
     getSettings: () => settings("/api/settings", "GET"),
     patchSettings: (patch: SettingsPatch) => settings("/api/settings", "PATCH", patch),

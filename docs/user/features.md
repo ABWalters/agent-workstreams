@@ -78,8 +78,9 @@ appeared after 15 minutes, so you can try again.
 
 Settings → **Native page** makes the app draw a thread itself instead of showing the web page.
 It is off until you turn it on. It draws a page's text, code, diffs, diagrams, pictures, previews
-and cards, with Send and Undo. Attached files, and a diff kept as a file, show **Open web version**,
-which shows the web page for that visit. Tap a paragraph, list item, card or a code line's number to
+and cards, with Send and Undo. Attached files open in a full-screen reader, where you can comment on
+Markdown; its comments leave with the composer's Send. A diff kept as a file shows **Open web
+version**, which shows the web page for that visit. Tap a paragraph, list item, card or a code line's number to
 comment on it. With VoiceOver, each piece has its own comment button. Sections close, changes are
 marked and can be read back, and earlier versions of the page open in the app. In your own build,
 select words in a paragraph to **Comment** on them or **Quote in reply**. Expo Go cannot do this.
