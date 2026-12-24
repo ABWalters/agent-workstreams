@@ -2,8 +2,8 @@
 // without rendering. Times are local, as the rest of the viewer shows them.
 
 import type { BlockView, Option, Response } from "@status-hub/contract"
+import { anchorLabel } from "@status-hub/contract"
 import { clock } from "@status-hub/core"
-import { anchorLabel } from "../shared/anchor.ts"
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE

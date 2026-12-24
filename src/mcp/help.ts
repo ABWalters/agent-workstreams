@@ -3,7 +3,7 @@
 // rule change that breaks an example fails the build. The length limits come from mdx/limits.ts.
 
 import { LIMITS } from "@status-hub/pages/limits"
-import { OUTDATED_REVISIONS } from "../hub/outdated.ts"
+import { OUTDATED_REVISIONS } from "@status-hub/rules"
 
 import { LISTEN_STEPS } from "./listen.ts"
 

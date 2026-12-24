@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { anchorLabel, validAnchor } from "@status-hub/contract"
 import { diffModel, patchText } from "@status-hub/pages/code-model"
 import { describeBlock } from "@status-hub/pages/mdx"
 import { Window } from "happy-dom"
-import { anchorLabel, validAnchor } from "../src/shared/anchor.ts"
 import { tempHub } from "./support.ts"
 
 const win = new Window({ url: "http://hub.test/w/ws" })

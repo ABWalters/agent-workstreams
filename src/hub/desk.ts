@@ -4,25 +4,17 @@
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import type { Holder, KnownSession, RequestView, SessionsResponse } from "@status-hub/contract"
-import { HubError } from "@status-hub/rules"
-import { IMAGE_NAME, imageList } from "../shared/images.ts"
-import { storeUpload } from "./assets.ts"
-import type { RootOf } from "./owner.ts"
-import { type RequestChange, type RequestRecord, Requests } from "./requests.ts"
+import { IMAGE_NAME, imageList } from "@status-hub/contract"
+import { type DeskDeps, HubError, storeUpload } from "@status-hub/rules"
+import { saveTo } from "./assets.ts"
+import { type RequestRecord, Requests } from "./requests.ts"
 import { SessionBook, type SessionProbe } from "./sessions.ts"
 import type { Waker } from "./wake.ts"
 
-export type DeskOptions = {
+export type DeskOptions = DeskDeps & {
   root: string
   wake: Waker
-  holdMs: () => number
-  graceMs: number
   probe: SessionProbe
-  roots: RootOf
-  now: () => Date
-  emit: (change: RequestChange) => void
-  // The owner and holder of every workstream page.
-  pages: () => { owner: string | null; holder: Holder | null | undefined }[]
 }
 
 const ROOT_RETRY_MS = 60 * 1000
@@ -123,7 +115,7 @@ export class Desk {
 
   // A picture uploaded for a request: there is no workstream to hold it yet, so it waits here.
   putUpload(name: string, base64: string): string {
-    return storeUpload(join(this.options.root, "_uploads"), name, base64)
+    return storeUpload(saveTo(join(this.options.root, "_uploads")), name, base64)
   }
 
   uploadPath(name: string): string | undefined {

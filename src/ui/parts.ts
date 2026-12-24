@@ -3,7 +3,7 @@
 // stored tree. A block with one piece has none: the block itself is the target.
 
 import type { TreeNode } from "@status-hub/contract"
-import { type PartKind, partAnchor } from "../shared/anchor.ts"
+import { type PartKind, partAnchor } from "@status-hub/contract"
 
 export type Part = {
   // The anchor a comment on this piece carries, with the heading it sits under.

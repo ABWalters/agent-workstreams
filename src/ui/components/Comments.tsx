@@ -2,8 +2,8 @@
 // pending comments held as drafts (dashed), and the sent thread with the server's own record.
 
 import type { Thread } from "@status-hub/contract"
+import { anchorLabel } from "@status-hub/contract"
 import { createSignal, For, Show } from "solid-js"
-import { anchorLabel } from "../../shared/anchor.ts"
 import type { CommentDraft } from "../drafts.ts"
 import { Composer } from "./Composer.tsx"
 import { Pictures } from "./Pictures.tsx"

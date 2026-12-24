@@ -1,6 +1,6 @@
 // Every way the app is told where to go, and every URL the web view wants to load. Pure, so it is
 // tested without a device.
-import { isWorkstreamId } from "../../../../packages/contract/src/ids.ts"
+import { isWorkstreamId } from "@status-hub/contract"
 
 // The hub address as typed: https only (the microphone and iOS both want it), origin only.
 export function parseHubAddress(input: string): string | null {

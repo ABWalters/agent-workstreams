@@ -2,11 +2,15 @@
 // not at all. Pure: the hub passes in how to look up a block and whether it is already answered.
 
 import type { AskSpec, BatchItem, Interactive, StepSpec } from "@status-hub/contract"
-import { storedAnswerKey } from "@status-hub/contract"
+import {
+  anchorLabel,
+  imageList,
+  imagesNote,
+  storedAnswerKey,
+  validAnchor,
+} from "@status-hub/contract"
 import { actionFingerprint, askFingerprint } from "@status-hub/pages/fingerprint"
-import { BatchError } from "@status-hub/rules"
-import { anchorLabel, validAnchor } from "../shared/anchor.ts"
-import { imageList, imagesNote } from "../shared/images.ts"
+import { BatchError } from "../errors.ts"
 
 export const MAX_TEXT = 4000
 

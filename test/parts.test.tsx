@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
 import type { BlockView, Thread, TreeNode } from "@status-hub/contract"
-import { anchorLabel, validAnchor } from "../src/shared/anchor.ts"
+import { anchorLabel, validAnchor } from "@status-hub/contract"
 import { partsOf } from "../src/ui/parts.ts"
 import { installDom } from "../testing/dom.ts"
 

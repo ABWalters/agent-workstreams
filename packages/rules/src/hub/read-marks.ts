@@ -12,7 +12,7 @@ import type {
   ReadRequest,
 } from "@status-hub/contract"
 import { describeBlock } from "@status-hub/pages/mdx"
-import type { ReadRecord, Snapshot } from "../store/reads.ts"
+import type { ReadRecord, Snapshot } from "./ports.ts"
 
 // Bounds on the text kept beyond the page itself (the page has its own size limits).
 export const MAX_REMOVED = 40

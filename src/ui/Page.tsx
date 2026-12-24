@@ -1,5 +1,12 @@
 import type { BatchItem, BlockView, SentSend } from "@status-hub/contract"
-import { displayStatus, newBatchId } from "@status-hub/contract"
+import {
+  displayStatus,
+  newBatchId,
+  pendingSends,
+  replied,
+  type SentPhase,
+  sentPhase,
+} from "@status-hub/contract"
 import {
   attentionItems,
   composerModel,
@@ -30,7 +37,6 @@ import {
   onMount,
   Show,
 } from "solid-js"
-import { pendingSends, replied, type SentPhase, sentPhase } from "../shared/sent.ts"
 import { pageActions, pendingCount } from "./actions.ts"
 import {
   BatchRejected,

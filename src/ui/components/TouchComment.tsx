@@ -4,8 +4,8 @@
 // comments go with the page's one Send.
 
 import type { BlockView, Thread } from "@status-hub/contract"
+import { anchorLabel } from "@status-hub/contract"
 import { createSignal, For, Show } from "solid-js"
-import { anchorLabel } from "../../shared/anchor.ts"
 import type { CommentDraft, Drafts } from "../drafts.ts"
 import { quoteInReply } from "../quote.ts"
 import type { PageUi, Target } from "../target.ts"

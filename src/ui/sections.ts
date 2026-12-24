@@ -2,7 +2,7 @@
 // heading of the same or a higher level. A section never leaves its block. Pure over the stored tree.
 
 import type { BlockView, TreeNode } from "@status-hub/contract"
-import { partKey } from "../shared/anchor.ts"
+import { partKey } from "@status-hub/contract"
 import type { Part } from "./parts.ts"
 
 export type Section = {

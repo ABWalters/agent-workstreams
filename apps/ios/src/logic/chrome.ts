@@ -1,7 +1,7 @@
 // The hub's page inside the app shows its content only: the app draws the bars, menus and composer,
 // and every link to another part of the hub becomes native navigation.
 
-import { isWorkstreamId } from "../../../../packages/contract/src/ids.ts"
+import { isWorkstreamId } from "@status-hub/contract"
 import { FILTER_KEY } from "../../../../packages/core/src/session-filter.ts"
 import { toUrl } from "./links.ts"
 

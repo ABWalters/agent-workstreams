@@ -1,10 +1,11 @@
 // One workstream on a narrow screen: a native bar over the hub's page. A wide screen shows it
 // beside the list instead.
+
+import { isWorkstreamId } from "@status-hub/contract"
 import { seeBack } from "@status-hub/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import { StyleSheet, View } from "react-native"
-import { isWorkstreamId } from "../../../../../packages/contract/src/ids.ts"
 import { pageMenu } from "../../dashboard/actions.ts"
 import { Snack } from "../../dashboard/Snack.tsx"
 import { useWide } from "../../dashboard/useWide.ts"

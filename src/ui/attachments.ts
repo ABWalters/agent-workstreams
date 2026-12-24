@@ -1,8 +1,9 @@
 // Pictures attached to a message: picked or pasted, shrunk and re-encoded in the browser, uploaded
 // to the hub as assets, and kept in the draft by name. The hub stores only what passes its own byte
 // checks (hub/assets.ts); these checks are for a clear message before any upload.
+
+import { MAX_IMAGE_BYTES, MAX_IMAGES } from "@status-hub/contract"
 import { createEffect, createSignal, onCleanup } from "solid-js"
-import { MAX_IMAGE_BYTES, MAX_IMAGES } from "../shared/images.ts"
 import { toBase64 } from "./compose-api.ts"
 
 // The longest side after shrinking, and the JPEG quality. A phone photo is 4000 px and 4 MB; this is

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { BlockView, SentSend } from "@status-hub/contract"
+import { sentPhase, sentSummary } from "@status-hub/contract"
 import { agentWords, sentLine } from "@status-hub/core"
-import { sentPhase, sentSummary } from "../src/shared/sent.ts"
 import { foldSegments, keptLine, markHeld, sentDay, sentLines, takeStamp } from "../src/ui/sent.ts"
 
 const MIN = 60_000
