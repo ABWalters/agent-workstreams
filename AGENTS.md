@@ -5,6 +5,16 @@ private project names. Scope: this repo only. It is Threadwrangler, one Bun and 
 clients. Read `README.md` for what it
 does and how to run it, and `DESIGN.md` for the visual rules.
 
+## Public repo
+
+This repo is public (or will be).
+
+- Keep personal config, details and data out of everything, including mocks, designs, fixtures
+  and sample data. Use made-up examples.
+- Never commit secrets or personal or sensitive information.
+- Design secrets handling, CI workflows and automation to resist attack, including from
+  untrusted pull requests and input.
+
 ## Two modes, one core
 
 The local hub (`src/`, Bun) and the hosted one (`apps/cloudflare/`, Workers) are both first class
