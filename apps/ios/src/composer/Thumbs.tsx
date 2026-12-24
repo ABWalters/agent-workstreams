@@ -1,4 +1,4 @@
-import type { Reply, Upload } from "@status-hub/core"
+import type { Reply, Upload } from "@threadwrangler/core"
 import { Image, Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"

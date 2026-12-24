@@ -1,7 +1,7 @@
 // What is on its way to the agent: the Sent card while it waits, one line once it has replied.
-import type { BlockView, SentPhase, SentSend } from "@status-hub/contract"
-import { pendingSends } from "@status-hub/contract"
-import { agentWords, clock, keptLine, sentDay, sentLines } from "@status-hub/core"
+import type { BlockView, SentPhase, SentSend } from "@threadwrangler/contract"
+import { pendingSends } from "@threadwrangler/contract"
+import { agentWords, clock, keptLine, sentDay, sentLines } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Button, Dot, T } from "../ui/kit.tsx"

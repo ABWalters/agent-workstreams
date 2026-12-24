@@ -6,20 +6,20 @@ import type {
   CommentAnswer,
   HubEvent,
   Resolution,
-} from "@status-hub/contract"
-import { commentsOf, liveEvents } from "@status-hub/pages/view"
+} from "@threadwrangler/contract"
+import { commentsOf, liveEvents } from "@threadwrangler/pages/view"
 import { HubError, notFound } from "./errors.ts"
 
 export const COMMENT_REPLY_CHARS = 2000
 
 type Stamp = { id: string; at: string }
-type CommentOn = { workstream: string; blocks: BlockRef[]; events: HubEvent[]; comment: string }
+type CommentOn = { thread: string; blocks: BlockRef[]; events: HubEvent[]; comment: string }
 
 // The block a comment is on.
-export function commentBlock({ workstream, blocks, events, comment }: CommentOn): string {
+export function commentBlock({ thread, blocks, events, comment }: CommentOn): string {
   const live = liveEvents(blocks, events)
   const ref = blocks.find((b) => commentsOf(b, live).some((t) => t.id === comment))
-  if (!ref) throw notFound(`comment "${comment}" in ${workstream}`)
+  if (!ref) throw notFound(`comment "${comment}" in ${thread}`)
   return ref.id
 }
 

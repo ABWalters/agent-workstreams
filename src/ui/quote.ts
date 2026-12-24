@@ -2,7 +2,7 @@
 import type { Drafts } from "./drafts.ts"
 import { can, tell } from "./native.ts"
 
-const QUOTE_HIGHLIGHT = "status-hub-quote"
+const QUOTE_HIGHLIGHT = "threadwrangler-quote"
 
 // The CSS Custom Highlight API marks the quote without touching the block's DOM. Browsers without
 // it simply show no mark.

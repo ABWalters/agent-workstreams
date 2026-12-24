@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
 import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
+import { ThreadPage } from "../ui/ThreadPage.tsx"
 import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
 import { useQueue } from "../ui/useQueue.ts"
-import { WorkstreamPage } from "../ui/WorkstreamPage.tsx"
 import { pageMenu } from "./actions.ts"
 import { BottomBar } from "./BottomBar.tsx"
 import { Headline } from "./Headline.tsx"
@@ -38,7 +38,7 @@ export function Wide() {
     setSettings(true)
   }
   const around = useQueue(open ?? "")
-  const workstream = [...state.all, ...state.away].find((e) => e.workstream.id === open)?.workstream
+  const thread = [...state.all, ...state.away].find((e) => e.thread.id === open)?.thread
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -115,12 +115,12 @@ export function Wide() {
                 disabled={!around.next}
                 onPress={() => around.next && select(around.next)}
               />
-              {workstream && (
+              {thread && (
                 <IconButton
                   icon="ellipsis"
                   label="Snooze or archive"
                   onPress={() =>
-                    pageMenu(hub, workstream, {
+                    pageMenu(hub, thread, {
                       reload: () => setLoads((n) => n + 1),
                       after: () => select(null),
                     })
@@ -128,10 +128,10 @@ export function Wide() {
                 />
               )}
             </View>
-            <WorkstreamPage
+            <ThreadPage
               key={`${open} ${loads}`}
               id={open}
-              title={workstream?.title}
+              title={thread?.title}
               onHome={() => select(null)}
               onPage={select}
             />

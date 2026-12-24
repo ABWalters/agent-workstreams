@@ -1,5 +1,5 @@
 // Voice to text and the agents' timings. The key is typed here once and never shown.
-import type { SettingsResponse } from "@status-hub/contract"
+import type { SettingsResponse } from "@threadwrangler/contract"
 import {
   LANGUAGES,
   NUDGE_CHOICES,
@@ -9,7 +9,7 @@ import {
   TIDY_SILENT_CHOICES,
   TIDY_UNREAD_CHOICES,
   UNDO_CHOICES,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createSignal, For, Show } from "solid-js"
 import { Button } from "../components/ui.tsx"
 import { settings } from "../platform.ts"

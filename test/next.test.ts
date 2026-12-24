@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import type { HomeEntry } from "@status-hub/contract"
-import { nextWorkstream } from "@status-hub/core"
+import type { HomeEntry } from "@threadwrangler/contract"
+import { nextThread } from "@threadwrangler/core"
 import { clearNotices, current, dismiss, notify, queued } from "../src/ui/snackbar.ts"
 
-// Only the fields nextWorkstream reads: the workstream, the turn that decides needs-you, the count
+// Only the fields nextThread reads: the thread, the turn that decides needs-you, the count
 // and the first question.
 function entry(id: string, owner: string | null, needs: boolean): HomeEntry {
   return {
-    workstream: { id, title: `Title ${id}`, owner, state: "active" },
+    thread: { id, title: `Title ${id}`, owner, state: "active" },
     turn: { turn: needs ? "you" : "agent", since: null },
     needsYou: needs ? 2 : 0,
     changes: { opened: true, fresh: 0, updated: 0 },
@@ -22,7 +22,7 @@ const named = (id: string) => ({
   question: `Question ${id}?`,
 })
 
-describe("nextWorkstream", () => {
+describe("nextThread", () => {
   const entries = [
     entry("a", "ses_1", true),
     entry("b", "ses_1", false),
@@ -30,22 +30,22 @@ describe("nextWorkstream", () => {
     entry("d", "ses_1", true),
   ]
 
-  test("picks the first workstream that needs you, in Home's order", () => {
-    expect(nextWorkstream(entries, [], "x")).toEqual(named("a"))
+  test("picks the first thread that needs you, in Home's order", () => {
+    expect(nextThread(entries, [], "x")).toEqual(named("a"))
   })
 
-  test("skips the workstream you are on", () => {
-    expect(nextWorkstream(entries, [], "a")).toEqual(named("c"))
+  test("skips the thread you are on", () => {
+    expect(nextThread(entries, [], "a")).toEqual(named("c"))
   })
 
   test("honours the session filter", () => {
-    expect(nextWorkstream(entries, ["ses_2"], "x")).toEqual(named("c"))
-    expect(nextWorkstream(entries, ["ses_1"], "a")).toEqual(named("d"))
+    expect(nextThread(entries, ["ses_2"], "x")).toEqual(named("c"))
+    expect(nextThread(entries, ["ses_1"], "a")).toEqual(named("d"))
   })
 
   test("is null when nothing else needs you", () => {
-    expect(nextWorkstream(entries, ["ses_2"], "c")).toBeNull()
-    expect(nextWorkstream([entry("b", null, false)], [], "x")).toBeNull()
+    expect(nextThread(entries, ["ses_2"], "c")).toBeNull()
+    expect(nextThread([entry("b", null, false)], [], "x")).toBeNull()
   })
 })
 

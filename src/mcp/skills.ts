@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { SkillCatalog } from "@modelcontextprotocol/server/ext/skills"
 import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node"
-import { parseSkill, type Skill } from "@status-hub/mcp"
+import { parseSkill, type Skill } from "@threadwrangler/mcp"
 
 export const SKILLS_DIR = join(import.meta.dir, "../../skills")
 

@@ -1,5 +1,5 @@
 // Marks what is on screen as read once the core's pause has ended, as the web page does.
-import { createReadPause, type PageController, type ReadTarget } from "@status-hub/core"
+import { createReadPause, type PageController, type ReadTarget } from "@threadwrangler/core"
 import { useCallback, useEffect, useRef } from "react"
 import { AppState, type ViewInstance } from "react-native"
 

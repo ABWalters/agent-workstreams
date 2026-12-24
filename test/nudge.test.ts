@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { newBatchId } from "@status-hub/contract"
+import { newBatchId } from "@threadwrangler/contract"
 import { Hub } from "../src/hub/hub.ts"
 import type { WakeResult, Waker } from "../src/hub/wake.ts"
 import { Store } from "../src/store/store.ts"
@@ -14,7 +14,7 @@ afterEach(() => cleanup())
 
 // A hub on a clock the test moves. `result` is what the waker answers.
 function nudgeHub(options: { wakeFallback?: boolean; result?: WakeResult } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "status-hub-nudge-"))
+  const root = mkdtempSync(join(tmpdir(), "threadwrangler-nudge-"))
   let clock = Date.parse("2026-12-22T09:00:00Z")
   const woken: { session: string; text: string }[] = []
   const state = { result: options.result ?? { delivered: true } }
@@ -33,13 +33,13 @@ function nudgeHub(options: { wakeFallback?: boolean; result?: WakeResult } = {})
   const advance = (minutes: number) => {
     clock += minutes * MIN
   }
-  const entry = () => hub.list().find((e) => e.workstream.id === "bill")
+  const entry = () => hub.list().find((e) => e.thread.id === "bill")
   return { hub, woken, advance, state, entry }
 }
 
 const ask = `<Ask question="Which?"><Option id="a">A</Option><Option id="b">B</Option></Ask>`
 
-describe("stale workstreams", () => {
+describe("stale threads", () => {
   test("goes stale after 30 quiet minutes and any agent write clears it", () => {
     const { hub, advance, entry } = nudgeHub()
     advance(29)
@@ -95,7 +95,7 @@ describe("nudging", () => {
     const text = woken[0]?.text ?? ""
     expect(text).toContain("Billing sync")
     expect(text).toContain("2 h")
-    for (const word of ["finish_workstream", "ActionRequired", "Ask or Decision", "notify"]) {
+    for (const word of ["finish_thread", "ActionRequired", "Ask or Decision", "notify"]) {
       expect(text).toContain(word)
     }
     expect(text).toContain("Do not invent work")
@@ -142,7 +142,7 @@ describe("nudging", () => {
     await expect(hub.nudge("other", id)).rejects.toMatchObject({ status: 409 })
   })
 
-  test("refuses a workstream the agent just wrote to, and a finished one", async () => {
+  test("refuses a thread the agent just wrote to, and a finished one", async () => {
     const { hub, advance } = nudgeHub()
     advance(10)
     await expect(hub.nudge("bill")).rejects.toMatchObject({ status: 409 })
@@ -179,7 +179,7 @@ describe("nudging", () => {
     const read = await hub.answersAfter("bill", "main", first.cursor)
     expect(woken).toEqual([])
     expect(read.events).toHaveLength(1)
-    expect(read.events[0]?.data).toMatchObject({ kind: "nudge", count: 0, workstream: "bill" })
+    expect(read.events[0]?.data).toMatchObject({ kind: "nudge", count: 0, thread: "bill" })
     expect(read.events[0]?.data.text).toContain("Billing sync")
 
     hub.putBlock("bill", "q", ask)
@@ -211,7 +211,7 @@ describe("nudging", () => {
     const store = (hub as unknown as { store: Store }).store
     store.writeBatch({
       id,
-      workstream: "bill",
+      thread: "bill",
       seq: 1,
       at: new Date().toISOString(),
       holdUntil: new Date().toISOString(),

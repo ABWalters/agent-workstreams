@@ -2,8 +2,8 @@
 // in. No route sends it back, and no message or log line holds it.
 import { rmSync } from "node:fs"
 import { join } from "node:path"
-import type { VoiceKeyState } from "@status-hub/contract"
-import { HubError } from "@status-hub/rules"
+import type { VoiceKeyState } from "@threadwrangler/contract"
+import { HubError } from "@threadwrangler/rules"
 import { openAiTranscriber, type Transcriber, type VoiceConfig } from "../http/voice.ts"
 import { readJsonFile, writeJsonFile } from "./file.ts"
 

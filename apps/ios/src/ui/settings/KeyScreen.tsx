@@ -1,7 +1,7 @@
 // The OpenAI key: saved, tested, replaced or removed, never shown. The typed text is dropped as
 // soon as the hub has it.
-import type { VoiceKeyState } from "@status-hub/contract"
-import type { SettingsController } from "@status-hub/core"
+import type { VoiceKeyState } from "@threadwrangler/contract"
+import type { SettingsController } from "@threadwrangler/core"
 import { useState } from "react"
 import { Alert, StyleSheet, TextInput, View } from "react-native"
 import { Button, T } from "../kit.tsx"

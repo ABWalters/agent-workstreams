@@ -1,6 +1,6 @@
 // Change marks and closed sections on a page a client draws itself.
 import { expect, test } from "bun:test"
-import type { BlockView, PageResponse, ReadRequest } from "@status-hub/contract"
+import type { BlockView, PageResponse, ReadRequest } from "@threadwrangler/contract"
 import {
   comparedParts,
   createPage,
@@ -11,7 +11,7 @@ import {
   sectionsOf,
   type TransportPort,
   treeDiff,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 
 const text = (value: string) => [{ type: "text", value }]
 const BLOCK = {
@@ -34,7 +34,7 @@ async function setup() {
   const kept = new Map<string, string>()
   const posted: ReadRequest[] = []
   const view = {
-    workstream: { id: "w", title: "W", state: "active", summary: "" },
+    thread: { id: "w", title: "W", state: "active", summary: "" },
     blocks: [BLOCK],
     events: [],
     undelivered: [],
@@ -47,7 +47,7 @@ async function setup() {
       set: (key: string, value: string) => void kept.set(key, value),
     },
     transport: {
-      getWorkstream: async () => view,
+      getThread: async () => view,
       postReads: async (_: string, request: ReadRequest) => {
         posted.push(request)
         return true
@@ -56,8 +56,8 @@ async function setup() {
     network: { onOnline: () => () => {} },
     focus: { isFocused: () => true, onFocus: () => () => {} },
   }
-  const reply = createReply({ workstream: "w", ...ports })
-  const page = createPage({ workstream: "w", ports, reply })
+  const reply = createReply({ thread: "w", ...ports })
+  const page = createPage({ thread: "w", ports, reply })
   const stop = page.start()
   await new Promise((done) => setTimeout(done, 10))
   return { page, posted, kept, stop }
@@ -85,7 +85,7 @@ test("a closed section is remembered, and stays open while a comment is written 
   if (!section) throw new Error("no section")
   page.folds.set([{ id: foldId("b", section), hashes: section.hashes }], true)
   expect(page.getSnapshot().folds["b/2:Risks:1"]).toEqual(section.hashes)
-  expect(kept.get("status-hub:folds:w")).toContain("2:Risks:1")
+  expect(kept.get("threadwrangler:folds:w")).toContain("2:Risks:1")
 
   const parts = partsOf(BLOCK.tree)
   const paragraph = [...parts.values()][1]

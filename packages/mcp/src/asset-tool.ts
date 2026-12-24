@@ -1,13 +1,13 @@
-// The put_asset tool: uploads one picture to a workstream, for an agent that cannot give the hub a
+// The put_asset tool: uploads one picture to a thread, for an agent that cannot give the hub a
 // file path (the hub may run on another machine). The reply names the stored asset for <Image asset=>.
 import type { McpServer } from "@modelcontextprotocol/server"
-import type { Hub } from "@status-hub/rules"
-import { HubError } from "@status-hub/rules"
+import type { Hub } from "@threadwrangler/rules"
+import { HubError } from "@threadwrangler/rules"
 import { z } from "zod"
 import { textResult } from "./card.ts"
 
-// The session-lease hook from server.ts: a call that names a workstream renews the caller's lease.
-type Lease = (ctx: { mcpReq: { _meta?: Record<string, unknown> } }, workstream: string) => void
+// The session-lease hook from server.ts: a call that names a thread renews the caller's lease.
+type Lease = (ctx: { mcpReq: { _meta?: Record<string, unknown> } }, thread: string) => void
 
 export function registerAssetTool(
   server: McpServer,
@@ -20,19 +20,19 @@ export function registerAssetTool(
     "put_asset",
     {
       description:
-        'Upload one picture (png, jpg, gif, webp or svg, up to 5 MB) to a workstream as base64. It is checked like a file=: the bytes must be the type the name gives, and an SVG is made canonical. Returns the asset name; show it with <Image asset="…" alt="…" />. Use it when you cannot give the hub a file path. Call help with topic "images".',
+        'Upload one picture (png, jpg, gif, webp or svg, up to 5 MB) to a thread as base64. It is checked like a file=: the bytes must be the type the name gives, and an SVG is made canonical. Returns the asset name; show it with <Image asset="…" alt="…" />. Use it when you cannot give the hub a file path. Call help with topic "images".',
       inputSchema: z.object({
-        workstream: z.string().describe("Workstream id, for example billing-service."),
+        thread: z.string().describe("Thread id, for example billing-service."),
         name: z.string().describe("The file name with its extension, such as shot.png."),
         base64: z.string().describe("The file's bytes, base64 encoded."),
       }),
     },
-    async ({ workstream, name, base64 }, ctx) => {
-      lease(ctx, workstream)
+    async ({ thread, name, base64 }, ctx) => {
+      lease(ctx, thread)
       try {
-        const asset = hub.putAsset(workstream, name, base64)
+        const asset = hub.putAsset(thread, name, base64)
         return textResult(
-          `Stored ${name} in ${workstream} as ${asset}. Show it with <Image asset="${asset}" alt="…" />.`,
+          `Stored ${name} in ${thread} as ${asset}. Show it with <Image asset="${asset}" alt="…" />.`,
         )
       } catch (error) {
         if (error instanceof HubError) return { ...textResult(error.message), isError: true }
@@ -45,19 +45,19 @@ export function registerAssetTool(
     "get_asset",
     {
       description:
-        'Look at a picture the user attached to a response or a "start a workstream" request. Pass workstream (from get_responses, where each item lists its images) or request (from the wake message), and the asset name. Returns the image itself. Call help with topic "images".',
+        'Look at a picture the user attached to a response or a "start a thread" request. Pass thread (from get_responses, where each item lists its images) or request (from the wake message), and the asset name. Returns the image itself. Call help with topic "images".',
       inputSchema: z.object({
         asset: z.string().describe("The asset name, such as 3fa9c1d20b7e.jpg."),
-        workstream: z.string().optional().describe("The workstream the response is on."),
+        thread: z.string().optional().describe("The thread the response is on."),
         request: z.string().optional().describe("The request id, for a picture sent with one."),
       }),
     },
-    async ({ asset, workstream, request }, ctx) => {
-      if (workstream) lease(ctx, workstream)
-      if ((workstream === undefined) === (request === undefined)) {
-        return { ...textResult("Pass either workstream or request, not both."), isError: true }
+    async ({ asset, thread, request }, ctx) => {
+      if (thread) lease(ctx, thread)
+      if ((thread === undefined) === (request === undefined)) {
+        return { ...textResult("Pass either thread or request, not both."), isError: true }
       }
-      const path = workstream ? hub.assetPath(workstream, asset) : hub.desk.uploadPath?.(asset)
+      const path = thread ? hub.assetPath(thread, asset) : hub.desk.uploadPath?.(asset)
       const bytes = path ? readAsset(path) : undefined
       if (!path || !bytes) return { ...textResult(`No picture "${asset}" there.`), isError: true }
       const mimeType =

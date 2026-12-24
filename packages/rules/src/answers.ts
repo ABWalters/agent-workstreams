@@ -1,21 +1,21 @@
-// What one `answers` subscription is told, as a pure read of a workstream's batches. The cursor is
+// What one `answers` subscription is told, as a pure read of a thread's batches. The cursor is
 // a batch number. A batch is visible to a subscription only once its hold is over (its state has
 // left "held"), only when it was routed to that subscription, and only until the agent has read it
 // with get_responses. An undone batch is never visible. The payload carries ids and a count, never
 // the answers: the agent reads those with get_responses.
-import type { Batch } from "@status-hub/contract"
+import type { Batch } from "@threadwrangler/contract"
 
 export type AnswersEvent = {
   eventId: string
   timestamp: string
   // A nudge has count 0, kind "nudge" and the text to act on. An answers event has neither.
-  data: { workstream: string; batch: number; count: number; kind?: "nudge"; text?: string }
+  data: { thread: string; batch: number; count: number; kind?: "nudge"; text?: string }
 }
 
 export type AnswersRead = { events: AnswersEvent[]; cursor: string; hasMore: boolean }
 
 export type AnswersQuery = {
-  workstream: string
+  thread: string
   // The subscription's session id, or "" when it named none.
   listener: string
   cursor: string | null
@@ -79,10 +79,10 @@ function withFreshStale(all: Batch[], q: AnswersQuery): AnswersEvent[] {
   if (stale.length === 0) return events
   const last = stale.at(-1) as Batch
   const pending: AnswersEvent = {
-    eventId: `${q.workstream}:pending:${last.seq}`,
+    eventId: `${q.thread}:pending:${last.seq}`,
     timestamp: q.now.toISOString(),
     data: {
-      workstream: q.workstream,
+      thread: q.thread,
       batch: last.seq,
       count: stale.reduce((n, b) => n + b.items, 0),
     },
@@ -93,14 +93,14 @@ function withFreshStale(all: Batch[], q: AnswersQuery): AnswersEvent[] {
 function eventOf(b: Batch): AnswersEvent {
   if (b.nudge) {
     return {
-      eventId: `${b.workstream}:${b.seq}`,
+      eventId: `${b.thread}:${b.seq}`,
       timestamp: b.holdUntil,
-      data: { workstream: b.workstream, batch: b.seq, count: 0, kind: "nudge", text: b.prompt },
+      data: { thread: b.thread, batch: b.seq, count: 0, kind: "nudge", text: b.prompt },
     }
   }
   return {
-    eventId: `${b.workstream}:${b.seq}`,
+    eventId: `${b.thread}:${b.seq}`,
     timestamp: b.holdUntil,
-    data: { workstream: b.workstream, batch: b.seq, count: b.items },
+    data: { thread: b.thread, batch: b.seq, count: b.items },
   }
 }

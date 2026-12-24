@@ -2,5 +2,5 @@
 export const uploadUrl = (origin: string, name: string) =>
   `${origin}/api/uploads/${encodeURIComponent(name)}`
 
-export const assetsUrl = (origin: string, workstream: string) =>
-  `${origin}/api/workstreams/${encodeURIComponent(workstream)}/assets`
+export const assetsUrl = (origin: string, thread: string) =>
+  `${origin}/api/threads/${encodeURIComponent(thread)}/assets`

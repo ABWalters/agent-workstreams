@@ -1,9 +1,9 @@
-// The local hub: the shared rules (@status-hub/rules) over files, with Home's "start a workstream"
+// The local hub: the shared rules (@threadwrangler/rules) over files, with Home's "start a thread"
 // desk and the OpenCode session probe.
 import { existsSync } from "node:fs"
 import { join } from "node:path"
-import type { FileDetail, FileEntry, FileKind } from "@status-hub/contract"
-import { liveEvents } from "@status-hub/pages/view"
+import type { FileDetail, FileEntry, FileKind } from "@threadwrangler/contract"
+import { liveEvents } from "@threadwrangler/pages/view"
 import {
   HubError,
   type HubOptions,
@@ -12,13 +12,13 @@ import {
   pathProblem,
   type SessionProbe,
   type Waker,
-} from "@status-hub/rules"
+} from "@threadwrangler/rules"
 import type { Store } from "../store/store.ts"
 import { Desk } from "./desk.ts"
 import { repoRoot } from "./file-read.ts"
 import { Files, listedPath } from "./files.ts"
 
-export type { Change, HubOptions } from "@status-hub/rules"
+export type { Change, HubOptions } from "@threadwrangler/rules"
 
 export class Hub extends HubRules<Desk> {
   // Files the agent attached.
@@ -46,7 +46,7 @@ export class Hub extends HubRules<Desk> {
       if (!this.attached.remove(id, path)) throw notFound(`attached file "${path}" in ${id}`)
     } else {
       if (!page.owner) {
-        throw new HubError("This workstream has no owning session, so it has no repo to read.")
+        throw new HubError("This thread has no owning session, so it has no repo to read.")
       }
       const root = await this.repoOfOwner(page.owner)
       if (!root) {

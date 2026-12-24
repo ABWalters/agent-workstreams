@@ -1,7 +1,7 @@
 // Reads a shell block line by line: which lines start a command (they get a prompt), which carry
 // one on, which are comments or output, and what Copy should put on the clipboard.
 
-import { type Tok, tokText } from "@status-hub/contract"
+import { type Tok, tokText } from "@threadwrangler/contract"
 
 export type ShellKind = "cmd" | "cont" | "comment" | "blank" | "out"
 // `skip` is how many characters of the line are a typed prompt, which the frame draws itself.

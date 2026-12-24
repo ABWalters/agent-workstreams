@@ -14,14 +14,14 @@ import type {
   SentSend,
   Stale,
   Stopped,
+  Thread,
   Turn,
-  Workstream,
-} from "@status-hub/contract"
-import { OPENING_GIVE_UP_MS } from "@status-hub/core"
+} from "@threadwrangler/contract"
+import { OPENING_GIVE_UP_MS } from "@threadwrangler/core"
 import { transport } from "./platform.ts"
 
 export type View = {
-  workstream: Workstream
+  thread: Thread
   turn: Turn
   undelivered: string[]
   sends: SentSend[]
@@ -37,16 +37,16 @@ export type View = {
   files?: FileEntry[]
 }
 
-export function getArchive(workstream: string, archive: string): Promise<ArchiveView> {
+export function getArchive(thread: string, archive: string): Promise<ArchiveView> {
   return json<ArchiveView>(
-    `/api/workstreams/${encodeURIComponent(workstream)}/archive/${encodeURIComponent(archive)}`,
+    `/api/threads/${encodeURIComponent(thread)}/archive/${encodeURIComponent(archive)}`,
   )
 }
 
 // Tells the hub what was read. A lost call only leaves the mark where it was.
 export const postReads = transport.postReads
 
-export { BatchRejected, type BatchSent, type ItemError, SendUnanswered } from "@status-hub/core"
+export { BatchRejected, type BatchSent, type ItemError, SendUnanswered } from "@threadwrangler/core"
 
 // Tells the hub where to push "needs you" notices (a native shell only).
 export async function registerPushToken(token: string): Promise<void> {
@@ -59,15 +59,15 @@ export async function registerPushToken(token: string): Promise<void> {
 
 export const getHome = transport.getHome
 
-export function getWorkstream(id: string): Promise<View> {
-  return json<View>(`/api/workstreams/${encodeURIComponent(id)}`, {
+export function getThread(id: string): Promise<View> {
+  return json<View>(`/api/threads/${encodeURIComponent(id)}`, {
     signal: AbortSignal.timeout(OPENING_GIVE_UP_MS),
   })
 }
 
 // Resolves or reopens one comment. Nothing is sent to the agent.
-export async function resolveComment(workstream: string, comment: string, resolved: boolean) {
-  const at = `/api/workstreams/${encodeURIComponent(workstream)}/comments/${encodeURIComponent(comment)}`
+export async function resolveComment(thread: string, comment: string, resolved: boolean) {
+  const at = `/api/threads/${encodeURIComponent(thread)}/comments/${encodeURIComponent(comment)}`
   await json(at, {
     method: "POST",
     headers: { "content-type": "application/json" },

@@ -64,7 +64,7 @@ export function consentPage(query: URLSearchParams): Response {
   const client = escapeHtml(query.get("client_id") ?? "unknown")
   return page(
     "Allow access",
-    `<p><code>${client}</code> wants to read your answers and create workstreams.</p>
+    `<p><code>${client}</code> wants to read your answers and create threads.</p>
 <form id="consent"><button value="yes">Allow</button> <button value="no">Refuse</button></form>`,
     `onSubmit("consent", async (_form, button) => {
   const data = await post("/api/auth/oauth2/consent", { accept: button.value === "yes", ...oauth })

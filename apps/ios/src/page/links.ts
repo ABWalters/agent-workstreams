@@ -1,6 +1,6 @@
 // Where a link of a native page leads.
-import type { FileEntry } from "@status-hub/contract"
-import { repoPath } from "@status-hub/core"
+import type { FileEntry } from "@threadwrangler/contract"
+import { repoPath } from "@threadwrangler/core"
 import { move } from "../logic/chrome.ts"
 import { canOpenOutside, isHubPage, toUrl } from "../logic/links.ts"
 
@@ -17,7 +17,7 @@ export function follow(url: string, origin: string, id: string, files: FileEntry
   // Attached files are read in the web page.
   const path = repoPath(url)
   if (path && files.some((f) => f.path === path)) return { to: "web" }
-  const current = `/w/${id}`
+  const current = `/thread/${id}`
   const whole = toUrl(url)?.href ?? (url.startsWith("/") ? `${origin}${url}` : null)
   if (!whole) return { to: "nowhere" }
   if (isHubPage(whole, origin)) {

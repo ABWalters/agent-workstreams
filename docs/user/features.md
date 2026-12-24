@@ -1,6 +1,6 @@
 # Features
 
-A **workstream** is a status page that an agent keeps up to date. A page is made of **blocks**.
+A **thread** is a status page that an agent keeps up to date. A page is made of **blocks**.
 This describes the [local server](deployment.md). The hosted mode can store pages but cannot show
 them yet, so treat every feature below as **local only** unless it says otherwise.
 
@@ -56,7 +56,7 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
 
 ## Home
 
-Home lists your workstreams and shows which ones need you. You can start a new workstream there by
+Home lists your threads and shows which ones need you. You can start a new thread there by
 sending a message to a known agent session. On a wide screen the list stays beside the open page,
 with keyboard shortcuts (`J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open
 the next).
@@ -67,16 +67,16 @@ appeared after 15 minutes, so you can try again.
 
 ## Snooze, Archive and Tidy up
 
-- **Snooze** hides a workstream for 3 hours, until tomorrow or next week, until a time you pick,
+- **Snooze** hides a thread for 3 hours, until tomorrow or next week, until a time you pick,
   or until the agent replies. A new question brings it back.
   When you end a snooze yourself, Tidy up waits a full quiet period before it nudges.
 - **Archive** hides it until you restore it or the agent writes to it again.
-- **Tidy up** archives finished workstreams, nudges quiet agents and archives ones that stay
+- **Tidy up** archives finished threads, nudges quiet agents and archives ones that stay
   silent. It never touches anything waiting on you. Change or turn off each rule in Settings.
 
 ## Native page in the iOS app (trial)
 
-Settings → **Native page** makes the app draw a workstream itself instead of showing the web page.
+Settings → **Native page** makes the app draw a thread itself instead of showing the web page.
 It is off until you turn it on. It draws a page's text, code, diffs, diagrams, pictures, previews
 and cards, with Send and Undo. Attached files, and a diff kept as a file, show **Open web version**,
 which shows the web page for that visit. Tap a paragraph, list item, card or a code line's number to
@@ -89,7 +89,7 @@ select words in a paragraph to **Comment** on them or **Quote in reply**. Expo G
 Push notifications go only to the [iOS app](../../apps/ios/README.md), and are off until you turn
 them on. The browser does not send any.
 
-- You can be told when an agent needs you, or when a workstream finishes.
+- You can be told when an agent needs you, or when a thread finishes.
 - "Needs you" buzzes at most once every 30 minutes, and not while you are using the app.
 - **Quiet hours** and **Pause** hold notifications. You get one summary when they end, unless you
   turn it off.

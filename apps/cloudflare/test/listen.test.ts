@@ -1,7 +1,7 @@
 // A hosted subscription lapses when it stops asking, and must be heard again when it resumes.
 import { runInDurableObject } from "cloudflare:test"
 import { env } from "cloudflare:workers"
-import type { Hub } from "@status-hub/rules"
+import type { Hub } from "@threadwrangler/rules"
 import { expect, test, vi } from "vitest"
 import { agentToken, mcpClient } from "./support.ts"
 
@@ -17,7 +17,7 @@ test("a polling subscription that resumes after a gap hears replies again", {
   await inHub((hub) => hub.create({ id: "gap", title: "Gap", owner: null }))
   const subscription = await events.subscribe({
     name: "answers",
-    arguments: { workstream: "gap" },
+    arguments: { thread: "gap" },
     delivery: "poll",
   })
   const listening = () => inHub((hub) => hub.listenersOf("gap").length)

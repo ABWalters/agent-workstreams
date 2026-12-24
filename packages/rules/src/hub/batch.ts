@@ -14,10 +14,10 @@ import {
   type StepSpec,
   storedAnswerKey,
   validAnchor,
-} from "@status-hub/contract"
-import { actionFingerprint, askFingerprint } from "@status-hub/pages/fingerprint"
-import { decisionKey, decisionKeys, messageFingerprint } from "@status-hub/pages/message"
-import { contentOf, contentProblem, sameContent } from "@status-hub/pages/message-text"
+} from "@threadwrangler/contract"
+import { actionFingerprint, askFingerprint } from "@threadwrangler/pages/fingerprint"
+import { decisionKey, decisionKeys, messageFingerprint } from "@threadwrangler/pages/message"
+import { contentOf, contentProblem, sameContent } from "@threadwrangler/pages/message-text"
 import { BatchError } from "../errors.ts"
 
 export const MAX_TEXT = 4000

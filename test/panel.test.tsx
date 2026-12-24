@@ -1,6 +1,6 @@
 // The side panel (/panel?to=<session>): Home for one session, driven as the user sees it.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
-import type { HomeEntry, HomeResponse, KnownSession, RequestView } from "@status-hub/contract"
+import type { HomeEntry, HomeResponse, KnownSession, RequestView } from "@threadwrangler/contract"
 import { installDom } from "../testing/dom.ts"
 
 let dom: ReturnType<typeof installDom>
@@ -27,7 +27,7 @@ afterEach(() => {
 
 const entry = (id: string, title: string, owner: string, need = 1) =>
   ({
-    workstream: { id, title, state: "active", summary: "", owner, updatedAt: "2026-12-21T09:00Z" },
+    thread: { id, title, state: "active", summary: "", owner, updatedAt: "2026-12-21T09:00Z" },
     turn: { turn: need ? "you" : "agent", since: null },
     needsYou: need,
     latestNote: null,
@@ -43,8 +43,8 @@ const HOME = {
   away: [
     {
       ...entry("gps", "Battery drain", "ses_a"),
-      workstream: {
-        ...entry("gps", "Battery drain", "ses_a").workstream,
+      thread: {
+        ...entry("gps", "Battery drain", "ses_a").thread,
         snoozed: { at: "2026-12-21T09:00Z", until: "2027-01-04T09:00:00Z" },
       },
     },
@@ -89,7 +89,7 @@ const button = (label: string) =>
   [...container.querySelectorAll("button")].find((b) => b.textContent?.includes(label))
 
 describe("the side panel", () => {
-  test("shows only this session's workstreams, and its links stay in the panel", async () => {
+  test("shows only this session's threads, and its links stay in the panel", async () => {
     await open("ses_a")
     await shows("Offline maps")
     expect(container.textContent).not.toContain("Spring menu")
@@ -98,7 +98,7 @@ describe("the side panel", () => {
     const card = [...container.querySelectorAll("a")].find((a) =>
       a.textContent?.includes("Offline maps"),
     )
-    expect(card?.getAttribute("href")).toBe("/panel/w/maps?to=ses_a")
+    expect(card?.getAttribute("href")).toBe("/panel/thread/maps?to=ses_a")
   })
 
   test("has the You, Agent, Idle and Snoozed pills, scoped to the session", async () => {
@@ -118,7 +118,7 @@ describe("the side panel", () => {
     // Opened with a subagent's id: everything goes to its main chat.
     const { posted } = await open("ses_sub")
     await shows("Offline maps")
-    button("Start a workstream")?.click()
+    button("Start a thread")?.click()
     await until(() => !!container.querySelector("textarea"))
     await shows("To Trail app")
     expect(container.querySelector('button[aria-label^="To "]')).toBeNull()
@@ -136,12 +136,12 @@ describe("the side panel", () => {
     await open("ses_a", "gone")
     await shows("This session has ended")
     await shows("Offline maps")
-    expect(button("Start a workstream")).toBeUndefined()
+    expect(button("Start a thread")).toBeUndefined()
   })
 
   test("an unknown session says so and offers no composer", async () => {
     await open("ses_nope")
     await shows("We can’t find this session")
-    expect(button("Start a workstream")).toBeUndefined()
+    expect(button("Start a thread")).toBeUndefined()
   })
 })

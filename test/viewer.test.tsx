@@ -3,7 +3,7 @@ import { Window } from "happy-dom"
 
 // The viewer runs in a browser: a happy-dom window stands in for it, and fetch is mocked to the
 // hub's routes. Every test starts with no drafts in memory or in storage.
-const win = new Window({ url: "http://hub.test/w/ws" })
+const win = new Window({ url: "http://hub.test/thread/ws" })
 Object.assign(globalThis, {
   window: win,
   document: win.document,
@@ -108,7 +108,7 @@ const step = {
 }
 
 const view = {
-  workstream: {
+  thread: {
     id: "ws",
     title: "Work",
     state: "waiting",
@@ -135,8 +135,9 @@ function hub(batchReply: () => Response, posted: SendFixture["state"] = "held") 
     calls.push({ url: String(url), init })
     const path = String(url)
     if (path === "/api/home") return Response.json({ home: [], sessions: [] })
-    if (path.startsWith("/api/workstreams/ws")) return Response.json({ ...view, sends: [...sends] })
-    if (path === "/api/w/ws/batches") {
+    if (path.startsWith("/api/threads/ws") && !path.endsWith("/batches"))
+      return Response.json({ ...view, sends: [...sends] })
+    if (path === "/api/threads/ws/batches") {
       const reply = batchReply()
       if (reply.status === 201) {
         const data = (await reply.clone().json()) as { batch: string; holdUntil: string }
@@ -176,7 +177,7 @@ type SendFixture = {
     type: "response"
     id: string
     at: string
-    workstream: string
+    thread: string
     batch: string
     block: string | null
     kind: string
@@ -201,7 +202,7 @@ function sendFixture(
       type: "response",
       id: `r${i}`,
       at,
-      workstream: "ws",
+      thread: "ws",
       batch: data.batch,
       block: "decide",
       kind: item.kind,
@@ -266,7 +267,7 @@ describe("viewer drafts", () => {
 
     const posts = calls.filter((c) => c.init?.method === "POST")
     expect(posts.length).toBe(1)
-    expect(posts[0]?.url).toBe("/api/w/ws/batches")
+    expect(posts[0]?.url).toBe("/api/threads/ws/batches")
     const body = JSON.parse(String(posts[0]?.init?.body)) as { items: { kind: string }[] }
     expect(body.items.map((i) => i.kind)).toEqual(["answer", "done", "comment", "reply"])
     await settle()
@@ -332,12 +333,12 @@ describe("Html frame", () => {
     const host = win.document.createElement("div")
     win.document.body.appendChild(host)
     const dispose = render(
-      () => <HtmlFrame src="/api/workstreams/ws/assets/abcdef012345.html" height="300" />,
+      () => <HtmlFrame src="/api/threads/ws/assets/abcdef012345.html" height="300" />,
       host as unknown as HTMLElement,
     )
     const frame = host.querySelector("iframe")
     expect(frame?.getAttribute("sandbox")).toBe("allow-scripts")
-    expect(frame?.getAttribute("src")).toBe("/api/workstreams/ws/assets/abcdef012345.html")
+    expect(frame?.getAttribute("src")).toBe("/api/threads/ws/assets/abcdef012345.html")
     dispose()
   })
 })
@@ -542,7 +543,7 @@ describe("the fold and the undo record", () => {
     await tick()
     const fold = win.document.querySelector(".fold-body")
     expect(fold?.classList.contains("open")).toBe(false)
-    win.document.dispatchEvent(new win.Event("status-hub:reveal"))
+    win.document.dispatchEvent(new win.Event("threadwrangler:reveal"))
     await tick()
     expect(win.document.querySelector(".fold-body")?.classList.contains("open")).toBe(true)
     view.blocks = [ask, step]

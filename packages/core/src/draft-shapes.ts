@@ -1,4 +1,4 @@
-import type { MessageContent, MessageDecision } from "@status-hub/contract"
+import type { MessageContent, MessageDecision } from "@threadwrangler/contract"
 
 // The shapes of unsent drafts. The store that holds them is still the web's (src/ui/drafts.ts).
 // `images` are asset names of pictures uploaded with the draft (see attachments.ts).

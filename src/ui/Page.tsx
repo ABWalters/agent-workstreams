@@ -1,4 +1,4 @@
-import type { BatchItem, BlockView, SentSend } from "@status-hub/contract"
+import type { BatchItem, BlockView, SentSend } from "@threadwrangler/contract"
 import {
   displayStatus,
   isFileId,
@@ -7,7 +7,7 @@ import {
   replied,
   type SentPhase,
   sentPhase,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import {
   attentionItems,
   commentPlace,
@@ -19,7 +19,7 @@ import {
   keepRows,
   mentioned,
   nextPending,
-  nextWorkstream,
+  nextThread,
   pendingCount,
   readsFor,
   STALE_RECHECK_MS,
@@ -27,8 +27,8 @@ import {
   undeliveredBlocks,
   withAnswered,
   withOutgoing,
-} from "@status-hub/core"
-// One workstream page. Everything you do here is a draft until the composer's one Send, which posts
+} from "@threadwrangler/core"
+// One thread page. Everything you do here is a draft until the composer's one Send, which posts
 // a single batch. A rejected batch keeps the drafts and marks each bad item at its block. A sent one
 // shows the Sent card at the top of the content: the page folds under it until the agent writes, then
 // the card becomes a receipt line and the blocks unfold. A Finished page folds the same way.
@@ -49,7 +49,7 @@ import { pageActions } from "./actions.ts"
 import {
   BatchRejected,
   getHome,
-  getWorkstream,
+  getThread,
   type ItemError,
   postBatch,
   retryBatch,
@@ -108,7 +108,7 @@ import { knownTitle } from "./titles.ts"
 import { keyboardInset } from "./viewport.ts"
 
 const ASSET = (id: string) => (name: string) =>
-  `/api/workstreams/${encodeURIComponent(id)}/assets/${name}`
+  `/api/threads/${encodeURIComponent(id)}/assets/${name}`
 
 type Rejected = { items: { kind: string; block?: string }[]; errors: ItemError[] }
 
@@ -123,7 +123,7 @@ export function Page(props: { id: string }) {
       const read = ++reads
       if (!value) opening.begin()
       try {
-        const view = await getWorkstream(id)
+        const view = await getThread(id)
         if (read === reads) opening.arrived()
         return view
       } catch {
@@ -178,14 +178,14 @@ export function Page(props: { id: string }) {
   const coarse = useCoarse()
   const ui = createPageUi()
   const keyboard = keyboardInset()
-  // Home's list, for the next workstream that needs you (refetched when anything changes).
+  // Home's list, for the next thread that needs you (refetched when anything changes).
   const [home, { refetch: refetchHome }] = createResource(getHome)
   const next = createMemo(() => {
     const h = home()
     if (!h) return null
     const only = panelSession()
     const picked = only === null ? initialSessions(location.search, storage) : [only]
-    return nextWorkstream(h.home, picked, props.id)
+    return nextThread(h.home, picked, props.id)
   })
   // Previous and next in the queue, keeping this page's place once it is answered.
   const place = createMemo(() => createQueuePlace(props.id))
@@ -224,7 +224,7 @@ export function Page(props: { id: string }) {
   let sent: (() => void) | undefined
   const sender = createPageSender(
     drafts,
-    () => view()?.workstream.title ?? "",
+    () => view()?.thread.title ?? "",
     () => {
       haptic("success")
       setOpen(false)
@@ -239,7 +239,7 @@ export function Page(props: { id: string }) {
   // What needs you here, in page order: the edge navigator (C18) reads this list.
   const attention = createMemo(() => {
     const v = view()
-    if (!v || v.workstream.state === "finished") return []
+    if (!v || v.thread.state === "finished") return []
     return attentionItems({
       blocks: settled(),
       drafts: drafts.state(),
@@ -251,7 +251,7 @@ export function Page(props: { id: string }) {
   const needsYou = (block: BlockView) =>
     pendingCount(settled().find((b) => b.id === block.id) ?? block) > 0
   // A finished page is read only: nothing needs you, so every block folds under the Finished card.
-  const isFinished = () => view()?.workstream.state === "finished"
+  const isFinished = () => view()?.thread.state === "finished"
   const segments = () =>
     foldSegments(
       view()?.blocks.filter((b) => b.id !== "finished") ?? [],
@@ -259,7 +259,7 @@ export function Page(props: { id: string }) {
       (b) => !isFinished() && (needsYou(b) || !!b.work),
     )
 
-  // True when every send that failed did so because no agent is subscribed to the workstream.
+  // True when every send that failed did so because no agent is subscribed to the thread.
   const noListener = () => {
     const failed = sends().filter((s) => s.state === "undelivered")
     return failed.length > 0 && failed.every((s) => s.noListener)
@@ -276,7 +276,7 @@ export function Page(props: { id: string }) {
   // items are shown, and the agent never got them), and under a Finished card.
   const foldable = () => {
     const p = pendingPhase()
-    return p === "hold" || p === "waiting" || view()?.workstream.state === "finished"
+    return p === "hold" || p === "waiting" || view()?.thread.state === "finished"
   }
   const sending = () => sender.state().sending
   // Steps through the pending comments, opening each where it is.
@@ -308,7 +308,7 @@ export function Page(props: { id: string }) {
   // A first visit records what is shown. A finished page is read at once: it shows no marks.
   createEffect(
     on(view, (v) => {
-      if (v) changes.open(v.changes, v.workstream.state === "finished")
+      if (v) changes.open(v.changes, v.thread.state === "finished")
     }),
   )
   createEffect(
@@ -330,7 +330,7 @@ export function Page(props: { id: string }) {
   )
 
   onMount(() => {
-    // Writes re-read this page only for its own workstream, and Home only when Home may change.
+    // Writes re-read this page only for its own thread, and Home only when Home may change.
     // A lost connection re-reads both. One read per frame at most, however many events arrive.
     const readView = coalesce(() => void refetch())
     const readHome = coalesce(() => void refetchHome())
@@ -345,15 +345,15 @@ export function Page(props: { id: string }) {
         readHome()
       },
     })
-    // Shift+N (or ]) goes to the next workstream that needs you.
+    // Shift+N (or ]) goes to the next thread that needs you.
     const key = (e: KeyboardEvent) => {
       const target = next()
-      if (shortcutFor(e) !== "workstream" || !target || address.file()) return
+      if (shortcutFor(e) !== "thread" || !target || address.file()) return
       e.preventDefault()
       goTo(pageHref(target.id))
     }
     document.addEventListener("keydown", key)
-    // Time passing makes a quiet workstream stale with no write to say so: read again now and then.
+    // Time passing makes a quiet thread stale with no write to say so: read again now and then.
     const tick = setInterval(() => void refetch(), STALE_RECHECK_MS)
     onCleanup(() => {
       off()
@@ -433,7 +433,7 @@ export function Page(props: { id: string }) {
   }
 
   // The bottom bar's one primary action (bar.ts): what is still open here, what is staged, and
-  // whether another workstream needs you decide it.
+  // whether another thread needs you decide it.
   const openHere = () =>
     attention().filter((i) => i.kind === "question" || i.kind === "action" || i.kind === "message")
       .length
@@ -441,7 +441,7 @@ export function Page(props: { id: string }) {
     composerModel({
       open: openHere(),
       counts: drafts.counts(),
-      finished: view()?.workstream.state === "finished",
+      finished: view()?.thread.state === "finished",
       failed: pendingPhase() === "failed" || sends().some((s) => s.unsent),
       sent: replied(sends()) && !sends().some((s) => s.unsent),
       next: next(),
@@ -500,7 +500,7 @@ export function Page(props: { id: string }) {
             const turn = v().turn
             const mine = sent && !sends().some((s) => s.unsent)
             return displayStatus(
-              v().workstream.state,
+              v().thread.state,
               mine && turn.turn === "you"
                 ? { turn: "agent", since: sends().at(-1)?.at ?? null }
                 : turn,
@@ -510,17 +510,17 @@ export function Page(props: { id: string }) {
             const since = display().since
             return since ? clock(since) : undefined
           }
-          const finished = () => v().workstream.state === "finished"
+          const finished = () => v().thread.state === "finished"
           const receipt = () => sends().find((s) => s.ackedAt)
           const foldWhen = () => {
             const first = pendingSends(sends())[0]
-            const at = first ? (first.sentAt ?? first.at) : v().workstream.updatedAt
+            const at = first ? (first.sentAt ?? first.at) : v().thread.updatedAt
             return clock(at)
           }
           const removedLine = (after: string | null) => (
             <Show when={!finished() && removedAfter(after).length > 0}>
               <RemovedLine
-                workstream={props.id}
+                thread={props.id}
                 marks={removedAfter(after)}
                 assetUrl={ASSET(props.id)}
                 onUnread={(ids) => changes.markUnread(...ids)}
@@ -544,7 +544,7 @@ export function Page(props: { id: string }) {
                 {(run) => (
                   <div>
                     <WorkHead
-                      workstream={v().workstream}
+                      thread={v().thread}
                       titles={run().blocks.map(workTitle)}
                       stopped={v().stopped}
                       nudge={v().nudges.at(-1) ?? null}
@@ -559,7 +559,7 @@ export function Page(props: { id: string }) {
                 class="empty:hidden"
               >
                 <BlockFrame
-                  workstream={props.id}
+                  thread={props.id}
                   block={block}
                   assetUrl={ASSET(props.id)}
                   actions={actions}
@@ -583,7 +583,7 @@ export function Page(props: { id: string }) {
               <PageBar
                 session={v().session}
                 around={around()}
-                menu={<ShelfButton workstream={v().workstream} reread={() => void refetch()} />}
+                menu={<ShelfButton thread={v().thread} reread={() => void refetch()} />}
               >
                 <Show when={!finished()}>
                   <span class="shrink-0">
@@ -599,12 +599,12 @@ export function Page(props: { id: string }) {
               <div class="page-single pb-6" classList={{ "opening-in": opening.state().shown }}>
                 <div class="page-column min-w-0">
                   <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
-                    {v().workstream.title}
+                    {v().thread.title}
                   </h1>
-                  <ShelfNote workstream={v().workstream} reread={() => void refetch()} />
-                  <Show when={v().workstream.summary && !finished()}>
+                  <ShelfNote thread={v().thread} reread={() => void refetch()} />
+                  <Show when={v().thread.summary && !finished()}>
                     <p class="mt-2.5 font-serif text-lede text-muted-foreground">
-                      {v().workstream.summary}
+                      {v().thread.summary}
                     </p>
                   </Show>
                   <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
@@ -612,7 +612,7 @@ export function Page(props: { id: string }) {
                       <Show when={!v().stopped && v().stale}>
                         {(stale) => (
                           <NudgeButton
-                            workstream={props.id}
+                            thread={props.id}
                             stale={stale()}
                             nudge={v().nudges.at(-1) ?? null}
                           />
@@ -652,9 +652,9 @@ export function Page(props: { id: string }) {
                       <Show when={finished()}>
                         <FinishedCard
                           id={props.id}
-                          summary={v().workstream.summary}
-                          createdAt={v().workstream.createdAt}
-                          at={finishedAt(v().workstream, v().events)}
+                          summary={v().thread.summary}
+                          createdAt={v().thread.createdAt}
+                          at={finishedAt(v().thread, v().events)}
                         />
                       </Show>
                       {removedLine(null)}
@@ -738,7 +738,7 @@ export function Page(props: { id: string }) {
                         fallback={
                           <NativePage
                             drafts={drafts}
-                            finished={v().workstream.state === "finished"}
+                            finished={v().thread.state === "finished"}
                             open={openHere()}
                             clear={attention().length === 0}
                             next={next()}
@@ -765,7 +765,7 @@ export function Page(props: { id: string }) {
                           model={model()}
                           next={next()}
                           clear={attention().length === 0}
-                          finished={v().workstream.state === "finished"}
+                          finished={v().thread.state === "finished"}
                           onAnswer={answerFirst}
                           onSend={() => void send()}
                           onPending={showPending}
@@ -788,7 +788,7 @@ export function Page(props: { id: string }) {
                 {(file) => (
                   <FilesContext.Provider value={files}>
                     <Reader
-                      workstream={props.id}
+                      thread={props.id}
                       file={file()}
                       files={attached()}
                       stamp={fetched()}

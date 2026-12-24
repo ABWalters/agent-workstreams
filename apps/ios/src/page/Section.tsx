@@ -1,7 +1,7 @@
 // A heading with what it holds, which closes. Closed, it keeps its open questions in sight and says
 // what else is in it.
-import type { TreeNode } from "@status-hub/contract"
-import { type Section, staysOpen } from "@status-hub/core"
+import type { TreeNode } from "@threadwrangler/contract"
+import { type Section, staysOpen } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"

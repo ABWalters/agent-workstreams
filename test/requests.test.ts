@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { join } from "node:path"
-import { sessionLabel } from "@status-hub/core"
+import { sessionLabel } from "@threadwrangler/core"
 import { Hub } from "../src/hub/hub.ts"
 import type { Probe } from "../src/hub/sessions.ts"
 import { Store } from "../src/store/store.ts"
@@ -36,7 +36,7 @@ function setup(opts: { delivered?: boolean; holdMs?: number; root?: string } = {
       probe: async (s) => known[s] ?? { title: "", directory: "", status: "gone" },
     },
   )
-  // Meet the sessions the way the hub does: through their workstreams.
+  // Meet the sessions the way the hub does: through their threads.
   hub.create({ title: "One", owner: "ses_a" })
   hub.create({ title: "Two", owner: "ses_b" })
   hub.create({ title: "Three", owner: "ses_old" })
@@ -80,8 +80,8 @@ describe("a page's session", () => {
   })
 })
 
-describe("start a workstream from Home", () => {
-  test("a request waits out the hold, wakes the session once, and becomes the workstream", async () => {
+describe("start a thread from Home", () => {
+  test("a request waits out the hold, wakes the session once, and becomes the thread", async () => {
     const { hub, woken } = setup()
     const sent = await hub.desk.submit({
       to: "ses_a",
@@ -98,7 +98,7 @@ describe("start a workstream from Home", () => {
     await settle()
     expect(woken).toHaveLength(1)
     expect(woken[0]?.session).toBe("ses_a")
-    expect(woken[0]?.text).toContain("Please start a workstream based on this message:")
+    expect(woken[0]?.text).toContain("Please start a thread based on this message:")
     expect(woken[0]?.text).toContain("Add an elevation chart")
     expect(woken[0]?.text).toContain(`request: "${sent.id}"`)
     expect((await hub.home()).requests[0]?.state).toBe("waiting")
@@ -107,7 +107,7 @@ describe("start a workstream from Home", () => {
     expect(made.request).toBe(sent.id)
     const home = await hub.home()
     expect(home.requests).toEqual([])
-    expect(home.home.find((e) => e.workstream.id === made.id)?.workstream.request).toBe(sent.id)
+    expect(home.home.find((e) => e.thread.id === made.id)?.thread.request).toBe(sent.id)
   })
 
   test("undo inside the hold sends nothing; after the hold it is refused", async () => {
@@ -146,7 +146,7 @@ describe("start a workstream from Home", () => {
     await expect(hub.desk.retry(sent.id, "ses_old")).rejects.toThrow(/has ended/)
   })
 
-  test("create_workstream refuses an unknown, used or withdrawn request id", async () => {
+  test("create_thread refuses an unknown, used or withdrawn request id", async () => {
     const { hub } = setup()
     expect(() => hub.create({ title: "X", owner: "ses_a", request: "req_nope" })).toThrow(
       /no request/,

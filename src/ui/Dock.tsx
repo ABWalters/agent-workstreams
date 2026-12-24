@@ -2,16 +2,16 @@
 // It works like a capsule foot: the rightmost button (the CTA) changes with the state and keeps its
 // place, and a quiet second action grows beside it while questions remain: Send what is staged, or
 // Answer once you have replied and the way on leads. The
-// state is `barState` (bar.ts): Answer N → Next (+ Send) → Send → Next: <workstream> → Back to
+// state is `barState` (bar.ts): Answer N → Next (+ Send) → Send → Next: <thread> → Back to
 // Home. The keyboard lifts it. A finished page has no reply field: only the way on, as a capsule.
 
 import {
   type BarKind,
   type ComposerModel,
   homeWords,
-  type NextWorkstream,
+  type NextThread,
   sendTip,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createEffect, createMemo, on, Show } from "solid-js"
 import { uploadsBlocked } from "./attachments.ts"
 import { Composer } from "./components/Composer.tsx"
@@ -35,11 +35,11 @@ export function Dock(props: {
   sending: boolean
   // The one primary action and its words (the core decides; the app's composer reads the same).
   model: ComposerModel
-  // The next workstream that needs you, for the Next and Back to Home actions.
-  next: NextWorkstream | null
+  // The next thread that needs you, for the Next and Back to Home actions.
+  next: NextThread | null
   // Nothing is open on this page, so "All clear" is true of it.
   clear: boolean
-  // The workstream is finished: the way on is "Done · back to Home".
+  // The thread is finished: the way on is "Done · back to Home".
   finished?: boolean
   // Jumps to the first open question.
   onAnswer: () => void
@@ -68,7 +68,7 @@ export function Dock(props: {
   const press1 = (e: MouseEvent) => press(e.currentTarget as HTMLElement)
   const actions = (own: () => boolean) => {
     // A picture still uploading in any composer of the page (an Ask's own answer too) holds the Send.
-    const blocked = () => own() || uploadsBlocked(props.drafts.workstream)
+    const blocked = () => own() || uploadsBlocked(props.drafts.thread)
     return (
       <>
         <Show when={props.model.secondary}>
@@ -180,7 +180,7 @@ export function Dock(props: {
         <Composer
           label="Reply to the agent"
           placeholder={props.model.placeholder}
-          scope={props.drafts.workstream}
+          scope={props.drafts.thread}
           text={props.drafts.state().reply}
           onText={(text) => props.drafts.setReply(text)}
           images={props.drafts.state().replyImages}
@@ -188,7 +188,7 @@ export function Dock(props: {
           enterSends
           onVoiceSend={() => {
             // The page's one Send: the reply with whatever is staged.
-            if (!props.sending && !uploadsBlocked(props.drafts.workstream)) props.onSend()
+            if (!props.sending && !uploadsBlocked(props.drafts.thread)) props.onSend()
           }}
           onSubmit={() => {
             if (kind() === "send" && !props.model.primary.disabled && !props.sending) props.onSend()

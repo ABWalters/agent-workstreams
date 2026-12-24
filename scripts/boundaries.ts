@@ -51,11 +51,11 @@ export const LAYERS: Record<string, Layer> = {
 }
 
 const WORKSPACE: Record<string, string> = {
-  "@status-hub/contract": "contract",
-  "@status-hub/pages": "pages",
-  "@status-hub/rules": "rules",
-  "@status-hub/mcp": "shared-mcp",
-  "@status-hub/core": "core",
+  "@threadwrangler/contract": "contract",
+  "@threadwrangler/pages": "pages",
+  "@threadwrangler/rules": "rules",
+  "@threadwrangler/mcp": "shared-mcp",
+  "@threadwrangler/core": "core",
 }
 
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm

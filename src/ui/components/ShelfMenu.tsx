@@ -1,6 +1,6 @@
 // The one Snooze and Archive menu: a popover beside its button, or a bottom sheet on a phone.
-import { UNTIL_REPLY } from "@status-hub/contract"
-import { hhmm, month, REPLY_CHOICE, sayTime, snoozeTimes, weekday } from "@status-hub/core"
+import { UNTIL_REPLY } from "@threadwrangler/contract"
+import { hhmm, month, REPLY_CHOICE, sayTime, snoozeTimes, weekday } from "@threadwrangler/core"
 import { createSignal, For, onMount, Show } from "solid-js"
 import { Portal } from "solid-js/web"
 import { useCoarse } from "../pointer.ts"

@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { describeBlock } from "@status-hub/pages/mdx"
+import { describeBlock } from "@threadwrangler/pages/mdx"
 import { installDom } from "../testing/dom.ts"
 
 // The code block's tools, as a reader uses them: wrap, copy, the terminal frame and full size.
 let dom: ReturnType<typeof installDom>
 beforeAll(() => {
-  dom = installDom("http://hub.test/w/ws")
+  dom = installDom("http://hub.test/thread/ws")
 })
 afterAll(() => dom.restore())
 
@@ -17,7 +17,7 @@ async function draw(mdx: string) {
   const box = document.createElement("div")
   document.body.appendChild(box)
   const { tree } = describeBlock("b", mdx)
-  const ctx = { workstream: "ws", block: { id: "b" }, actions: {}, assetUrl: (n: string) => n }
+  const ctx = { thread: "ws", block: { id: "b" }, actions: {}, assetUrl: (n: string) => n }
   render(() => <Blocks node={tree} ctx={ctx as never} />, box)
   return box
 }

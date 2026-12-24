@@ -5,8 +5,8 @@ import {
   type HomeEntry,
   type HomeResponse,
   needsYou,
-  type WorkstreamState,
-} from "@status-hub/contract"
+  type ThreadState,
+} from "@threadwrangler/contract"
 import { sentLine } from "./sent-line.ts"
 import { filterEntries } from "./session-filter.ts"
 
@@ -33,8 +33,8 @@ export function parseRoute(hash: string): { tab: HomeTab; awayView: AwayView | n
   }
 }
 
-const finished = (e: HomeEntry) => e.workstream.state === "finished"
-const startedForYou = (e: HomeEntry) => !!e.workstream.request && !e.changes.opened
+const finished = (e: HomeEntry) => e.thread.state === "finished"
+const startedForYou = (e: HomeEntry) => !!e.thread.request && !e.changes.opened
 
 // A tone from a status: a stored state, or a display kind (the feed uses the display kind).
 export function toneOf(state: string): Tone {
@@ -44,7 +44,7 @@ export function toneOf(state: string): Tone {
 }
 
 // The orb's motion for a display kind: waiting on you breathes, with agent swirls.
-function orbStateOf(kind: DisplayKind): WorkstreamState {
+function orbStateOf(kind: DisplayKind): ThreadState {
   if (kind === "needs") return "waiting"
   if (kind === "agent") return "active"
   return kind
@@ -52,7 +52,7 @@ function orbStateOf(kind: DisplayKind): WorkstreamState {
 
 // One card.
 export function rowModel(entry: HomeEntry, now = Date.now()) {
-  const w = entry.workstream
+  const w = entry.thread
   const display = displayStatus(w.state, entry.turn)
   const open = w.state !== "finished"
   // Blocks changed since the user last read them.
@@ -76,18 +76,16 @@ export function rowModel(entry: HomeEntry, now = Date.now()) {
 
 export const snoozedOf = (entries: HomeEntry[]) =>
   entries
-    .filter((e) => e.workstream.snoozed)
+    .filter((e) => e.thread.snoozed)
     // Those waiting for a reply have no time and go last.
     .sort((a, b) => {
-      const [x, y] = [a.workstream.snoozed?.until, b.workstream.snoozed?.until]
+      const [x, y] = [a.thread.snoozed?.until, b.thread.snoozed?.until]
       return x && y ? x.localeCompare(y) : Number(!x) - Number(!y)
     })
 export const archivedOf = (entries: HomeEntry[]) =>
   entries
-    .filter((e) => e.workstream.archived)
-    .sort((a, b) =>
-      (b.workstream.archived?.at ?? "").localeCompare(a.workstream.archived?.at ?? ""),
-    )
+    .filter((e) => e.thread.archived)
+    .sort((a, b) => (b.thread.archived?.at ?? "").localeCompare(a.thread.archived?.at ?? ""))
 
 const feedOf = (entries: HomeEntry[]): FeedItem[] =>
   entries
@@ -96,10 +94,10 @@ const feedOf = (entries: HomeEntry[]): FeedItem[] =>
         ? [
             {
               at: e.latestNote.at,
-              tone: toneOf(displayStatus(e.workstream.state, e.turn).kind),
+              tone: toneOf(displayStatus(e.thread.state, e.turn).kind),
               text: e.latestNote.text,
-              meta: e.workstream.title,
-              id: e.workstream.id,
+              meta: e.thread.title,
+              id: e.thread.id,
             },
           ]
         : [],
@@ -131,7 +129,7 @@ export function deriveHome(
   const all = data?.home ?? []
   const sessions = data?.sessions ?? []
   const every = filterEntries(all, picked)
-  // A workstream the user asked for and has not opened yet sits at the top, where its waiting card
+  // A thread the user asked for and has not opened yet sits at the top, where its waiting card
   // was, until it is opened. After that it is a plain card in its tab.
   const fresh = every.filter(startedForYou)
   const entries = every.filter((e) => !startedForYou(e))

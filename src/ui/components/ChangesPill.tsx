@@ -1,8 +1,8 @@
 // "N changes · Next" above the reply box. Next puts the next unread change at the top (key "u"); the
 // count opens the list with "Mark all read". At zero it says "All read", then leaves.
 
-import type { BlockView } from "@status-hub/contract"
-import { blockName, shortcutFor } from "@status-hub/core"
+import type { BlockView } from "@threadwrangler/contract"
+import { blockName, shortcutFor } from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js"
 import type { Changes, Mark } from "../changes.ts"
 import "../changes.css"

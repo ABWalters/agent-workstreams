@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { newBatchId } from "@status-hub/contract"
-import { HubError } from "@status-hub/rules"
+import { newBatchId } from "@threadwrangler/contract"
+import { HubError } from "@threadwrangler/rules"
 import type { Change } from "../src/hub/hub.ts"
 import { tempHub } from "./support.ts"
 
@@ -10,7 +10,7 @@ import { tempHub } from "./support.ts"
 let cleanup: () => void = () => {}
 afterEach(() => cleanup())
 
-function workstream(holdMs = 60_000) {
+function thread(holdMs = 60_000) {
   const fixture = tempHub({ delivered: true }, holdMs)
   cleanup = fixture.cleanup
   fixture.hub.create({ title: "Replay", owner: "ses_owner" })
@@ -31,7 +31,7 @@ function refusal(call: () => unknown): number | undefined {
 
 describe("a batch POST that is repeated", () => {
   test("the same id and items return the stored batch and store its items once", async () => {
-    const { hub, woken } = workstream()
+    const { hub, woken } = thread()
     const id = newBatchId()
     const first = hub.submitBatch("replay", reply("one"), id)
     const again = hub.submitBatch("replay", reply("one"), id)
@@ -39,12 +39,12 @@ describe("a batch POST that is repeated", () => {
     expect(again.id).toBe(id)
     expect(again.holdUntil).toBe(first.holdUntil)
     await hub.flushHeld()
-    expect(hub.responses({ workstream: "replay" }).responses).toHaveLength(1)
+    expect(hub.responses({ thread: "replay" }).responses).toHaveLength(1)
     expect(woken).toHaveLength(1)
   })
 
   test("a repeat after the wake returns the sent batch and wakes nothing more", async () => {
-    const { hub, woken } = workstream(0)
+    const { hub, woken } = thread(0)
     const id = newBatchId()
     hub.submitBatch("replay", reply("sent"), id)
     await hub.flushHeld()
@@ -57,17 +57,17 @@ describe("a batch POST that is repeated", () => {
   })
 
   test("the same id with other items is a conflict and stores nothing new", async () => {
-    const { hub } = workstream()
+    const { hub } = thread()
     const id = newBatchId()
     hub.submitBatch("replay", reply("one"), id)
 
     expect(refusal(() => hub.submitBatch("replay", reply("two"), id))).toBe(409)
     await hub.flushHeld()
-    expect(hub.responses({ workstream: "replay" }).responses).toHaveLength(1)
+    expect(hub.responses({ thread: "replay" }).responses).toHaveLength(1)
   })
 
-  test("an id already used in another workstream is a conflict", () => {
-    const { hub } = workstream()
+  test("an id already used in another thread is a conflict", () => {
+    const { hub } = thread()
     hub.create({ title: "Other", owner: "ses_owner" })
     const id = newBatchId()
     hub.submitBatch("replay", reply("one"), id)
@@ -76,44 +76,44 @@ describe("a batch POST that is repeated", () => {
   })
 
   test("a repeat of an undone batch is a conflict, not a new batch", () => {
-    const { hub } = workstream()
+    const { hub } = thread()
     const id = newBatchId()
     hub.submitBatch("replay", reply("one"), id)
     hub.undoBatch(id)
 
     expect(refusal(() => hub.submitBatch("replay", reply("one"), id))).toBe(409)
-    expect(hub.responses({ workstream: "replay" }).responses).toHaveLength(0)
+    expect(hub.responses({ thread: "replay" }).responses).toHaveLength(0)
   })
 
   test("a malformed id is refused", () => {
-    const { hub } = workstream()
+    const { hub } = thread()
     expect(refusal(() => hub.submitBatch("replay", reply("x"), "not-a-ulid"))).toBe(400)
   })
 
   test("a viewer that sends no id still gets a batch of its own each time", async () => {
-    const { hub } = workstream()
+    const { hub } = thread()
     const first = hub.submitBatch("replay", reply("a"))
     const second = hub.submitBatch("replay", reply("a"))
 
     expect(first.id).not.toBe(second.id)
     await hub.flushHeld()
-    expect(hub.responses({ workstream: "replay" }).responses).toHaveLength(2)
+    expect(hub.responses({ thread: "replay" }).responses).toHaveLength(2)
   })
 })
 
 describe("undo and retry that are repeated", () => {
   test("undoing twice is the same result as undoing once", () => {
-    const { hub } = workstream()
+    const { hub } = thread()
     const batch = hub.submitBatch("replay", reply("undo me"))
     hub.undoBatch(batch.id)
 
     expect(() => hub.undoBatch(batch.id)).not.toThrow()
     expect(hub.getBatch(batch.id)?.state).toBe("undone")
-    expect(hub.responses({ workstream: "replay" }).responses).toHaveLength(0)
+    expect(hub.responses({ thread: "replay" }).responses).toHaveLength(0)
   })
 
   test("undoing a batch that was sent is still a conflict", async () => {
-    const { hub } = workstream(0)
+    const { hub } = thread(0)
     const batch = hub.submitBatch("replay", reply("sent"))
     await hub.flushHeld()
 
@@ -121,7 +121,7 @@ describe("undo and retry that are repeated", () => {
   })
 
   test("retrying a sent batch twice wakes nothing more", async () => {
-    const { hub, woken } = workstream(0)
+    const { hub, woken } = thread(0)
     const batch = hub.submitBatch("replay", reply("sent"))
     await hub.flushHeld()
     expect(woken).toHaveLength(1)
@@ -136,7 +136,7 @@ describe("undo and retry that are repeated", () => {
 
 describe("what a change says about Home", () => {
   test("a page write that changes nothing is not a Home change", () => {
-    const { hub } = workstream()
+    const { hub } = thread()
     hub.putBlock("replay", "note", "Some text")
     const changes: Change[] = []
     hub.subscribe((change) => changes.push(change))

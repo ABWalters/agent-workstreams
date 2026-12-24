@@ -1,4 +1,4 @@
-// One workstream's page, for a client that draws it itself: it reads the page, keeps it current,
+// One thread's page, for a client that draws it itself: it reads the page, keeps it current,
 // holds the drafts of its questions and speaks to the reply composer, which sends them. A view
 // renders `getSnapshot()` and calls the commands.
 import {
@@ -7,7 +7,7 @@ import {
   type PageCommand,
   type PageResponse,
   type SentSend,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import { attentionItems, undeliveredBlocks } from "./attention.ts"
 import { type ChangesSnapshot, createChanges } from "./changes.ts"
 import { commentKey, type Place } from "./comments.ts"
@@ -15,7 +15,7 @@ import { countsOf } from "./draft-batch.ts"
 import type { Compose, MessageDraft, Stored } from "./draft-shapes.ts"
 import { type Closed, createFolds } from "./folds.ts"
 import { coalesce, connectLive } from "./live.ts"
-import type { NextWorkstream } from "./next.ts"
+import type { NextThread } from "./next.ts"
 import { createOpening } from "./opening.ts"
 import { withAnswered, withOutgoing } from "./outgoing.ts"
 import { answerDrafts } from "./page-commands.ts"
@@ -52,18 +52,18 @@ const NO_PROBLEMS = { blocks: {}, general: [] }
 const PAGE_DRAFTS = ["answers", "done", "left", "messages", "comments"] as const
 
 export function createPage(options: {
-  workstream: string
+  thread: string
   ports: Pick<Ports, "storage" | "transport" | "network" | "focus">
   reply: Reply
   // Drafts were dropped because what they were on has changed or gone.
   onDropped?: (count: number) => void
   frame?: (cb: () => void) => unknown
 }) {
-  const { workstream, reply, ports } = options
+  const { thread, reply, ports } = options
   const { drafts } = reply
   const opening = createOpening()
   let view: PageResponse | null = null
-  let next: NextWorkstream | null = null
+  let next: NextThread | null = null
   let typing = false
   let rejected: Extract<PageCommand, { type: "rejected" }> | null = null
   let jump: Jump | null = null
@@ -72,8 +72,8 @@ export function createPage(options: {
   let started = false
 
   let comments: ReturnType<typeof createPageComments> | undefined
-  const changes = createChanges((request) => ports.transport.postReads(workstream, request))
-  const folds = createFolds(ports.storage, workstream)
+  const changes = createChanges((request) => ports.transport.postReads(thread, request))
+  const folds = createFolds(ports.storage, thread)
 
   const derive = (): PageSnapshot => {
     const sends = withOutgoing(view?.sends ?? [], reply.sender.getSnapshot())
@@ -101,7 +101,7 @@ export function createPage(options: {
 
   const attention = () => {
     const { blocks, drafts: held } = store.getSnapshot()
-    if (!view || view.workstream.state === "finished") return []
+    if (!view || view.thread.state === "finished") return []
     const undelivered = undeliveredBlocks(view.undelivered, view.events)
     return attentionItems({ blocks, drafts: held, undelivered })
   }
@@ -115,7 +115,7 @@ export function createPage(options: {
     const payload = pageState({
       counts: countsOf(drafts.getSnapshot()),
       sends,
-      finished: view.workstream.state === "finished",
+      finished: view.thread.state === "finished",
       open: asked().length,
       clear: attention().length === 0,
       next,
@@ -135,7 +135,7 @@ export function createPage(options: {
   comments = createPageComments({
     drafts,
     blocks: () => store.getSnapshot().blocks,
-    finished: () => view?.workstream.state === "finished",
+    finished: () => view?.thread.state === "finished",
     box: (box) => reply.receive({ v: 1, id: "page", type: "comment.box", payload: { box } }),
     changed: (block) => {
       if (block) jump = { block, n: (jump?.n ?? 0) + 1 }
@@ -147,7 +147,7 @@ export function createPage(options: {
   async function read() {
     const n = ++reads
     try {
-      const fresh = await ports.transport.getWorkstream(workstream)
+      const fresh = await ports.transport.getThread(thread)
       if (n !== reads) return
       // A re-read keeps each unchanged block's object, so its view stays as it is.
       view = { ...fresh, blocks: keepRows(view?.blocks, fresh.blocks, (b) => b.id) }
@@ -155,7 +155,7 @@ export function createPage(options: {
       const dropped = drafts.dropOrphans(live) + drafts.dropStale(fresh.blocks)
       if (dropped > 0) options.onDropped?.(dropped)
       changes.server(fresh.changes)
-      changes.open(fresh.changes, fresh.workstream.state === "finished")
+      changes.open(fresh.changes, fresh.thread.state === "finished")
       render()
       opening.arrived()
     } catch {
@@ -187,7 +187,7 @@ export function createPage(options: {
   const fingerprint = (block: BlockView, question?: string) => fingerprintOf(block, question)
 
   return {
-    workstream,
+    thread,
     getSnapshot: store.getSnapshot,
     subscribe: store.subscribe,
     opening,
@@ -204,9 +204,9 @@ export function createPage(options: {
       render()
     },
     // An earlier version of the page, read only.
-    archive: (id: string) => ports.transport.getArchive(workstream, id),
+    archive: (id: string) => ports.transport.getArchive(thread, id),
     resolve(comment: string, resolved: boolean) {
-      return ports.transport.resolveComment(workstream, comment, resolved).then(() => read())
+      return ports.transport.resolveComment(thread, comment, resolved).then(() => read())
     },
     // Reads the page and keeps it current. Returns the stop.
     start() {
@@ -232,7 +232,7 @@ export function createPage(options: {
       const disconnect = connectLive(
         {
           change: (change) => {
-            if (change.workstream === workstream) reread()
+            if (change.thread === thread) reread()
           },
           resync: reread,
         },
@@ -258,8 +258,8 @@ export function createPage(options: {
       opening.retry()
       void read()
     },
-    // Home's next workstream that needs you, which the composer offers.
-    setNext(value: NextWorkstream | null) {
+    // Home's next thread that needs you, which the composer offers.
+    setNext(value: NextThread | null) {
       next = value
       tell()
     },

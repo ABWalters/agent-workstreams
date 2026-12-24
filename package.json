@@ -1,5 +1,5 @@
 {
-  "name": "status-hub",
+  "name": "threadwrangler",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -15,9 +15,9 @@
   "scripts": {
     "dev": "bun src/server/main.ts",
     "start": "bun src/server/main.ts",
-    "build": "vite build && pnpm --filter @status-hub/cloudflare build",
-    "typecheck": "tsc --noEmit && tsc -p packages/contract && tsc -p packages/core && tsc -p packages/pages && tsc -p packages/rules && pnpm --filter @status-hub/cloudflare typecheck",
-    "test": "bun test && pnpm --filter @status-hub/cloudflare test",
+    "build": "vite build && pnpm --filter @threadwrangler/cloudflare build",
+    "typecheck": "tsc --noEmit && tsc -p packages/contract && tsc -p packages/core && tsc -p packages/pages && tsc -p packages/rules && pnpm --filter @threadwrangler/cloudflare typecheck",
+    "test": "bun test && pnpm --filter @threadwrangler/cloudflare test",
     "lint": "biome check . && bun scripts/lint-design.ts && bun scripts/lint-core.ts && bun scripts/lint-boundaries.ts",
     "lint:design": "bun scripts/lint-design.ts"
   },
@@ -25,10 +25,10 @@
     "@modelcontextprotocol/node": "2.1.3",
     "@modelcontextprotocol/server": "2.6.0",
     "@opencode/client": "2.6.6",
-    "@status-hub/contract": "workspace:*",
-    "@status-hub/core": "workspace:*",
-    "@status-hub/mcp": "workspace:*",
-    "@status-hub/rules": "workspace:*",
+    "@threadwrangler/contract": "workspace:*",
+    "@threadwrangler/core": "workspace:*",
+    "@threadwrangler/mcp": "workspace:*",
+    "@threadwrangler/rules": "workspace:*",
     "lucide-solid": "^1.94.0",
     "pele": "1.13.0",
     "remark-gfm": "4.0.1",
@@ -36,7 +36,7 @@
     "remark-parse": "11.0.0",
     "unified": "11.0.5",
     "zod": "4.6.7",
-    "@status-hub/pages": "workspace:*"
+    "@threadwrangler/pages": "workspace:*"
   },
   "devDependencies": {
     "@babel/core": "^8.1.5",

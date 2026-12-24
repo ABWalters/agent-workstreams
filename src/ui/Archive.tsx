@@ -31,8 +31,7 @@ export function ArchivePage(props: { id: string; archive: string }) {
     () => [props.id, props.archive] as const,
     ([id, archive]) => getArchive(id, archive),
   )
-  const assetUrl = (name: string) =>
-    `/api/workstreams/${encodeURIComponent(props.id)}/assets/${name}`
+  const assetUrl = (name: string) => `/api/threads/${encodeURIComponent(props.id)}/assets/${name}`
   return (
     <>
       <TopBar column />
@@ -50,7 +49,7 @@ export function ArchivePage(props: { id: string; archive: string }) {
                 <Icon name="back" /> Back to the page
               </a>
               <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
-                {v().workstream.title}
+                {v().thread.title}
               </h1>
               <p class="mt-3 text-small text-muted-foreground">
                 Earlier version from {clock(v().archive.at)}, {REASON[v().archive.reason]}. Read
@@ -63,7 +62,7 @@ export function ArchivePage(props: { id: string; archive: string }) {
                       <Blocks
                         node={entry.block.tree}
                         ctx={{
-                          workstream: props.id,
+                          thread: props.id,
                           block: entry.block,
                           actions: readOnly,
                           assetUrl,

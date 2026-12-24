@@ -1,7 +1,7 @@
-// Plain files under one root: <root>/<workstream>/{page.json, blocks/<id>.mdx, events.jsonl,
+// Plain files under one root: <root>/<thread>/{page.json, blocks/<id>.mdx, events.jsonl,
 // assets/}. No database. Every whole-file write goes to a temp file and is renamed into place, so a
 // crash leaves the previous file. A damaged file is logged and skipped where one bad file should
-// not stop the others (an unreadable workstream, a torn events.jsonl line, a corrupt batch).
+// not stop the others (an unreadable thread, a torn events.jsonl line, a corrupt batch).
 import {
   appendFileSync,
   closeSync,
@@ -15,7 +15,7 @@ import {
   rmSync,
 } from "node:fs"
 import { join } from "node:path"
-import type { Archive, Batch, HubEvent, Response, Workstream } from "@status-hub/contract"
+import type { Archive, Batch, HubEvent, Response, Thread } from "@threadwrangler/contract"
 import {
   ASSET_NAME,
   type HubStore,
@@ -23,7 +23,7 @@ import {
   type ReadRecord,
   storeHtml,
   storeUpload,
-} from "@status-hub/rules"
+} from "@threadwrangler/rules"
 import { importAsset, saveTo } from "../hub/assets.ts"
 import { readJsonFile, writeJsonFile } from "../settings/file.ts"
 import { writeAtomic } from "./atomic.ts"
@@ -36,7 +36,7 @@ function parseLine<T>(what: string, text: string): T | undefined {
   try {
     return JSON.parse(text) as T
   } catch {
-    console.error(`status-hub: skipping an unreadable ${what}`)
+    console.error(`threadwrangler: skipping an unreadable ${what}`)
     return undefined
   }
 }
@@ -50,8 +50,8 @@ export class Store implements HubStore {
     return join(this.root, id)
   }
 
-  // Deletes the workstream's whole directory. The caller has checked the id and the consent.
-  removeWorkstream(id: string): void {
+  // Deletes the thread's whole directory. The caller has checked the id and the consent.
+  removeThread(id: string): void {
     rmSync(this.dir(id), { recursive: true, force: true })
   }
 
@@ -59,8 +59,8 @@ export class Store implements HubStore {
     return existsSync(join(this.dir(id), "page.json"))
   }
 
-  // The workstreams whose page can be read. A page that is missing or damaged is logged and left
-  // out, so one bad workstream does not stop the others from listing or starting.
+  // The threads whose page can be read. A page that is missing or damaged is logged and left
+  // out, so one bad thread does not stop the others from listing or starting.
   listIds(): string[] {
     return readdirSync(this.root, { withFileTypes: true })
       .filter((e) => e.isDirectory() && this.has(e.name))
@@ -69,7 +69,7 @@ export class Store implements HubStore {
           this.readPage(e.name)
           return true
         } catch (error) {
-          console.error(`status-hub: skipping ${e.name}: ${(error as Error).message}`)
+          console.error(`threadwrangler: skipping ${e.name}: ${(error as Error).message}`)
           return false
         }
       })
@@ -81,7 +81,7 @@ export class Store implements HubStore {
   readPage(id: string): Page {
     const page = JSON.parse(readFileSync(join(this.dir(id), "page.json"), "utf8")) as Page
     if (typeof page?.id !== "string" || !Array.isArray(page.blocks)) {
-      throw new Error("page.json is not a workstream page")
+      throw new Error("page.json is not a thread page")
     }
     page.blocks = page.blocks.map((b) => {
       const at = b.changed ?? b.since ?? page.updatedAt
@@ -148,7 +148,7 @@ export class Store implements HubStore {
   }
 
   // Batch records written by an earlier version may lack fields added since (responses, wake, the
-  // prompt). They are filled in here; a record with no id, workstream or state is skipped.
+  // prompt). They are filled in here; a record with no id, thread or state is skipped.
   readBatches(id: string): Batch[] {
     const dir = join(this.dir(id), "batches")
     if (!existsSync(dir)) return []
@@ -158,7 +158,7 @@ export class Store implements HubStore {
         const raw = parseLine<unknown>(`batch ${name}`, readFileSync(join(dir, name), "utf8"))
         const batch = raw === undefined ? undefined : normalizeBatch(raw)
         if (!batch) {
-          console.error(`status-hub: skipping damaged batch ${name}`)
+          console.error(`threadwrangler: skipping damaged batch ${name}`)
           return []
         }
         return [batch]
@@ -168,7 +168,7 @@ export class Store implements HubStore {
   }
 
   writeBatch(batch: Batch): void {
-    const dir = join(this.dir(batch.workstream), "batches")
+    const dir = join(this.dir(batch.thread), "batches")
     mkdirSync(dir, { recursive: true })
     writeAtomic(join(dir, `${batch.id}.json`), `${JSON.stringify(batch, null, 2)}\n`)
   }
@@ -256,7 +256,7 @@ const BATCH_STATES = new Set(["held", "sent", "undelivered", "undone"])
 function normalizeBatch(raw: unknown): Batch | undefined {
   if (typeof raw !== "object" || raw === null) return undefined
   const r = raw as Record<string, unknown>
-  if (typeof r.id !== "string" || typeof r.workstream !== "string") return undefined
+  if (typeof r.id !== "string" || typeof r.thread !== "string") return undefined
   if (typeof r.state !== "string" || !BATCH_STATES.has(r.state)) return undefined
   const at = typeof r.at === "string" ? r.at : ""
   const responses = Array.isArray(r.responses)

@@ -12,7 +12,7 @@ afterEach(() => cleanup())
 const ask = '<Ask question="Which?"><Option id="a">A</Option><Option id="b">B</Option></Ask>'
 
 function homeHub(sessionInfo: SessionInfoOf) {
-  const root = mkdtempSync(join(tmpdir(), "status-hub-home-"))
+  const root = mkdtempSync(join(tmpdir(), "threadwrangler-home-"))
   cleanup = () => rmSync(root, { recursive: true, force: true })
   return new Hub(new Store(root), async () => ({ delivered: true }), {
     holdMs: 60_000,
@@ -21,7 +21,7 @@ function homeHub(sessionInfo: SessionInfoOf) {
 }
 
 describe("Home sessions", () => {
-  test("workstreams roll up under their owning main chat, with titles and counts", async () => {
+  test("threads roll up under their owning main chat, with titles and counts", async () => {
     const hub = homeHub(async (session) =>
       session === "ses_alpha"
         ? { title: "Alpha chat", directory: "/home/user/dev/alpha" }
@@ -40,14 +40,14 @@ describe("Home sessions", () => {
         id: "ses_alpha",
         title: "Alpha chat",
         directory: "/home/user/dev/alpha",
-        workstreamCount: 2,
+        threadCount: 2,
         needsYouCount: 1,
       },
       {
         id: "ses_beta",
         title: "Beta chat",
         directory: "/home/user/dev/beta",
-        workstreamCount: 1,
+        threadCount: 1,
         // Waiting hands the turn to the user, which is what the Needs you tab counts.
         needsYouCount: 1,
       },
@@ -67,31 +67,31 @@ describe("Home sessions", () => {
         id: "ses_redacted",
         title: "ses_redacted",
         directory: "",
-        workstreamCount: 1,
+        threadCount: 1,
         needsYouCount: 0,
       },
     ])
   })
 
-  test("each workstream carries the first question it still owes, or none", async () => {
+  test("each thread carries the first question it still owes, or none", async () => {
     const hub = homeHub(async () => undefined)
     hub.create({ title: "Asking", id: "asking", owner: null })
     hub.putBlock("asking", "decide", ask)
     hub.create({ title: "Quiet", id: "quiet", owner: null })
 
     const { home } = await hub.home()
-    const byId = Object.fromEntries(home.map((e) => [e.workstream.id, e.question]))
+    const byId = Object.fromEntries(home.map((e) => [e.thread.id, e.question]))
 
     expect(byId).toEqual({ asking: "Which?", quiet: null })
   })
 
-  test("a workstream with no owner is listed under no session", async () => {
+  test("a thread with no owner is listed under no session", async () => {
     const hub = homeHub(async () => undefined)
     hub.create({ title: "Orphan", id: "orphan", owner: null })
 
     const payload = await hub.home()
 
     expect(payload.sessions).toEqual([])
-    expect(payload.home.map((e) => e.workstream.id)).toEqual(["orphan"])
+    expect(payload.home.map((e) => e.thread.id)).toEqual(["orphan"])
   })
 })

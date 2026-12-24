@@ -1,12 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test"
-import type { BlockView, GroupedAsk, Interactive } from "@status-hub/contract"
+import type { BlockView, GroupedAsk, Interactive } from "@threadwrangler/contract"
 import { Window } from "happy-dom"
 import { createSignal } from "solid-js"
 import type { Actions } from "../src/ui/actions.ts"
 
 // The Asks group runs in a browser: a happy-dom window stands in for it. These tests drive the card
 // the way a user does (taps, keys, an edge jump) and read the DOM back.
-const win = new Window({ url: "http://hub.test/w/ws" })
+const win = new Window({ url: "http://hub.test/thread/ws" })
 // happy-dom's types are not the DOM lib's; the document is read through the lib's types from here on.
 const doc = win.document as unknown as Document
 

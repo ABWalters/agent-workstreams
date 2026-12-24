@@ -1,5 +1,5 @@
 // How a nudge batch reads to the viewer: its outcome, and when the user may nudge again.
-import type { Batch, NudgeView } from "@status-hub/contract"
+import type { Batch, NudgeView } from "@threadwrangler/contract"
 
 // The reason a batch waits when no agent subscribed (see hub.ts NO_LISTENER).
 export function nudgeViewOf(b: Batch, cooldownMs: number, noListener: string): NudgeView {
@@ -16,7 +16,7 @@ export function nudgeViewOf(b: Batch, cooldownMs: number, noListener: string): N
   }
 }
 
-// The nudges among a workstream's batches, oldest first. A nudge still being delivered is left out.
+// The nudges among a thread's batches, oldest first. A nudge still being delivered is left out.
 export function nudgesOf(batches: Batch[], cooldownMs: number, noListener: string): NudgeView[] {
   return batches
     .filter((b) => b.nudge && (b.state === "sent" || b.state === "undelivered"))

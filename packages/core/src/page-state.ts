@@ -1,9 +1,9 @@
 // What a page says of itself to the composer over it: the web page in the app's web view, and the
 // app's own native page.
-import type { PageState, SentSend } from "@status-hub/contract"
-import { replied } from "@status-hub/contract"
+import type { PageState, SentSend } from "@threadwrangler/contract"
+import { replied } from "@threadwrangler/contract"
 import type { Counts } from "./draft-shapes.ts"
-import type { NextWorkstream } from "./next.ts"
+import type { NextThread } from "./next.ts"
 
 export function pageState(page: {
   counts: Counts
@@ -11,7 +11,7 @@ export function pageState(page: {
   finished: boolean
   open: number
   clear: boolean
-  next: NextWorkstream | null
+  next: NextThread | null
   // The page needs the whole screen: a field of its own is focused, or a sheet is open.
   hidden: boolean
   uploading: boolean

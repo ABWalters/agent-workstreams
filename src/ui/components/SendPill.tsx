@@ -1,9 +1,9 @@
 // The snackbar of a send: "Sent", a ring that runs down while the hub holds it, and Undo. It takes
 // the notice's place while it has something to say. Z undoes, Escape or a swipe puts it away.
-import { type Pill, shortcutTarget } from "@status-hub/core"
+import { type Pill, shortcutTarget } from "@threadwrangler/core"
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from "solid-js"
 import { tray } from "../platform.ts"
-import { openWorkstream, resume, undoSend } from "../sends.ts"
+import { openThread, resume, undoSend } from "../sends.ts"
 import { Ring } from "./Ring.tsx"
 
 // How far a swipe travels before the pill goes.
@@ -50,7 +50,7 @@ export function SendPill(props: {
   const act = () => {
     const { action, entry } = props.pill
     if (action === "Undo") void undo()
-    else if (entry.workstream) openWorkstream(entry.workstream)
+    else if (entry.thread) openThread(entry.thread)
   }
   onMount(() => {
     const key = (e: KeyboardEvent) => {

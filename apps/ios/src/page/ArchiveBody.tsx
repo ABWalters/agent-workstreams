@@ -1,6 +1,6 @@
 // An earlier version of the page, read only: the blocks as they were, each with its comments.
-import type { ArchiveReason, ArchiveView } from "@status-hub/contract"
-import { clock } from "@status-hub/core"
+import type { ArchiveReason, ArchiveView } from "@threadwrangler/contract"
+import { clock } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"
@@ -32,7 +32,7 @@ export function ArchiveBody({ id, onBack }: { id: string; onBack: () => void }) 
       {view && view !== "failed" && (
         <>
           <T accessibilityRole="header" style={type.title}>
-            {view.workstream.title}
+            {view.thread.title}
           </T>
           <T style={[type.small, type.muted]}>
             Earlier version from {clock(view.archive.at)}, {REASON[view.archive.reason]}. Read only.

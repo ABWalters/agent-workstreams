@@ -5,7 +5,7 @@ import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
 import { submitSeen, tempHub, type Woken } from "./support.ts"
 
-// A damaged file must not stop the hub. A torn line, one broken workstream or one broken batch is
+// A damaged file must not stop the hub. A torn line, one broken thread or one broken batch is
 // skipped, and a crash between a batch's record and its events is repaired on the next start.
 const ASK = `<Ask question="Which?">
   <Option id="a">Do A</Option>
@@ -20,7 +20,7 @@ describe("damaged files do not stop the hub", () => {
     hub.notify("torn", "first note")
     appendFileSync(join(root, "torn", "events.jsonl"), `{"type":"notification","id":"x`)
 
-    expect(hub.list().map((e) => e.workstream.id)).toEqual(["torn"])
+    expect(hub.list().map((e) => e.thread.id)).toEqual(["torn"])
     expect(hub.view("torn").notes.map((n) => n.text)).toEqual(["first note"])
 
     hub.notify("torn", "after the crash")
@@ -28,7 +28,7 @@ describe("damaged files do not stop the hub", () => {
     fixture.cleanup()
   })
 
-  test("a workstream whose page cannot be read is left out of Home and of startup", async () => {
+  test("a thread whose page cannot be read is left out of Home and of startup", async () => {
     const fixture = tempHub()
     const { hub, root, woken } = fixture
     hub.create({ title: "Good", owner: "ses_owner" })
@@ -37,11 +37,11 @@ describe("damaged files do not stop the hub", () => {
     hub.create({ title: "Broken", owner: null })
     writeFileSync(join(root, "broken", "page.json"), "{not json")
 
-    expect(hub.list().map((e) => e.workstream.id)).toEqual(["good"])
-    expect((await hub.home()).home.map((e) => e.workstream.id)).toEqual(["good"])
+    expect(hub.list().map((e) => e.thread.id)).toEqual(["good"])
+    expect((await hub.home()).home.map((e) => e.thread.id)).toEqual(["good"])
     expect(new Store(root).listIds()).toEqual(["good"])
 
-    // A restart: the held batch of the good workstream is still sent.
+    // A restart: the held batch of the good thread is still sent.
     const restarted = new Hub(new Store(root), fixture.wake, { holdMs: 60_000 })
     await restarted.flushHeld()
     expect(woken.some((w: Woken) => w.text.includes('Answer to "Which?"'))).toBe(true)

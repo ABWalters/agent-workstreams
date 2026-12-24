@@ -1,6 +1,6 @@
 // Quiet days and hours, what happens when they end, and whose clock they follow.
-import type { Settings, SettingsPatch } from "@status-hub/contract"
-import { sayDays, sayWindow, weekLine, zoneName } from "@status-hub/core"
+import type { Settings, SettingsPatch } from "@threadwrangler/contract"
+import { sayDays, sayWindow, weekLine, zoneName } from "@threadwrangler/core"
 import { StyleSheet, View } from "react-native"
 import { T } from "../kit.tsx"
 import { color } from "../theme.ts"

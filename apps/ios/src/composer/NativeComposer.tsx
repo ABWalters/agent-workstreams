@@ -1,5 +1,5 @@
 // The page's reply bar, drawn by the app over the core's reply controller.
-import { type Reply, replyView } from "@status-hub/core"
+import { type Reply, replyView } from "@threadwrangler/core"
 import type { SFSymbol } from "expo-symbols"
 import { useRef, useState, useSyncExternalStore } from "react"
 import { Keyboard, Pressable, StyleSheet, View } from "react-native"
@@ -17,7 +17,7 @@ import { useDictation } from "./useDictation.ts"
 
 type Props = {
   reply: Reply
-  // Where this workstream's pictures are served.
+  // Where this thread's pictures are served.
   assets: string
   onHome: () => void
   onPage: (id: string) => void

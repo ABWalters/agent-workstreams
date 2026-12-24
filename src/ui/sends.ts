@@ -1,4 +1,4 @@
-// The browser's senders, one per workstream for the life of the page, and what the snackbar does
+// The browser's senders, one per thread for the life of the page, and what the snackbar does
 // with a send: its pill, Undo and Open.
 import {
   createSender,
@@ -9,7 +9,7 @@ import {
   type Sender,
   type SenderState,
   unsentLine,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createSignal, onCleanup } from "solid-js"
 import { uploadsBlocked } from "./attachments.ts"
 import { goTo, movesInPlace, pageHref } from "./desk/route.ts"
@@ -19,7 +19,7 @@ import { storage, transport, tray } from "./platform.ts"
 import { start } from "./startDraft.ts"
 
 // Set for the next Home, so an Undo made on a page opens the composer there.
-export const OPEN_START = "status-hub:open-start"
+export const OPEN_START = "threadwrangler:open-start"
 
 const listeners = new Map<string, () => void>()
 const titles = new Map<string, string>()
@@ -33,19 +33,19 @@ export function senderFor(drafts: Drafts): Sender {
     removeSent: drafts.removeSent,
     restore: drafts.restore,
   })
-  const workstream = drafts.workstream
+  const thread = drafts.thread
   const sender = createSender({
-    workstream,
-    title: () => titles.get(workstream) ?? "",
+    thread,
+    title: () => titles.get(thread) ?? "",
     storage,
     transport,
     tray,
     page: localSide(
       half(() => pagePart(drafts.state())),
-      () => (uploadsBlocked(workstream) ? "A picture is still uploading." : null),
+      () => (uploadsBlocked(thread) ? "A picture is still uploading." : null),
     ),
     reply: localSide(half(() => replyPart(drafts.state()))),
-    onSent: () => listeners.get(workstream)?.(),
+    onSent: () => listeners.get(thread)?.(),
     retryMs: 5000,
   })
   senders.set(drafts, sender)
@@ -54,8 +54,8 @@ export function senderFor(drafts: Drafts): Sender {
 
 export function createPageSender(drafts: Drafts, title: () => string, onSent: () => void) {
   const sender = senderFor(drafts)
-  listeners.set(drafts.workstream, () => {
-    titles.set(drafts.workstream, title())
+  listeners.set(drafts.thread, () => {
+    titles.set(drafts.thread, title())
     onSent()
   })
   const [state, setState] = createSignal<SenderState>(sender.getSnapshot())
@@ -65,7 +65,7 @@ export function createPageSender(drafts: Drafts, title: () => string, onSent: ()
     ...sender,
     state,
     send() {
-      titles.set(drafts.workstream, title())
+      titles.set(drafts.thread, title())
       return sender.send()
     },
   }
@@ -75,13 +75,13 @@ const [entries, setEntries] = createSignal(tray.getSnapshot())
 tray.subscribe(() => setEntries(() => tray.getSnapshot()))
 
 // Home's row says so while the hub has not had what was sent.
-export const notSent = (workstream: string) => unsentLine(entries(), workstream, Date.now())
+export const notSent = (thread: string) => unsentLine(entries(), thread, Date.now())
 
 // Posts what an earlier page or visit left unfinished.
 export function resume(): void {
   tray.reload()
   for (const e of tray.getSnapshot()) {
-    if (e.kind === "batch" && e.workstream) void senderFor(draftsFor(e.workstream)).flush()
+    if (e.kind === "batch" && e.thread) void senderFor(draftsFor(e.thread)).flush()
   }
   void start.flush()
 }
@@ -99,14 +99,14 @@ export async function undoSend(pill: Pill, here: string | null): Promise<void> {
     }
     return
   }
-  const workstream = entry.workstream as string
-  await senderFor(draftsFor(workstream)).undo(entry.id)
+  const thread = entry.thread as string
+  await senderFor(draftsFor(thread)).undo(entry.id)
   // Too late: it stays sent, and the snackbar says so.
   const late = tray.getSnapshot().some((e) => e.id === entry.id && e.state === "late")
-  if (!late && here !== workstream) openWorkstream(workstream)
+  if (!late && here !== thread) openThread(thread)
 }
 
-export const openWorkstream = (id: string) => goTo(pageHref(id))
+export const openThread = (id: string) => goTo(pageHref(id))
 
 // Test seam: senders as a freshly loaded page has them.
 export function forgetSends(): void {

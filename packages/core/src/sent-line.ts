@@ -1,5 +1,5 @@
 // The words for a send the agent has not answered.
-import type { SentSummary } from "@status-hub/contract"
+import type { SentSummary } from "@threadwrangler/contract"
 import { idleLine } from "./nudge.ts"
 
 const MINUTE = 60_000
@@ -15,9 +15,9 @@ export function items(n: number): string {
   return n === 1 ? "1 item" : `${n} items`
 }
 
-// Home's line for a workstream whose send is pending.
+// Home's line for a thread whose send is pending.
 export function sentLine(summary: SentSummary, now: number): string {
-  // A send with no items says nothing was sent: it is only a quiet workstream.
+  // A send with no items says nothing was sent: it is only a quiet thread.
   if (summary.items === 0) return idleLine(summary.since, now)
   if (summary.phase === "hold") return `Sent ${items(summary.items)}`
   if (summary.phase === "failed") return `Not delivered · ${items(summary.items)} kept`

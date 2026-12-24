@@ -3,7 +3,7 @@ import { Window } from "happy-dom"
 
 // A finished page: the Finished card is the one status, the page is folded away, and nothing on it
 // can be replied to or commented on.
-const win = new Window({ url: "http://hub.test/w/ws" })
+const win = new Window({ url: "http://hub.test/thread/ws" })
 Object.assign(globalThis, {
   window: win,
   document: win.document,
@@ -23,13 +23,13 @@ Object.assign(globalThis, {
 
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
-let finishedLine: typeof import("@status-hub/core").finishedLine
-let duration: typeof import("@status-hub/core").duration
+let finishedLine: typeof import("@threadwrangler/core").finishedLine
+let duration: typeof import("@threadwrangler/core").duration
 
 beforeAll(async () => {
   Page = (await import("../src/ui/Page.tsx")).Page
   render = (await import("solid-js/web")).render
-  ;({ finishedLine, duration } = await import("@status-hub/core"))
+  ;({ finishedLine, duration } = await import("@threadwrangler/core"))
 })
 
 const realFetch = globalThis.fetch
@@ -64,7 +64,7 @@ const block = (id: string, text: string) => ({
 
 function view(state: string) {
   return {
-    workstream: {
+    thread: {
       id: "ws",
       title: "Pricing page",
       state,
@@ -95,7 +95,7 @@ function view(state: string) {
             type: "response",
             id: "r1",
             at: "2026-12-21T11:00:00Z",
-            workstream: "ws",
+            thread: "ws",
             batch: "b1",
             block: "intro",
             kind: "comment",
@@ -110,7 +110,7 @@ function view(state: string) {
 async function open(state: string) {
   globalThis.fetch = mock(async (url: string) => {
     if (String(url) === "/api/home") return Response.json({ home: [], sessions: [] })
-    if (String(url).startsWith("/api/workstreams/ws")) return Response.json(view(state))
+    if (String(url).startsWith("/api/threads/ws")) return Response.json(view(state))
     return new Response("{}", { status: 404 })
   }) as unknown as typeof fetch
   const host = win.document.createElement("div")

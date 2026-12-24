@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Workstream</title>
+<title>Thread</title>
 <style>
   :root {
     color-scheme: light;
@@ -229,7 +229,7 @@
 
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`
 
-  // The workstream's own orb (the colours and mix rule of the app), circled by one moon per open
+  // The thread's own orb (the colours and mix rule of the app), circled by one moon per open
   // item: solid for a question, hollow for a task. Eight at most; the badge has the number.
   const TINT = {
     cobalt: "#4352cf", indigo: "#262c8a", sky: "#5db3f2", violet: "#8b6cf0",
@@ -291,7 +291,7 @@
       <g transform="rotate(-20 48 45)">${ring(0, 2.4, 1)}${moons}</g>${check}`
   }
 
-  // "16:40", with the day when it was not today, then how long the workstream took.
+  // "16:40", with the day when it was not today, then how long the thread took.
   const when = ({ createdAt, finishedAt }) => {
     const at = new Date(finishedAt)
     let text = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
@@ -375,7 +375,7 @@
       if (data.error) waiting?.reject(data.error)
       else waiting?.resolve(data.result)
     } else if (method === "ui/notifications/tool-result") {
-      draw(params?.isError ? null : params?._meta?.["status-hub/card"])
+      draw(params?.isError ? null : params?._meta?.["threadwrangler/card"])
     } else if (method === "ui/notifications/tool-cancelled") {
       draw(null)
     } else if (method === "ui/notifications/host-context-changed") {
@@ -388,7 +388,7 @@
   new ResizeObserver(report).observe(document.body)
   request("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appInfo: { name: "status-hub-card", version: "0.1.0" },
+    appInfo: { name: "threadwrangler-card", version: "0.1.0" },
     appCapabilities: {},
   }).then((result) => {
     applyContext(result?.hostContext)

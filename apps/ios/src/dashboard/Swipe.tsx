@@ -1,5 +1,5 @@
 // Swipe a card to put it away (or bring it back).
-import type { HomeEntry } from "@status-hub/contract"
+import type { HomeEntry } from "@threadwrangler/contract"
 import type { SFSymbol } from "expo-symbols"
 import { type ReactNode, useRef } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
@@ -14,7 +14,7 @@ import { chooseSnooze, shelve } from "./actions.ts"
 export function Swipe({ entry, children }: { entry: HomeEntry; children: ReactNode }) {
   const hub = useHub()
   const row = useRef<SwipeableMethods>(null)
-  const w = entry.workstream
+  const w = entry.thread
   const run = (work: () => void) => () => {
     row.current?.close()
     work()

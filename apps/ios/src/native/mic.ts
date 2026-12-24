@@ -1,5 +1,5 @@
 // The phone's microphone as the core's `mic` port: a small mono AAC take, read back as base64.
-import type { Take } from "@status-hub/core"
+import type { Take } from "@threadwrangler/core"
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from "expo-audio"
 import { File } from "expo-file-system"
 import { useCallback } from "react"

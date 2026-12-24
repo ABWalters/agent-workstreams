@@ -1,6 +1,6 @@
-// A snoozed or archived workstream: when it is back, or who put it away.
-import type { HomeEntry } from "@status-hub/contract"
-import { archivedLine, backWhen, rowModel } from "@status-hub/core"
+// A snoozed or archived thread: when it is back, or who put it away.
+import type { HomeEntry } from "@threadwrangler/contract"
+import { archivedLine, backWhen, rowModel } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Pill, T } from "../ui/kit.tsx"
 import { Orb } from "../ui/Orb.tsx"
@@ -9,7 +9,7 @@ import { color, font } from "../ui/theme.ts"
 type Props = { entry: HomeEntry; selected?: boolean; onOpen: (id: string) => void }
 
 export function AwayCard({ entry, selected, onOpen }: Props) {
-  const w = entry.workstream
+  const w = entry.thread
   const needs = w.snoozed ? rowModel(entry).needs : null
   const line = w.snoozed ? backWhen(w.snoozed) : w.archived ? archivedLine(w.archived) : ""
   return (

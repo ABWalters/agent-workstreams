@@ -1,23 +1,23 @@
 // Work in progress: a plain list between rules of what the agent is doing now. Neighbouring blocks
 // join into one list: a head over the first, then one row each. It never asks for anything. When the
 // hub says the work may have stopped, the head says so and offers one way on.
-import type { BlockView, NudgeView, Stopped } from "@status-hub/contract"
-import { clock } from "@status-hub/core"
-import { elapsedWords, expectWords } from "@status-hub/pages/work"
+import type { BlockView, NudgeView, Stopped } from "@threadwrangler/contract"
+import { clock } from "@threadwrangler/core"
+import { elapsedWords, expectWords } from "@threadwrangler/pages/work"
 import { createSignal, onCleanup, type ParentProps, Show } from "solid-js"
 import { start } from "../startDraft.ts"
 import { NudgeButton } from "./NudgeButton.tsx"
 import { Button, Icon } from "./ui.tsx"
 
 export function WorkHead(props: {
-  workstream: { id: string; title: string }
+  thread: { id: string; title: string }
   titles: string[]
   stopped: Stopped | null
   nudge: NudgeView | null
   onNudged: () => void
 }) {
   const hand = () => {
-    start.handOver(props.workstream, props.titles)
+    start.handOver(props.thread, props.titles)
     location.assign("/?start=1")
   }
   return (
@@ -51,7 +51,7 @@ export function WorkHead(props: {
             }
           >
             <NudgeButton
-              workstream={props.workstream.id}
+              thread={props.thread.id}
               stale={{ since: stopped().at, minutes: 0 }}
               nudge={props.nudge}
               onDone={props.onNudged}

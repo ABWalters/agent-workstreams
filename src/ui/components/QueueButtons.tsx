@@ -1,6 +1,6 @@
 // Previous and next in the queue, in a page's bar. At an end the button stays, disabled, so the
 // other one does not move.
-import type { Neighbours } from "@status-hub/core"
+import type { Neighbours } from "@threadwrangler/core"
 import { Show } from "solid-js"
 import { pageHref } from "../panel.ts"
 import { Icon, type IconName } from "./ui.tsx"

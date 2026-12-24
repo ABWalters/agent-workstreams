@@ -1,5 +1,5 @@
 // A step only you can take: what to do, and one button that drafts it as done for the next Send.
-import type { BlockView } from "@status-hub/contract"
+import type { BlockView } from "@threadwrangler/contract"
 import type { ReactNode } from "react"
 import { View } from "react-native"
 import { Button, Icon, T } from "../ui/kit.tsx"
@@ -13,7 +13,7 @@ export function ActionRequired(props: { block: BlockView; label: string; childre
   const { block } = props
   const draft = !block.answered && snapshot.drafts.done.includes(block.id)
   const on = block.answered || draft
-  const locked = block.answered || snapshot.view?.workstream.state === "finished"
+  const locked = block.answered || snapshot.view?.thread.state === "finished"
   return (
     <View style={card.box}>
       <View style={card.head}>

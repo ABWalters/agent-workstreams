@@ -1,5 +1,5 @@
 // One block of the page: its tree, with the block's own Ask drawn over the page's drafts.
-import { attrOf, type BlockView, pageNode, type TreeNode } from "@status-hub/contract"
+import { attrOf, type BlockView, pageNode, type TreeNode } from "@threadwrangler/contract"
 import {
   blockNotes,
   commentedAnchors,
@@ -10,7 +10,7 @@ import {
   sectionState,
   sectionsOf,
   unreadSections,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { memo, useEffect, useMemo } from "react"
 import { StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"
@@ -109,7 +109,7 @@ export const Block = memo(function Block({ block, error, shownTree, old }: Props
     parts,
     layout: blockNotes(block, pending, parts.values()),
     commented: commentedAnchors(block, pending, compose),
-    readOnly: !!old || snapshot.view?.workstream.state === "finished" || !!block.work,
+    readOnly: !!old || snapshot.view?.thread.state === "finished" || !!block.work,
     ...(byHeading ? { sections: { byHeading, state, set } } : {}),
   }
   const tree = <Nodes nodes={shown.children ?? []} draw={draw} />

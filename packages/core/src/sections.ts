@@ -1,7 +1,7 @@
 // The collapsible sections of a block: each heading owns the siblings after it, up to the next
 // heading of the same or a higher level. A section never leaves its block. Pure over the stored tree.
 
-import { type BlockView, partKey, type TreeNode } from "@status-hub/contract"
+import { type BlockView, partKey, type TreeNode } from "@threadwrangler/contract"
 import type { BlockPart } from "./parts.ts"
 
 export type Section = {

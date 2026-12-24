@@ -4,7 +4,7 @@ import { createServer, type Server } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
-import { findTopic, INSTRUCTIONS, renderTopic, TOPICS, topicFor } from "@status-hub/mcp"
+import { findTopic, INSTRUCTIONS, renderTopic, TOPICS, topicFor } from "@threadwrangler/mcp"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
 import { tempHub } from "./support.ts"
@@ -18,7 +18,7 @@ const PNG = Buffer.concat([
 
 let files: string
 beforeAll(() => {
-  files = mkdtempSync(join(tmpdir(), "status-hub-help-"))
+  files = mkdtempSync(join(tmpdir(), "threadwrangler-help-"))
   writeFileSync(join(files, "screenshot.png"), PNG)
   writeFileSync(join(files, "card.html"), "<!doctype html><p>card</p>")
   writeFileSync(join(files, "changes.diff"), "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n")
@@ -75,7 +75,7 @@ describe("the help text", () => {
   test("the server instructions are short and point at help", () => {
     expect(INSTRUCTIONS.length).toBeLessThan(2000)
     expect(INSTRUCTIONS).toContain("help")
-    expect(INSTRUCTIONS).toContain("skill://workstreams/SKILL.md")
+    expect(INSTRUCTIONS).toContain("skill://threads/SKILL.md")
   })
 })
 
@@ -129,14 +129,14 @@ describe("agents read help and page links over MCP", () => {
 
   test("invalid MDX names the topic to read", async () => {
     await client.callTool({
-      name: "create_workstream",
+      name: "create_thread",
       arguments: { title: "Hints" },
       _meta: meta,
     })
     const bad = await client.callTool({
       name: "put_block",
       arguments: {
-        workstream: "hints",
+        thread: "hints",
         id: "decide",
         mdx: `<Ask question="Which?">\n  <Option id="a">Only one</Option>\n</Ask>`,
       },
@@ -146,22 +146,22 @@ describe("agents read help and page links over MCP", () => {
     expect(text(bad)).toContain('See help with topic "asking"')
   })
 
-  test("a workstream and an Ask return the page URL for the user", async () => {
+  test("a thread and an Ask return the page URL for the user", async () => {
     const created = await client.callTool({
-      name: "create_workstream",
+      name: "create_thread",
       arguments: { title: "Links" },
       _meta: meta,
     })
-    expect(text(created)).toContain(`"page": "${publicUrl}/w/links"`)
+    expect(text(created)).toContain(`"page": "${publicUrl}/thread/links"`)
     const asked = await client.callTool({
       name: "put_block",
       arguments: {
-        workstream: "links",
+        thread: "links",
         id: "decide",
         mdx: `<Ask question="Which?">\n  <Option id="a">A</Option>\n  <Option id="b">B</Option>\n</Ask>`,
       },
       _meta: meta,
     })
-    expect(text(asked)).toContain(`${publicUrl}/w/links`)
+    expect(text(asked)).toContain(`${publicUrl}/thread/links`)
   })
 })

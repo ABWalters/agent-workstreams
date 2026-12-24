@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { type BatchItem, fingerprintOf } from "@status-hub/contract"
+import { type BatchItem, fingerprintOf } from "@threadwrangler/contract"
 import { Hub } from "../src/hub/hub.ts"
 import type { RootOf } from "../src/hub/owner.ts"
 import type { WakeResult } from "../src/hub/wake.ts"
@@ -15,7 +15,7 @@ export function tempHub(
   holdMs = 60_000,
   roots: RootOf = async (session) => session,
 ) {
-  const root = mkdtempSync(join(tmpdir(), "status-hub-test-"))
+  const root = mkdtempSync(join(tmpdir(), "threadwrangler-test-"))
   const woken: Woken[] = []
   const wake = async (session: string, text: string) => {
     woken.push({ session, text })

@@ -42,7 +42,7 @@ export function brief({ need = 3, moving = 5, sub } = {}) {
     <p class="sub">${sub ?? "<b>2 answers</b>, <b>1 sign-in</b> and <b>1 blocked build</b> wait on you · 2 finished today"}</p></div>`
 }
 
-/* ---------- C4 workstream row ---------- */
+/* ---------- C4 thread row ---------- */
 function tile(s) {
   if (s === "waiting") return `<div class="ws-tile waiting">${mark(14)}</div>`
   if (s === "blocked")
@@ -143,7 +143,7 @@ export function finished() {
 
 /* ---------- C10 prose + table ---------- */
 export function overview() {
-  return `<div class="prose"><p><b>Goal:</b> a lightweight MCP server that agents call to keep workstreams up to date. Pages are made of MDX blocks, chat cards arrive through MCP UI, and your answers go back to the agent that owns the workstream.</p>
+  return `<div class="prose"><p><b>Goal:</b> a lightweight MCP server that agents call to keep threads up to date. Pages are made of MDX blocks, chat cards arrive through MCP UI, and your answers go back to the agent that owns the thread.</p>
     <p class="muted" style="font-size:14px">Code: this repository. Runs as a user service on the host.</p></div>`
 }
 const TS = { done: "finished", waiting: "waiting", active: "active" }
@@ -187,7 +187,7 @@ export function composer(state = "collapsed", { pending = 2, text, compact = fal
   if (state === "expanded" || state === "expanded-pending") {
     const withPend = state === "expanded-pending"
     return `<div class="composer-x">
-      <div class="head">${icon("comment")} Reply to the agent<span class="right">To the status-hub session</span></div>
+      <div class="head">${icon("comment")} Reply to the agent<span class="right">To the threadwrangler session</span></div>
       <div class="ta">${text ?? "Looks right. Use the reply box for pending comments"}<span class="caret"></span></div>
       ${withPend ? `<div class="pend-list"><div class="r"><span class="where">On “Design v2”</span><span>Serif only for headings and questions, not body.</span></div>
         <div class="r"><span class="where">On “Progress”</span><span>Collapse the done rows by default.</span></div></div>` : ""}
@@ -233,14 +233,14 @@ export function toast(kind = "sent") {
 
 /* ---------- C17 chat cards ---------- */
 export function chatAsk() {
-  return `<div class="chat sh"><div class="from">${mark(13)}<b>Offline map tiles</b> · Status hub<span class="right num">14:10</span></div>
+  return `<div class="chat sh"><div class="from">${mark(13)}<b>Offline map tiles</b> · Threadwrangler<span class="right num">14:10</span></div>
     <p class="q">Which zoom level by default?</p>
     <div class="acts"><button class="btn sm primary">Level 14</button><button class="btn sm outline">Level 17</button>
       <span class="rec">${mark(12)} Recommended: 14</span></div>
     <span class="open">Open the page to comment ${icon("chev")}</span></div>`
 }
 export function chatNote() {
-  return `<div class="chat sh"><div class="from">${mark(13)}<b>Status hub</b> · update<span class="right num">13:58</span></div>
+  return `<div class="chat sh"><div class="from">${mark(13)}<b>Threadwrangler</b> · update<span class="right num">13:58</span></div>
     <p style="margin-top:6px;font:var(--text-ui);font-weight:500;font-size:15px">v1.1 is live: Updates feed on this page, latest note on Home, filled circles on chosen answers.</p>
     <span class="open">${status("active")}&nbsp; Open page ${icon("chev")}</span></div>`
 }

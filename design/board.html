@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Status hub v2 — component board</title>
+<title>Threadwrangler v2 — component board</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
 <link rel="stylesheet" href="pages.css">
@@ -10,14 +10,14 @@
 <body class="sh">
 <div class="doc">
   <header>
-    <h1>Status hub v2 · component board</h1>
+    <h1>Threadwrangler v2 · component board</h1>
     <p>One numbered frame per component, with its few meaningful states side by side. Comment on a frame by its number (“C6: …”).
       These are the same functions the <a href="mockups.html">screen mockups</a> use (<code>components.js</code>), so a change lands in both.</p>
     <nav class="top"><a href="mockups.html">Screens</a><a class="on" href="board.html">Component board</a><a href="#updates">Updates variants U0–U4</a><a href="DESIGN.md">DESIGN.md</a></nav>
   </header>
   <div class="board" id="board"></div>
   <section class="screen" id="updates"><h2 class="sec"><span class="id">U</span>Updates list: variants</h2>
-    <p class="purpose">Same seven sample events from the status hub’s own workstream in every variant: four agent notes, two state changes and your answer. Collapsed shows the latest 3 plus “Show 4 earlier”.</p>
+    <p class="purpose">Same seven sample events from the Threadwrangler’s own thread in every variant: four agent notes, two state changes and your answer. Collapsed shows the latest 3 plus “Show 4 earlier”.</p>
     <div class="board" id="ubo"></div>
   </section>
 </div>
@@ -68,7 +68,7 @@
       st("Default", C.brief()),
       st("Nothing waiting", C.brief({ need: 0, moving: 5, sub: "Last answer 13:56 · 2 finished today" })),
     ], { wide: true }),
-    frame("C4", "Workstream row", "Inbox-list anatomy: tile · title + pill · summary · latest note · time", [
+    frame("C4", "Thread row", "Inbox-list anatomy: tile · title + pill · summary · latest note · time", [
       st("Needs you, with inline Ask", C.row(ws.tiles, { ask: true }), "1"),
       st("Hover", C.row(ws.hub, { hover: true }), "2"),
       st("Blocked", C.row(ws.maps), "3"),

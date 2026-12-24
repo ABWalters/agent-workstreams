@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import type { BlockView, Interactive } from "@status-hub/contract"
-import { attentionItems, shortcutFor, undeliveredBlocks } from "@status-hub/core"
+import type { BlockView, Interactive } from "@threadwrangler/contract"
+import { attentionItems, shortcutFor, undeliveredBlocks } from "@threadwrangler/core"
 import type { Stored } from "../src/ui/drafts.ts"
 
 const NO_DRAFTS: Stored = {
@@ -147,7 +147,7 @@ describe("undeliveredBlocks", () => {
         block: "x",
         id: "1",
         at: "t",
-        workstream: "w",
+        thread: "w",
         kind: "answer",
       },
       {
@@ -156,7 +156,7 @@ describe("undeliveredBlocks", () => {
         block: "y",
         id: "2",
         at: "t",
-        workstream: "w",
+        thread: "w",
         kind: "done",
       },
       {
@@ -165,7 +165,7 @@ describe("undeliveredBlocks", () => {
         block: null,
         id: "3",
         at: "t",
-        workstream: "w",
+        thread: "w",
         kind: "reply",
       },
     ] as never[]
@@ -184,9 +184,9 @@ describe("shortcutFor", () => {
     expect(shortcutFor({ key: "Escape", target: target("BUTTON") })).toBe("close")
   })
 
-  test("Shift+N and ] go to the next workstream that needs you", () => {
-    expect(shortcutFor({ key: "N", target: target("BODY") })).toBe("workstream")
-    expect(shortcutFor({ key: "]", target: target("BODY") })).toBe("workstream")
+  test("Shift+N and ] go to the next thread that needs you", () => {
+    expect(shortcutFor({ key: "N", target: target("BODY") })).toBe("thread")
+    expect(shortcutFor({ key: "]", target: target("BODY") })).toBe("thread")
     expect(shortcutFor({ key: "n", target: target("BODY") })).toBe("needs")
   })
 

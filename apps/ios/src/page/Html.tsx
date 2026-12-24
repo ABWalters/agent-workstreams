@@ -13,7 +13,7 @@ const MAX = 2000
 
 // The hub's page reports its height to its parent, which here is the page itself.
 const RELAY = `window.addEventListener("message", (e) => {
-  const height = e.data && e.data.statusHubHeight
+  const height = e.data && e.data.threadwranglerHeight
   if (typeof height === "number") window.ReactNativeWebView.postMessage(String(height))
 })
 true`

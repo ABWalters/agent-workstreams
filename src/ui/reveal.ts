@@ -1,5 +1,5 @@
 // Links and jumps into a closed section open it, and any section around it, before scrolling there.
-export const OPEN_SECTION = "status-hub:open-section"
+export const OPEN_SECTION = "threadwrangler:open-section"
 
 export function revealElement(id: string): void {
   const el = id ? document.getElementById(id) : null

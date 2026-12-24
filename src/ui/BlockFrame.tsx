@@ -2,8 +2,8 @@
 // that offers Comment or Quote in reply, a count where there are comments, and the popover over
 // them. A block of several pieces (parts.ts) takes comments piece by piece.
 
-import type { BlockView } from "@status-hub/contract"
-import { partKey, partWord } from "@status-hub/contract"
+import type { BlockView } from "@threadwrangler/contract"
+import { partKey, partWord } from "@threadwrangler/contract"
 import {
   type BlockPart,
   comparedParts,
@@ -15,7 +15,7 @@ import {
   sectionsOf,
   treeDiff,
   unreadSections,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import type { Actions } from "./actions.ts"
 import { createBlockComments } from "./block-comments.tsx"
@@ -38,10 +38,10 @@ type Selected = {
   below: boolean
 }
 
-const FOLD_LEVEL = "status-hub:fold-level"
+const FOLD_LEVEL = "threadwrangler:fold-level"
 
 export function BlockFrame(props: {
-  workstream: string
+  thread: string
   block: BlockView
   assetUrl: (name: string) => string
   actions: Actions
@@ -84,7 +84,7 @@ export function BlockFrame(props: {
   const layer = createBlockComments(props, { content: () => content, root: () => root, parts })
   const { commented, shown, place, pending, stale, notes } = layer
   const sections = createMemo(() => sectionsOf(props.block.tree, props.block))
-  const folds = foldsFor(props.workstream)
+  const folds = foldsFor(props.thread)
   const all = () => [...sections().byHeading.values()]
   const fold = (list: Section[], close: boolean) =>
     folds.set(
@@ -199,11 +199,7 @@ export function BlockFrame(props: {
           {(old) => (
             <div class="min-w-0 text-muted-foreground">
               <p class="text-caption font-semibold">Before</p>
-              <ReadOnlyBlock
-                workstream={props.workstream}
-                block={old()}
-                assetUrl={props.assetUrl}
-              />
+              <ReadOnlyBlock thread={props.thread} block={old()} assetUrl={props.assetUrl} />
             </div>
           )}
         </Show>
@@ -225,7 +221,7 @@ export function BlockFrame(props: {
                 targeted: (part) => !!shown()?.anchor && shown()?.anchor === part.anchor,
                 tools,
               },
-              workstream: props.workstream,
+              thread: props.thread,
               block: props.block,
               stopped: props.stopped,
               actions: props.actions,

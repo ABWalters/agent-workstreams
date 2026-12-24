@@ -5,22 +5,22 @@ import type { PageChanges, ReadCounts } from "./reads.ts"
 import { displayStatus } from "./status.ts"
 
 export const STATES = ["active", "waiting", "blocked", "finished"] as const
-export type WorkstreamState = (typeof STATES)[number]
+export type ThreadState = (typeof STATES)[number]
 
 // Sent as a snooze's `until` to wait for the agent's reply instead of a time.
 export const UNTIL_REPLY = "reply"
 
-export type Workstream = {
+export type Thread = {
   id: string
   title: string
-  state: WorkstreamState
+  state: ThreadState
   summary: string
   // The root session (the main chat) that answers go to; `createdBy` is the session that made it.
   owner: string | null
   createdBy: string | null
   createdAt: string
   updatedAt: string
-  // Set while the workstream is shelved: hidden from Home, page and history kept (hub/lifecycle.ts).
+  // Set while the thread is shelved: hidden from Home, page and history kept (hub/lifecycle.ts).
   // `by` is "user" for the viewer's Archive and "hub" for tidying; `tell` is when the agent is
   // still to be told of the user's.
   archived?: { at: string; reason: string; by?: "user" | "hub"; tell?: string }
@@ -29,11 +29,11 @@ export type Workstream = {
   snoozed?: { at: string; until?: string; open: string[] }
   // Why it is on Home again, until the user opens the page.
   back?: { at: string; from: "snooze" | "archive"; why: "question" | "time" | "agent" | "reply" }
-  // The id of the request that started it ("Start a workstream" on Home), when there was one.
+  // The id of the request that started it ("Start a thread" on Home), when there was one.
   request?: string
 }
 
-// The session currently working on a workstream. Every hub call that names the workstream renews
+// The session currently working on a thread. Every hub call that names the thread renews
 // it; while `until` is in the future, responses route to this session, not to the owner.
 export type Holder = { session: string; until: string }
 
@@ -167,7 +167,7 @@ export type Response = {
   type: "response"
   id: string
   at: string
-  workstream: string
+  thread: string
   batch: string
   block: string | null
   kind: BatchItem["kind"]
@@ -185,7 +185,7 @@ export type Response = {
   approved?: string
   edited?: boolean
   current?: boolean
-  // Pictures the user attached, as asset names in this workstream: read one with get_asset.
+  // Pictures the user attached, as asset names in this thread: read one with get_asset.
   images?: string[]
   quote?: string
   // Where in the block the comment sits: a code or diff line (see shared/anchor.ts).
@@ -210,8 +210,8 @@ export type BatchState = "held" | "sent" | "undelivered" | "undone"
 // between the two is repaired on the next start.
 export type Batch = {
   id: string
-  workstream: string
-  // The batch number within its workstream, from 1. It is the cursor of the `answers` event.
+  thread: string
+  // The batch number within its thread, from 1. It is the cursor of the `answers` event.
   seq: number
   at: string
   holdUntil: string
@@ -236,13 +236,13 @@ export type Batch = {
   nudge?: { idleMinutes: number; auto?: true }
 }
 
-// A workstream that has gone quiet while the agent owns the turn: `since` is when the agent last
+// A thread that has gone quiet while the agent owns the turn: `since` is when the agent last
 // wrote (or when it was handed the user's send), `minutes` how long ago that was when read.
 export type Stale = { since: string; minutes: number }
 
 export type Stopped = { why: "ended" | "quiet"; at: string }
 
-// The user's last nudge of a workstream, and what became of it. `retryAt` is when the user may
+// The user's last nudge of a thread, and what became of it. `retryAt` is when the user may
 // nudge again; null after a failed one, which may be retried at once.
 export type NudgeState = "delivered" | "no_listener" | "failed"
 export type NudgeView = {
@@ -256,14 +256,14 @@ export type NudgeView = {
   retryAt: string | null
 }
 
-// Whose turn a workstream is. Derived by the hub (see hub/turn.ts); `since` is when it moved.
+// Whose turn a thread is. Derived by the hub (see hub/turn.ts); `since` is when it moved.
 export type Turn = { turn: "you" | "agent"; since: string | null }
 
 export type StateChange = {
   type: "state"
   id: string
   at: string
-  state: WorkstreamState
+  state: ThreadState
   summary?: string
 }
 
@@ -389,13 +389,13 @@ export type Archive = { id: string; at: string; reason: ArchiveReason; blocks: A
 export type ArchiveSummary = { id: string; at: string; reason: ArchiveReason; blocks: number }
 
 export type ArchiveView = {
-  workstream: Workstream
+  thread: Thread
   archive: ArchiveSummary
   blocks: { block: BlockView; comments: ArchivedComment[] }[]
 }
 
-export type WorkstreamView = {
-  workstream: Workstream
+export type ThreadView = {
+  thread: Thread
   turn: Turn
   blocks: BlockView[]
   events: HubEvent[]
@@ -425,14 +425,14 @@ export type SentSend = {
   holdUntil: string | null
   sentAt: string | null
   ackedAt: string | null
-  // Not delivered because no agent is subscribed to the workstream: the batch waits for one.
+  // Not delivered because no agent is subscribed to the thread: the batch waits for one.
   noListener: boolean
   items: Response[]
   // Set by a client only: the ring has run out and the hub never answered the send.
   unsent?: boolean
 }
 
-// A workstream's pending sends, as Home shows them. Null when nothing is waiting on the agent.
+// A thread's pending sends, as Home shows them. Null when nothing is waiting on the agent.
 export type SentSummary = {
   phase: "hold" | "waiting" | "failed"
   items: number
@@ -440,11 +440,11 @@ export type SentSummary = {
 }
 
 export type HomeEntry = {
-  workstream: Workstream
+  thread: Thread
   turn: Turn
   needsYou: number
   latestNote: Notification | null
-  // The first question or action the user still owes on the page: Home's next-workstream prompt.
+  // The first question or action the user still owes on the page: Home's next-thread prompt.
   question: string | null
   // What changed since the user last read the page.
   changes: ReadCounts
@@ -453,13 +453,13 @@ export type HomeEntry = {
   nudge: NudgeView | null
 }
 
-// A main chat (root session) that owns workstreams, as Home filters them. `title` and `directory`
+// A main chat (root session) that owns threads, as Home filters them. `title` and `directory`
 // come from OpenCode; when it cannot be reached, `title` is a short id and `directory` is empty.
 export type SessionSummary = {
   id: string
   title: string
   directory: string
-  workstreamCount: number
+  threadCount: number
   needsYouCount: number
 }
 
@@ -475,16 +475,16 @@ export type KnownSession = {
   // The last time the session called the hub; null when the hub never saw a call.
   lastSeen: string | null
   status: SessionStatus
-  workstreams: number
+  threads: number
 }
 // The session a page belongs to (its owner's main chat). Null in PageResponse when it has none.
 export type PageSession = Pick<KnownSession, "id" | "title" | "project" | "status">
-export type PageResponse = WorkstreamView & { session: PageSession | null }
+export type PageResponse = ThreadView & { session: PageSession | null }
 
 export type SessionsResponse = { sessions: KnownSession[]; lastUsed: string | null }
 
-// A "start a workstream" request: held (undo is open), waiting (delivered, no workstream yet),
-// undelivered (the session could not be woken) or started (the workstream carries its id).
+// A "start a thread" request: held (undo is open), waiting (delivered, no thread yet),
+// undelivered (the session could not be woken) or started (the thread carries its id).
 export type RequestState = "held" | "waiting" | "undelivered" | "started" | "undone"
 export type RequestView = {
   id: string
@@ -508,13 +508,13 @@ export type HomeResponse = {
   home: HomeEntry[]
   sessions: SessionSummary[]
   requests: RequestView[]
-  // Snoozed and archived workstreams: listed apart, and counted nowhere else.
+  // Snoozed and archived threads: listed apart, and counted nowhere else.
   away?: HomeEntry[]
 }
 
-// Whether a workstream needs the user: its display status is blocked or waiting on you (status.ts).
+// Whether a thread needs the user: its display status is blocked or waiting on you (status.ts).
 export function needsYou(entry: HomeEntry): boolean {
-  const kind = displayStatus(entry.workstream.state, entry.turn).kind
+  const kind = displayStatus(entry.thread.state, entry.turn).kind
   return kind === "blocked" || kind === "needs"
 }
 

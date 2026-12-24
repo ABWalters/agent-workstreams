@@ -2,7 +2,13 @@
 // code fence, diff, quote, callout, collapsible section, diagram, picture and card. Pure over the
 // stored tree. A block with one piece has none: the block itself is the target.
 
-import { type PartKind, partAnchor, type Tok, type TreeNode, tokText } from "@status-hub/contract"
+import {
+  type PartKind,
+  partAnchor,
+  type Tok,
+  type TreeNode,
+  tokText,
+} from "@threadwrangler/contract"
 
 export type BlockPart = {
   // The anchor a comment on this piece carries, with the heading it sits under.

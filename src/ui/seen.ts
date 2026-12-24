@@ -1,6 +1,6 @@
-// What this browser has seen of each workstream's blocks: `{ blockId: versionSeen }`, kept in
-// localStorage per workstream. A block whose id is not there is New; one whose version is above the
-// version seen is Updated. A workstream never opened here has no record, so nothing is marked on the
+// What this browser has seen of each thread's blocks: `{ blockId: versionSeen }`, kept in
+// localStorage per thread. A block whose id is not there is New; one whose version is above the
+// version seen is Updated. A thread never opened here has no record, so nothing is marked on the
 // first visit; the page records what it shows then.
 import { createSignal } from "solid-js"
 
@@ -8,14 +8,11 @@ export type Seen = Record<string, number>
 export type Versioned = { id: string; version: number }
 export type Unseen = { id: string; state: "new" | "updated"; version: number }
 
-const key = (workstream: string) => `status-hub:seen:${workstream}`
+const key = (thread: string) => `threadwrangler:seen:${thread}`
 
-export function readSeen(
-  workstream: string,
-  storage: Storage | null = defaultStorage(),
-): Seen | null {
+export function readSeen(thread: string, storage: Storage | null = defaultStorage()): Seen | null {
   try {
-    const raw = storage?.getItem(key(workstream))
+    const raw = storage?.getItem(key(thread))
     return raw ? (JSON.parse(raw) as Seen) : null
   } catch {
     return null
@@ -23,18 +20,18 @@ export function readSeen(
 }
 
 export function writeSeen(
-  workstream: string,
+  thread: string,
   seen: Seen,
   storage: Storage | null = defaultStorage(),
 ): void {
   try {
-    storage?.setItem(key(workstream), JSON.stringify(seen))
+    storage?.setItem(key(thread), JSON.stringify(seen))
   } catch {
     // Storage full or disabled: the marks simply come back on the next load.
   }
 }
 
-// The unseen blocks, in page order. No record means the workstream was never opened: nothing is new.
+// The unseen blocks, in page order. No record means the thread was never opened: nothing is new.
 export function unseenBlocks(blocks: Versioned[], seen: Seen | null): Unseen[] {
   if (seen === null) return []
   return blocks.flatMap((b): Unseen[] => {
@@ -44,14 +41,14 @@ export function unseenBlocks(blocks: Versioned[], seen: Seen | null): Unseen[] {
   })
 }
 
-// The shared seen-state of one workstream, reactive for the page and the attention list.
+// The shared seen-state of one thread, reactive for the page and the attention list.
 export type SeenState = ReturnType<typeof createSeen>
 
-export function createSeen(workstream: string, storage: Storage | null = defaultStorage()) {
-  const [seen, setSeen] = createSignal<Seen | null>(readSeen(workstream, storage))
+export function createSeen(thread: string, storage: Storage | null = defaultStorage()) {
+  const [seen, setSeen] = createSignal<Seen | null>(readSeen(thread, storage))
   const commit = (next: Seen) => {
     setSeen(next)
-    writeSeen(workstream, next, storage)
+    writeSeen(thread, next, storage)
   }
   return {
     // The first visit records every current block as seen and marks nothing. Returns true then.
@@ -75,12 +72,12 @@ export function createSeen(workstream: string, storage: Storage | null = default
 
 const registry = new Map<string, SeenState>()
 
-// One seen-state per workstream for the life of the page, shared by its blocks and the Home list.
-export function seenFor(workstream: string): SeenState {
-  let state = registry.get(workstream)
+// One seen-state per thread for the life of the page, shared by its blocks and the Home list.
+export function seenFor(thread: string): SeenState {
+  let state = registry.get(thread)
   if (!state) {
-    state = createSeen(workstream)
-    registry.set(workstream, state)
+    state = createSeen(thread)
+    registry.set(thread, state)
   }
   return state
 }
@@ -90,9 +87,9 @@ export function forgetSeen() {
   registry.clear()
 }
 
-// The unseen blocks of a workstream, live: the list the attention navigator (C18) will read.
-export function useUnseen(workstream: string, blocks: () => Versioned[]): () => Unseen[] {
-  const state = seenFor(workstream)
+// The unseen blocks of a thread, live: the list the attention navigator (C18) will read.
+export function useUnseen(thread: string, blocks: () => Versioned[]): () => Unseen[] {
+  const state = seenFor(thread)
   return () => state.unseen(blocks())
 }
 

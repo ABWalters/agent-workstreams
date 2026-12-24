@@ -36,7 +36,7 @@ Tokens: `tokens.css`, ready to become `src/ui/theme.css`.
 - **Updates feed = U1 rail.** "Today" serif heading plus muted date, time column, a line with
   dots coloured by tone, your own actions as a ring. Latest 3, then "Show N earlier". Home rows,
   chat cards and phone use U4 (one latest line).
-- **Workstream rows.** Inbox anatomy: state tile, title + needs-you pill, summary, latest note,
+- **Thread rows.** Inbox anatomy: state tile, title + needs-you pill, summary, latest note,
   time. Home groups them Needs you → Moving → Finished this week.
 
 ## Commenting (GitHub's placement and flow)
@@ -47,14 +47,14 @@ Tokens: `tokens.css`, ready to become `src/ui/theme.css`.
    alone.
 4. Pending comments ride in the reply composer: a "N pending" chip and one ember Send ("Send 2
    comments", or "Send reply + 2 comments" once you type). One Send is one wake.
-5. Sent comments become an inline thread under the block; the agent replies in place. The foot
+5. Sent comments become an inline comment under the block; the agent replies in place. The foot
    says "Delivered · session woken" or "Saved · the session could not be woken".
 
 ## Composer and feedback
 
-- A floating pill at the bottom of every workstream page: "+" attach, input, dictate, send. It
+- A floating pill at the bottom of every thread page: "+" attach, input, dictate, send. It
   grows into a card with a toolbar on focus, and lists pending comments when expanded.
-- The agent's draft (C15) is the composer prefilled: "Agent's draft · To <workstream>".
+- The agent's draft (C15) is the composer prefilled: "Agent's draft · To <thread>".
 - After any send, a dark toast (`--overlay`) at the bottom centre: "✓ Sent to the agent · Undo",
   about 5 s. Undo holds the wake for that time.
 

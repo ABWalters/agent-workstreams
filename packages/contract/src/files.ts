@@ -1,4 +1,4 @@
-// Files an agent attached to a workstream, as the clients see them.
+// Files an agent attached to a thread, as the clients see them.
 import type { BlockView } from "./types.ts"
 
 export const FILE_KINDS = ["plan", "decision", "finding", "other"] as const

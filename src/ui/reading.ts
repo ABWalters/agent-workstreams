@@ -1,5 +1,5 @@
 // Watches what is on screen and marks it read once the core's pause has ended (read-pause.ts).
-import { createReadPause, type ReadTarget } from "@status-hub/core"
+import { createReadPause, type ReadTarget } from "@threadwrangler/core"
 
 const TICK_MS = 200
 // Anything laid over the page: a sheet, Activity, a menu or the list of changes.

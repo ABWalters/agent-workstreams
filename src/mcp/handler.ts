@@ -4,7 +4,7 @@
 import { toNodeHandler } from "@modelcontextprotocol/node"
 import { createMcpHandler } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
-import { createMcpServer } from "@status-hub/mcp"
+import { createMcpServer } from "@threadwrangler/mcp"
 import type { Hub } from "../hub/hub.ts"
 import { registerFileTool } from "./file-tool.ts"
 import { readAsset, readCardView } from "./files.ts"
@@ -18,14 +18,14 @@ export function mcpHandler(hub: Hub, publicUrl: string, events?: EventsExtension
       createMcpServer(hub, {
         files: {
           register: (server, lease) => registerFileTool(server, hub, lease),
-          unattached: (workstream, blocks) => hub.unattached(workstream, blocks),
+          unattached: (thread, blocks) => hub.unattached(thread, blocks),
         },
         skills: await skills,
         events,
         prompts,
         card: readCardView,
         readAsset,
-        pageUrl: (id) => `${publicUrl}/w/${encodeURIComponent(id)}`,
+        pageUrl: (id) => `${publicUrl}/thread/${encodeURIComponent(id)}`,
         panelUrl: (session) => `${publicUrl}/panel?to=${encodeURIComponent(session)}`,
       }),
     ),

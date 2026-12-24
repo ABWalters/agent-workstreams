@@ -1,6 +1,6 @@
 // Where a block's comments and pending comments show: under their piece, or under the block (the key
 // null), which also takes the ones whose piece is gone or may no longer be the same after a change.
-import { type BlockView, type Comment, partKey } from "@status-hub/contract"
+import { type BlockView, type Comment, partKey } from "@threadwrangler/contract"
 import type { CommentDraft } from "./draft-shapes.ts"
 import type { BlockPart } from "./parts.ts"
 

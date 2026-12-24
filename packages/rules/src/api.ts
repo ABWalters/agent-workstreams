@@ -1,10 +1,10 @@
 // The viewer's routes that both modes serve, over one Hub. An adapter authenticates the request,
 // hands over the path under /api/ and turns the reply into a response. A thrown HubError is the
-// caller's to map. What only one mode has (Start a workstream, dictation, settings) stays there.
-import type { HubApi } from "@status-hub/contract"
+// caller's to map. What only one mode has (Start a thread, dictation, settings) stays there.
+import type { HubApi } from "@threadwrangler/contract"
 import { HubError } from "./errors.ts"
 import type { Hub } from "./hub/hub.ts"
-import { isWorkstreamId } from "./hub/ids.ts"
+import { isThreadId } from "./hub/ids.ts"
 import { parseReadRequest } from "./hub/read-marks.ts"
 
 export type ApiRequest = {
@@ -22,12 +22,14 @@ export type ApiReply =
 
 export const UPLOAD_LIMIT = 8 * 1024 * 1024
 export const READS_LIMIT = 64 * 1024
+// What the user sends from a page.
+const SENDS = new Set(["batches", "nudges", "assets"])
 
 const method = (request: ApiRequest, wanted: string): ApiReply | null =>
   request.method === wanted ? null : { status: 405, body: { error: `use ${wanted}` } }
 
-const workstreamId = (id: string): string => {
-  if (!isWorkstreamId(id)) throw new HubError(`"${id}" is not a workstream id`)
+const threadId = (id: string): string => {
+  if (!isThreadId(id)) throw new HubError(`"${id}" is not a thread id`)
   return id
 }
 
@@ -49,7 +51,9 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
     const body = (await hub.home()) satisfies HubApi["GET /api/home"]["response"]
     return { status: 200, body }
   }
-  if (head === "w" && id && length === 3) return onPage(hub, request, id, action as string)
+  if (head === "threads" && id && length === 3 && SENDS.has(action as string)) {
+    return onPage(hub, request, id, action as string)
+  }
   if (head === "batches" && id && action === "retry" && length === 3) {
     const wrong = method(request, "POST")
     if (wrong) return wrong
@@ -62,7 +66,7 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
     hub.undoBatch(id)
     return { status: 204 }
   }
-  if (head !== "workstreams" || !id || !isWorkstreamId(id)) return null
+  if (head !== "threads" || !id || !isThreadId(id)) return null
   if (action === "reads" && length === 3) {
     const wrong = method(request, "POST")
     if (wrong) return wrong
@@ -96,7 +100,7 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
   if (request.method !== "GET") return null
   if (length === 2) {
     await hub.checkSession(id)
-    const body = (await hub.pageView(id)) satisfies HubApi["GET /api/workstreams/:id"]["response"]
+    const body = (await hub.pageView(id)) satisfies HubApi["GET /api/threads/:id"]["response"]
     return { status: 200, body }
   }
   if (action === "archive" && extra && length === 4) {
@@ -106,30 +110,29 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
   return null
 }
 
-// /api/w/<workstream>/…: what the user sends from a page.
+// /api/threads/<thread>/…: what the user sends from a page.
 async function onPage(
   hub: Hub,
   request: ApiRequest,
   id: string,
   action: string,
 ): Promise<ApiReply | null> {
-  if (action !== "batches" && action !== "nudges" && action !== "assets") return null
   const wrong = method(request, "POST")
   if (wrong) return wrong
-  const workstream = workstreamId(id)
+  const thread = threadId(id)
   if (action === "assets") {
     const { name, base64 } = upload(await request.read(UPLOAD_LIMIT))
-    return { status: 201, body: { asset: hub.attachAsset(workstream, name, base64) } }
+    return { status: 201, body: { asset: hub.attachAsset(thread, name, base64) } }
   }
   const body = await request.read()
   if (action === "nudges") {
-    return { status: 200, body: await hub.nudge(workstream, clientId(body)) }
+    return { status: 200, body: await hub.nudge(thread, clientId(body)) }
   }
-  const batch = hub.submitBatch(workstream, body.items, clientId(body))
+  const batch = hub.submitBatch(thread, body.items, clientId(body))
   const holdMs = hub.holdLeft(batch.holdUntil)
   const receipt = { batch: batch.id, holdUntil: batch.holdUntil, holdMs }
   return {
     status: 201,
-    body: receipt satisfies HubApi["POST /api/w/:workstream/batches"]["response"],
+    body: receipt satisfies HubApi["POST /api/threads/:thread/batches"]["response"],
   }
 }

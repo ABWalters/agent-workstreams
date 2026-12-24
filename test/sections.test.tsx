@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test"
 import { installDom } from "../testing/dom.ts"
 
-const { win, restore } = installDom("http://hub.test/w/ws")
+const { win, restore } = installDom("http://hub.test/thread/ws")
 const realCustomEvent = globalThis.CustomEvent
 Object.assign(globalThis, {
   IntersectionObserver: class {
@@ -70,7 +70,7 @@ async function show(shown: ReturnType<typeof block>) {
     String(url) === "/api/home"
       ? Response.json({ home: [], sessions: [] })
       : Response.json({
-          workstream: {
+          thread: {
             id: "ws",
             title: "Work",
             state: "active",

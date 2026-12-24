@@ -10,12 +10,12 @@ let forgetDrafts: typeof import("../src/ui/drafts.ts").forgetDrafts
 let render: typeof import("solid-js/web").render
 let keyboardInsetOf: typeof import("../src/ui/viewport.ts").keyboardInsetOf
 let isTap: typeof import("../src/ui/target.ts").isTap
-let barState: typeof import("@status-hub/core").barState
-let sendTip: typeof import("@status-hub/core").sendTip
+let barState: typeof import("@threadwrangler/core").barState
+let sendTip: typeof import("@threadwrangler/core").sendTip
 let touch = true
 
 beforeAll(async () => {
-  dom = installDom("http://hub.test/w/ws")
+  dom = installDom("http://hub.test/thread/ws")
   Object.assign(globalThis, {
     IntersectionObserver: class {
       observe() {}
@@ -35,7 +35,7 @@ beforeAll(async () => {
   render = (await import("solid-js/web")).render
   ;({ keyboardInsetOf } = await import("../src/ui/viewport.ts"))
   ;({ isTap } = await import("../src/ui/target.ts"))
-  ;({ barState, sendTip } = await import("@status-hub/core"))
+  ;({ barState, sendTip } = await import("@threadwrangler/core"))
 })
 afterAll(() => dom.restore())
 
@@ -104,7 +104,7 @@ const sendOf = (state: "held" | "sent" | "undelivered", ackedAt: string | null =
 type Setup = { blocks: unknown[]; sends: unknown[]; others: boolean; finished: boolean }
 let setup: Setup
 const other = {
-  workstream: { id: "billing", title: "Billing", owner: null, state: "waiting" },
+  thread: { id: "billing", title: "Billing", owner: null, state: "waiting" },
   turn: { turn: "you", since: null },
   needsYou: 2,
   changes: { opened: true, fresh: 0, updated: 0 },
@@ -118,9 +118,9 @@ beforeEach(() => {
     const path = String(url)
     if (path === "/api/home")
       return Response.json({ home: setup.others ? [other] : [], sessions: [] })
-    if (path.startsWith("/api/workstreams/ws"))
+    if (path.startsWith("/api/threads/ws"))
       return Response.json({
-        workstream: {
+        thread: {
           id: "ws",
           title: "Work",
           state: setup.finished ? "finished" : "waiting",
@@ -264,7 +264,7 @@ describe("one bottom bar, one next action", () => {
         doc().querySelector<HTMLTextAreaElement>('textarea[aria-label="Reply to the agent"]')
           ?.placeholder,
       ).toBe("Reply…")
-      expect(doc().querySelector("#sent a[href^='/w/']")).toBeNull()
+      expect(doc().querySelector("#sent a[href^='/thread/']")).toBeNull()
       dispose()
     })
   }

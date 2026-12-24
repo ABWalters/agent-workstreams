@@ -1,4 +1,4 @@
-// The first opening of a workstream's page: when a loader shows, when it says the hub is slow and
+// The first opening of a thread's page: when a loader shows, when it says the hub is slow and
 // when it gives up. A live re-read is not an opening. The design is in docs/design/.
 import { createStore } from "./store.ts"
 

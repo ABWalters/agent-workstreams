@@ -1,8 +1,8 @@
 // One piece of a block with a comment target of its own (see ../parts.ts): the hover "+" in the
 // gutter beside it, the ring while it is picked on touch, and its comments right under it.
 
-import type { TreeNode } from "@status-hub/contract"
-import type { BlockPart } from "@status-hub/core"
+import type { TreeNode } from "@threadwrangler/contract"
+import type { BlockPart } from "@threadwrangler/core"
 import type { JSX } from "solid-js"
 import { Dynamic } from "solid-js/web"
 

@@ -1,33 +1,33 @@
 ---
 
-name: workstreams
-description: "Use a Threadwrangler workstream to discuss open topics and work in flight with the user: when to open one, how to ask well, how to read answers and keep the page current. Use when work will outlive one message, when you need a decision the user can answer later, or when the user mentions a workstream."
+name: threads
+description: "Use a Threadwrangler thread to discuss open topics and work in flight with the user: when to open one, how to ask well, how to read answers and keep the page current. Use when work will outlive one message, when you need a decision the user can answer later, or when the user mentions a thread."
 ---
 
-# Workstreams
+# Threads
 
-A workstream is a page the user follows and answers on, outside the chat. Use it so the user
+A thread is a page the user follows and answers on, outside the chat. Use it so the user
 does not have to scroll back through a conversation to find what is open. This skill is the
 judgment. The tool syntax and MDX rules are in the `help` tool; call it with a topic (`blocks`,
 `markdown`, `asking`, `responses`, `limits`) instead of guessing.
 
 ## When to open one
 
-Open a workstream when there is a stream of work or an open topic that will outlive this
+Open a thread when there is a stream of work or an open topic that will outlive this
 message: a feature in progress, a review, a decision that needs thinking, several questions at
 once. Do not open one for a single quick answer, for a task you will finish in this turn, or
 for a question the chat can settle now.
 
-- **One workstream per stream of work.** Call `list_workstreams` first and reuse a match.
+- **One thread per stream of work.** Call `list_threads` first and reuse a match.
   A near-duplicate splits the user's attention across two pages.
 - **Title it for the topic, not the task.** "Billing service: rate limits" beats "Fix bug".
   The title is what the user scans on Home. Keep it under about 60 characters.
 - **Keep the summary to one line:** the state in plain words, such as "Waiting on the retry
   policy". Update it with `set_state` when it changes.
-- A message that starts "Please start a workstream based on this message" carries a request id.
-  Pass it as `request` to `create_workstream`, so Home shows the new workstream as the answer.
+- A message that starts "Please start a thread based on this message" carries a request id.
+  Pass it as `request` to `create_thread`, so Home shows the new thread as the answer.
   If the message lists attached images, look at them with `get_asset` first.
-- After `create_workstream`, give the user the page URL it returns. They cannot answer without it.
+- After `create_thread`, give the user the page URL it returns. They cannot answer without it.
 
 ## Writing the page
 
@@ -66,14 +66,14 @@ decision they cannot understand in ten seconds is one they cannot make.
 ## Never only in chat
 
 A question, decision, proposal, blocker, merge or deploy request, credential or action request,
-or next step must never live only in chat. Write it on a workstream page first, then mention the
+or next step must never live only in chat. Write it on a thread page first, then mention the
 page URL in chat. A missing "Needs you" item is a bug.
 
 - Use an `Ask`, `Decision` or `ActionRequired` block, on an existing page or a new one.
-- When you create a PR or ask to merge, put the PR list and the merge question on a workstream.
+- When you create a PR or ask to merge, put the PR list and the merge question on a thread.
 - Keep the page current. Replace an answered question with a one-line `Decision` (set
   `actedOn=`). When a PR or review changes, update its status. When the work is done, call
-  `finish_workstream`.
+  `finish_thread`.
 - Before you end a turn that asks the user for something, check that the ask is on a page.
 
 ## Write less
@@ -117,26 +117,26 @@ payment can charge twice unless the call is idempotent.
 
 ## Reading answers
 
-Subscribe to the workstream's `answers` event when you open it (`help` topic `listening`). The
+Subscribe to the thread's `answers` event when you open it (`help` topic `listening`). The
 event says a batch of answers is ready. Then:
 
-1. Call `get_responses` for the workstream. Pass `since` with the last cursor to see only new items.
+1. Call `get_responses` for the thread. Pass `since` with the last cursor to see only new items.
 2. Act on the answer. A comment is a request to change the block it is on; treat it like one.
    Replies, comments and answers can carry images (`images` on the response, up to four). The
-   text may be empty. Look at each with `get_asset` (`workstream`, `asset`) before you act; the
-   same goes for a request that starts a workstream (`get_asset` with `request`).
+   text may be empty. Look at each with `get_asset` (`thread`, `asset`) before you act; the
+   same goes for a request that starts a thread (`get_asset` with `request`).
 3. Update the page. A response with `skipped: true` means the user chose not to answer: ask again
    under a new block id only if you still need it, else proceed and say what you assumed. When you
    read a clear answer (a listed option, a skip or a done tick, with no typed text or comment), the hub turns that question into a `Decision`: set `actedOn=` once you have
    acted. Other answers stay for you to replace or remove.
 4. Answer comments with `reply_to_comment`, then `resolve_comments` for the block once addressed. For a repo file: `attach_file` (help "files").
 
-If the event has `kind: "nudge"`, the user is asking where an idle workstream stands. There are no
-answers to read. Do exactly one: `finish_workstream` if the work is done; an `ActionRequired` block
+If the event has `kind: "nudge"`, the user is asking where an idle thread stands. There are no
+answers to read. Do exactly one: `finish_thread` if the work is done; an `ActionRequired` block
 if the user must act; an `Ask` or `Decision` if you are blocked; else `notify` or `set_state` with an
 honest one-line status. Do not invent work (`help` topic `nudges`).
 
-A batch goes to one subscriber: the session that called the hub about the workstream in the last
+A batch goes to one subscriber: the session that called the hub about the thread in the last
 15 minutes, if it subscribed, else the owner. With no subscriber it waits on the page. If you stop
 working on a stream, say so on the page.
 
@@ -149,6 +149,6 @@ working on a stream, say so on the page.
 - `active`: you are working. `waiting`: you need the user. `blocked`: you cannot proceed
   and the user can unblock you. The hub refuses `waiting` unless the page has an open `Ask` or
   `ActionRequired`; either one already puts the turn with the user.
-- When the work is done, call `finish_workstream` with a one-line summary of the outcome.
+- When the work is done, call `finish_thread` with a one-line summary of the outcome.
   It draws the Finished card; write nothing for it.
-- Do not archive or delete workstreams while working. Use the `workstream-cleanup` skill for that.
+- Do not archive or delete threads while working. Use the `thread-cleanup` skill for that.

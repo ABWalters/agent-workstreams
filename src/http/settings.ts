@@ -1,8 +1,8 @@
 // The Settings routes. The guard in security.ts has already run; changing the key also needs a
 // request from a private network, because the hub has no sign-in.
 import type { IncomingMessage } from "node:http"
-import type { SettingsResponse } from "@status-hub/contract"
-import { HubError } from "@status-hub/rules"
+import type { SettingsResponse } from "@threadwrangler/contract"
+import { HubError } from "@threadwrangler/rules"
 import type { Push } from "../push/push.ts"
 import type { SettingsStore } from "../settings/store.ts"
 import type { VoiceKey } from "../settings/voice-key.ts"

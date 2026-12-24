@@ -1,7 +1,7 @@
 // Fingerprints say which version of an Ask an answer was given to. The question text, the choice
 // flag and the option ids and labels are hashed, so editing any of them reopens the question.
 import { createHash } from "node:crypto"
-import type { AskSpec, Interactive } from "@status-hub/contract"
+import type { AskSpec, Interactive } from "@threadwrangler/contract"
 import { messageFingerprint } from "./message.ts"
 
 function hash(value: unknown): string {

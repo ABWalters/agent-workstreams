@@ -1,12 +1,12 @@
 // Snooze and Archive from a swipe or a menu: the native sheet over the core's actions and times.
-import { UNTIL_REPLY, type Workstream } from "@status-hub/contract"
+import { type Thread, UNTIL_REPLY } from "@threadwrangler/contract"
 import {
   REPLY_CHOICE,
   type ShelfAction,
   sayTime,
   shelfChoices,
   snoozeTimes,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { router } from "expo-router"
 import { ActionSheetIOS } from "react-native"
 import type { Hub } from "../ui/hub.tsx"
@@ -35,14 +35,14 @@ export function chooseSnooze(hub: Hub, id: string, after?: () => void) {
 // A page's menu: what can be done with it now.
 export function pageMenu(
   hub: Hub,
-  workstream: Workstream,
+  thread: Thread,
   { reload, after }: { reload: () => void; after: () => void },
 ) {
-  const choices = shelfChoices(workstream)
-  const back = (action: "end" | "restore") => () => void shelve(hub, workstream.id, action)
+  const choices = shelfChoices(thread)
+  const back = (action: "end" | "restore") => () => void shelve(hub, thread.id, action)
   const items: [string, () => void][] = [
     ["Reload page", reload],
-    [choices.snooze, () => chooseSnooze(hub, workstream.id, after)],
+    [choices.snooze, () => chooseSnooze(hub, thread.id, after)],
   ]
   if (choices.end) items.push(["End snooze", back("end")])
   if (choices.restore) items.push(["Restore", back("restore")])
@@ -50,7 +50,7 @@ export function pageMenu(
     items.push([
       "Archive",
       async () => {
-        if (await shelve(hub, workstream.id, "archive")) after()
+        if (await shelve(hub, thread.id, "archive")) after()
       },
     ])
   }

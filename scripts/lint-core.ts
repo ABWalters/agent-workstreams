@@ -11,7 +11,7 @@ const HUB_CALL = /\bfetch\s*\(|\/api\//
 
 const ALLOWED: Record<string, string[]> = {
   contract: [],
-  core: ["@status-hub/contract", "@tanstack/query-core"],
+  core: ["@threadwrangler/contract", "@tanstack/query-core"],
 }
 const IMPORT = /\b(?:from|import)\s*\(?\s*"([^"]+)"/g
 

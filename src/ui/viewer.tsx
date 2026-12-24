@@ -1,4 +1,4 @@
-// The viewer: Home (every workstream, generated from state) and one page per workstream. Both
+// The viewer: Home (every thread, generated from state) and one page per thread. Both
 // refetch on a server `change` event, so an agent's edit shows without a reload.
 import { createMemo, onCleanup, Show } from "solid-js"
 import { render } from "solid-js/web"

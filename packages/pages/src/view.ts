@@ -16,7 +16,7 @@ import {
   type Response,
   storedAnswerKey,
   type TreeNode,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
 import { describeBlock } from "./mdx.ts"
 import {

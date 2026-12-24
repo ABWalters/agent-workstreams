@@ -1,8 +1,8 @@
-// The reply composer under a workstream's page, or the comment box the page asks for, with the send's
+// The reply composer under a thread's page, or the comment box the page asks for, with the send's
 // snackbar over it. The web view's page and the native one both sit on it.
 
-import type { PageState } from "@status-hub/contract"
-import { assetsUrl, type CommentCardState, createStore, type Reply } from "@status-hub/core"
+import type { PageState } from "@threadwrangler/contract"
+import { assetsUrl, type CommentCardState, createStore, type Reply } from "@threadwrangler/core"
 import type { ReactNode } from "react"
 import { StyleSheet, View } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
@@ -43,7 +43,7 @@ export function ComposerDock(props: {
       </View>
     )
   }
-  const assets = assetsUrl(origin, reply.workstream)
+  const assets = assetsUrl(origin, reply.thread)
   return (
     <KeyboardStickyView
       style={[styles.composer, shown.hidden && !box && styles.hidden]}
@@ -56,7 +56,7 @@ export function ComposerDock(props: {
             <CommentCard key={box.key} card={reply.card} assets={assets} />
           ) : (
             <NativeComposer
-              key={reply.workstream}
+              key={reply.thread}
               reply={reply}
               assets={assets}
               onHome={props.onHome}

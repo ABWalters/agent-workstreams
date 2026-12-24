@@ -1,6 +1,6 @@
 // Quiet days and hours, what happens when they end, and whose clock they follow.
-import type { QuietWindow, Settings } from "@status-hub/contract"
-import { sayDays, sayMinutes, sayWindow, weekLine, zoneName } from "@status-hub/core"
+import type { QuietWindow, Settings } from "@threadwrangler/contract"
+import { sayDays, sayMinutes, sayWindow, weekLine, zoneName } from "@threadwrangler/core"
 import { For, Index, Show } from "solid-js"
 import { Button } from "../components/ui.tsx"
 import { settings } from "../platform.ts"

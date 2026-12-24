@@ -1,7 +1,7 @@
 // The wide layout: the list on the left stays; the middle shows Today or the open page, and the
 // right pane what belongs to it
 // (docs/design/2026-12-23-desk). The phone layout is Home.tsx and is left as it is.
-import { afterLeaving, comingBack, deskList, type HomeSnapshot } from "@status-hub/core"
+import { afterLeaving, comingBack, deskList, type HomeSnapshot } from "@threadwrangler/core"
 import { createSignal, For, onCleanup, Show } from "solid-js"
 import { ActivityDot } from "../components/ActivityDot.tsx"
 import { AwayList } from "../components/Away.tsx"
@@ -18,7 +18,7 @@ import { ListPane } from "./ListPane.tsx"
 import { moveInPlace, openId, pageHref } from "./route.ts"
 import "./desk.css"
 
-const HIDDEN = "status-hub:desk-list-hidden"
+const HIDDEN = "threadwrangler:desk-list-hidden"
 
 export function Desk() {
   const { state, choose, chooseSessions, reread } = useHome()
@@ -31,14 +31,14 @@ export function Desk() {
   onCleanup(
     moveInPlace((id) => {
       const next = afterLeaving(
-        deskList(state()).map((e) => e.workstream.id),
+        deskList(state()).map((e) => e.thread.id),
         id,
       )
       return next && next !== id ? pageHref(next) : "/"
     }),
   )
   useDeskKeys({
-    ids: () => deskList(state()).map((e) => e.workstream.id),
+    ids: () => deskList(state()).map((e) => e.thread.id),
     toggleList: toggle,
     showList: () => hidden() && toggle(),
   })
@@ -137,16 +137,16 @@ function Agents(props: { state: HomeSnapshot }) {
           <For each={props.state.moving}>
             {(e) => (
               <li>
-                <a href={`/w/${encodeURIComponent(e.workstream.id)}`} class="desk-item">
+                <a href={`/thread/${encodeURIComponent(e.thread.id)}`} class="desk-item">
                   <span class="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
                   <span class="min-w-0 flex-1">
-                    <span class="block font-medium">{e.workstream.title}</span>
+                    <span class="block font-medium">{e.thread.title}</span>
                     <span class="block truncate text-small text-muted-foreground">
-                      {e.workstream.summary}
+                      {e.thread.summary}
                     </span>
                   </span>
                   <time class="text-small text-muted-foreground tabular-nums">
-                    {clock(e.latestNote?.at ?? e.workstream.updatedAt)}
+                    {clock(e.latestNote?.at ?? e.thread.updatedAt)}
                   </time>
                 </a>
               </li>
@@ -162,7 +162,7 @@ function Agents(props: { state: HomeSnapshot }) {
             <For each={comingBack(props.state)}>
               {(back) => (
                 <li>
-                  <a href={`/w/${encodeURIComponent(back.id)}`} class="desk-item">
+                  <a href={`/thread/${encodeURIComponent(back.id)}`} class="desk-item">
                     <span class="w-24 shrink-0 text-small text-muted-foreground">{back.when}</span>
                     <span class="min-w-0 flex-1">{back.title}</span>
                   </a>

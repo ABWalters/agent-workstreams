@@ -1,6 +1,6 @@
 // One comment, with Reply and Resolve, and a comment not yet sent, with Edit and Remove.
-import { anchorLabel, type BlockView, type Comment } from "@status-hub/contract"
-import { type CommentDraft, clock } from "@status-hub/core"
+import { anchorLabel, type BlockView, type Comment } from "@threadwrangler/contract"
+import { type CommentDraft, clock } from "@threadwrangler/core"
 import { useState } from "react"
 import { Image, Pressable, StyleSheet, View } from "react-native"
 import { useHub } from "../ui/hub.tsx"

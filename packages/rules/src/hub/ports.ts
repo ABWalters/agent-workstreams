@@ -10,11 +10,11 @@ import type {
   PageSession,
   RequestView,
   SessionStatus,
-  Workstream,
-} from "@status-hub/contract"
+  Thread,
+} from "@threadwrangler/contract"
 
 // `revision` counts the writes that changed the page's blocks.
-export type Page = Workstream & {
+export type Page = Thread & {
   // When the user ended a snooze by hand. The quiet spell restarts then (tidy.ts); no notice.
   snoozeEnded?: string
   blocks: BlockRef[]
@@ -33,7 +33,7 @@ export type ReadMark = {
   before: Snapshot | null
 }
 
-// What the user last read of a workstream, shared by every device.
+// What the user last read of a thread, shared by every device.
 export type ReadRecord = {
   blocks: Record<string, Snapshot>
   marks: Record<string, ReadMark>
@@ -46,7 +46,7 @@ export type HubStore = {
   listIds(): string[]
   readPage(id: string): Page
   writePage(page: Page): void
-  removeWorkstream(id: string): void
+  removeThread(id: string): void
   readBlock(id: string, block: string): string | undefined
   writeBlock(id: string, block: string, mdx: string): void
   removeBlock(id: string, block: string): void
@@ -81,7 +81,7 @@ export type SessionInfoOf = (session: string) => Promise<SessionInfo | undefined
 
 // The live `answers` subscriptions, by subscription id. A Map does; a hub that is evicted between
 // calls keeps them in storage.
-export type Listener = { workstream: string; session: string }
+export type Listener = { thread: string; session: string }
 export type ListenerBook = {
   get(id: string): Listener | undefined
   set(id: string, listener: Listener): void
@@ -99,11 +99,11 @@ export type FilePort = {
   commentTarget(id: string, file: string, anchor?: string): { file: string; lines?: string }
 }
 
-// Home's "start a workstream" requests and the sessions they go to.
+// Home's "start a thread" requests and the sessions they go to.
 export type DeskPort = {
   seen(session: string): void
   check(request: string): void
-  start(request: string, workstream: string): void
+  start(request: string, thread: string): void
   views(): Promise<RequestView[]>
   flushHeld(): Promise<void>
   // A picture sent with a request, where the desk keeps them.
@@ -112,7 +112,7 @@ export type DeskPort = {
   session?(owner: string): Promise<PageSession>
 }
 
-export type RequestChange = { id: string; state: string; workstream?: string }
+export type RequestChange = { id: string; state: string; thread?: string }
 
 // What the desk needs from the hub that owns it.
 export type DeskDeps = {
@@ -121,6 +121,6 @@ export type DeskDeps = {
   roots: RootOf
   now: () => Date
   emit: (change: RequestChange) => void
-  // The owner and holder of every workstream page.
+  // The owner and holder of every thread page.
   pages: () => { owner: string | null; holder: Holder | null | undefined }[]
 }

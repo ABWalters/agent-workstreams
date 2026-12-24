@@ -1,6 +1,6 @@
-// A workstream's page drawn by the app, over the core's page controller, with the same composer,
+// A thread's page drawn by the app, over the core's page controller, with the same composer,
 // Send and Undo as under the web page.
-import { assetsUrl, createPage, dropNoticeText, nextWorkstream } from "@status-hub/core"
+import { assetsUrl, createPage, dropNoticeText, nextThread } from "@threadwrangler/core"
 import * as Linking from "expo-linking"
 import { useFocusEffect } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
@@ -36,13 +36,13 @@ type Props = {
   onWeb: () => void
 }
 
-export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
+export function NativeThread({ id, title, onHome, onPage, onWeb }: Props) {
   const hub = useHub()
   const reply = hub.reply(id)
   const page = useMemo(
     () =>
       createPage({
-        workstream: id,
+        thread: id,
         ports: hub.ports,
         reply: hub.reply(id),
         onDropped: (count) => hub.notices.notify({ text: dropNoticeText(count) }),
@@ -53,7 +53,7 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
   const snapshot = useStore(page)
   const opening = useStore(page.opening)
   const { all, picked } = useStore(hub.home)
-  useEffect(() => page.setNext(nextWorkstream(all, picked, id)), [page, all, picked, id])
+  useEffect(() => page.setNext(nextThread(all, picked, id)), [page, all, picked, id])
   const shown = useStore(reply).page
   const box = useCommentBox(reply)
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0))

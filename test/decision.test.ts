@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { pendingCount } from "@status-hub/core"
-import { describeBlock } from "@status-hub/pages/mdx"
+import { pendingCount } from "@threadwrangler/core"
+import { describeBlock } from "@threadwrangler/pages/mdx"
 import { tempHub } from "./support.ts"
 
 const decision = `<Decision question="Which palette?" by="you" at="2026-12-21T14:52" reason="Calmer." actedOn="https://example.test/pr/1">Ink &amp; cobalt</Decision>

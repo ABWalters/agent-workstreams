@@ -1,7 +1,7 @@
 // A block with its change mark: a bar in the margin, a line saying New or Updated, what it said when
 // it was last read, and a way to mark it unread again. Once read, a tap on the bar brings the line
 // back.
-import type { BlockView, TreeNode } from "@status-hub/contract"
+import type { BlockView, TreeNode } from "@threadwrangler/contract"
 import {
   clock,
   foldId,
@@ -10,7 +10,7 @@ import {
   sectionsOf,
   treeDiff,
   unreadSections,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Pressable, StyleSheet, View, type ViewInstance } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
@@ -44,7 +44,7 @@ function useHeld(block: BlockView, mark: Mark | undefined) {
 
 export function MarkedBlock({ block, error }: { block: BlockView; error?: string }) {
   const { page, snapshot, watch } = usePage()
-  const finished = snapshot.view?.workstream.state === "finished"
+  const finished = snapshot.view?.thread.state === "finished"
   const mark = finished || block.work ? undefined : snapshot.changes.marks[block.id]
   const [asked, setAsked] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)

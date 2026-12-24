@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { topicFor } from "@status-hub/mcp"
-import { describeBlock } from "@status-hub/pages/mdx"
-import { canonicalSvg, MAX_SVG_BYTES } from "@status-hub/pages/svg"
+import { topicFor } from "@threadwrangler/mcp"
+import { describeBlock } from "@threadwrangler/pages/mdx"
+import { canonicalSvg, MAX_SVG_BYTES } from "@threadwrangler/pages/svg"
 
 // The canonicaliser is the write-time check for every SVG: an Image svg=, a ```svg fence and a
 // file= copy. These tests try the real ways past an allowlist: href and url() to other places,

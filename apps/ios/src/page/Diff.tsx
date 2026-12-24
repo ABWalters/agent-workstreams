@@ -5,8 +5,8 @@ import {
   type DiffRowView,
   diffAnchor,
   type PageNode,
-} from "@status-hub/contract"
-import { type DiffRun, diffMarks, diffStartsOpen, lineText } from "@status-hub/core"
+} from "@threadwrangler/contract"
+import { type DiffRun, diffMarks, diffStartsOpen, lineText } from "@threadwrangler/core"
 import { useState } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"

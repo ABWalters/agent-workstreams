@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createServer, type Server } from "node:http"
-import type { TreeNode } from "@status-hub/contract"
+import type { TreeNode } from "@threadwrangler/contract"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
 import { tempHub } from "./support.ts"
@@ -31,7 +31,7 @@ afterAll(() => {
 })
 
 // The asset name the page's <Html> element points at.
-function htmlFile(workstream: string, block: string): string {
+function htmlFile(thread: string, block: string): string {
   const find = (node: TreeNode): string | undefined => {
     if (node.name === "Html") return node.attributes?.find((a) => a.name === "file")?.value ?? ""
     for (const child of node.children ?? []) {
@@ -40,7 +40,7 @@ function htmlFile(workstream: string, block: string): string {
     }
     return undefined
   }
-  const found = find(fixture.hub.block(workstream, block).tree)
+  const found = find(fixture.hub.block(thread, block).tree)
   if (!found) throw new Error("no Html element")
   return found
 }
@@ -56,7 +56,7 @@ describe("Html blocks", () => {
     const name = htmlFile("card-preview", "card")
     expect(name).toMatch(/^[a-f0-9]{12}\.html$/)
 
-    const res = await fetch(`${base}/api/workstreams/card-preview/assets/${name}`)
+    const res = await fetch(`${base}/api/threads/card-preview/assets/${name}`)
     expect(res.status).toBe(200)
     expect(res.headers.get("content-type")).toContain("text/html")
     expect(res.headers.get("content-security-policy")).toBe(
@@ -64,7 +64,7 @@ describe("Html blocks", () => {
     )
     const body = await res.text()
     expect(body).toContain('<div class="card">Question for you</div>')
-    expect(body).toContain("statusHubHeight")
+    expect(body).toContain("threadwranglerHeight")
   })
 
   test("a body over 1 MB is refused and the page is unchanged", () => {

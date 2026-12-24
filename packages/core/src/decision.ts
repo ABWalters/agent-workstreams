@@ -1,5 +1,5 @@
 // A <Decision>: a settled question, read from its node's attributes and text.
-import { attrOf, type TreeNode } from "@status-hub/contract"
+import { attrOf, type TreeNode } from "@threadwrangler/contract"
 
 export type DecisionState = "agent" | "acted" | "superseded"
 

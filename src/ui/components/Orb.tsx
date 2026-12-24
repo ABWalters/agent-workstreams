@@ -1,9 +1,9 @@
-// The grain orb as inline SVG. The agent's mark is cobalt; a workstream's colours come from its id.
+// The grain orb as inline SVG. The agent's mark is cobalt; a thread's colours come from its id.
 // Motion follows the state (theme.css): active swirls, waiting breathes, blocked is greyed and
 // dimmed, finished and idle stay still. Every instance gets its own gradient ids, because inline
 // SVG shares the page.
 
-import type { WorkstreamState } from "@status-hub/contract"
+import type { ThreadState } from "@threadwrangler/contract"
 import { createUniqueId, For } from "solid-js"
 import {
   AGENT_MIX,
@@ -21,9 +21,9 @@ const col = (name: string) => `var(--orb-${name})`
 
 export function Orb(props: {
   size?: OrbSize
-  // A workstream's id gives its colours; without one the orb is the agent's own (cobalt).
+  // A thread's id gives its colours; without one the orb is the agent's own (cobalt).
   id?: string
-  state?: WorkstreamState
+  state?: ThreadState
   class?: string
 }) {
   const uid = createUniqueId()

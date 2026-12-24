@@ -1,8 +1,8 @@
 // One Ask: a serif question, its options as rows and a last row for a typed answer. Choosing only
 // drafts; the composer's one Send posts it.
-import type { AskSpec, BlockView, Interactive } from "@status-hub/contract"
-import { answerKey } from "@status-hub/contract"
-import { answerView } from "@status-hub/core"
+import type { AskSpec, BlockView, Interactive } from "@threadwrangler/contract"
+import { answerKey } from "@threadwrangler/contract"
+import { answerView } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, TextInput, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
@@ -19,7 +19,7 @@ function useAnswer(block: BlockView, question?: string) {
   const draft = snapshot.drafts.answers[answerKey(block.id, question)]
   const view = answerView(block, draft, question)
   // A finished page is read only, its unanswered questions too.
-  return snapshot.view?.workstream.state === "finished" ? { ...view, locked: true } : view
+  return snapshot.view?.thread.state === "finished" ? { ...view, locked: true } : view
 }
 
 export function AskCard({ block, ask }: { block: BlockView; ask: Single }) {

@@ -1,7 +1,7 @@
 // The page's half when a native shell owns the composer: nothing is rendered here. The page says
 // what it holds and answers for its own drafts.
-import type { PageCommand, PageState, SentSend } from "@status-hub/contract"
-import { answerDrafts, type NextWorkstream, pageState } from "@status-hub/core"
+import type { PageCommand, PageState, SentSend } from "@threadwrangler/contract"
+import { answerDrafts, type NextThread, pageState } from "@threadwrangler/core"
 import { createEffect, createSignal, onCleanup } from "solid-js"
 import { uploadsBlocked } from "./attachments.ts"
 import type { Drafts } from "./drafts.ts"
@@ -29,7 +29,7 @@ export function NativePage(props: {
   finished: boolean
   open: number
   clear: boolean
-  next: NextWorkstream | null
+  next: NextThread | null
   sends: SentSend[]
   // A comment box or sheet is open on the page.
   covered: boolean
@@ -48,7 +48,7 @@ export function NativePage(props: {
       clear: props.clear,
       next: props.next,
       hidden: typing() || props.covered,
-      uploading: uploadsBlocked(props.drafts.workstream),
+      uploading: uploadsBlocked(props.drafts.thread),
     })
   let last = ""
   createEffect(() => {
@@ -64,7 +64,7 @@ export function NativePage(props: {
     else if (c.type === "sent") props.onSent(c)
     else if (c.type === "rejected") props.onRejected(c)
     else {
-      const why = uploadsBlocked(props.drafts.workstream) ? "A picture is still uploading." : null
+      const why = uploadsBlocked(props.drafts.thread) ? "A picture is still uploading." : null
       const result = answerDrafts(c, props.drafts, why)
       if (result) tell("page.result", result)
     }

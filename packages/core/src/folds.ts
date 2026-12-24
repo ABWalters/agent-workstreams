@@ -1,6 +1,6 @@
-// Which headings are closed on a workstream, remembered on the device: section id to the hashes its
+// Which headings are closed on a thread, remembered on the device: section id to the hashes its
 // pieces had when it was closed. And what a section says about itself while closed.
-import type { BlockView, TreeNode } from "@status-hub/contract"
+import type { BlockView, TreeNode } from "@threadwrangler/contract"
 import type { Mark } from "./changes.ts"
 import type { CommentDraft } from "./draft-shapes.ts"
 import type { BlockPart } from "./parts.ts"
@@ -19,8 +19,8 @@ export type SectionState = {
 
 export const foldId = (block: string, section: Section) => `${block}/${section.key}`
 
-export function createFolds(storage: StoragePort, workstream: string) {
-  const key = `status-hub:folds:${workstream}`
+export function createFolds(storage: StoragePort, thread: string) {
+  const key = `threadwrangler:folds:${thread}`
   let start: Closed = {}
   try {
     start = JSON.parse(storage.get(key) ?? "{}") as Closed

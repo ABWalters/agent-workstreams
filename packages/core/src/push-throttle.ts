@@ -1,4 +1,4 @@
-// How often "needs you" may buzz: at most once in NEEDS_GAP_MS across all workstreams, and not
+// How often "needs you" may buzz: at most once in NEEDS_GAP_MS across all threads, and not
 // while the app is in use. What waits meanwhile is told together, as a count.
 export const NEEDS_GAP_MS = 30 * 60_000
 export const ACTIVE_MS = 5 * 60_000

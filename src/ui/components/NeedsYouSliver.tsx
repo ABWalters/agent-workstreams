@@ -5,7 +5,7 @@
 // shown, with the question as a hover tooltip. It steps aside while the keyboard, a comment sheet or
 // the Activity card is up, and it is absent on a finished page and when nothing needs you.
 
-import { type AttentionItem, shortcutFor } from "@status-hub/core"
+import { type AttentionItem, shortcutFor } from "@threadwrangler/core"
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js"
 import { activityOpen } from "../activity.ts"
 import { jumpToBlock } from "./jump.ts"

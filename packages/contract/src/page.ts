@@ -90,7 +90,7 @@ export type PageCommand =
 export type PageResult = { seq: number; drafts?: PageDrafts; refused?: string }
 
 // The event the shell raises on the page's window.
-export const COMMAND_EVENT = "workstreams:command"
+export const COMMAND_EVENT = "threadwrangler:command"
 
 type Check = (value: unknown) => boolean
 const string: Check = (v) => typeof v === "string"

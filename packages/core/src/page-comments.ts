@@ -7,7 +7,7 @@ import {
   type PageCommand,
   partKey,
   partWord,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import { blockNotes } from "./block-notes.ts"
 import {
   commentKey,

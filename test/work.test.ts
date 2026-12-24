@@ -1,6 +1,6 @@
 // WorkInProgress: it never needs the user, keeps its clock, may stop, and is replaced by a result.
 import { afterEach, expect, test } from "bun:test"
-import { createStart } from "@status-hub/core"
+import { createStart } from "@threadwrangler/core"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
 import { tempHub } from "./support.ts"
@@ -89,6 +89,6 @@ test("handing over writes the running work into the start request", () => {
     transport: {} as never,
   })
   start.handOver({ id: "open-day", title: "Open day" }, ["Comparing quotes"])
-  expect(start.getSnapshot().draft.text).toContain("workstream open-day")
+  expect(start.getSnapshot().draft.text).toContain("thread open-day")
   expect(start.getSnapshot().draft.text).toContain("- Comparing quotes")
 })

@@ -1,4 +1,4 @@
-import { type HomeSnapshot, sayTime } from "@status-hub/core"
+import { type HomeSnapshot, sayTime } from "@threadwrangler/core"
 import { StyleSheet } from "react-native"
 import { T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
@@ -9,7 +9,7 @@ function words(state: HomeSnapshot): [string, string] {
   const view = state.awayView
   if (!view) return [state.brief, `${state.counts.moving} with agent.`]
   const count = state[view].length
-  const until = state.snoozed[0]?.workstream.snoozed?.until
+  const until = state.snoozed[0]?.thread.snoozed?.until
   const next = view === "snoozed" && until ? `Next back ${sayTime(new Date(until))}.` : ""
   return [`${count || "Nothing"} ${view}.`, view === "archived" ? "Nothing is deleted." : next]
 }

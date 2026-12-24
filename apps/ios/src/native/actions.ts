@@ -1,7 +1,7 @@
 // What each bridge request does. There is deliberately no request that opens a URL or reads the
 // keychain.
 
-import { type BridgeReply, type BridgeRequest, reply } from "@status-hub/contract"
+import { type BridgeReply, type BridgeRequest, reply } from "@threadwrangler/contract"
 import * as Haptics from "expo-haptics"
 import { pushToken } from "./push.ts"
 

@@ -1,5 +1,5 @@
 // Voice to text and the agents' timings: kept by the hub, the same on every device.
-import type { SettingsPatch, SettingsResponse } from "@status-hub/contract"
+import type { SettingsPatch, SettingsResponse } from "@threadwrangler/contract"
 import {
   NUDGE_CHOICES,
   sayLanguages,
@@ -9,7 +9,7 @@ import {
   TIDY_SILENT_CHOICES,
   TIDY_UNREAD_CHOICES,
   UNDO_CHOICES,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { Alert, Linking } from "react-native"
 import { choose } from "./choose.ts"
 import { Row, Section } from "./pieces.tsx"

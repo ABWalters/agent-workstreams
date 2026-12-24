@@ -1,5 +1,5 @@
 // The proposed plan: one line per step with a circle to leave it out, drafted until Send.
-import type { BlockView } from "@status-hub/contract"
+import type { BlockView } from "@threadwrangler/contract"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
@@ -9,7 +9,7 @@ import { type } from "./text.ts"
 
 export function Steps({ block }: { block: BlockView }) {
   const { page, snapshot } = usePage()
-  const finished = snapshot.view?.workstream.state === "finished"
+  const finished = snapshot.view?.thread.state === "finished"
   const steps = (block.steps ?? []).map((s) => ({
     ...s,
     left: s.out || snapshot.drafts.left.includes(`${block.id}/${s.id}`),

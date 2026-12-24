@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createServer, type Server } from "node:http"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
-import { BatchError } from "@status-hub/rules"
+import { BatchError } from "@threadwrangler/rules"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
 import { requestPrompt } from "../src/hub/requests.ts"
@@ -56,7 +56,7 @@ async function upload(path: string): Promise<string> {
 
 describe("a reply with pictures", () => {
   test("the batch stores the asset names and the wake text says how to read them", async () => {
-    const asset = await upload("/api/w/pictures/assets")
+    const asset = await upload("/api/threads/pictures/assets")
     expect(asset).toMatch(/^[a-f0-9]{12}\.jpg$/)
     const batch = fixture.hub.submitBatch("pictures", [
       { kind: "reply", text: "See this", images: [asset] },
@@ -69,7 +69,7 @@ describe("a reply with pictures", () => {
   })
 
   test("a picture alone is a reply, and so is one on a comment", async () => {
-    const asset = await upload("/api/w/pictures/assets")
+    const asset = await upload("/api/threads/pictures/assets")
     const batch = fixture.hub.submitBatch("pictures", [
       { kind: "reply", images: [asset] },
       { kind: "comment", block: "intro", images: [asset] },
@@ -105,7 +105,7 @@ describe("a reply with pictures", () => {
   })
 
   test("the upload route checks the bytes: text renamed .jpg is refused", async () => {
-    const res = await post("/api/w/pictures/assets", {
+    const res = await post("/api/threads/pictures/assets", {
       name: "photo.jpg",
       base64: Buffer.from("not a picture").toString("base64"),
     })
@@ -113,10 +113,10 @@ describe("a reply with pictures", () => {
   })
 
   test("get_asset returns the picture itself", async () => {
-    const asset = await upload("/api/w/pictures/assets")
+    const asset = await upload("/api/threads/pictures/assets")
     const result = await client.callTool({
       name: "get_asset",
-      arguments: { workstream: "pictures", asset },
+      arguments: { thread: "pictures", asset },
     })
     const image = (result.content as { type: string; data?: string; mimeType?: string }[]).find(
       (c) => c.type === "image",

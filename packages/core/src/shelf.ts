@@ -1,5 +1,5 @@
 // Snooze and Archive: the times offered, the words, and the one Undo notice every action leaves.
-import { UNTIL_REPLY, type Workstream } from "@status-hub/contract"
+import { type Thread, UNTIL_REPLY } from "@threadwrangler/contract"
 import type { Notices } from "./notices.ts"
 import type { StoragePort } from "./ports.ts"
 import type { TransportPort } from "./transport.ts"
@@ -35,8 +35,8 @@ export function snoozeTimes(now: Date): { label: string; at: Date }[] {
 // The snooze with no time: it ends when the agent replies.
 export const REPLY_CHOICE = "Until the agent replies"
 
-// When a snoozed workstream is back.
-export function backWhen(snoozed: NonNullable<Workstream["snoozed"]>, now = new Date()): string {
+// When a snoozed thread is back.
+export function backWhen(snoozed: NonNullable<Thread["snoozed"]>, now = new Date()): string {
   return snoozed.until
     ? `Back ${sayTime(new Date(snoozed.until), now)}`
     : "Back when the agent replies"
@@ -60,7 +60,7 @@ export function sayTime(at: Date, now = new Date()): string {
   return `${day} ${hhmm(at)}`
 }
 
-export function backLine(back: NonNullable<Workstream["back"]>): [string, string] {
+export function backLine(back: NonNullable<Thread["back"]>): [string, string] {
   if (back.from === "archive") return ["Back from Archived", "the agent wrote"]
   if (back.why === "reply") return ["Back from snooze", "the agent replied"]
   return back.why === "question"
@@ -69,19 +69,16 @@ export function backLine(back: NonNullable<Workstream["back"]>): [string, string
 }
 
 // The "why it is back" line stays until the page is opened on this device.
-const backKey = (id: string) => `status-hub:back:${id}`
-export function backUnseen(
-  w: Workstream,
-  storage: StoragePort,
-): NonNullable<Workstream["back"]> | null {
+const backKey = (id: string) => `threadwrangler:back:${id}`
+export function backUnseen(w: Thread, storage: StoragePort): NonNullable<Thread["back"]> | null {
   return w.back && storage.get(backKey(w.id)) !== w.back.at ? w.back : null
 }
-export function seeBack(w: Workstream, storage: StoragePort): void {
+export function seeBack(w: Thread, storage: StoragePort): void {
   if (w.back) storage.set(backKey(w.id), w.back.at)
 }
 
 // Who archived it, and when or why.
-export function archivedLine(a: NonNullable<Workstream["archived"]>, now = new Date()): string {
+export function archivedLine(a: NonNullable<Thread["archived"]>, now = new Date()): string {
   const at = sayTime(new Date(a.at), now)
   if (a.by === "hub") return `Tidied: ${a.reason}, ${at}`
   return a.by === "user" ? `You, ${at}` : `Agent: ${a.reason}`
@@ -137,7 +134,7 @@ export function createShelfActions(transport: TransportPort, notices: Notices) {
   }
 }
 
-// What a workstream's own menu offers, as the web's ⋯ and its "put away" line do.
+// What a thread's own menu offers, as the web's ⋯ and its "put away" line do.
 export function shelfChoices(w: { snoozed?: unknown; archived?: unknown }) {
   return {
     snooze: w.snoozed ? "Change snooze…" : "Snooze…",

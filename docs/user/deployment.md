@@ -37,7 +37,7 @@ out.
 | Sign-in                                          | None                  | Email code, one owner                                   |
 | Where data lives                                 | Files on your machine | Your Cloudflare account                                 |
 | Agent writes pages                               | Yes                   | Partly: no pictures or live previews                    |
-| Agent marks a workstream finished, notes, status | Yes                   | No tools for this yet                                   |
+| Agent marks a thread finished, notes, status     | Yes                   | No tools for this yet                                   |
 | View a page                                      | Yes                   | No                                                      |
 | Home                                             | Yes                   | No                                                      |
 | Text reply                                       | Yes                   | Yes, from a plain reply box                             |

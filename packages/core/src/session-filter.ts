@@ -1,10 +1,10 @@
-// Home's session filter, as plain functions: which main chats' workstreams Home shows. A filter in
+// Home's session filter, as plain functions: which main chats' threads Home shows. A filter in
 // the URL (?sessions=a,b) wins when it is present, even if empty; otherwise the last choice is read
-// from storage. Workstreams with no owning session are shown only without a filter.
-import type { HomeEntry, SessionSummary } from "@status-hub/contract"
+// from storage. Threads with no owning session are shown only without a filter.
+import type { HomeEntry, SessionSummary } from "@threadwrangler/contract"
 import type { StoragePort } from "./ports.ts"
 
-export const FILTER_KEY = "status-hub:home-sessions"
+export const FILTER_KEY = "threadwrangler:home-sessions"
 
 // The sessions named in the URL, or null when the URL carries no filter at all.
 export function sessionsFromUrl(search: string): string[] | null {
@@ -37,7 +37,7 @@ export function searchWith(search: string, sessions: string[]): string {
 
 export function inSessions(entry: HomeEntry, sessions: string[]): boolean {
   if (sessions.length === 0) return true
-  const owner = entry.workstream.owner
+  const owner = entry.thread.owner
   return owner !== null && sessions.includes(owner)
 }
 

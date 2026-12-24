@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
-import type { BlockView, Comment, TreeNode } from "@status-hub/contract"
-import { anchorLabel, validAnchor } from "@status-hub/contract"
-import { partsOf } from "@status-hub/core"
+import type { BlockView, Comment, TreeNode } from "@threadwrangler/contract"
+import { anchorLabel, validAnchor } from "@threadwrangler/contract"
+import { partsOf } from "@threadwrangler/core"
 import { installDom } from "../testing/dom.ts"
 
 // Comment targets: each piece of a long block takes its own comment.
@@ -107,7 +107,7 @@ function mount(comments: Comment[] = []) {
   dispose = render(
     () => (
       <BlockFrame
-        workstream="ws"
+        thread="ws"
         block={block}
         assetUrl={(name) => name}
         actions={pageActions(drafts)}

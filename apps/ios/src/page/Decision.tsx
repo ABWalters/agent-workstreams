@@ -1,12 +1,12 @@
 // A settled question: the answer as the headline, who settled it and when, and where it stands.
 // Several on one page are a compact list. Mirrors src/ui/components/Decision.tsx.
-import type { TreeNode } from "@status-hub/contract"
+import type { TreeNode } from "@threadwrangler/contract"
 import {
   type DecisionProps,
   type DecisionState,
   decisionState,
   decisionsOf,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import type { ReactNode } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"

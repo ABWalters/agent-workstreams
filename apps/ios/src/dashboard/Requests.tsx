@@ -1,6 +1,6 @@
 // What the user asked to have started, until the agent does.
-import type { RequestView } from "@status-hub/contract"
-import { requestModel, uploadUrl } from "@status-hub/core"
+import type { RequestView } from "@threadwrangler/contract"
+import { requestModel, uploadUrl } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { useEffect, useState } from "react"
 import { Image, Pressable, StyleSheet, View } from "react-native"

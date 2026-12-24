@@ -1,7 +1,7 @@
 // Primitives in the v2 design language (DESIGN.md): pills, buttons, cards, the agent mark and the
 // icon set. Classes use the token names from theme.css only.
 
-import type { Display, DisplayKind, WorkstreamState } from "@status-hub/contract"
+import type { Display, DisplayKind, ThreadState } from "@threadwrangler/contract"
 import {
   ArrowLeft,
   ArrowUp,
@@ -134,7 +134,7 @@ export function Card(props: ParentProps<{ class?: string; id?: string }>) {
 }
 
 // The status pill: one dot in the tone of its kind, and the word. Colour is never the only cue.
-// No orb here: orbs are the brand mark and Home's workstream cards.
+// No orb here: orbs are the brand mark and Home's thread cards.
 const DOT: Record<DisplayKind, string> = {
   needs: "bg-agent",
   agent: "bg-foreground",
@@ -162,7 +162,7 @@ export function Status(props: { display: Display; time?: string; compact?: boole
 }
 
 // A stored state in agent-authored content (`<Status state="…" />`), with no turn to consult.
-const AUTHORED: Record<WorkstreamState, Display> = {
+const AUTHORED: Record<ThreadState, Display> = {
   active: { kind: "active", label: "Active", since: null },
   waiting: { kind: "needs", label: "Waiting on you", since: null },
   blocked: { kind: "blocked", label: "Blocked", since: null },
@@ -170,7 +170,7 @@ const AUTHORED: Record<WorkstreamState, Display> = {
 }
 
 export function authoredDisplay(state: string): Display {
-  return AUTHORED[(state in AUTHORED ? state : "active") as WorkstreamState]
+  return AUTHORED[(state in AUTHORED ? state : "active") as ThreadState]
 }
 
 // The word for a stored state, as the Updates feed names a state change.

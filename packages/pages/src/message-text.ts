@@ -8,4 +8,4 @@ export {
   messageName,
   recipient,
   sameContent,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"

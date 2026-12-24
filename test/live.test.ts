@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test"
-import type { Change } from "@status-hub/core"
+import type { Change } from "@threadwrangler/core"
 import {
   coalesce,
   connectLive,
   type StreamLike as EventSourceLike,
   keepRows,
   readsFor,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 
 // A stream the test drives by hand: it emits events, fails, and reopens like a browser's.
 class FakeStream implements EventSourceLike {
@@ -105,13 +105,13 @@ describe("live changes", () => {
   test("a change event reaches the handler as the hub wrote it", () => {
     const { streams, calls } = harness()
     streams[0]?.emit("change", {
-      workstream: "ship",
+      thread: "ship",
       home: true,
       batch: { id: "b", state: "sent" },
     })
 
     expect(calls.changes).toEqual([
-      { workstream: "ship", home: true, batch: { id: "b", state: "sent" } },
+      { thread: "ship", home: true, batch: { id: "b", state: "sent" } },
     ])
   })
 
@@ -180,13 +180,13 @@ describe("re-reading after a sleep or a dropped network", () => {
 })
 
 describe("which reads a write needs", () => {
-  const change = (workstream: string, home: boolean): Change => ({ workstream, home })
+  const change = (thread: string, home: boolean): Change => ({ thread, home })
 
   test("a write for this page re-reads the page", () => {
     expect(readsFor(change("ship", false), "ship")).toEqual({ view: true, home: false })
   })
 
-  test("a write for another workstream re-reads Home only when Home may change", () => {
+  test("a write for another thread re-reads Home only when Home may change", () => {
     expect(readsFor(change("other", false), "ship")).toEqual({ view: false, home: false })
     expect(readsFor(change("other", true), "ship")).toEqual({ view: false, home: true })
   })

@@ -48,7 +48,7 @@ const ROUTES_SERVED: [RegExp, string[], number][] = [
   [/^\/api\//, ["GET", "POST", "DELETE"], 64 * 1024],
   [/^\/events$/, ["GET"], 0],
   // The viewer's pages, and its files (public code; the hashed ones may be cached).
-  [/^\/(login|consent|w\/[a-z0-9-]{1,48})?$/, ["GET"], 0],
+  [/^\/(login|consent|thread\/[a-z0-9-]{1,48})?$/, ["GET"], 0],
   [/^\/(assets|icons)\//, ["GET"], 0],
   [/^\/(manifest\.webmanifest|sw\.js|offline\.html)$/, ["GET"], 0],
 ]

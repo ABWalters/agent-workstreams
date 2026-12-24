@@ -1,4 +1,4 @@
-// Length limits for what agents write. They apply on write only: a stored block or workstream
+// Length limits for what agents write. They apply on write only: a stored block or thread
 // is read as it is, so older pages still load. Every number lives in LIMITS so it is easy to tune;
 // the help topic "limits" is built from it. Lengths count characters (code points).
 export const LIMITS = {
@@ -14,9 +14,9 @@ export const LIMITS = {
   decisionReason: 100,
   // <Notification> text and notify text.
   notification: 200,
-  // A workstream title: one line.
+  // A thread title: one line.
   title: 80,
-  // A workstream summary (create_workstream, set_state, finish_workstream): one line.
+  // A thread summary (create_thread, set_state, finish_thread): one line.
   summary: 100,
   // ActionRequired label= and its instructions (the body) and list items.
   actionLabel: 50,

@@ -1,7 +1,7 @@
 // The typed nodes cover what the hub stores, and a comment on a whole code block quotes its code.
 import { expect, test } from "bun:test"
-import { pageNode, type TreeNode } from "@status-hub/contract"
-import { partsOf } from "@status-hub/core"
+import { pageNode, type TreeNode } from "@threadwrangler/contract"
+import { partsOf } from "@threadwrangler/core"
 import { describeBlock } from "../packages/pages/src/mdx.ts"
 
 const SOURCE = `## Title

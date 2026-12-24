@@ -1,7 +1,7 @@
 // The attention navigator's list (C18), derived from one page. Pure: the page passes its blocks, the
 // drafts and which blocks were not delivered; the list comes back in page order.
 // An item leaves the list once you answer, draft or tick it, so the list ticks off live.
-import { answerKey, type BlockView, type HubEvent, type TreeNode } from "@status-hub/contract"
+import { answerKey, type BlockView, type HubEvent, type TreeNode } from "@threadwrangler/contract"
 import { written } from "./draft-batch.ts"
 import type { Stored } from "./draft-shapes.ts"
 
@@ -121,8 +121,8 @@ function textOf(node: TreeNode): string {
   return node.value ?? (node.children ?? []).map(textOf).join("")
 }
 
-// "change" is u: the next unread change. "workstream" is Shift+N or ]: go to the next workstream that needs you.
-export type Shortcut = "change" | "needs" | "next" | "prev" | "activity" | "close" | "workstream"
+// "change" is u: the next unread change. "thread" is Shift+N or ]: go to the next thread that needs you.
+export type Shortcut = "change" | "needs" | "next" | "prev" | "activity" | "close" | "thread"
 
 // The keys the edge tabs answer to. Off while focus is in a field, and with a modifier held.
 export function shortcutFor(event: {
@@ -147,7 +147,7 @@ export function shortcutFor(event: {
       return "activity"
     case "N":
     case "]":
-      return "workstream"
+      return "thread"
     case "Escape":
       return "close"
     default:

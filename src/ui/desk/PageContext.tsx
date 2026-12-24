@@ -1,7 +1,13 @@
 // The right pane beside an open page: what needs you here, what changed, and the session's other
-// workstreams. Below 1280 px it is not shown, and the page's numbered stops stand in.
-import type { HomeEntry, PageSession } from "@status-hub/contract"
-import { type AttentionItem, deskKey, deskRow, sameSession, sessionLabel } from "@status-hub/core"
+// threads. Below 1280 px it is not shown, and the page's numbered stops stand in.
+import type { HomeEntry, PageSession } from "@threadwrangler/contract"
+import {
+  type AttentionItem,
+  deskKey,
+  deskRow,
+  sameSession,
+  sessionLabel,
+} from "@threadwrangler/core"
 import { For, onCleanup, onMount, Show } from "solid-js"
 import type { Changes } from "../changes.ts"
 import { jumpToBlock, showChange } from "../components/jump.ts"
@@ -91,9 +97,9 @@ export function PageContext(props: {
                 {(entry) => (
                   <li>
                     <a href={pageHref(deskRow(entry).id)} class="desk-item">
-                      <Orb size={24} id={entry.workstream.id} state={deskRow(entry).orb} />
+                      <Orb size={24} id={entry.thread.id} state={deskRow(entry).orb} />
                       <span class="min-w-0 flex-1">
-                        <span class="block font-medium">{entry.workstream.title}</span>
+                        <span class="block font-medium">{entry.thread.title}</span>
                         <span class="block truncate text-small text-muted-foreground">
                           {deskRow(entry).line}
                         </span>

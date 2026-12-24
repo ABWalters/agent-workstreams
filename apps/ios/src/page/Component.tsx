@@ -1,7 +1,7 @@
 // The components that need nothing from their block: pictures, previews, decisions and status. A
 // name the app does not know draws what is inside it, as the web page does.
-import { attrOf, displayStatus, type TreeNode, type WorkstreamState } from "@status-hub/contract"
-import { decisionOf } from "@status-hub/core"
+import { attrOf, displayStatus, type ThreadState, type TreeNode } from "@threadwrangler/contract"
+import { decisionOf } from "@threadwrangler/core"
 import { View } from "react-native"
 import { Pill } from "../ui/kit.tsx"
 import { usePage } from "./context.ts"
@@ -41,7 +41,7 @@ export function Component({ node, draw }: { node: TreeNode; draw: Draw }) {
     case "Decisions":
       return <Decisions node={node} />
     case "Status": {
-      const state = (attr("state") ?? "active") as WorkstreamState
+      const state = (attr("state") ?? "active") as ThreadState
       return (
         <View style={{ alignSelf: "flex-start" }}>
           <Pill text={displayStatus(state, { turn: "you", since: null }).label} />

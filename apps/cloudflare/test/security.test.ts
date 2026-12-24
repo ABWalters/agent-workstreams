@@ -122,7 +122,7 @@ test("revoke-all ends sessions, access tokens and refresh tokens", async () => {
   }
   expect((await listTools(token)).status).toBe(403)
   expect((await refresh()).ok).toBe(false)
-  expect((await owner("/api/workstreams")).status).toBe(401)
+  expect((await owner("/api/threads")).status).toBe(401)
 })
 
 test("unknown, unsupported and oversized requests are refused", async () => {
@@ -155,27 +155,27 @@ test("an event stream ends when its token does", async () => {
 })
 
 test("anonymous requests get no page and no data from the viewer's routes", async () => {
-  for (const path of ["/", "/w/anything"]) {
+  for (const path of ["/", "/thread/anything"]) {
     const page = await browser()(path)
     expect([page.status, page.headers.get("location")]).toEqual([302, `${ORIGIN}/login`])
     expect(page.headers.get("x-content-type-options")).toBe("nosniff")
   }
-  for (const path of ["/api/home", "/api/workstreams", "/api/workstreams/anything"]) {
+  for (const path of ["/api/home", "/api/threads", "/api/threads/anything"]) {
     const data = await browser()(path)
     expect(data.status).toBe(401)
     expect(data.headers.get("cache-control")).toBe("no-store")
   }
   const writes = [
-    "/api/w/anything/batches",
-    "/api/w/anything/nudges",
-    "/api/w/anything/assets",
+    "/api/threads/anything/batches",
+    "/api/threads/anything/nudges",
+    "/api/threads/anything/assets",
     "/api/batches/anything/retry",
-    "/api/workstreams/anything/reads",
-    "/api/workstreams/anything/shelf",
+    "/api/threads/anything/reads",
+    "/api/threads/anything/shelf",
   ]
   for (const path of writes) expect((await browser()(path, post({}))).status).toBe(401)
   const gone = { method: "DELETE", headers: { "content-type": "application/json" } }
   expect((await browser()("/api/batches/anything", gone)).status).toBe(401)
-  expect((await browser()("/api/workstreams/anything/assets/0123456789ab.png")).status).toBe(401)
+  expect((await browser()("/api/threads/anything/assets/0123456789ab.png")).status).toBe(401)
   expect((await browser()("/events")).status).toBe(401)
 })

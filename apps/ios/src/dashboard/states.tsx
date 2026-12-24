@@ -1,5 +1,5 @@
 // Offline, loading and empty.
-import { clock, type HomeSnapshot } from "@status-hub/core"
+import { clock, type HomeSnapshot } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"

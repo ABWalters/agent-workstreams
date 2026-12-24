@@ -1,13 +1,13 @@
-// The words of the Finished card: when the workstream finished and how long it took. Pure, so the
+// The words of the Finished card: when the thread finished and how long it took. Pure, so the
 // tests read them without rendering. Times are local, as the rest of the viewer shows them.
-import type { HubEvent, Workstream } from "@status-hub/contract"
+import type { HubEvent, Thread } from "@threadwrangler/contract"
 
-// When the workstream finished: its last change to the finished state, else its last update.
-export function finishedAt(workstream: Workstream, events: HubEvent[]): string {
+// When the thread finished: its last change to the finished state, else its last update.
+export function finishedAt(thread: Thread, events: HubEvent[]): string {
   const states = events.filter(
     (e): e is Extract<HubEvent, { type: "state" }> => e.type === "state" && e.state === "finished",
   )
-  return states.at(-1)?.at ?? workstream.updatedAt
+  return states.at(-1)?.at ?? thread.updatedAt
 }
 
 // "under a minute", "12 min", "2 h 14 min", "3 d 4 h": the longest two units.

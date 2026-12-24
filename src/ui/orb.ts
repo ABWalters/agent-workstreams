@@ -1,10 +1,10 @@
-// The grain orb: the hub's agent mark and each workstream's mark (design/orbs.js, grain variant).
+// The grain orb: the hub's agent mark and each thread's mark (design/orbs.js, grain variant).
 // Pure data: the palette names, the mix from an id, and every grain parameter in one place
 // (GRAIN), so a retune for small sizes touches one object. Colours are the --orb-* tokens in
 // theme.css; this file names them and never holds a colour.
-import type { WorkstreamState } from "@status-hub/contract"
+import type { ThreadState } from "@threadwrangler/contract"
 
-export { AGENT_MIX, type Mix, mixFor, PALETTE, type Tint } from "@status-hub/core"
+export { AGENT_MIX, type Mix, mixFor, PALETTE, type Tint } from "@threadwrangler/core"
 
 // Grain parameters, in the 48-unit orb space. Tune here only.
 export const GRAIN = {
@@ -28,9 +28,9 @@ export const GRAIN = {
   blob: { midStop: 0.55, midAlpha: 0.75 },
 } as const
 
-// Motion by state. A workstream's state maps to one of these; the classes live in theme.css.
+// Motion by state. A thread's state maps to one of these; the classes live in theme.css.
 export type OrbMotion = "swirl" | "breathe" | "still" | "blocked"
-export const MOTION: Record<WorkstreamState, OrbMotion> = {
+export const MOTION: Record<ThreadState, OrbMotion> = {
   active: "swirl",
   waiting: "breathe",
   finished: "still",

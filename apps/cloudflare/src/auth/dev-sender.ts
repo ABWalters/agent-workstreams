@@ -7,6 +7,6 @@ export const outbox: Email[] = []
 export const devSender: EmailSender = {
   async send(email) {
     outbox.push(email)
-    console.log(`[status-hub dev-sender] to ${email.to}: ${email.text}`)
+    console.log(`[threadwrangler dev-sender] to ${email.to}: ${email.text}`)
   },
 }

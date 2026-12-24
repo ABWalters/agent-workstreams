@@ -1,9 +1,9 @@
 // A block's discussion: the comment box, the pending comments held as drafts (dashed), and the sent
 // comments with their replies. The popover shows these; an archive shows the comments alone.
 
-import type { Comment, CommentMessage } from "@status-hub/contract"
-import { anchorLabel } from "@status-hub/contract"
-import { composeWords } from "@status-hub/core"
+import type { Comment, CommentMessage } from "@threadwrangler/contract"
+import { anchorLabel } from "@threadwrangler/contract"
+import { composeWords } from "@threadwrangler/core"
 import { createSignal, For, type JSX, Show } from "solid-js"
 import type { CommentDraft } from "../drafts.ts"
 import { Composer } from "./Composer.tsx"
@@ -42,7 +42,7 @@ export function ComposeBox(props: {
   onText: (t: string) => void
   images: string[]
   onImages: (names: string[]) => void
-  // The workstream the pictures are uploaded to.
+  // The thread the pictures are uploaded to.
   scope: string
   onCancel: () => void
   onAdd: () => void

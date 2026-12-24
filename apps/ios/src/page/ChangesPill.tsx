@@ -1,5 +1,5 @@
 // What is unread, over the foot of the page: how many, the next one, and the list of them.
-import { blockName, type Mark, type PageSnapshot } from "@status-hub/core"
+import { blockName, type Mark, type PageSnapshot } from "@threadwrangler/core"
 import { useEffect, useRef, useState } from "react"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
@@ -32,7 +32,7 @@ export function ChangesPill({ snapshot, open, onOpen, onNext }: Props) {
     const timer = setTimeout(() => setDone(false), ALL_READ_MS)
     return () => clearTimeout(timer)
   }, [count])
-  if (snapshot.view?.workstream.state === "finished" || (count === 0 && !done)) return null
+  if (snapshot.view?.thread.state === "finished" || (count === 0 && !done)) return null
   const at = (m: Mark) => {
     const i = snapshot.blocks.findIndex((b) => b.id === (m.kind === "removed" ? m.after : m.id))
     return m.kind === "removed" ? i + 0.5 : i

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import type { HomeEntry } from "@status-hub/contract"
-import { createQueuePlace } from "@status-hub/core"
+import type { HomeEntry } from "@threadwrangler/contract"
+import { createQueuePlace } from "@threadwrangler/core"
 
 const entry = (id: string, needs: boolean, owner = "ses_1") =>
   ({
-    workstream: { id, owner, state: "active" },
+    thread: { id, owner, state: "active" },
     turn: { turn: needs ? "you" : "agent", since: null },
   }) as unknown as HomeEntry
 
@@ -24,7 +24,7 @@ describe("the queue around a page", () => {
   test("keeps your place once the page is answered, even if it moves up Home", () => {
     const around = createQueuePlace("b")
     around(all, [])
-    const answered = [entry("b", false), ...all.filter((e) => e.workstream.id !== "b")]
+    const answered = [entry("b", false), ...all.filter((e) => e.thread.id !== "b")]
     expect(around(answered, [])).toEqual({ previous: "a", next: "c" })
   })
 

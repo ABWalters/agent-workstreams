@@ -1,15 +1,15 @@
-// The next-workstream prompt: the clear way on from a page. When another workstream needs you it is
+// The next-thread prompt: the clear way on from a page. When another thread needs you it is
 // a cobalt action (cobalt is the colour of what needs you), with a count badge and its first
 // question. When nothing else needs you it says so and offers Back to Home. Used under the reply
 // box, on the Sent card after a send, and in the D1 panel.
 
-import type { NextWorkstream } from "@status-hub/core"
+import type { NextThread } from "@threadwrangler/core"
 import { Show } from "solid-js"
 import { homeHref, pageHref } from "../panel.ts"
 import { Icon } from "./ui.tsx"
 
 export function NextPrompt(props: {
-  next: NextWorkstream | null
+  next: NextThread | null
   // True when this page has nothing open, so "All clear" is true of the page as well.
   pageClear: boolean
 }) {
@@ -27,7 +27,7 @@ export function NextPrompt(props: {
   )
 }
 
-function NextAction(props: { next: NextWorkstream }) {
+function NextAction(props: { next: NextThread }) {
   const plural = () => (props.next.needs === 1 ? "needs" : "need")
   return (
     <a

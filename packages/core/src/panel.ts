@@ -1,6 +1,6 @@
 // The side panel's controller: which session the address names, kept current. A session can end, or
 // become known, while the panel stays open.
-import type { KnownSession } from "@status-hub/contract"
+import type { KnownSession } from "@threadwrangler/contract"
 import { connectLive } from "./live.ts"
 import type { Ports } from "./ports.ts"
 import { createStore } from "./store.ts"

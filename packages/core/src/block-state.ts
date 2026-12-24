@@ -1,5 +1,5 @@
 // What a block says of itself: the record of its answers and how many it still waits for.
-import type { BlockView } from "@status-hub/contract"
+import type { BlockView } from "@threadwrangler/contract"
 import type { AnswerDraft } from "./draft-shapes.ts"
 
 // The server's record of an answer: a single Ask, or one question of an Asks group.

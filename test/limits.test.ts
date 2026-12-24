@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { topicFor } from "@status-hub/mcp"
-import { LIMITS, markdownWarning } from "@status-hub/pages/limits"
-import { describeBlock } from "@status-hub/pages/mdx"
+import { topicFor } from "@threadwrangler/mcp"
+import { LIMITS, markdownWarning } from "@threadwrangler/pages/limits"
+import { describeBlock } from "@threadwrangler/pages/mdx"
 import { Store } from "../src/store/store.ts"
 import { tempHub } from "./support.ts"
 
@@ -95,7 +95,7 @@ describe("write-time length limits in MDX", () => {
   })
 })
 
-describe("write-time limits on workstream fields", () => {
+describe("write-time limits on thread fields", () => {
   test("title: accepted at 80, rejected at 81, one line", () => {
     const fixture = tempHub()
     try {
@@ -180,7 +180,7 @@ describe("the limit error", () => {
     }
   })
 
-  test("a workstream field's limit error points to the limits topic too", () => {
+  test("a thread field's limit error points to the limits topic too", () => {
     expect(topicFor(`title is 81 characters; the limit is ${LIMITS.title}. Shorten it.`)).toBe(
       "limits",
     )

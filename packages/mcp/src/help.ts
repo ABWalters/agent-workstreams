@@ -2,7 +2,7 @@
 // and copyable MDX examples. Every example is checked by the real block validator in a test, so a
 // rule change that breaks an example fails the build. The length limits come from mdx/limits.ts.
 
-import { LIMITS, MESSAGE_LIMITS, OUTDATED_REVISIONS } from "@status-hub/rules"
+import { LIMITS, MESSAGE_LIMITS, OUTDATED_REVISIONS } from "@threadwrangler/rules"
 
 import { LISTEN_STEPS } from "./listen.ts"
 
@@ -19,15 +19,15 @@ export const TOPICS: Topic[] = [
   {
     name: "workflow",
     title: "The workflow",
-    body: `The workflow is the \`workstreams\` skill: when to open a workstream, how to ask, how to read answers and keep the page current. It is the skill \`workstreams\` (\`skill://workstreams/SKILL.md\`) or the MCP prompt of that name. To tidy workstreams, use \`workstream-cleanup\`.
+    body: `The workflow is the \`threads\` skill: when to open a thread, how to ask, how to read answers and keep the page current. It is the skill \`threads\` (\`skill://threads/SKILL.md\`) or the MCP prompt of that name. To tidy threads, use \`thread-cleanup\`.
 
-A message that starts "Please start a workstream based on this message" carries a request id: pass it as \`request\` to \`create_workstream\`, so the user's Home shows the new workstream as the answer.
+A message that starts "Please start a thread based on this message" carries a request id: pass it as \`request\` to \`create_thread\`, so the user's Home shows the new thread as the answer.
 
-Syntax in one line: \`list_workstreams\`, \`create_workstream\`, \`put_block\` or \`put_blocks\`, an \`Ask\` to ask, \`get_responses\` then \`resolve_comments\` to answer back, \`finish_workstream\` at the end.
+Syntax in one line: \`list_threads\`, \`create_thread\`, \`put_block\` or \`put_blocks\`, an \`Ask\` to ask, \`get_responses\` then \`resolve_comments\` to answer back, \`finish_thread\` at the end.
 
-Never leave a question, decision, proposal, blocker, merge or deploy request, credential or action request, or next step only in chat. Write it on a workstream page first (an \`Ask\`, \`Decision\` or \`ActionRequired\` block, on an existing page or a new one), then mention the page in chat. A missing "Needs you" item is a bug.
+Never leave a question, decision, proposal, blocker, merge or deploy request, credential or action request, or next step only in chat. Write it on a thread page first (an \`Ask\`, \`Decision\` or \`ActionRequired\` block, on an existing page or a new one), then mention the page in chat. A missing "Needs you" item is a bug.
 
-Keep the page current: replace an answered question with a one-line \`Decision\`, update the status when PRs or reviews change (tool replies name answered pages you have not updated), and call \`finish_workstream\` when the work is done. Before you end a turn that asks the user for something, check that it is on a page. When you create a PR or ask to merge, put the PR list and the merge question on a workstream.`,
+Keep the page current: replace an answered question with a one-line \`Decision\`, update the status when PRs or reviews change (tool replies name answered pages you have not updated), and call \`finish_thread\` when the work is done. Before you end a turn that asks the user for something, check that it is on a page. When you create a PR or ask to merge, put the PR list and the merge question on a thread.`,
     examples: [
       {
         title: "A merge question on a page",
@@ -84,8 +84,8 @@ Changing a block's content marks its earlier comments outdated. Removing a block
 - One per piece of work, as a whole block. Neighbouring ones show as one list, at most ${LIMITS.pageWork} on a page.
 - \`title=\` ${limit(LIMITS.workTitle)}; the line ${limit(LIMITS.workLine)}. Optional \`expect="30 min"\` or \`"2 h"\`: a rough length.
 - The hub counts the time from when the block first appeared. Rewording it does not restart the clock.
-- When the work is done, put the result in the same block id (it shows as Updated), or remove the block. \`finish_workstream\` is refused while one is left.
-- The page says "May have stopped" when your session ends, or you write nothing to the workstream for 30 minutes (or for the longest \`expect\`, if longer). Write the block again only when something changed.`,
+- When the work is done, put the result in the same block id (it shows as Updated), or remove the block. \`finish_thread\` is refused while one is left.
+- The page says "May have stopped" when your session ends, or you write nothing to the thread for 30 minutes (or for the longest \`expect\`, if longer). Write the block again only when something changed.`,
     examples: [
       {
         title: "Work that is running",
@@ -142,7 +142,7 @@ Could you bring the two folding tables on Saturday?
     body: `Write every Markdown block as GitHub-flavoured Markdown. The page renders all of this:
 
 - Tables (with \`:--\` / \`--:\` alignment), task lists \`- [x]\`, \`~~strikethrough~~\`, bare links, footnotes \`[^1]\`, blockquotes, nested lists, hard breaks (a trailing backslash), \`---\`, fenced code (topic "code") and headings. Each heading gets an anchor: \`[see below](#the-heading)\` works.
-- **Links:** always standard syntax, \`[text](https://…)\`. Never write "see X", a bare file name or a PR number without a link to it. Web links open in a new tab; \`#anchors\` and \`/w/…\` workstream links stay in the page. \`javascript:\` and \`data:\` links are dropped.
+- **Links:** always standard syntax, \`[text](https://…)\`. Never write "see X", a bare file name or a PR number without a link to it. Web links open in a new tab; \`#anchors\` and \`/thread/…\` thread links stay in the page. \`javascript:\` and \`data:\` links are dropped.
 - **Callouts:** \`> [!NOTE]\`, \`[!TIP]\`, \`[!IMPORTANT]\`, \`[!WARNING]\`, \`[!CAUTION]\` on the first line of a blockquote. Use one for the context of a decision, or for a risk.
 - **Long optional detail:** \`<details><summary>Title</summary>\`, a blank line, Markdown, a blank line, \`</details>\`. Add \`open\` to start open. Put the summary on its own line. It may not hold an \`Ask\`, \`Asks\`, \`ActionRequired\` or \`Steps\`. The only other HTML tags are \`<br />\`, \`<kbd>\`, \`<sub>\` and \`<sup>\`; any other tag or attribute is rejected.
 - **Diagrams:** a fenced \`mermaid\` block (topic "diagrams") for flow, sequence and state, or a fenced \`svg\` block (topic "svg") for a drawing. Remote images are refused; \`![alt](name.png)\` shows an asset you uploaded with \`put_asset\` (topic "images").
@@ -209,7 +209,7 @@ Plain text with **bold**, _italic_, ~~struck~~, \`code\` and a [link](https://ex
 - An \`Option\`'s text: one line, ${limit(LIMITS.optionLabel)}.
 - A \`Decision\`: \`question=\` ${limit(LIMITS.decisionQuestion)}; its answer, one line, ${limit(LIMITS.decisionAnswer)}; \`reason=\` ${limit(LIMITS.decisionReason)} (optional; leave it out when the answer says enough).
 - A \`Notification\` or \`notify\` note: ${limit(LIMITS.notification)}.
-- A workstream title: one line, ${limit(LIMITS.title)}. A workstream summary (\`create_workstream\`, \`set_state\`, \`finish_workstream\`): one line, ${limit(LIMITS.summary)}.
+- A thread title: one line, ${limit(LIMITS.title)}. A thread summary (\`create_thread\`, \`set_state\`, \`finish_thread\`): one line, ${limit(LIMITS.summary)}.
 - \`ActionRequired\`: \`label=\` ${limit(LIMITS.actionLabel)}; its instructions ${limit(LIMITS.actionBody)} and at most ${LIMITS.actionItems} list items.
 - A \`Step\`'s text: ${limit(LIMITS.step)}.
 - An \`Image\`'s \`alt=\`: ${limit(LIMITS.alt)}.
@@ -281,12 +281,12 @@ A revision is a write that changes, adds or removes blocks. Write results name t
     title: "Reading responses",
     body: `The user's answers, done ticks, comments and free replies are responses. Read them with \`get_responses\`:
 
-- With no arguments it returns every response on every workstream, oldest first.
-- \`workstream\` limits it to one workstream. \`since\` takes the cursor from the last call, so you get only new responses.
+- With no arguments it returns every response on every thread, oldest first.
+- \`thread\` limits it to one thread. \`since\` takes the cursor from the last call, so you get only new responses.
 - A comment on one piece of a block has an \`anchor\` such as \`part:paragraph:2:Rollout\` (the 2nd paragraph of the block, under the heading "Rollout") and that piece's opening words, or the selected text, as \`quote\`.
 - Each response has \`batch\` (the send it came in), \`kind\` (\`answer\`, \`done\`, \`message\` (topic "messages"), \`comment\`, \`leave\` or \`reply\`), \`block\`, and for an answer \`choice\` (option ids) and \`text\`, or \`skipped: true\` when the user skipped the question (topic "asking").
-- A reply, comment or answer can carry pictures the user attached (photos or screenshots, up to 4, shrunk to JPEG). They are listed as \`images\`: asset names in that workstream. The text may be empty when only a picture came. Look at one with \`get_asset\` (\`workstream\`, \`asset\`); it returns the image. The wake text names them too.
-- A message that starts a workstream can carry pictures as well. Its text lists the names; look at one with \`get_asset\` (\`request\`, \`asset\`) before you create the workstream.
+- A reply, comment or answer can carry pictures the user attached (photos or screenshots, up to 4, shrunk to JPEG). They are listed as \`images\`: asset names in that thread. The text may be empty when only a picture came. Look at one with \`get_asset\` (\`thread\`, \`asset\`); it returns the image. The wake text names them too.
+- A message that starts a thread can carry pictures as well. Its text lists the names; look at one with \`get_asset\` (\`request\`, \`asset\`) before you create the thread.
 - A send is held for a few seconds so the user can undo it; its responses are not returned until the hold is over. Reading them records that you have them.
 
 You hear of a send through the \`answers\` event (topic "listening"). The event carries ids only. The same event also carries nudges (topic "nudges").`,
@@ -295,7 +295,7 @@ You hear of a send through the \`answers\` event (topic "listening"). The event 
   {
     name: "files",
     title: "Attached files",
-    body: `Local hub only. \`attach_file\` puts a file of your repo on a workstream: \`path\` relative to the repo root (absolute for a file in another worktree of the same repo), \`kind\` \`plan\`, \`decision\`, \`finding\` or \`other\`. The user reads it full screen and comments on Markdown.
+    body: `Local hub only. \`attach_file\` puts a file of your repo on a thread: \`path\` relative to the repo root (absolute for a file in another worktree of the same repo), \`kind\` \`plan\`, \`decision\`, \`finding\` or \`other\`. The user reads it full screen and comments on Markdown.
 
 - Write the path in a block to place it: on a line of its own (or a list of paths) it shows as a file row, inside a sentence as a link. A file you never mention is listed under "Other files". A path that is not attached is plain text.
 - A file from a worktree that is later removed is read from the same path in the main checkout.
@@ -314,27 +314,27 @@ docs/plans/offline-packs.md`,
   {
     name: "listening",
     title: "Hearing the user's answers",
-    body: `The hub does not call into your session. You subscribe to the \`answers\` event of a workstream, and the event tells you that a batch of the user's answers is ready. It carries \`workstream\`, \`batch\` (a batch number, the cursor) and \`count\`: ids only. Read the answers with \`get_responses\`.
+    body: `The hub does not call into your session. You subscribe to the \`answers\` event of a thread, and the event tells you that a batch of the user's answers is ready. It carries \`thread\`, \`batch\` (a batch number, the cursor) and \`count\`: ids only. Read the answers with \`get_responses\`.
 
-Subscribe once per workstream, right after \`create_workstream\`. The subscription key is \`{ workstream, session? }\`; \`create_workstream\` returns the arguments to use.
+Subscribe once per thread, right after \`create_thread\`. The subscription key is \`{ thread, session? }\`; \`create_thread\` returns the arguments to use.
 
 ${LISTEN_STEPS}
 
-Where a batch goes: after the hold, it goes to exactly one subscriber. That is the session working on the workstream (it called the hub in the last 15 minutes) if it subscribed, else the workstream's owner if it subscribed, else any subscriber. The choice then stays. With no subscriber the batch waits and the page says "no agent listening"; it is delivered when someone subscribes. A subscription whose session ends hands its unread batches on. Finishing a workstream ends its subscriptions.`,
+Where a batch goes: after the hold, it goes to exactly one subscriber. That is the session working on the thread (it called the hub in the last 15 minutes) if it subscribed, else the thread's owner if it subscribed, else any subscriber. The choice then stays. With no subscriber the batch waits and the page says "no agent listening"; it is delivered when someone subscribes. A subscription whose session ends hands its unread batches on. Finishing a thread ends its subscriptions.`,
     examples: [],
   },
   {
     name: "nudges",
-    title: "Nudges: the user asks where an idle workstream stands",
-    body: `When a workstream has had no write from you for 30 minutes while it is your turn (active, "with agent", or a send with no reply), the page and Home show a Nudge button. A tap wakes you the way answers do: the \`answers\` event with \`kind: "nudge"\` and \`text\` (\`count\` is 0, there are no answers to read), or, with no subscriber, a direct prompt to the holding or owning session. The text names the workstream and how long it has been idle.
+    title: "Nudges: the user asks where an idle thread stands",
+    body: `When a thread has had no write from you for 30 minutes while it is your turn (active, "with agent", or a send with no reply), the page and Home show a Nudge button. A tap wakes you the way answers do: the \`answers\` event with \`kind: "nudge"\` and \`text\` (\`count\` is 0, there are no answers to read), or, with no subscriber, a direct prompt to the holding or owning session. The text names the thread and how long it has been idle.
 
 Do exactly one, and do not invent work:
-- The work is done: \`finish_workstream\` with a one-line summary.
+- The work is done: \`finish_thread\` with a one-line summary.
 - The user must act: put an \`ActionRequired\` block on the page.
 - You are blocked or need an answer: put an \`Ask\` or \`Decision\` block on the page.
 - You are still working: \`notify\` (or \`set_state\`) with one honest line of status.
 
-If you cannot continue the work, say so with \`notify\`. Any of these is a write, so the workstream stops being idle. A nudge is not a send: it holds no items and does not change whose turn it is. The user can nudge one workstream once per 10 minutes. If nobody can be woken, the page says so and the user may tap again.`,
+If you cannot continue the work, say so with \`notify\`. Any of these is a write, so the thread stops being idle. A nudge is not a send: it holds no items and does not change whose turn it is. The user can nudge one thread once per 10 minutes. If nobody can be woken, the page says so and the user may tap again.`,
     examples: [],
   },
   {

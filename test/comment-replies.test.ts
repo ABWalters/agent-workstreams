@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { commentPlace, createDraftStore } from "@status-hub/core"
+import { commentPlace, createDraftStore } from "@threadwrangler/core"
 import { tempHub } from "./support.ts"
 
 let t: ReturnType<typeof tempHub>

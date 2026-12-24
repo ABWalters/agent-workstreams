@@ -1,5 +1,5 @@
 // A block as it was: rendered, with nothing to answer or tick.
-import type { BlockView } from "@status-hub/contract"
+import type { BlockView } from "@threadwrangler/contract"
 import type { Actions } from "../actions.ts"
 import { Blocks } from "../render/Tree.tsx"
 
@@ -13,7 +13,7 @@ export const READ_ONLY: Actions = {
 }
 
 export function ReadOnlyBlock(props: {
-  workstream: string
+  thread: string
   block: BlockView
   assetUrl: (name: string) => string
 }) {
@@ -22,7 +22,7 @@ export function ReadOnlyBlock(props: {
       <Blocks
         node={props.block.tree}
         ctx={{
-          workstream: props.workstream,
+          thread: props.thread,
           block: props.block,
           actions: READ_ONLY,
           assetUrl: props.assetUrl,

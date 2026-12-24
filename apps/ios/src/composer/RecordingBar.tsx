@@ -1,5 +1,5 @@
 // The row that takes the tools' place while recording: discard, a live wave, stop, stop and send.
-import { clockText, MAX_SECONDS } from "@status-hub/core"
+import { clockText, MAX_SECONDS } from "@threadwrangler/core"
 import type { SFSymbol } from "expo-symbols"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useReducedMotion } from "react-native-reanimated"

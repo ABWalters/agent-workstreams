@@ -7,7 +7,7 @@ import {
   type DiffRowView,
   type Tok,
   tokText,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import { parseDiff, SourceError } from "./diff-parse.ts"
 import { highlight } from "./highlight.ts"
 

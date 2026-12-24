@@ -1,6 +1,6 @@
-// One side's unsent drafts for one workstream, saved as they are made. The web page holds both
+// One side's unsent drafts for one thread, saved as they are made. The web page holds both
 // halves; the app holds the reply and leaves the rest to the page.
-import { answerKey, type BlockView, fingerprintOf } from "@status-hub/contract"
+import { answerKey, type BlockView, fingerprintOf } from "@threadwrangler/contract"
 import {
   EMPTY_DRAFTS,
   keepSeen,
@@ -15,10 +15,10 @@ import type { AnswerDraft, CommentDraft, MessageDraft, Stored } from "./draft-sh
 import type { StoragePort } from "./ports.ts"
 import { createStore } from "./store.ts"
 
-export const draftsKey = (workstream: string) => `status-hub:drafts:${workstream}`
+export const draftsKey = (thread: string) => `threadwrangler:drafts:${thread}`
 
-export function createDraftStore(workstream: string, storage: StoragePort) {
-  const key = draftsKey(workstream)
+export function createDraftStore(thread: string, storage: StoragePort) {
+  const key = draftsKey(thread)
   const store = createStore<Stored>(load())
   const state = () => store.getSnapshot()
 
@@ -48,7 +48,7 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
   }
 
   return {
-    workstream,
+    thread,
     getSnapshot: store.getSnapshot,
     subscribe: store.subscribe,
 

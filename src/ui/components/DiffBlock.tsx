@@ -1,14 +1,14 @@
 // A unified diff: one section per file with a status tag and +/- counts, folded when large, with
 // the same line-number comment buttons as code. Paired removed and added lines get word marks.
 
-import { diffAnchor } from "@status-hub/contract"
-import { type DiffRun, diffMarks, diffStartsOpen, lineText } from "@status-hub/core"
+import { diffAnchor } from "@threadwrangler/contract"
+import { type DiffRun, diffMarks, diffStartsOpen, lineText } from "@threadwrangler/core"
 import {
   type DiffFileView,
   type DiffRowView,
   diffModel,
   patchText,
-} from "@status-hub/pages/code-model"
+} from "@threadwrangler/pages/code-model"
 import { createMemo, createResource, createSignal, For, Show } from "solid-js"
 import { type LineComments, Toks } from "./CodeBlock.tsx"
 import { CodeScroll, CodeShell, ToolButton } from "./CodeShell.tsx"

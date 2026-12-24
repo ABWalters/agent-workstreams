@@ -1,5 +1,5 @@
 // What happens now, and the one action for it.
-import { clock, pauseTimes, quietHeadline, type SettingsState } from "@status-hub/core"
+import { clock, pauseTimes, quietHeadline, type SettingsState } from "@threadwrangler/core"
 import { For, Show } from "solid-js"
 import { Button } from "../components/ui.tsx"
 import { settings } from "../platform.ts"

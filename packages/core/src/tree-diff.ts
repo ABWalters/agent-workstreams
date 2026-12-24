@@ -2,7 +2,7 @@
 // changes show inside paragraphs, lists and table cells. Returns null when the change cannot be shown
 // in place (a component, a diagram or a code block differs), and `heavy` when more than half of the
 // words changed; both are shown as before and after instead.
-import type { TreeNode } from "@status-hub/contract"
+import type { TreeNode } from "@threadwrangler/contract"
 
 export type TreeDiff = { tree: TreeNode; heavy: boolean }
 

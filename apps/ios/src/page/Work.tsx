@@ -1,7 +1,7 @@
 // Work in progress: what the agent is doing now, one row per block with the time so far. It never
 // asks for anything.
-import { type BlockView, elapsedWords, expectWords, type Stopped } from "@status-hub/contract"
-import { clock } from "@status-hub/core"
+import { type BlockView, elapsedWords, expectWords, type Stopped } from "@threadwrangler/contract"
+import { clock } from "@threadwrangler/core"
 import { type ReactNode, useEffect, useState } from "react"
 import { ActivityIndicator, StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"

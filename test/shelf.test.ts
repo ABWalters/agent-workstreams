@@ -32,7 +32,7 @@ afterEach(() => {
 })
 
 function fixture(tellMs = 20) {
-  const root = mkdtempSync(join(tmpdir(), "status-hub-shelf-"))
+  const root = mkdtempSync(join(tmpdir(), "threadwrangler-shelf-"))
   const woken: string[] = []
   const wake = async (_session: string, text: string) => {
     woken.push(text)
@@ -63,13 +63,13 @@ function fixture(tellMs = 20) {
   push.tokens.add("ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]")
   const home = async () => {
     const h = await hub.home()
-    return { home: h.home.map((e) => e.workstream.id), away: h.away?.map((e) => e.workstream.id) }
+    return { home: h.home.map((e) => e.thread.id), away: h.away?.map((e) => e.thread.id) }
   }
   return { hub, root, woken, pushed, push, home }
 }
 
 describe("attaching", () => {
-  test("a picture the user attaches leaves the workstream archived", () => {
+  test("a picture the user attaches leaves the thread archived", () => {
     const { hub } = fixture()
     hub.shelf.act("bed", "archive")
     hub.attachAsset(
@@ -77,16 +77,16 @@ describe("attaching", () => {
       "a.svg",
       btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'),
     )
-    expect(hub.view("bed").workstream.archived).toBeDefined()
+    expect(hub.view("bed").thread.archived).toBeDefined()
   })
 })
 
 describe("deleting", () => {
-  test("a snoozed workstream leaves no timer behind", async () => {
+  test("a snoozed thread leaves no timer behind", async () => {
     const { hub, woken } = fixture()
     hub.shelf.act("bed", "snooze", later(30))
-    hub.archiveWorkstream("bed", "done", true)
-    hub.deleteWorkstream("bed", "bed")
+    hub.archiveThread("bed", "done", true)
+    hub.deleteThread("bed", "bed")
     await wait(60)
     expect(woken).toEqual([])
   })
@@ -252,7 +252,7 @@ describe("archive", () => {
 
   test("Undo of Restore puts it back in Archived", async () => {
     const { hub, home } = fixture()
-    hub.archiveWorkstream("bed", "replaced by another")
+    hub.archiveThread("bed", "replaced by another")
     hub.shelf.act("bed", "restore")
     hub.shelf.act("bed", "undo")
     expect(await home()).toEqual({ home: [], away: ["bed"] })
@@ -275,7 +275,7 @@ describe("the shelf route", () => {
     cleanups.push(() => server.close())
     const { port } = server.address() as { port: number }
     const post = (headers: Record<string, string>) =>
-      fetch(`http://127.0.0.1:${port}/api/workstreams/bed/shelf`, {
+      fetch(`http://127.0.0.1:${port}/api/threads/bed/shelf`, {
         method: "POST",
         headers,
         body: JSON.stringify({ action: "archive" }),

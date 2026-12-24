@@ -1,5 +1,5 @@
 // The core's opening (packages/core/src/opening.ts) over this browser.
-import { createOpening } from "@status-hub/core"
+import { createOpening } from "@threadwrangler/core"
 import { onCleanup, onMount } from "solid-js"
 import { useStore } from "../useStore.ts"
 

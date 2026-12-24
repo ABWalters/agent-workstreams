@@ -45,21 +45,21 @@ const call = (name: string, args: Record<string, unknown>) =>
 const cardOf = async (name: string, args: Record<string, unknown>) => {
   const result = await call(name, args)
   expect(result.structuredContent).toBeUndefined()
-  return result._meta?.["status-hub/card"]
+  return result._meta?.["threadwrangler/card"]
 }
 
 describe("which calls show a card", () => {
   test("only the tools that can need the user declare the view", async () => {
     const { tools } = await client.listTools()
     const withView = tools.filter((t) => t._meta?.ui).map((t) => t.name)
-    expect(withView.sort()).toEqual(["finish_workstream", "put_block", "put_blocks"])
-    const resource = await client.readResource({ uri: "ui://status-hub/card" })
+    expect(withView.sort()).toEqual(["finish_thread", "put_block", "put_blocks"])
+    const resource = await client.readResource({ uri: "ui://threadwrangler/card" })
     expect(resource.contents[0]?.mimeType).toBe("text/html;profile=mcp-app")
   })
 
   test("a new question or action shows everything waiting; other writes show nothing", async () => {
-    await call("create_workstream", { title: "Ship" })
-    const at = { workstream: "ship" }
+    await call("create_thread", { title: "Ship" })
+    const at = { thread: "ship" }
     expect(await cardOf("put_block", { ...at, id: "progress", mdx: "Hi" })).toBeUndefined()
     expect(await cardOf("put_block", { ...at, id: "q", mdx: ask("Which?") })).toMatchObject({
       kind: "waiting",
@@ -70,7 +70,7 @@ describe("which calls show a card", () => {
       kinds: ["q"],
       newBlocks: 0,
       messages: 0,
-      url: `${URL_BASE}/w/ship`,
+      url: `${URL_BASE}/thread/ship`,
     })
     expect(await cardOf("put_block", { ...at, id: "q", mdx: ask("Which?") })).toBeUndefined()
     expect(await cardOf("put_block", { ...at, id: "q", mdx: ask("Which now?") })).toBeDefined()
@@ -88,11 +88,11 @@ describe("which calls show a card", () => {
     submitSeen(fixture.hub, "ship", [{ kind: "answer", block: "q", choice: ["a"] }])
     expect(await cardOf("put_block", { ...at, id: "progress", mdx: "More" })).toBeUndefined()
 
-    expect(await cardOf("finish_workstream", at)).toMatchObject({ kind: "finished", title: "Ship" })
+    expect(await cardOf("finish_thread", at)).toMatchObject({ kind: "finished", title: "Ship" })
   })
 
   test("the view carries its own typefaces", async () => {
-    const [view] = (await client.readResource({ uri: "ui://status-hub/card" })).contents
+    const [view] = (await client.readResource({ uri: "ui://threadwrangler/card" })).contents
     const html = (view as { text: string }).text
     expect(html).not.toMatch(/__SERIF__|__SANS__/)
     expect(html).not.toMatch(/https?:\/\//)
@@ -127,7 +127,7 @@ async function mount(hostContext: object, openReply: object = { result: {} }) {
   const show = (card: object | undefined) =>
     send({
       method: "ui/notifications/tool-result",
-      params: card ? { _meta: { "status-hub/card": card } } : {},
+      params: card ? { _meta: { "threadwrangler/card": card } } : {},
     })
   const byId = (id: string) => window.document.getElementById(id) as unknown as HTMLElement
   return { window, posted, send, show, byId }
@@ -135,7 +135,7 @@ async function mount(hostContext: object, openReply: object = { result: {} }) {
 
 const base = {
   title: "Ship",
-  url: `${URL_BASE}/w/s`,
+  url: `${URL_BASE}/thread/s`,
   mix: { core: "cobalt", sweep: "sky", glint: "coral", angle: 40 },
 }
 const waiting = {

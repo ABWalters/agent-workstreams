@@ -25,7 +25,7 @@ export function bottomFor(composerTop: number | undefined, viewportHeight: numbe
 
 export function Snackbar(props: {
   anchor?: () => HTMLElement | undefined
-  // The workstream on screen; null on Home.
+  // The thread on screen; null on Home.
   here?: string
   // False inside the app, which draws the sends itself.
   sends?: boolean

@@ -1,6 +1,6 @@
 // The comments at one place: a count that opens them, then the comments, the pending comments and a
 // way to add one more.
-import { partKey } from "@status-hub/contract"
+import { partKey } from "@threadwrangler/contract"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"

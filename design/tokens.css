@@ -1,4 +1,4 @@
-/* Status hub v2 — proposed token set (light only).
+/* Threadwrangler v2 — proposed token set (light only).
    Drop-in successor to src/ui/theme.css :root: same shadcn names, plus the new groups marked NEW.
    Every colour the mockups and the component board use comes from here. */
 
@@ -60,7 +60,7 @@
   --agent-soft: oklch(0.948 0.026 55);
   --agent-ink: oklch(0.5 0.12 42); /* ember text on agent-soft, AA at 13px */
 
-  /* Workstream state: dot colour; the label always says the state too. */
+  /* Thread state: dot colour; the label always says the state too. */
   --state-active: oklch(0.62 0.075 155);
   --state-waiting: var(--agent);
   --state-blocked: oklch(0.55 0.16 27);

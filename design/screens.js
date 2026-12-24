@@ -29,9 +29,9 @@ function designV2(state) {
   const li = sel ? `<span class="sel">${SEL}</span>;` : `${SEL};`
   return `<div class="prose"><h2>Design v2 <span class="muted" style="font-size:16px">(in progress)</span></h2>
     <p>Mockups of the v2 look. They cover:</p>
-    <ul><li>a calm “brief” home (“3 need you. 5 moving.”);</li><li>scannable workstream rows;</li><li>${li}</li>
+    <ul><li>a calm “brief” home (“3 need you. 5 moving.”);</li><li>scannable thread rows;</li><li>${li}</li>
       <li>pill-shaped buttons;</li><li>comments placed like GitHub's: a “+” in the gutter, a comment box under the block, pending until you send;</li>
-      <li>a free-text reply box at the bottom of every workstream.</li></ul></div>`
+      <li>a free-text reply box at the bottom of every thread.</li></ul></div>`
 }
 
 const P1 = { quote: SEL, text: "Serif only for headings and questions, not body text. Body in serif will feel slow to scan." }
@@ -55,8 +55,8 @@ export function page(state = "read") {
   const toast = state === "thread" ? `<div class="toastwrap">${C.toast("comments")}</div>` : ""
   return `<div class="sh">${top()}
   <div class="layout"><main>
-    <div class="page-head"><span class="back">${C.icon("back")} All workstreams</span>
-      <h1>Status hub</h1>
+    <div class="page-head"><span class="back">${C.icon("back")} All threads</span>
+      <h1>Threadwrangler</h1>
       <div class="row1">${C.status("waiting")}${C.needs(2)}<span class="muted" style="font:var(--text-small)">Owned by ses_example…</span></div>
       <p class="summary">v1.1 live: progress notes on the page; selected answers now show a filled circle.</p></div>
     <div class="blocks">
@@ -80,8 +80,8 @@ export function page(state = "read") {
 export function finishedPage() {
   return `<div class="sh">${top()}
   <div class="layout" style="padding-bottom:120px"><main>
-    <div class="page-head"><span class="back">${C.icon("back")} All workstreams</span>
-      <h1>Status hub v1 smoke</h1>
+    <div class="page-head"><span class="back">${C.icon("back")} All threads</span>
+      <h1>Threadwrangler v1 smoke</h1>
       <div class="row1">${C.status("finished")}<span class="muted" style="font:var(--text-small)">Finished 13:01 · 6 minutes</span></div></div>
     <div class="blocks">${C.finished()}
       ${C.block(`<div class="prose"><h2>What ran</h2><table class="table"><thead><tr><th>Step</th><th>State</th></tr></thead><tbody>
@@ -100,7 +100,7 @@ export function finishedPage() {
 export function phone() {
   return `<div class="sh" style="padding:18px 16px 0;min-height:760px;position:relative">
     <div style="display:flex;align-items:center;gap:8px;font:var(--text-ui);color:var(--muted-foreground)">${C.icon("back")} All</div>
-    <h1 style="margin:12px 0 0;font:var(--text-title);font-size:28px">Status hub</h1>
+    <h1 style="margin:12px 0 0;font:var(--text-title);font-size:28px">Threadwrangler</h1>
     <div style="display:flex;gap:8px;margin-top:10px">${C.status("waiting")}${C.needs(2)}</div>
     <div style="margin-top:18px">${C.updatesLatest(updates, false)}</div>
     <div style="margin-top:22px">${C.block(designV2("pending"), { below: C.pendingComment(P1) })}</div>

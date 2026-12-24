@@ -1,9 +1,9 @@
 // The one text composer: a card with a message box, the pictures attached to it, a mic and an attach
-// button, and the primary action. Home's "start a workstream", the workstream's reply bar, the comment
+// button, and the primary action. Home's "start a thread", the thread's reply bar, the comment
 // sheet and a typed answer all use it; each passes what differs: the recipient row (`header`), the
 // placeholder and the primary action. Nothing here knows what the text is for.
 
-import { MAX_IMAGES } from "@status-hub/contract"
+import { MAX_IMAGES } from "@threadwrangler/contract"
 import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js"
 import { type AttachEnv, assetUrl, createAttachments, holdSends } from "../attachments.ts"
 import { dictateInto, type Field } from "../dictated.ts"
@@ -30,7 +30,7 @@ export function Composer(props: {
   placeholder: string
   text: string
   onText: (text: string) => void
-  // The uploaded pictures, by asset name, and the workstream they belong to (null for a request).
+  // The uploaded pictures, by asset name, and the thread they belong to (null for a request).
   images: string[]
   onImages: (names: string[]) => void
   scope: string | null

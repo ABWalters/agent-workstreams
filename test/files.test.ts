@@ -13,7 +13,7 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { agentResponse } from "@status-hub/rules"
+import { agentResponse } from "@threadwrangler/rules"
 import { repoRoot } from "../src/hub/file-read.ts"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
@@ -30,7 +30,7 @@ const put = (path: string, content: string | Buffer, root = repo) => {
 }
 
 beforeEach(async () => {
-  base = realpathSync(mkdtempSync(join(tmpdir(), "status-hub-files-")))
+  base = realpathSync(mkdtempSync(join(tmpdir(), "threadwrangler-files-")))
   repo = join(base, "repo")
   mkdirSync(repo)
   execFileSync("git", ["init", "-q", repo])
@@ -179,7 +179,7 @@ test("a comment on a file reaches the agent with the path and lines", async () =
   ])
   expect(batch.prompt).toContain(`Comment on file "${PLAN}" lines 7`)
   await hub.flushHeld()
-  const [response] = hub.responses({ workstream: "maps" }).responses.map(agentResponse)
+  const [response] = hub.responses({ thread: "maps" }).responses.map(agentResponse)
   expect(response).toMatchObject({ file: PLAN, lines: "7", text: "Nightly?" })
   expect(response).not.toHaveProperty("block")
 

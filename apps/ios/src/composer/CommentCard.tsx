@@ -1,6 +1,6 @@
 // The comment box for the page: a card on the keyboard with an arrow up at what it is about. The
 // page shows the comments and highlight; the text, pictures and voice are here, over the core.
-import type { CommentCard as Card } from "@status-hub/core"
+import type { CommentCard as Card } from "@threadwrangler/core"
 import { type ComponentRef, useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, TextInput, View } from "react-native"
 import { choosePicture } from "../native/pictures.ts"

@@ -1,9 +1,9 @@
-// Home's composer: a pill, "Start a workstream…", that grows into the shared Composer card. The recipient is the first
+// Home's composer: a pill, "Start a thread…", that grows into the shared Composer card. The recipient is the first
 // thing in the card, in words, with one tap to change it: a wrong default would send work to the
 // wrong agent, so Start stays off until a session is named and visible. The message and the choice
 // are a draft, kept in this browser.
 
-import type { KnownSession } from "@status-hub/contract"
+import type { KnownSession } from "@threadwrangler/contract"
 import { createEffect, createMemo, createSignal, on, onCleanup, Show } from "solid-js"
 import { Composer } from "./components/Composer.tsx"
 import { SessionList } from "./components/SessionList.tsx"
@@ -77,7 +77,7 @@ export function StartPill(props: { onSent: () => void }) {
                 <span
                   class={`min-w-0 flex-1 truncate text-body ${draft().text ? "text-foreground" : "text-muted-foreground"}`}
                 >
-                  {draft().text || "Start a workstream…"}
+                  {draft().text || "Start a thread…"}
                 </span>
                 <Show when={!fixed && chosen()}>
                   {(s) => (
@@ -91,7 +91,7 @@ export function StartPill(props: { onSent: () => void }) {
             }
           >
             <Composer
-              label="Start a workstream"
+              label="Start a thread"
               placeholder="What should the agent work on?"
               rows={3}
               autofocus

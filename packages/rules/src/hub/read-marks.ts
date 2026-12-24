@@ -10,8 +10,8 @@ import type {
   PageChanges,
   ReadCounts,
   ReadRequest,
-} from "@status-hub/contract"
-import { describeBlock } from "@status-hub/pages/mdx"
+} from "@threadwrangler/contract"
+import { describeBlock } from "@threadwrangler/pages/mdx"
 import type { ReadRecord, Snapshot } from "./ports.ts"
 
 // Bounds on the text kept beyond the page itself (the page has its own size limits).

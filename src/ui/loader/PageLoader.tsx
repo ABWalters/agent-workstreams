@@ -18,7 +18,7 @@ import {
   type Opening,
   openingWords,
   trailDash,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, Index, on, onCleanup, Show } from "solid-js"
 import { Orb } from "../components/Orb.tsx"
 import { homeHref } from "../panel.ts"

@@ -1,7 +1,7 @@
 // A fenced code block: numbered lines that scroll sideways, long blocks folded to their first
 // lines. A shell block is a terminal: prompts in place of numbers, and Share takes the commands.
-import { codeAnchor, type PageNode, type Tok } from "@status-hub/contract"
-import { isShell, lineText, readShell, withoutPrompt } from "@status-hub/core"
+import { codeAnchor, type PageNode, type Tok } from "@threadwrangler/contract"
+import { isShell, lineText, readShell, withoutPrompt } from "@threadwrangler/core"
 import { type ReactNode, useRef, useState } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from "react-native"
 import { copyText } from "../ui/copy.ts"

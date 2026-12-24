@@ -9,8 +9,9 @@ config.watchFolders = [...(config.watchFolders ?? []), packages]
 
 const shared = (name) => path.join(packages, name, "src/index.ts")
 config.resolver.resolveRequest = (context, name, platform) => {
-  if (name === "@status-hub/contract") return { type: "sourceFile", filePath: shared("contract") }
-  if (name === "@status-hub/core") return { type: "sourceFile", filePath: shared("core") }
+  if (name === "@threadwrangler/contract")
+    return { type: "sourceFile", filePath: shared("contract") }
+  if (name === "@threadwrangler/core") return { type: "sourceFile", filePath: shared("core") }
   const outside = context.originModulePath.startsWith(packages) && !name.startsWith(".")
   const from = outside ? { ...context, originModulePath: __filename } : context
   return from.resolveRequest(from, name, platform)

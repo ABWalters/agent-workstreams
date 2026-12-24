@@ -52,7 +52,7 @@ The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudfla
   state). No Solid, React or DOM: the platform comes in through `src/ports.ts`.
 - `src/ui`: Solid views and the browser's side of the ports (`platform.ts`).
 - New features in an area that has moved (Home, Snooze and Archive, the Activity rows, nudges, the
-  bottom bar and next-workstream rules, the live connection, notices, starting a workstream) put their logic in the core,
+  bottom bar and next-thread rules, the live connection, notices, starting a thread) put their logic in the core,
   with a scenario test against it; the view only renders and calls commands. Views never call
   `fetch` or name an `/api/` path (`scripts/lint-core.ts`). The web page, its reply composer and dictation have
   not moved yet (the app's native page is in the core); do not widen the script's list of exceptions.
@@ -68,7 +68,7 @@ The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudfla
   that builds it (board, plan, key images, a README with the chosen direction; see
   `docs/design/README.md`). Keep it public-safe: sample data only.
 - A copied third-party file needs its licence text in `THIRD_PARTY_NOTICES.md`.
-- Never commit secrets, runtime data (`STATUS_HUB_ROOT` contents) or `dist/`.
+- Never commit secrets, runtime data (`THREADWRANGLER_ROOT` contents) or `dist/`.
 
 ## Check
 

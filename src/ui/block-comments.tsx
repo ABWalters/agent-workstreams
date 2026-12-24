@@ -1,8 +1,8 @@
 // A block's comment layer: a tap or a text selection that starts one, the count where there are
 // comments, and the popover over them. What a tap does is the core's (comments.ts).
 
-import type { BlockView, Comment, TreeNode } from "@status-hub/contract"
-import { partKey, partWord } from "@status-hub/contract"
+import type { BlockView, Comment, TreeNode } from "@threadwrangler/contract"
+import { partKey, partWord } from "@threadwrangler/contract"
 import {
   type BlockPart,
   blockNotes,
@@ -10,7 +10,7 @@ import {
   commentTap,
   type Place,
   typedIn,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { resolveComment } from "./api.ts"
 import { CommentPopover } from "./components/CommentPopover.tsx"
@@ -39,7 +39,7 @@ const MENU_HALF_WIDTH = 120
 const SELECTION_MS = 250
 
 type Props = {
-  workstream: string
+  thread: string
   block: BlockView
   drafts: Drafts
   ui: PageUi
@@ -208,7 +208,7 @@ export function createBlockComments(
     },
     resolve: (t, resolved) => {
       const set = (on: boolean) =>
-        void resolveComment(props.workstream, t.id, on).catch(() =>
+        void resolveComment(props.thread, t.id, on).catch(() =>
           notify({ text: "Could not reach the hub. Try again." }),
         )
       set(resolved)
@@ -234,7 +234,7 @@ export function createBlockComments(
         onText={(t) => props.drafts.setComposeText(t)}
         images={compose()?.images ?? []}
         onImages={(names) => props.drafts.setComposeImages(names)}
-        scope={props.workstream}
+        scope={props.thread}
         editing={compose()?.editing !== undefined}
         onCancel={() => props.drafts.cancelCompose()}
         onAdd={() => props.drafts.addComment()}
@@ -251,7 +251,7 @@ export function createBlockComments(
       <PendingComment
         comment={c}
         stale={stale(c.at)}
-        scope={props.workstream}
+        scope={props.thread}
         onEdit={() => {
           props.ui.setOpen(shown())
           props.drafts.startEdit(c.id)
@@ -295,11 +295,7 @@ export function createBlockComments(
       >
         <For each={comments()}>
           {(t) => (
-            <CommentEntry
-              comment={t}
-              scope={props.workstream}
-              acts={props.readOnly ? undefined : acts}
-            >
+            <CommentEntry comment={t} scope={props.thread} acts={props.readOnly ? undefined : acts}>
               <For each={repliesTo(t)}>{pendingCard}</For>
               <Show when={!props.shellBox && open() && compose()?.replyTo === t.id}>
                 {boxFor()}

@@ -1,6 +1,6 @@
 // The viewer's calls for dictation. Same origin, JSON only.
 
-import { ApiError } from "@status-hub/core"
+import { ApiError } from "@threadwrangler/core"
 
 export { ApiError }
 
