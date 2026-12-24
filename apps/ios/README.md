@@ -1,13 +1,13 @@
-# Workstreams for iOS
+# Threadwrangler for iOS
 
-The hub's app for iPhone and iPad, shown on the device as **Threadwrangler**. It is native: Home, filter, snooze and archive, activity,
+The hub's app for iPhone and iPad. It is native: Home, filter, snooze and archive, activity,
 starting a workstream and settings, all driven by the shared [core](../../packages/core). Only a
 workstream's content is the hub's web page in a web view, which keeps your answers, comments and
 drafts; the app owns its bars, menus and composer: the reply, its pictures, dictation, Send, Undo
 and Retry, over a saved outbox. A link in the page to anything else of the hub opens the native
 screen; other links open in the browser.
 Settings (⋯ → Settings) is native too: quiet times, notifications, voice and agent timings. iOS
-asks for notification permission only when you turn notifications on there, and "off" is remembered
+asks for notification permission only when you turn notifications on there. They are off until then
 on the device. There is no web version inside the app. Also haptics, push
 notices and `workstreams://w/<id>` links. It is its own package: the hub's install, build and
 `mise run ci` never touch it. It runs in Expo Go (no Apple account) or as your own build through
@@ -159,7 +159,8 @@ tools/eas/node_modules/.bin/eas update --channel production --environment produc
 ```
 
 The runtime version is a fingerprint of the native code, so an update never lands on a build it
-does not fit; a native change needs `build` and `submit` again. Changes to the web app need
+does not fit; a native change needs `build` and `submit` again. Until the new build is installed,
+the old one gets **no** updates at all, JavaScript ones included. Changes to the web app need
 neither: they ship with the hub.
 
 ## Development build

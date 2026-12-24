@@ -16,7 +16,7 @@ export const LAYERS: Record<string, Layer> = {
   },
   rules: {
     dir: "packages/rules/src",
-    layers: ["contract", "pages"],
+    layers: ["contract", "pages", "core"],
     // Both exist on bun and on Workers.
     packages: /^node:(crypto|path)$/,
   },
@@ -55,6 +55,7 @@ const WORKSPACE: Record<string, string> = {
   "@status-hub/pages": "pages",
   "@status-hub/rules": "rules",
   "@status-hub/mcp": "shared-mcp",
+  "@status-hub/core": "core",
 }
 
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm

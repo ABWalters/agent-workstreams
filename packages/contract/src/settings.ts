@@ -24,6 +24,13 @@ export type Settings = QuietRules & {
   notify: { needs: boolean; finished: boolean }
   nudgeMinutes: number
   undoSeconds: number
+  // Tidying, each 0 or false for off: archive a finished one the user read and left; archive a
+  // finished one never read after this many days; nudge a quiet agent after this many hours;
+  // archive it this many days after the last nudge.
+  tidyRead: boolean
+  tidyUnreadDays: number
+  tidyNudgeHours: number
+  tidySilentDays: number
   // Language codes the speaker uses; empty lets the speech service detect them.
   languages: string[]
   model: string
@@ -55,6 +62,10 @@ export type SettingsPatch = Partial<
     | "zoneMode"
     | "nudgeMinutes"
     | "undoSeconds"
+    | "tidyRead"
+    | "tidyUnreadDays"
+    | "tidyNudgeHours"
+    | "tidySilentDays"
     | "languages"
     | "model"
   >

@@ -16,10 +16,17 @@ export const DOT: Record<Tone, string> = {
 }
 
 // bare: the caller draws the heading (the timeline panel does), so only the entries show.
-export function Feed(props: { items: FeedItem[]; heading?: string; bare?: boolean }) {
+export function Feed(props: {
+  items: FeedItem[]
+  heading?: string
+  bare?: boolean
+  // How many show before "Show N earlier".
+  show?: number
+}) {
   const [all, setAll] = createSignal(false)
-  const shown = () => (all() ? props.items : props.items.slice(0, SHOWN))
-  const hidden = () => props.items.length - SHOWN
+  const shown = () => (all() ? props.items : props.items.slice(0, limit()))
+  const limit = () => props.show ?? SHOWN
+  const hidden = () => props.items.length - limit()
   const day = new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })
   return (
     <Show when={props.items.length > 0}>
@@ -60,7 +67,7 @@ export function Feed(props: { items: FeedItem[]; heading?: string; bare?: boolea
             )}
           </For>
         </ol>
-        <Show when={props.items.length > SHOWN}>
+        <Show when={hidden() > 0}>
           <button
             type="button"
             onClick={() => setAll(!all())}

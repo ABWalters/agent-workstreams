@@ -26,6 +26,10 @@ export const LIMITS = {
   step: 100,
   // An Image's alt=.
   alt: 120,
+  // <WorkInProgress> title=, its one line, and how many a page holds.
+  workTitle: 60,
+  workLine: 140,
+  pageWork: 5,
   // Markdown blocks: a warning, not an error, above either size.
   markdownChars: 1500,
   markdownLines: 25,
@@ -49,6 +53,7 @@ export const ADVICE = {
   actionItems: "Keep at most six list items. Group the rest or move them to the repo.",
   step: "Shorten the step to one line. Put detail in the repo.",
   alt: "Describe the image in one short sentence.",
+  work: "Say what you are doing in a few words. Put detail in the repo.",
 } as const
 
 const length = (text: string) => [...text].length
@@ -141,6 +146,16 @@ export function componentLimit(written: Written): string | null {
       )
     case "Step":
       return lengthProblem("<Step> text", text, LIMITS.step, ADVICE.step)
+    case "WorkInProgress":
+      return (
+        lengthProblem(
+          "<WorkInProgress> title=",
+          attrs.title,
+          LIMITS.workTitle,
+          ADVICE.work,
+          true,
+        ) ?? lengthProblem("<WorkInProgress> line", text, LIMITS.workLine, ADVICE.work, true)
+      )
     case "Image":
       return lengthProblem("<Image> alt=", attrs.alt, LIMITS.alt, ADVICE.alt)
     default:
@@ -171,12 +186,13 @@ export function visibleProse(source: string): string {
     )
 }
 
-export type PageSize = { blocks: number; chars: number }
+export type PageSize = { blocks: number; chars: number; work: number }
 
 export function pageSize(sources: Iterable<string>): PageSize {
-  const size = { blocks: 0, chars: 0 }
+  const size = { blocks: 0, chars: 0, work: 0 }
   for (const source of sources) {
     size.blocks += 1
+    if (/^\s*<WorkInProgress\b/.test(source)) size.work += 1
     size.chars += length(visibleProse(source).trim())
   }
   return size
@@ -187,6 +203,9 @@ export function pageSize(sources: Iterable<string>): PageSize {
 export function pageProblem(before: PageSize, after: PageSize): string | null {
   const tooMany = after.blocks > LIMITS.pageBlocks && after.blocks > before.blocks
   const tooLong = after.chars > LIMITS.pageChars && after.chars > before.chars
+  if (after.work > LIMITS.pageWork && after.work > before.work) {
+    return `the page would show ${after.work} WorkInProgress blocks; the limit is ${LIMITS.pageWork}. Join related work into one.`
+  }
   if (!tooMany && !tooLong) return null
   return (
     `the page would have ${after.blocks} live blocks and ${after.chars} characters of prose; ` +

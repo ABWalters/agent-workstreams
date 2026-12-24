@@ -1,7 +1,7 @@
-# agent-workstreams
+# Threadwrangler
 
 Status pages that AI agents keep up to date, and that you answer from a browser or phone. The app
-is called **Workstreams**; the package and service are named `status-hub`.
+is called **Threadwrangler**; the package and service are named `status-hub`.
 
 > **Warning: the local server has no authentication.** Anyone who can reach the port can read every
 > page, answer questions and wake agent sessions. Run it on `localhost` or a private network only. Never
@@ -13,13 +13,16 @@ There are two ways to run it. This readme is about the **local server**, for pri
 own machine. A **hosted** Cloudflare mode behind sign-in is being built in
 [`apps/cloudflare`](apps/cloudflare/README.md); it is partial and not deployed.
 
+User docs: [features](docs/user/features.md) and
+[deployment modes](docs/user/deployment.md).
+
 ## Quickstart
 
 You need [mise](https://mise.jdx.dev) (it installs node, pnpm and bun from `mise.toml`).
 
 ```sh
-git clone https://github.com/ABWalters/agent-workstreams.git
-cd agent-workstreams
+git clone https://github.com/ABWalters/threadwrangler.git
+cd threadwrangler
 mise install
 pnpm install --frozen-lockfile
 pnpm build
@@ -32,18 +35,24 @@ If the port is taken, set `STATUS_HUB_PORT`. Settings are listed under [Run](#ru
 ## What it does
 
 One long-running process that keeps workstream status pages up to date. Agents call it over MCP;
-you read the pages in a browser, answer Asks, tick ActionRequired items and comment on a block.
+you read the pages in a browser, answer Asks, tick ActionRequired items, approve messages and comment on a block.
 Answers go back to the agent's OpenCode session.
 
 - **MCP** at `/mcp` (Streamable HTTP, stateless; protocol revisions 2026-07-28 and the 2025
   stateless fallback, served by the SDK's `createMcpHandler`). Tools: `help`, `list_workstreams`,
   `create_workstream`, `get_page`, `put_block`, `put_blocks` (atomic, with `reset`), `put_asset`
-  (uploads a picture as base64), `remove_block`, `move_block`, `resolve_comments`, `notify`,
-  `set_state`, `finish_workstream`, `get_responses`, and the cleanup tools `rename_workstream`,
+  (uploads a picture as base64), `remove_block`, `move_block`, `reply_to_comment`, `resolve_comments`, `notify`,
+  `set_state`, `finish_workstream`, `get_responses`, `panel_url`, and the cleanup tools `rename_workstream`,
   `archive_workstream`, `unarchive_workstream`, `delete_workstream` (see Skills). `help` holds the
   rules and copyable MDX examples (topics: `workflow`, `blocks`, `markdown`, `asking`, `responses`,
   `images`, `svg`, `diagrams`). The server's instructions are a pointer to the skills and `help`.
   Results that show a workstream carry its page URL (`STATUS_HUB_PUBLIC_URL`).
+- **Side panel** at `/panel?to=<sessionID>`: Home for one session, 360 to 520 px wide, to keep beside
+  the chat. It has the You, Agent, Idle and Snoozed pills, opens pages inside itself, and its
+  composer starts a workstream in that session. It follows the system's dark mode. An agent gets the
+  address from the `panel_url` tool (OpenCode sends the session id it needs). The microphone works in
+  a panel that is an iframe only if the host sets `allow="microphone"` on it, and the hub is served
+  from a secure origin (https or localhost).
 - **Chat card** is one MCP App view (`src/mcp/card.html`, resource `ui://status-hub/card`): the
   workstream's orb, its title, how many things need you, the first question and "Open", or
   "Finished." with the summary and how long it took. [DESIGN.md](DESIGN.md#chat-card) has the look.
@@ -113,6 +122,26 @@ not stale and send no push; both are listed under the cards.
   session is told after the 6 s Undo window; an Undo sends it nothing.
 - The viewer posts `{"action": "snooze" | "archive" | "end" | "restore" | "undo", "until": <time> | "reply"}` to
   `POST /api/workstreams/<id>/shelf`, behind the same Host and Origin guards as every write.
+
+## Tidying by itself
+
+The local hub puts finished and abandoned workstreams away, silently: no push, and the agent is not
+told. Each rule can be changed or turned off in Settings → Tidy up. Archived ones come back when the
+agent writes. Nothing waiting on you is touched, nor anything snoozed.
+
+- **Finished and read** is archived when you leave its page, with Undo.
+- **Finished and not archived** that way is archived 7 days after the agent's last write.
+- **With agent and quiet for 4 hours:** the hub nudges it, at most twice, 4 hours apart, never during
+  quiet hours or a pause. Each nudge wakes the session. At most one automatic nudge every 5 minutes
+  goes out across all workstreams.
+- **Still silent a day after the last nudge,** or its session is gone: archived, marked
+  "agent stopped responding".
+- **On the first start,** workstreams already quiet for over a day get one nudge each, the most
+  recently quiet first, 5 minutes apart, then are archived a day later if still silent. Finished ones
+  older than 7 days and ones whose session is gone are archived at once.
+
+An Undo or Restore keeps a workstream until its agent writes again. The rules are in
+`packages/core/src/tidy.ts`; `tidy.json` in the data root records when tidying first ran.
 
 ## Settings and quiet times
 
@@ -289,7 +318,10 @@ replaces them in one call; an invalid block rejects the whole call. `remove_bloc
 Archives keep the blocks and their comments and are read only, under "Earlier version" on the page.
 
 Comments follow their block. Changing a block's content marks its threads **outdated**;
-`resolve_comments` marks them **resolved**. Both collapse under the block. An unsent draft on a
+`resolve_comments` marks them **resolved**. Both collapse under the block. The agent answers inside a
+thread with `reply_to_comment`, you reply there (the reply goes with Send), and you can resolve or
+reopen a thread yourself (`POST /api/workstreams/<id>/threads/<thread>` with `{"resolved": true}`),
+which wakes nobody. An unsent draft on a
 changed block is kept and flagged as stale.
 
 **Old comments and answers show only while their block is still on the page.** To retire a
@@ -566,9 +598,12 @@ exploration boards are archived in `docs/design/`.
 [`apps/ios`](apps/ios/README.md) is a thin native shell around the viewer. The viewer talks to it
 through `src/shared/bridge.ts` and works unchanged in a browser.
 
-With at least one phone registered, the hub sends one push when a workstream newly needs you (not
-for what already waited at start, and at most one a minute per workstream), and, if you turned that
-on, when one finishes; quiet times hold them (see Settings). The text is one fixed line or a count; it passes through Expo's push service and Apple, and names the
+Notifications are off until you turn them on: on the phone (Settings, this device) and for an event
+("An agent needs you", "A workstream finishes"). "Needs you" sends at most one notification every 30
+minutes across all workstreams, and none within 5 minutes of using the app; what waits is told
+together as a count. Finishes are not throttled that way (at most one a minute per workstream).
+Quiet times hold both (see Settings). The text is one fixed line or a count; it passes through
+Expo's push service and Apple, and names the
 workstream only by a salted hash that `/p/<hash>` resolves. With no registered phone the hub
 sends nothing outside.
 

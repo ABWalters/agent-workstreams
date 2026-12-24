@@ -18,12 +18,14 @@ export function createHome(
   at: { search: string; hash: string },
   // How re-reads asked for close together become one.
   frame?: (cb: () => void) => unknown,
+  // Show this session's workstreams only. The user's remembered filter is left alone.
+  only: string | null = null,
 ) {
   let data: HomeResponse | undefined
-  let picked = initialSessions(at.search, ports.storage)
+  let picked = only ? [only] : initialSessions(at.search, ports.storage)
   let route = parseRoute(at.hash)
   let link: Link = { offline: false, readAt: null }
-  const derive = () => deriveHome(data, picked, route, link)
+  const derive = () => deriveHome(data, picked, route, link, only)
   const store = createStore<HomeSnapshot>(derive())
   const render = () => store.set(derive())
 
@@ -82,12 +84,14 @@ export function createHome(
     },
     // The session filter: which main chats' workstreams Home shows, remembered on this device.
     chooseSessions(ids: string[]) {
+      if (only) return
       picked = ids
       ports.storage.set(FILTER_KEY, JSON.stringify(ids))
       render()
     },
+    // Choosing a tab also leaves an away list, which the wide layout shows beside the tabs.
     choose(tab: HomeTab) {
-      route = { ...route, tab }
+      route = { tab, awayView: null }
       render()
     },
     // The address changed under us (back, forward, a link).

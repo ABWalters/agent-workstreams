@@ -8,6 +8,7 @@ import { Icon, IconButton, T } from "../ui/kit.tsx"
 import { PageView } from "../ui/PageView.tsx"
 import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
 import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
+import { useQueue } from "../ui/useQueue.ts"
 import { pageMenu } from "./actions.ts"
 import { BottomBar } from "./BottomBar.tsx"
 import { Headline } from "./Headline.tsx"
@@ -15,11 +16,13 @@ import { List } from "./List.tsx"
 import { homeMenu } from "./menu.ts"
 import { Overview } from "./Overview.tsx"
 import { Snack } from "./Snack.tsx"
+import { useLeave } from "./useLeave.ts"
 
 export function Wide() {
   const hub = useHub()
   const state = useStore(hub.home)
   const open = useStore(hub.selection)
+  useLeave(open ?? null)
   const insets = useSafeAreaInsets()
   const [side, setSide] = useState(true)
   const [loads, setLoads] = useState(0)
@@ -34,6 +37,7 @@ export function Wide() {
     select(null)
     setSettings(true)
   }
+  const around = useQueue(open ?? "")
   const workstream = [...state.all, ...state.away].find((e) => e.workstream.id === open)?.workstream
 
   return (
@@ -99,6 +103,18 @@ export function Wide() {
                 />
               )}
               <View style={styles.grow} />
+              <IconButton
+                icon="chevron.left"
+                label="Previous in queue"
+                disabled={!around.previous}
+                onPress={() => around.previous && select(around.previous)}
+              />
+              <IconButton
+                icon="chevron.right"
+                label="Next in queue"
+                disabled={!around.next}
+                onPress={() => around.next && select(around.next)}
+              />
               {workstream && (
                 <IconButton
                   icon="ellipsis"
@@ -115,6 +131,7 @@ export function Wide() {
             <PageView
               key={`${open} ${loads}`}
               path={`/w/${open}`}
+              title={workstream?.title}
               onHome={() => select(null)}
               onPage={select}
             />

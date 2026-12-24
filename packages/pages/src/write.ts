@@ -56,7 +56,16 @@ export function nextRef(
       ? Math.max(at.getTime(), old.version + 1)
       : old.version
     : at.getTime()
+  // Work keeps its start while it is reworded, and its result remembers there was one.
+  const prior = old ?? kept
+  const started =
+    block.kind === "WorkInProgress"
+      ? prior?.kind === "WorkInProgress"
+        ? prior.started
+        : stamp
+      : prior?.started
   const ref: BlockRef = {
+    ...(started ? { started } : {}),
     id: block.id,
     kind: block.kind,
     since: old ? old.since : stamp,

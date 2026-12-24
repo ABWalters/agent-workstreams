@@ -4,24 +4,33 @@
 // would otherwise launch whatever it refuses, even for a frame.
 
 import { reply as bridgeReply } from "@status-hub/contract"
-import { assetsUrl, createStore, FILTER_KEY, type Reply, type ReplyState } from "@status-hub/core"
+import {
+  assetsUrl,
+  type CommentCardState,
+  createOpening,
+  createStore,
+  FILTER_KEY,
+  type Reply,
+  type ReplyState,
+} from "@status-hub/core"
 import { getRandomBytes } from "expo-crypto"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
+import { CommentCard } from "../composer/CommentCard.tsx"
 import { NativeComposer } from "../composer/NativeComposer.tsx"
 import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
-import { filterScript, hideChrome, type Move, move } from "../logic/chrome.ts"
+import { filterScript, hideChrome, type Move, move, shellLoader } from "../logic/chrome.ts"
 import { pageBottom } from "../logic/composer-layout.ts"
 import { canOpenOutside, decide, isHubPage } from "../logic/links.ts"
 import { perform } from "../native/actions.ts"
 import { useHub, useStore } from "./hub.tsx"
-import { Problem } from "./Problem.tsx"
+import { PageLoader } from "./PageLoader.tsx"
 
 const newSecret = () =>
   Array.from(getRandomBytes(32), (b) => b.toString(16).padStart(2, "0")).join("")
@@ -37,18 +46,68 @@ const silent = createStore<ReplyState>({ page: null, uploads: [], problem: null,
 
 const idOf = (url: string) => /\/w\/([^/?#]+)/.exec(url)?.[1]
 
+// NSURLErrorNotConnectedToInternet.
+const OFFLINE = -1009
+// The app has no way to hear that the connection is back, so it tries again.
+const OFFLINE_RETRY_MS = 5000
+
+const noCard = createStore<CommentCardState>({
+  box: null,
+  text: "",
+  images: [],
+  uploads: [],
+  problem: null,
+  undo: null,
+})
+
+// The selection menu over the page. Setting it replaces the system's own, so Copy is here too.
+const MENU = [
+  { key: "comment", label: "Comment" },
+  { key: "quote", label: "Quote in reply" },
+  { key: "copy", label: "Copy" },
+]
+
 type Props = {
   path: string
+  // What Home calls this workstream, for the loader.
+  title?: string
   onHome: () => void
   onPage: (id: string) => void
 }
 
-export function PageView({ path, onHome, onPage }: Props) {
+export function PageView({ path, title, onHome, onPage }: Props) {
   const hub = useHub()
   const { origin, change } = hub
   const view = useRef<WebView<object>>(null)
   const secret = useRef<string | null>(null)
-  const [failed, setFailed] = useState<string | null>(null)
+  // The first opening, until the page speaks. A new attempt is a new web view.
+  const offline = useRef(false)
+  const [opening] = useState(() => createOpening({ offline: () => offline.current }))
+  const state = useStore(opening)
+  const [attempt, setAttempt] = useState(0)
+  const [covered, setCovered] = useState(true)
+  const uncover = useCallback(() => setCovered(false), [])
+  useEffect(() => {
+    opening.begin()
+    return opening.dispose
+  }, [opening])
+  const retry = useCallback(() => {
+    secret.current = null
+    setAttempt((n) => n + 1)
+    opening.retry()
+  }, [opening])
+  useEffect(() => {
+    if (state.phase !== "offline") return
+    const timer = setTimeout(retry, OFFLINE_RETRY_MS)
+    return () => clearTimeout(timer)
+  }, [state.phase, retry])
+  const fail = (noNetwork = false) => {
+    offline.current = noNetwork
+    connected.current?.detachPage()
+    connected.current = null
+    setCovered(true)
+    opening.fail()
+  }
   // Where the web view is: a pushed notice's address redirects to its workstream.
   const [address, setAddress] = useState(path)
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0))
@@ -71,12 +130,19 @@ export function PageView({ path, onHome, onPage }: Props) {
     )
     return next
   }
+  // The comment box takes the composer's place while the page asks for one.
+  const box = useStore(reply?.card ?? noCard).box
+  const pick = (key: string) => {
+    // Run in the page: the copy counts as the user's own act there, on any hub.
+    if (key === "copy") view.current?.injectJavaScript('document.execCommand("copy"); true;')
+    if (key === "comment" || key === "quote") {
+      const command = { type: "selection", action: key } as const
+      view.current?.injectJavaScript(commandScript(command, origin))
+    }
+  }
   const here = idOf(address) ?? null
   const pill = useSendPill(here)
   const snack = pill && <SendSnack pill={pill} here={here} />
-  if (failed) {
-    return <Problem message={failed} onRetry={() => setFailed(null)} onChange={change} />
-  }
   const id = idOf(address)
   const go = (next: Move) => {
     if (next.to === "home") onHome()
@@ -84,6 +150,7 @@ export function PageView({ path, onHome, onPage }: Props) {
   }
   const page = (
     <WebView<object>
+      key={attempt}
       ref={view}
       source={{ uri: `${origin}${path}` }}
       originWhitelist={["*"]}
@@ -103,7 +170,7 @@ export function PageView({ path, onHome, onPage }: Props) {
         else openOutside(targetUrl)
       }}
       injectedJavaScriptBeforeContentLoaded={
-        filterScript(hub.ports.storage.get(FILTER_KEY)) + hideChrome
+        filterScript(hub.ports.storage.get(FILTER_KEY)) + hideChrome + shellLoader
       }
       onNavigationStateChange={(state) => setAddress(state.url)}
       onLoadStart={() => {
@@ -127,47 +194,73 @@ export function PageView({ path, onHome, onPage }: Props) {
           if (request.type === "haptics.play" || request.type === "push.register") {
             answer = await perform(request)
           } else if (from) {
-            connect(from).receive(request)
+            if (request.type === "page.failed") fail()
+            else {
+              if (request.type === "page.state") opening.arrived()
+              connect(from).receive(request)
+            }
             answer = bridgeReply(request.id, "ok")
           }
         }
         if (!answer) return
         view.current?.injectJavaScript(replyScript(answer, origin))
       }}
-      onError={(event) => setFailed(event.nativeEvent.description)}
+      onError={(event) => fail(event.nativeEvent.code === OFFLINE)}
       // An error page (a proxy's 502, a refused Host) has no way to change the hub. iOS reports
       // the main frame only.
-      onHttpError={(event) =>
-        setFailed(`The hub answered with HTTP ${event.nativeEvent.statusCode}.`)
-      }
+      onHttpError={() => fail()}
       onContentProcessDidTerminate={() => view.current?.reload()}
       contentInsetAdjustmentBehavior="never"
+      menuItems={MENU}
+      onCustomMenuSelection={(event) => pick(event.nativeEvent.key)}
+      // iOS form bar (previous/next/done) over the keyboard: the page draws its own composer.
+      hideKeyboardAccessoryView
       mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
       allowsInlineMediaPlayback
       allowsLinkPreview={false}
       pullToRefreshEnabled
     />
   )
-  const open = !!shown && !shown.hidden
+  const open = !!box || (!!shown && !shown.hidden)
   const bottom = pageBottom({ composer: open ? height : null, keyboard, safe: insets.bottom })
   return (
     <View style={styles.page}>
-      <View style={[styles.page, { marginBottom: bottom }]}>{page}</View>
+      <View style={[styles.page, { marginBottom: bottom }]}>
+        {page}
+        {covered && (
+          <PageLoader
+            id={id ?? path}
+            title={title}
+            opening={state}
+            onRetry={retry}
+            onChange={() => void change()}
+            onGone={uncover}
+          />
+        )}
+      </View>
       {reply && shown && (
         <KeyboardStickyView
-          style={[styles.composer, shown.hidden && styles.hidden]}
+          style={[styles.composer, shown.hidden && !box && styles.hidden]}
           offset={{ opened: insets.bottom }}
         >
           <View style={{ paddingBottom: insets.bottom }}>
             {snack}
             <View onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-              <NativeComposer
-                key={reply.workstream}
-                reply={reply}
-                assets={assetsUrl(origin, id ?? reply.workstream)}
-                onHome={onHome}
-                onPage={onPage}
-              />
+              {box ? (
+                <CommentCard
+                  key={box.key}
+                  card={reply.card}
+                  assets={assetsUrl(origin, id ?? reply.workstream)}
+                />
+              ) : (
+                <NativeComposer
+                  key={reply.workstream}
+                  reply={reply}
+                  assets={assetsUrl(origin, id ?? reply.workstream)}
+                  onHome={onHome}
+                  onPage={onPage}
+                />
+              )}
             </View>
           </View>
         </KeyboardStickyView>

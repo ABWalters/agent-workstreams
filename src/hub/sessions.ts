@@ -5,11 +5,11 @@ import { existsSync, readFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { isSessionNotFoundError } from "@opencode/client"
 import type { KnownSession, SessionStatus } from "@status-hub/contract"
+import type { Probe, SessionProbe } from "@status-hub/rules"
 import { writeAtomic } from "../store/store.ts"
 import { type OpenCodeClient, openCodeClient } from "./wake.ts"
 
-export type Probe = { title: string; directory: string; status: SessionStatus }
-export type SessionProbe = (session: string) => Promise<Probe>
+export type { Probe, SessionProbe }
 
 const ONLINE_TTL_MS = 5 * 60 * 1000
 const UNKNOWN_TTL_MS = 30 * 1000

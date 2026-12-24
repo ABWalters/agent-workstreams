@@ -1,4 +1,4 @@
-# Status hub design (v2)
+# Threadwrangler design (v2)
 
 One visual language for the viewer and the chat card. Mocks: `design/mockups.html` (screens) and
 `design/board.html` (components and Updates variants). Tokens: `design/tokens.css`, in
@@ -42,18 +42,38 @@ inside the document, because a sandboxed view cannot load them.
   shows while the turn is with the agent.
 - **Orbs mark identity, not state.** An orb appears only in the brand mark (top left) and on Home's
   workstream cards, where it also shows motion. Page titles, status pills and needs-you badges
-  never carry an orb.
+  never carry an orb. **One exception: a page while it opens** (see Opening a page), where the
+  workstream's orb draws the loading line and is gone once the page is there.
 - **Pills use a dot.** A status pill or badge has a small 8px dot in its tone, then the word:
   needs you `--agent` (cobalt), with agent `--foreground` (ink), blocked `--state-blocked`,
   finished `--tone-done-bar`, active `--state-active`. Icons from Lucide are an alternative where
   a pill already has one.
+
+## Opening a page
+
+"One line" (`docs/design/2026-12-23-page-loader/`): the workstream's orb draws the rows of the page
+in one stroke where the text will be, goes back up the margin and draws them again, so it never
+stops at a false "90%". The title shows at once when Home knows it. The web and the app share the
+line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
+
+- **0.3 s** of nothing first; then the line fades in. A quick page shows no loader.
+- **5 s:** "Still opening. The hub is slow to answer." and an outlined "Try again"; the line goes on.
+- **20 s or an error:** the orb stops part way, loses its colour and the line ends there. "This page
+  did not open." (or "You are offline.", which reopens by itself) with "Try again" and the way out:
+  back to Home on the web, "Change hub address" in the app.
+- **Arrival** wins at once: the line reels into the orb and the content comes in. On the web the
+  orb lands on the status dot; a finished page has none, and in the app it fades.
+- **Reduced motion:** a still line, "Opening…", 120 ms fades.
+- Only the first open uses it; a live update never does. Dark: the track is `--loader-track` (the
+  side panel); the app is light only.
 
 ## New in v2
 
 - **Content reads on white.** Page and card surfaces are white (`--background`, `--card`); `--muted`
   `#f4f4f5` is the only grey fill, for pills and tracks. No page or section has a tinted fill: tint
   belongs to state marks (a pill, a change mark, a tone bar), never to a panel. Ink is warm grey
-  text (`--muted-foreground` `#6b6e76` on white). The `.dark` block stays unused.
+  text (`--muted-foreground` `#6b6e76` on white). The `.dark` block stays unused. The side panel
+  (`/panel`) is the exception: it follows a dark system, with its own values in `theme.css`.
 - **Serif carries meaning, sans runs the UI.** Newsreader for the brief headline, page title,
   block headings, the "Today" heading and questions (`--text-display`, `-title`, `-heading`,
   `-lede`). Hanken Grotesk for body, rows and controls. Body text is never serif.
@@ -78,9 +98,31 @@ inside the document, because a sandboxed view cannot load them.
   Idle is the finished work. A card never holds a question, option or Send: it links to the
   workstream, where questions are answered.
 
+## The desk (wide screens, web)
+
+From 860 px Home is the desk (`src/ui/desk/`); below that it is the phone layout, which the desk
+does not change. The list stays on the left (brand, tabs, filter, one 49 px row per workstream with
+bold for unread, the start composer at its foot), the middle column shows Today, and from 1280 px a
+right pane shows what is with the agent and what is coming back. The panes are fixed and the middle
+scrolls with the window. Widths: 320 px list from 860, 340 and 300 from 1280, 440 and 440 from
+1640. Pane edges are 1 px borders; no pane is tinted.
+
+A row opens its page in the middle without a reload, and the list stays where it is. The page keeps
+its own one bar (without the brand, which the list has) and scrolls with the window. From 1280 px
+the right pane lists the page's questions, its unread changes and the session's other workstreams,
+and the numbered stops are not drawn. Putting a page away opens its neighbour, with Undo. `[` or the
+header button hides the list, and the browser remembers it.
+
+Keys (the right pane names them): `J` and `K` move along the list (beside an open page they open the
+next or previous one), `Enter` opens, `Esc` goes back to Today, `1` to `9` answer the first open
+question, `N` goes to the next one, `R` writes a reply, `⌘↵` or `Ctrl+↵` sends and opens the next
+with Undo, `S` snoozes, `E` archives, `Z` undoes, `C` starts a workstream. A field keeps every key,
+and so does a focused question card (there `J` and `K` step through its group). The Send button does
+not move you on.
+
 ## Activity and Needs you (two indicators, each fact once)
 
-The header holds only "‹ Workstreams", the title and one status pill. There is no "N need you" pill,
+A page's header holds only its bar, the title and the description. There is no "N need you" pill,
 no "N updated · Mark all seen" chip and no edge cards. Two indicators carry those facts, and what
 changed on a page is marked on the page itself (Changes, below).
 
@@ -104,12 +146,40 @@ changed on a page is marked on the page itself (Changes, below).
   From 760 px the stops are always shown at the right, 16 px in, with a hover or focus tooltip of the
   question and its key (`n` jumps to the next open question); the page column keeps an 80 px gutter
   (on both sides from 1024 px, so it stays centred).
-  The sliver slides off right and goes inert while the keyboard, a comment or thread sheet or the
+  The sliver slides off right and goes inert while the keyboard, a comment popover or the
   Activity card is open. It is absent on a finished page. When the last question is answered it
   leaves with no pill. A polite live region (not visible) says "New question: ..." and "All clear".
   Reduced motion drops the slides and fades.
-- **Phone top row.** A page's top row is one "‹ Workstreams" link (back and brand in one); from 640 px
-  it is the brand and the page keeps "All workstreams".
+- **Queue.** Everything that needs you, in the order Next reads it. A page keeps its place when
+  you answer it.
+- **Phone top row.** A page's bar keeps the dot's corner free.
+
+## Top bar and the owning session
+
+- The top bar sits in the same column as the content under it: Home's width on Home, the reading
+  column on a page, its earlier versions and Settings.
+- A workstream page has one bar, never two rows: back and brand, status pill (not on a finished page), the owning session
+  ("title · project", truncated; "ended" or "status unknown" stays visible; else "No session"),
+  previous and next in the queue (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Below it come the title, then the description. On a phone the brand is its mark,
+  the pill sits over the session name, has no time and "New page" is left out. The native app draws
+  back, previous, next and the menu itself,
+  and keeps the status and the session.
+
+## Message
+
+An email or chat draft is a card, like a question, because it needs you: recipient always in full,
+then subject and text, and one line saying who will send it. Approve (primary), Edit, Reject and
+Skip stage a decision for the page's one Send. Edits and later changes are marked word by word.
+Where the agent cannot send, the primary button opens your own app. Sent, rejected and skipped
+messages become one row with Show.
+
+## Work in progress
+
+A plain list between rules, never a card: title, one line, and the time running at the right. A
+spinner that stands still under reduced motion. It asks nothing, takes no comments and shows no
+change mark; the result that replaces it shows as Updated. When it may have stopped, the spinner
+stops, the time becomes a start time and one line over the list offers Nudge, or "Hand to a
+session" when the session has ended.
 
 ## Changes since you last read
 
@@ -143,36 +213,27 @@ The target is a **piece** of a block: a heading, paragraph, list item, table, co
 quote, callout, collapsible section, diagram, picture or card. A block of one piece is its own target.
 
 1. Hover a piece: a "+" appears in the left gutter beside it (the innermost piece only).
-2. Click the "+" or select text: a comment box opens under the piece (selection quoted). The comment
-   carries the piece's kind, number, heading and opening words to the agent. Comments on a whole
-   block, or on a piece that has gone or changed, show under the block.
+2. Click the "+" or select text: a popover opens under the piece with the comment box (selection
+   quoted). The comment carries the piece's kind, number, heading and opening words to the agent.
+   Comments on a whole block, or on a piece that has gone or changed, count under the block.
 3. **Add comment** holds it as pending (dashed, "Pending" pill, editable).
-4. Pending comments ride in the reply composer: a "N pending" chip and one ember Send ("Send 2
-   comments", or "Send reply + 2 comments" once you type). One Send is one wake.
-5. Sent comments become an inline thread under the block; the agent replies in place. The foot
-   says "Delivered · session woken" or "Saved · the session could not be woken".
+4. Pending comments ride in the reply composer: a "N pending" chip, which steps through them, and
+   one ember Send ("Send 2 comments", or "Send reply + 2 comments" once you type). One Send is one wake.
+5. A piece with comments shows a small count (dashed while something is pending, a tick once
+   resolved). The count opens the popover: each thread with the agent's replies, **Resolve** and
+   **Reply**, then **New comment**. A reply is pending and goes with Send; Resolve is immediate,
+   offers Undo and wakes nobody.
 
 ## Commenting with a finger (`pointer: coarse`)
 
-A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act from the bottom.
+A phone has no hover, so there is no "+". Tap a piece: with no comments the box opens with the
+keyboard; with comments the popover shows them first. A tap elsewhere closes only an empty box.
+Ask options, links and buttons keep their own tap. Selecting text offers **Comment** and **Quote in
+reply** below the selection. While the box is open the reply bar is away.
 
-- **Tap a piece** to select it (a 2 px cobalt ring). Taps on links, buttons, inputs, Ask options,
-  summaries and frames keep their own meaning; a drag or a long press is a scroll or a text
-  selection, never a tap. Tap again, tap away or press × to let go.
-- **Select text** with the native handles. The quote becomes the target (after 250 ms); we draw
-  no menu of our own, so iOS's Copy and Look Up keep working.
-- **Action bar** replaces the reply bar while a target is set: what is targeted, a cobalt
-  **Comment** (44 px) and, for a quote, **Quote in reply**.
-- **Comment sheet** holds the Composer (`bare`): a bottom sheet on the visual viewport, lifted above
-  the keyboard (`--kb`, from `visualViewport`), 16 px field, mic and image input, **Add comment**. Add only: a comment is
-  held and goes with the page's one Send. The scrim closes it unless text is typed.
-- **Chips under a piece** replace inline cards: a dashed chip per pending comment, one chip for the
-  thread ("2 comments · 1 outdated"). A chip opens the **thread sheet**: Pending (Edit, Delete),
-  Sent, Outdated and resolved folded, **Add a comment**. The "N pending" chip in the bar opens the
-  same sheet for every pending comment on the page.
-- Fine pointers keep the hover "+" and the selection pop-up, unchanged.
-- Not built yet (no such blocks on this branch): line targets in diffs and spots on images. Diff
-  rows are 44 px tall on touch when the code-diff blocks land.
+In the iOS app the page keeps the taps, highlights and threads, and the app draws the box: a card on
+the keyboard with an arrow to the piece, which the page scrolls just above it. **Comment**, **Quote
+in reply** and **Copy** are in the selection menu.
 
 ## Session filter (Home)
 
@@ -321,6 +382,20 @@ A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act fr
   send does not fold the page. A jump from the Needs-you sliver opens the fold. The agent's first write ends the fold.
   A closed fold paints nothing: no heading, gutter mark or change mark of the folded blocks shows
   over the pill or the time.
+
+## Code, terminal and diff blocks
+
+- **Icon tools** in the title bar, each with a name, a tooltip and a 44 px target on touch: wrap,
+  copy, expand or collapse, and on a diff fold all. Copy shows a tick only when something was
+  copied; otherwise it says "Copy failed".
+- **Long lines.** Prose (md, txt) and shell wrap; other code scrolls, and a fade with an arrow on
+  the right says there is more. The wrap button overrides either.
+- **Shell** (`sh`, `bash`, `zsh`, `shell`, `console`) is a terminal: the one dark surface in the
+  light product (`--terminal*`). A `$` marks each command, not continuations, comments or output,
+  which is muted. Wrapped lines hang indented. Copy takes the commands only. The column left of a
+  line still opens its comment.
+- **Pictures** have a full-size button (and a click, with a mouse): over the page, press to zoom,
+  Escape or the cross closes. A tap on a picture still picks it for a comment.
 
 ## Markdown
 

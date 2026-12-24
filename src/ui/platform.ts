@@ -9,6 +9,7 @@ import {
   type Ports,
   type StoragePort,
 } from "@status-hub/core"
+import { rememberTitles } from "./titles.ts"
 
 // Every call reads the global at that moment, so a full or blocked store only loses the memory.
 const stored = (area: () => Storage): StoragePort => ({
@@ -27,7 +28,15 @@ const stored = (area: () => Storage): StoragePort => ({
 })
 
 export const storage = stored(() => localStorage)
-export const transport = createHttpTransport((url, init) => fetch(url, init))
+const http = createHttpTransport((url, init) => fetch(url, init))
+export const transport: typeof http = {
+  ...http,
+  async getHome() {
+    const home = await http.getHome()
+    rememberTitles(home)
+    return home
+  },
+}
 
 export const ports: Ports = {
   storage,

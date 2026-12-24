@@ -123,6 +123,14 @@ const startButton = () => button("Start") as HTMLButtonElement
 const compose = () => container.querySelector("textarea") as HTMLTextAreaElement
 
 describe("the Home pill", () => {
+  test("stays closed until it is tapped, also once the sessions are read", async () => {
+    const { calls } = hub()
+    await mount()
+    await until(() => calls.some((c) => c.path === "/api/sessions"))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(container.querySelector("textarea")).toBeNull()
+  })
+
   test("opens with the last session used, named in words, and Start needs a message", async () => {
     hub()
     await mount()

@@ -47,6 +47,21 @@ function lineOf(item: Response, blocks: BlockView[]): SentLine {
     const label = item.shown?.question ?? live
     return { label: "Done", text: label ? `Marked “${label}” done` : "Marked a step done" }
   }
+  if (item.kind === "message") {
+    const spec = block?.interactive?.type === "message" ? block.interactive : item.message
+    const to = item.message?.to ?? spec?.to ?? "the recipient"
+    const subject = item.message?.subject ?? spec?.subject
+    const what = {
+      approve: `Approved${item.edited ? " with your edits" : ""}, to`,
+      reject: "Rejected, to",
+      skip: "Skipped, to",
+      sent: "You sent it, to",
+    }[item.decision ?? "approve"]
+    return {
+      label: spec?.channel === "chat" ? "Chat" : "Email",
+      text: `${what} ${to}${subject ? `: ${subject}` : ""}${item.text ? ` · ${item.text}` : ""}`,
+    }
+  }
   if (item.kind === "leave") {
     const step = block?.steps?.find((s) => s.id === item.step)?.text
     return { label: "Left out", text: step ?? "A plan step" }

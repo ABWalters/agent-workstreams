@@ -1,4 +1,4 @@
-# Status hub design (v2 proposal)
+# Threadwrangler design (v2 proposal)
 
 Proposed replacement for `../DESIGN.md`. One visual language for the viewer and the chat cards.
 Mocks: `mockups.html` (screens) and `board.html` (components C1–C17, Updates variants U0–U4).

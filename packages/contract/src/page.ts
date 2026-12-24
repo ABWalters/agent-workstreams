@@ -13,7 +13,16 @@ export type PageState = {
   // Nothing at all on the page needs you.
   clear: boolean
   // The page's drafts.
-  counts: { answers: number; done: number; left: number; comments: number }
+  counts: {
+    answers: number
+    done: number
+    left: number
+    comments: number
+    approvals: number
+    rejections: number
+    skips: number
+    marked: number
+  }
   // A picture of an answer is still uploading.
   uploading: boolean
   // Always null. App bundles from before #31 require the field and drop a state without it, which
@@ -43,10 +52,28 @@ export type PageDrafts = {
   seen?: Record<string, string>
 }
 
+// The comment box the page asks a shell to draw. `key` names what is commented on; `arrow` is
+// where that sits, from 0 (left edge of the page) to 1.
+export type CommentBox = {
+  key: string
+  placeholder: string
+  action: string
+  quote?: string
+  text: string
+  images: string[]
+  arrow: number
+}
+
 export type PageCommand =
   // Jump to the first open question; show the pending comments.
   | { type: "answer" }
   | { type: "comments" }
+  // The shell's comment box: what is in it now, Add, and Cancel.
+  | { type: "comment.text"; key: string; text: string; images: string[] }
+  | { type: "comment.add"; key: string; text: string; images: string[] }
+  | { type: "comment.close"; key: string }
+  // A choice in the shell's own menu over selected text.
+  | { type: "selection"; action: "comment" | "quote" }
   // Each is answered by a "page.result" with the same seq.
   | { type: "take"; seq: number }
   | { type: "clear"; seq: number; drafts: PageDrafts }
@@ -105,12 +132,34 @@ const STATE = shape({
   finished: boolean,
   open: number,
   clear: boolean,
-  counts: shape({ answers: number, done: number, left: number, comments: number }),
+  counts: shape({
+    answers: number,
+    done: number,
+    left: number,
+    comments: number,
+    approvals: number,
+    rejections: number,
+    skips: number,
+    marked: number,
+  }),
   uploading: boolean,
   undelivered: list(string),
   sent: maybe(boolean),
   next: orNull(shape({ id: string, title: string, needs: number, question: orNull(string) })),
 })
+
+const BOX = shape({
+  key: string,
+  placeholder: string,
+  action: string,
+  quote: maybe(string),
+  text: string,
+  images: list(string),
+  arrow: number,
+})
+
+export const parseCommentBox = (value: unknown): { box: CommentBox | null } | null =>
+  record(value) && orNull(BOX)(value.box) ? { box: value.box as CommentBox | null } : null
 
 export const parsePageState = (value: unknown): PageState | null =>
   STATE(value) ? (value as PageState) : null
@@ -123,6 +172,10 @@ export const parsePageResult = (value: unknown): PageResult | null =>
 const COMMANDS: Record<PageCommand["type"], Check> = {
   answer: () => true,
   comments: () => true,
+  "comment.text": shape({ key: string, text: string, images: list(string) }),
+  "comment.add": shape({ key: string, text: string, images: list(string) }),
+  "comment.close": shape({ key: string }),
+  selection: (v) => record(v) && (v.action === "comment" || v.action === "quote"),
   take: shape({ seq: number }),
   clear: shape({ seq: number, drafts: DRAFTS }),
   restore: shape({ seq: number, drafts: DRAFTS }),

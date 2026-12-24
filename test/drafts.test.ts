@@ -38,7 +38,17 @@ describe("drafts", () => {
       "comment",
       "reply",
     ])
-    expect(reloaded.counts()).toEqual({ answers: 2, done: 1, left: 0, comments: 1, reply: true })
+    expect(reloaded.counts()).toEqual({
+      answers: 2,
+      done: 1,
+      left: 0,
+      comments: 1,
+      approvals: 0,
+      rejections: 0,
+      skips: 0,
+      marked: 0,
+      reply: true,
+    })
   })
 
   test("a single-choice Ask keeps only its newest pick", () => {
@@ -49,10 +59,32 @@ describe("drafts", () => {
   })
 
   test("the send label says what the one Send carries", () => {
-    expect(sendLabel({ answers: 3, done: 0, left: 0, comments: 2, reply: false })).toBe(
-      "Send 3 answers + 2 comments",
-    )
-    expect(sendLabel({ answers: 0, done: 0, left: 0, comments: 0, reply: true })).toBe("Send reply")
+    expect(
+      sendLabel({
+        answers: 3,
+        done: 0,
+        left: 0,
+        comments: 2,
+        approvals: 0,
+        rejections: 0,
+        skips: 0,
+        marked: 0,
+        reply: false,
+      }),
+    ).toBe("Send 3 answers + 2 comments")
+    expect(
+      sendLabel({
+        answers: 0,
+        done: 0,
+        left: 0,
+        comments: 0,
+        approvals: 0,
+        rejections: 0,
+        skips: 0,
+        marked: 0,
+        reply: true,
+      }),
+    ).toBe("Send reply")
   })
 })
 
@@ -82,7 +114,17 @@ describe("drafts on removed blocks", () => {
 
     expect(drafts.dropOrphans(["keep", "decide"])).toBe(2)
 
-    expect(drafts.counts()).toEqual({ answers: 1, done: 0, left: 0, comments: 1, reply: false })
+    expect(drafts.counts()).toEqual({
+      answers: 1,
+      done: 0,
+      left: 0,
+      comments: 1,
+      approvals: 0,
+      rejections: 0,
+      skips: 0,
+      marked: 0,
+      reply: false,
+    })
     expect(drafts.items().map((i) => ("block" in i ? i.block : i.kind))).toEqual(["decide", "keep"])
   })
 
@@ -125,7 +167,15 @@ describe("pictures in drafts", () => {
     first.setAnswerImages("ask-1", ["cccccccccccc.jpg"])
 
     const again = createDrafts("ws", storage)
-    expect(again.counts()).toMatchObject({ answers: 1, comments: 1, reply: true })
+    expect(again.counts()).toMatchObject({
+      answers: 1,
+      comments: 1,
+      approvals: 0,
+      rejections: 0,
+      skips: 0,
+      marked: 0,
+      reply: true,
+    })
     expect(again.items()).toEqual([
       { kind: "answer", block: "ask-1", choice: [], images: ["cccccccccccc.jpg"] },
       { kind: "comment", block: "intro", images: ["bbbbbbbbbbbb.jpg"] },

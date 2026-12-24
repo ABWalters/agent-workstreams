@@ -8,6 +8,7 @@ export function nudgeViewOf(b: Batch, cooldownMs: number, noListener: string): N
   return {
     id: b.id,
     at: b.at,
+    ...(b.nudge?.auto ? { auto: true as const } : {}),
     state: delivered ? "delivered" : reason === noListener ? "no_listener" : "failed",
     idleMinutes: b.nudge?.idleMinutes ?? 0,
     reason: delivered ? null : reason,

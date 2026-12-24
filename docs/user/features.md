@@ -1,0 +1,68 @@
+# Features
+
+A **workstream** is a status page that an agent keeps up to date. A page is made of **blocks**.
+This describes the [local server](deployment.md). The hosted mode can store pages but cannot show
+them yet, so treat every feature below as **local only** unless it says otherwise.
+
+## Page blocks
+
+The agent writes blocks. You never need their syntax.
+
+| Block            | What you see                                                  | What you can do                                           |
+| :--------------- | :------------------------------------------------------------ | :-------------------------------------------------------- |
+| Text             | Headings, lists, tables, links, callouts, collapsible detail  | Comment                                                   |
+| Question         | A question with options, one marked as recommended            | Pick one (or several), type your own answer, or skip      |
+| Question group   | Related questions in one card, one at a time                  | Answer each, step back and forth (swipe on touch screens) |
+| Action for you   | A task only you can do                                        | Mark it done                                              |
+| Message          | An email or chat message the agent wants to send in your name | Approve, edit, reject with a note, or skip                |
+| Proposed steps   | A plan, one line per step, with owner and time                | Leave a step out                                          |
+| Decision         | A settled question, who settled it and why                    | Follow its link, comment                                  |
+| Work in progress | What the agent is doing now and for how long                  | Nudge it if it may have stopped                           |
+| Note and status  | A short note or a state label                                 | Comment                                                   |
+| Code and diff    | Highlighted code; diffs by file                               | Fold, copy, comment on a line                             |
+| Diagram          | Mermaid or SVG drawings                                       | Comment                                                   |
+| Picture          | A screenshot or image                                         | View it full size, comment                                |
+| Live preview     | A sandboxed piece of HTML with no network access              | Try it, comment                                           |
+| Finished         | A summary and how long the work took                          | Read it                                                   |
+
+**Messages:** the hub never sends anything. If the agent can send, approving lets it send exactly
+that text to that recipient. If it cannot, you open it in your own app and mark it as sent. If the
+agent changes an approved message, you have to approve it again.
+
+Removed or replaced blocks move to **Earlier version** on the page, with their comments.
+
+## Replying and commenting
+
+- Answers, ticks, message decisions, comments and your free reply are held as drafts. **Send**
+  sends them together. You have a few seconds (5 by default) to **Undo**.
+- Comment with the **+** beside a block, on selected text, or on a code line. On a phone, tap a
+  block and choose **Comment**.
+- A reply, comment or answer can carry up to 4 pictures. You can also dictate, if an OpenAI key
+  is set up.
+- If no agent is listening, the page says so and your answers wait.
+- **Nudge** appears when an agent has written nothing for 30 minutes while it is its turn.
+
+## Home
+
+Home lists your workstreams and shows which ones need you. You can start a new workstream there by
+sending a message to a known agent session. On a wide screen the list stays beside the open page,
+with keyboard shortcuts (`J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open
+the next).
+
+## Snooze, Archive and Tidy up
+
+- **Snooze** hides a workstream for 3 hours, until tomorrow or next week, until a time you pick,
+  or until the agent replies. A new question brings it back.
+- **Archive** hides it until you restore it or the agent writes to it again.
+- **Tidy up** archives finished workstreams, nudges quiet agents and archives ones that stay
+  silent. It never touches anything waiting on you. Change or turn off each rule in Settings.
+
+## Notifications
+
+Push notifications go only to the [iOS app](../../apps/ios/README.md), and are off until you turn
+them on. The browser does not send any.
+
+- You can be told when an agent needs you, or when a workstream finishes.
+- "Needs you" buzzes at most once every 30 minutes, and not while you are using the app.
+- **Quiet hours** and **Pause** hold notifications. You get one summary when they end, unless you
+  turn it off.

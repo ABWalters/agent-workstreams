@@ -6,6 +6,7 @@ import type { AnswerDraft, Counts, Stored } from "./draft-shapes.ts"
 
 export const EMPTY_DRAFTS: Stored = {
   answers: {},
+  messages: {},
   done: [],
   left: [],
   comments: [],
@@ -15,12 +16,12 @@ export const EMPTY_DRAFTS: Stored = {
   seen: {},
 }
 
-export type PagePart = Pick<Stored, "answers" | "done" | "left" | "comments" | "seen">
+export type PagePart = Pick<Stored, "answers" | "messages" | "done" | "left" | "comments" | "seen">
 export type ReplyPart = Pick<Stored, "reply" | "replyImages">
 export type Part = Partial<PagePart & ReplyPart>
 
-export const pagePart = ({ answers, done, left, comments, seen }: Stored): PagePart =>
-  copy({ answers, done, left, comments, seen })
+export const pagePart = ({ answers, messages, done, left, comments, seen }: Stored): PagePart =>
+  copy({ answers, messages, done, left, comments, seen })
 export const replyPart = ({ reply, replyImages }: Stored): ReplyPart => copy({ reply, replyImages })
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -30,7 +31,12 @@ export const written = (a: AnswerDraft) =>
   !!a.skipped || a.choice.length > 0 || !!a.text.trim() || !!a.images?.length
 
 export function countsOf(s: Stored): Counts {
+  const decided = (d: string) => Object.values(s.messages).filter((m) => m.decision === d).length
   return {
+    approvals: decided("approve"),
+    rejections: decided("reject"),
+    skips: decided("skip"),
+    marked: decided("sent"),
     answers: Object.values(s.answers).filter(written).length,
     done: s.done.length,
     left: s.left.length,
@@ -55,6 +61,19 @@ export function batchItems(s: Stored): BatchItem[] {
     if (fingerprint) item.fingerprint = fingerprint
     out.push(item)
   }
+  for (const [block, m] of Object.entries(s.messages)) {
+    if (!m.decision) continue
+    const fingerprint = s.seen[block]
+    const sends = m.decision === "approve" || m.decision === "sent"
+    out.push({
+      kind: "message",
+      block,
+      decision: m.decision,
+      ...(sends && m.edit ? { edit: m.edit } : {}),
+      ...(m.decision === "reject" && m.note?.trim() ? { text: m.note.trim() } : {}),
+      ...(fingerprint ? { fingerprint } : {}),
+    })
+  }
   for (const block of s.done) {
     const fingerprint = s.seen[block]
     out.push(fingerprint ? { kind: "done", block, fingerprint } : { kind: "done", block })
@@ -69,6 +88,7 @@ export function batchItems(s: Stored): BatchItem[] {
       block: c.block,
       ...(c.quote ? { quote: c.quote } : {}),
       ...(c.anchor ? { anchor: c.anchor } : {}),
+      ...(c.thread ? { thread: c.thread } : {}),
       ...(c.text ? { text: c.text } : {}),
       ...(c.images?.length ? { images: c.images } : {}),
     })
@@ -88,8 +108,9 @@ export function keepSeen(
   seen: Record<string, string>,
   answers: Record<string, AnswerDraft>,
   done: string[],
+  messages: Record<string, unknown> = {},
 ): Record<string, string> {
-  const held = new Set([...Object.keys(answers), ...done])
+  const held = new Set([...Object.keys(answers), ...done, ...Object.keys(messages)])
   return Object.fromEntries(Object.entries(seen).filter(([key]) => held.has(key)))
 }
 
@@ -104,6 +125,12 @@ export function withoutSent(s: Stored, sent: Part): Stored {
   )
   const done = s.done.filter((b) => !(sent.done?.includes(b) && unchanged(b)))
   const gone = sent.comments ?? []
+  const messages = Object.fromEntries(
+    Object.entries(s.messages).filter(
+      // What was only being edited was not sent, so it stays.
+      ([key, m]) => !(m.decision && same(m, sent.messages?.[key]) && unchanged(key)),
+    ),
+  )
   const replied = sent.reply !== undefined && s.reply === sent.reply
   return {
     ...s,
@@ -111,7 +138,8 @@ export function withoutSent(s: Stored, sent: Part): Stored {
     done,
     left: s.left.filter((key) => !sent.left?.includes(key)),
     comments: s.comments.filter((c) => !gone.some((other) => same(c, other))),
-    seen: keepSeen(s.seen, answers, done),
+    messages,
+    seen: keepSeen(s.seen, answers, done, messages),
     reply: replied ? "" : s.reply,
     replyImages: s.replyImages.filter((name) => !sent.replyImages?.includes(name)),
   }
@@ -122,6 +150,7 @@ export function withoutSent(s: Stored, sent: Part): Stored {
 export function withRestored(s: Stored, sent: Part): Stored {
   const union = (a: string[], b: string[] = []) => [...new Set([...b, ...a])]
   const answers = { ...sent.answers, ...s.answers }
+  const messages = { ...sent.messages, ...s.messages }
   const done = union(s.done, sent.done)
   const have = new Set(s.comments.map((c) => c.id))
   const back = (sent.comments ?? []).filter((c) => !have.has(c.id))
@@ -133,7 +162,8 @@ export function withRestored(s: Stored, sent: Part): Stored {
     done,
     left: union(s.left, sent.left),
     comments: [...back, ...s.comments].sort((a, b) => a.at.localeCompare(b.at)),
-    seen: keepSeen({ ...sent.seen, ...s.seen }, answers, done),
+    messages,
+    seen: keepSeen({ ...sent.seen, ...s.seen }, answers, done, messages),
     reply,
     replyImages: union(s.replyImages, sent.replyImages),
   }

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@status-hub/contract": "workspace:*",
+    "@status-hub/core": "workspace:*",
     "@status-hub/pages": "workspace:*"
   }
 }

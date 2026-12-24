@@ -103,6 +103,7 @@ function mount(threads: Thread[] = []) {
     threads,
     changed: null,
   } as unknown as BlockView
+  const ui = createPageUi()
   dispose = render(
     () => (
       <BlockFrame
@@ -111,7 +112,7 @@ function mount(threads: Thread[] = []) {
         assetUrl={(name) => name}
         actions={pageActions(drafts)}
         drafts={drafts}
-        ui={createPageUi()}
+        ui={ui}
         coarse={false}
       />
     ),
@@ -122,16 +123,21 @@ function mount(threads: Thread[] = []) {
   return { host, drafts, part }
 }
 
+const mark = (el: Element) => el.querySelector<HTMLButtonElement>('button[aria-label*="comment"]')
+const popover = () => document.querySelector<HTMLElement>("[data-popover]")
+
 describe("commenting on a piece", () => {
-  test('its "+" opens the box right under it, and the comment names it for the agent', () => {
+  test('its "+" opens the popover, and the comment is counted at the piece', () => {
     const { host, drafts, part } = mount()
     const item = part("part:item:2:Rollout")
     item.querySelector<HTMLButtonElement>('[aria-label="Comment on this list item"]')?.click()
-    expect(item.querySelector("textarea")).not.toBeNull()
-    expect(host.querySelectorAll("textarea")).toHaveLength(1)
+    expect(popover()?.querySelector("textarea")?.placeholder).toBe("Comment on this list item…")
     drafts.setComposeText("Which docs?")
     drafts.addComment()
-    expect(item.textContent).toContain("Which docs?")
+    expect(popover()).toBeNull()
+    expect(mark(item)?.getAttribute("aria-label")).toBe("1 comment, 1 pending")
+    mark(item)?.click()
+    expect(popover()?.textContent).toContain("Which docs?")
     expect(drafts.items()).toEqual([
       {
         kind: "comment",
@@ -144,16 +150,38 @@ describe("commenting on a piece", () => {
     expect(host.querySelector('[aria-label="Comment on this block"]')).toBeNull()
   })
 
-  test("comments on the whole block, or on a piece that is gone, still show under the block", () => {
+  test("comments on the whole block, or on a piece that is gone, are counted under the block", () => {
     const { host, part } = mount([
       thread("1", "On the whole plan"),
       thread("2", "On a lost piece", { anchor: "part:paragraph:9" }),
       thread("3", "On the callout", { anchor: "part:callout:1:Risks" }),
     ])
-    expect(part("part:callout:1:Risks").textContent).toContain("On the callout")
-    const inPieces = [...host.querySelectorAll("[data-part]")].map((el) => el.textContent).join("")
-    expect(inPieces).not.toContain("On the whole plan")
-    expect(host.textContent).toContain("On the whole plan")
-    expect(host.textContent).toContain("On a lost piece")
+    mark(part("part:callout:1:Risks"))?.click()
+    expect(popover()?.textContent).toContain("On the callout")
+    expect(popover()?.textContent).not.toContain("On the whole plan")
+    const marks = [...host.querySelectorAll<HTMLButtonElement>('button[aria-label="2 comments"]')]
+    marks[0]?.click()
+    expect(popover()?.textContent).toContain("On the whole plan")
+    expect(popover()?.textContent).toContain("On a lost piece")
+  })
+
+  test("a thread shows the agent's answer, and Reply holds a reply to it", () => {
+    const at = "2026-01-01T11:00:00.000Z"
+    const { drafts, part } = mount([
+      thread("t1", "Which queue?", {
+        anchor: "part:callout:1:Risks",
+        replies: [{ id: "r1", at, by: "agent", text: "The send queue." }],
+      }),
+    ])
+    mark(part("part:callout:1:Risks"))?.click()
+    expect(popover()?.textContent).toContain("The send queue.")
+    const reply = [...(popover()?.querySelectorAll("button") ?? [])].find(
+      (b) => b.textContent === "Reply",
+    )
+    reply?.click()
+    drafts.setComposeText("Thanks")
+    drafts.addComment()
+    expect(popover()?.textContent).toContain("Thanks")
+    expect(drafts.items()).toMatchObject([{ kind: "comment", thread: "t1", text: "Thanks" }])
   })
 })

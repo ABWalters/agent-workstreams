@@ -28,6 +28,7 @@ const GRAMMAR: Record<string, string> = {
   css: `(?<cm>/\\*[\\s\\S]*?\\*/)|(?<str>${STRING})|(?<kw>@[\\w-]+|--[\\w-]+)|(?<num>-?\\d*\\.?\\d+(?:px|rem|em|%|ms|s|vh|vw)?)`,
   sh: `(?<cm>(?<![^\\s])#[^\\n]*)|(?<str>${STRING})|(?<kw>${words("if then else elif fi for do done while case esac function in export set echo cd exit return")}|\\$\\w+|\\$\\{[^}]*\\})|(?<num>${NUMBER})`,
 }
+GRAMMAR.console = GRAMMAR.sh
 GRAMMAR.ts = GRAMMAR.js
 GRAMMAR.tsx = GRAMMAR.js
 GRAMMAR.xml = GRAMMAR.html
