@@ -9,11 +9,14 @@ import type {
   Notification,
   NudgeView,
   PageChanges,
+  PageSession,
   SentSend,
   Stale,
+  Stopped,
   Turn,
   Workstream,
 } from "@status-hub/contract"
+import { OPENING_GIVE_UP_MS } from "@status-hub/core"
 import { transport } from "./platform.ts"
 
 export type View = {
@@ -27,7 +30,9 @@ export type View = {
   changes: PageChanges
   archives: ArchiveSummary[]
   stale: Stale | null
+  stopped: Stopped | null
   nudges: NudgeView[]
+  session: PageSession | null
 }
 
 export function getArchive(workstream: string, archive: string): Promise<ArchiveView> {
@@ -53,15 +58,27 @@ export async function registerPushToken(token: string): Promise<void> {
 export const getHome = transport.getHome
 
 export function getWorkstream(id: string): Promise<View> {
-  return json<View>(`/api/workstreams/${encodeURIComponent(id)}`)
+  return json<View>(`/api/workstreams/${encodeURIComponent(id)}`, {
+    signal: AbortSignal.timeout(OPENING_GIVE_UP_MS),
+  })
+}
+
+// Resolves or reopens one comment thread. Nothing is sent to the agent.
+export async function resolveThread(workstream: string, thread: string, resolved: boolean) {
+  const at = `/api/workstreams/${encodeURIComponent(workstream)}/threads/${encodeURIComponent(thread)}`
+  await json(at, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ resolved }),
+  })
 }
 
 export const postBatch = transport.postBatch
 export const undoBatch = transport.undoBatch
 export const retryBatch = transport.retryBatch
 
-async function json<T>(path: string): Promise<T> {
-  const res = await fetch(path)
+async function json<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, init)
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`)
   return (await res.json()) as T
 }

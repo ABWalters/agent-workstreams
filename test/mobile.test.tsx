@@ -212,7 +212,7 @@ describe("one bottom bar, one next action", () => {
     dispose()
   })
 
-  test("the reply bar and the comment sheet are the same Composer, each with a mic and image input", async () => {
+  test("the reply bar and the comment box are the same Composer, each with a mic and image input", async () => {
     setup.blocks = [ask(false)]
     const dispose = await mountPage()
     draftsFor("ws").startCompose("decide")
@@ -328,116 +328,107 @@ describe("the folded page", () => {
   })
 })
 
+const press = (el: Element) => {
+  tap(el)
+  ;(el as HTMLElement).click()
+}
+const popover = () => doc().querySelector<HTMLElement>("[data-popover]")
+const paragraph = () => doc().querySelector("#block-intro .block-body p") as Element
+const type = async (value: string) => {
+  const box = popover()?.querySelector("textarea") as HTMLTextAreaElement
+  box.value = value
+  fire(box, new dom.win.Event("input", { bubbles: true }))
+  await tick()
+}
+
 describe("commenting on touch", () => {
   beforeEach(() => {
     setup.blocks = [text("intro", "Intro", "Some words"), text("two", "Second", "More")]
   })
 
-  test("there is no always-on + trigger; a tap on prose selects the block", async () => {
+  test("a tap on prose opens the box with the keyboard; a second tap closes it", async () => {
     const dispose = await mountPage()
     expect(doc().querySelector('[aria-label="Comment on this block"]')).toBeNull()
-    expect(doc().querySelector("[data-action-bar]")).toBeNull()
-    tap(doc().querySelector("#block-intro .block-body p") as Element)
+    press(paragraph())
     await tick()
-    const bar = doc().querySelector("[data-action-bar]")
-    // The paragraph is picked, not the whole block.
-    expect(bar?.textContent).toContain("Some words")
+    expect(doc().activeElement).toBe(popover()?.querySelector("textarea") as Element)
     const targeted = [...doc().querySelectorAll('[data-targeted="true"]')]
     expect(targeted.map((el) => el.getAttribute("data-part"))).toEqual(["part:paragraph:1:Intro"])
-    tap(doc().querySelector("#block-intro .block-body p") as Element)
+    press(paragraph())
     await tick()
-    expect(doc().querySelector("[data-action-bar]")).toBeNull()
+    expect(popover()).toBeNull()
     dispose()
   })
 
-  test("taps on a link or away from the blocks do not select, and clear", async () => {
+  test("a link, or a drag past 10 px, starts nothing", async () => {
     const dispose = await mountPage()
-    tap(doc().querySelector("#block-intro a") as Element)
+    press(doc().querySelector("#block-intro a") as Element)
+    fire(paragraph(), pointer("pointerdown", 20, 20))
+    fire(paragraph(), pointer("pointerup", 20, 60))
+    ;(paragraph() as HTMLElement).click()
     await tick()
-    expect(doc().querySelector("[data-action-bar]")).toBeNull()
-    tap(doc().querySelector("#block-intro .block-body p") as Element)
-    await tick()
-    expect(doc().querySelector("[data-action-bar]")).not.toBeNull()
-    tap(doc().body)
-    await tick()
-    expect(doc().querySelector("[data-action-bar]")).toBeNull()
-    dispose()
-  })
-
-  test("a movement past 10 px is a scroll, not a tap", async () => {
-    const dispose = await mountPage()
-    const p = doc().querySelector("#block-intro .block-body p") as Element
-    fire(p, pointer("pointerdown", 20, 20))
-    fire(p, pointer("pointerup", 20, 60))
-    await tick()
-    expect(doc().querySelector("[data-action-bar]")).toBeNull()
+    expect(popover()).toBeNull()
     expect(isTap({ x: 0, y: 0, t: 0 }, { x: 3, y: 3, t: 200 })).toBe(true)
     expect(isTap({ x: 0, y: 0, t: 0 }, { x: 3, y: 3, t: 900 })).toBe(false)
     dispose()
   })
 
-  test("Comment opens one sheet; Add holds a draft, shown as a chip, with Edit and Delete", async () => {
+  test("typed text survives a tap elsewhere; Add holds it, with Edit and Remove", async () => {
     const dispose = await mountPage()
-    tap(doc().querySelector("#block-intro .block-body p") as Element)
+    press(paragraph())
     await tick()
-    byText("[data-action-bar] button", "Comment")?.click()
+    await type("Check this")
+    press(doc().querySelector("#block-two .block-body p") as Element)
     await tick()
-    expect(doc().querySelector("[data-action-bar]")).toBeNull()
-    const sheet = doc().querySelector('[role="dialog"]')
-    expect(sheet).not.toBeNull()
-    expect(sheet?.textContent).not.toContain("Send now")
-    expect(doc().documentElement.style.overflow).toBe("hidden")
-    const box = sheet?.querySelector("textarea") as HTMLTextAreaElement
-    box.value = "Check this"
-    fire(box, new dom.win.Event("input", { bubbles: true }))
+    expect(popover()?.querySelector("textarea")?.value).toBe("Check this")
+    // Nor does a tap on the page's background, or Escape.
+    fire(doc().body, pointer("pointerdown", 5, 5))
+    fire(doc().body, new dom.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
     await tick()
-    byText('[role="dialog"] button', "Add comment")?.click()
+    expect(popover()?.querySelector("textarea")?.value).toBe("Check this")
+    byText("[data-popover] button", "Add comment")?.click()
     await tick()
-    expect(doc().querySelector('[role="dialog"]')).toBeNull()
-    expect(doc().documentElement.style.overflow).toBe("")
-    expect(
+    expect(popover()).toBeNull()
+    const drafts = () =>
       draftsFor("ws")
         .state()
-        .comments.map((c) => c.text),
-    ).toEqual(["Check this"])
-    const chip = byText("#block-intro button", "Check this")
-    expect(chip).toBeDefined()
-    chip?.click()
+        .comments.map((c) => c.text)
+    expect(drafts()).toEqual(["Check this"])
+    press(paragraph())
     await tick()
-    byText('[role="dialog"] button', "Edit")?.click()
+    doc().querySelector<HTMLElement>('[aria-label="Edit comment"]')?.click()
     await tick()
-    expect(doc().querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')?.value).toBe(
-      "Check this",
-    )
-    const edit = doc().querySelector('[role="dialog"] textarea') as HTMLTextAreaElement
-    edit.value = "Check this twice"
-    fire(edit, new dom.win.Event("input", { bubbles: true }))
+    await type("Check this twice")
+    byText("[data-popover] button", "Save")?.click()
     await tick()
-    byText('[role="dialog"] button', "Save comment")?.click()
+    expect(drafts()).toEqual(["Check this twice"])
+    doc().querySelector<HTMLElement>('[aria-label="Remove comment"]')?.click()
     await tick()
-    expect(
-      draftsFor("ws")
-        .state()
-        .comments.map((c) => c.text),
-    ).toEqual(["Check this twice"])
-    byText("#block-intro button", "Check this twice")?.click()
+    expect(drafts()).toEqual([])
+    dispose()
+  })
+
+  test("tapping an Ask option answers it and starts no comment", async () => {
+    setup.blocks = [ask(false)]
+    const dispose = await mountPage()
+    press(doc().querySelector('#block-decide [role="radio"]') as Element)
+    press(doc().querySelector('#block-decide [role="radiogroup"]') as Element)
     await tick()
-    byText('[role="dialog"] button', "Delete")?.click()
-    await tick()
-    expect(draftsFor("ws").state().comments).toHaveLength(0)
+    expect(popover()).toBeNull()
+    expect(draftsFor("ws").state().compose).toBeNull()
     dispose()
   })
 })
 
 describe("commenting with a mouse", () => {
-  test("keeps the hover +, and a pointer tap selects nothing", async () => {
+  test("keeps the hover +, and a pointer tap starts nothing", async () => {
     touch = false
     setup.blocks = [text("intro", "Intro", "Some words")]
     const dispose = await mountPage()
     expect(doc().querySelector('[aria-label="Comment on this paragraph"]')).not.toBeNull()
-    tap(doc().querySelector("#block-intro .block-body p") as Element)
+    press(paragraph())
     await tick()
-    expect(doc().querySelector("[data-action-bar]")).toBeNull()
+    expect(popover()).toBeNull()
     dispose()
   })
 })
@@ -452,7 +443,17 @@ describe("the keyboard inset", () => {
 })
 
 describe("the bar's state", () => {
-  const counts = { answers: 0, done: 0, left: 0, comments: 0, reply: false }
+  const counts = {
+    answers: 0,
+    done: 0,
+    left: 0,
+    comments: 0,
+    approvals: 0,
+    rejections: 0,
+    skips: 0,
+    marked: 0,
+    reply: false,
+  }
   const base = { open: 0, counts, finished: false, failed: false, sent: false, hasNext: false }
   test("one primary action per state", () => {
     expect(barState({ ...base, open: 2 }).kind).toBe("answer")
@@ -461,7 +462,13 @@ describe("the bar's state", () => {
       extra: "send",
     })
     // Something written makes Send the primary action even with questions open.
-    expect(barState({ ...base, open: 2, counts: { ...counts, comments: 1 } }).kind).toBe("send")
+    expect(
+      barState({
+        ...base,
+        open: 2,
+        counts: { ...counts, comments: 1, approvals: 0, rejections: 0, skips: 0, marked: 0 },
+      }).kind,
+    ).toBe("send")
     expect(barState({ ...base, counts: { ...counts, answers: 1 } }).kind).toBe("send")
     expect(barState({ ...base, hasNext: true }).kind).toBe("next")
     expect(barState(base).kind).toBe("home")
@@ -483,9 +490,18 @@ describe("the bar's state", () => {
     expect(barState({ ...replied, counts: { ...counts, reply: true } }).kind).toBe("send")
   })
   test("Send's tooltip names what goes", () => {
-    expect(sendTip({ ...counts, answers: 2, comments: 1, reply: true })).toBe(
-      "Sends: 2 answers, 1 comment and your reply",
-    )
+    expect(
+      sendTip({
+        ...counts,
+        answers: 2,
+        comments: 1,
+        approvals: 0,
+        rejections: 0,
+        skips: 0,
+        marked: 0,
+        reply: true,
+      }),
+    ).toBe("Sends: 2 answers, 1 comment and your reply")
     expect(sendTip(counts)).toBe("Nothing to send")
   })
 })

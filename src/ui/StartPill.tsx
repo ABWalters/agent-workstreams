@@ -10,11 +10,16 @@ import { SessionList } from "./components/SessionList.tsx"
 import { Icon } from "./components/ui.tsx"
 import type { Field } from "./dictated.ts"
 import { connectLive } from "./live.ts"
+import { panelSession } from "./panel.ts"
 import { OPEN_START } from "./sends.ts"
 import { start, state } from "./startDraft.ts"
 import { keyboardInset } from "./viewport.ts"
 
 export function StartPill(props: { onSent: () => void }) {
+  // In the side panel the recipient is the panel's session: it is named, not picked.
+  const session = panelSession()
+  const fixed = session !== null
+  start.bind(session)
   // Open when an Undo on a page sent the user here.
   const [open, setOpen] = createSignal(sessionStorage.getItem(OPEN_START) === "1")
   sessionStorage.removeItem(OPEN_START)
@@ -23,6 +28,8 @@ export function StartPill(props: { onSent: () => void }) {
   keyboardInset()
   const refetch = () => void start.load()
   refetch()
+  // "Hand to a session" on a page arrives with the message already written.
+  if (new URLSearchParams(location.search).has("start")) setOpen(true)
   onCleanup(connectLive({ change: refetch, resync: refetch }))
 
   const draft = () => state().draft
@@ -33,7 +40,8 @@ export function StartPill(props: { onSent: () => void }) {
   const images = () => state().images
   const canStart = () => state().canStart
   const error = () => state().error
-  // Undo asks for the pill to open; a pill mounted later does not open for an old request.
+  // Undo asks for the pill to open; a pill mounted later does not open for an old request. The
+  // memo matters: the state is a new object after every read, the count rarely changes.
   const opens = createMemo(() => state().opens)
   createEffect(on(opens, () => setOpen(true), { defer: true }))
   createEffect(() => {
@@ -71,7 +79,7 @@ export function StartPill(props: { onSent: () => void }) {
                 >
                   {draft().text || "Start a workstream…"}
                 </span>
-                <Show when={chosen()}>
+                <Show when={!fixed && chosen()}>
                   {(s) => (
                     <span class="hidden max-w-40 truncate text-caption text-muted-foreground sm:inline">
                       To {s().title}
@@ -95,7 +103,14 @@ export function StartPill(props: { onSent: () => void }) {
               fieldRef={(el) => (field = el)}
               onVoiceSend={() => submit()}
               header={
-                <>
+                <Show
+                  when={!fixed}
+                  fallback={
+                    <p class="border-b border-border px-1 pb-2 text-small break-words text-muted-foreground">
+                      To <b class="font-semibold text-foreground">{chosen()?.title ?? "…"}</b>
+                    </p>
+                  }
+                >
                   <button
                     type="button"
                     aria-expanded={picking()}
@@ -142,7 +157,7 @@ export function StartPill(props: { onSent: () => void }) {
                       />
                     </div>
                   </Show>
-                </>
+                </Show>
               }
               notice={
                 <Show when={error()}>

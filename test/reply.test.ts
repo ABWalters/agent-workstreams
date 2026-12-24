@@ -13,7 +13,16 @@ const page: PageState = {
   finished: false,
   open: 0,
   clear: true,
-  counts: { answers: 0, done: 0, left: 0, comments: 0 },
+  counts: {
+    answers: 0,
+    done: 0,
+    left: 0,
+    comments: 0,
+    approvals: 0,
+    rejections: 0,
+    skips: 0,
+    marked: 0,
+  },
   uploading: false,
   sent: false,
   held: null,
@@ -64,4 +73,27 @@ test("after a reply the app leads to the next workstream and keeps Answer beside
   reply.receive({ v: 1, id: "2", type: "page.state", payload: open })
   expect(view()?.primary.action).toBe("answer")
   expect(view()?.secondary).toBeNull()
+})
+
+test("the comment box keeps its words, copies them to the page, and Add closes it", () => {
+  const reply = make(memory().port)
+  const posted: unknown[] = []
+  reply.attachPage(
+    (command) => posted.push(command),
+    () => {},
+  )
+  const box = { key: "k", placeholder: "Comment…", action: "Add comment", images: [], arrow: 0.5 }
+  const show = (text: string) =>
+    reply.receive({ v: 1, id: "1", type: "comment.box", payload: { box: { ...box, text } } })
+  show("")
+  reply.card.type("why")
+  // The page saying the same box again never takes back what was typed.
+  show("w")
+  expect(reply.card.getSnapshot().text).toBe("why")
+  reply.card.add()
+  expect(reply.card.getSnapshot().box).toBeNull()
+  expect(posted).toEqual([
+    { type: "comment.text", key: "k", text: "why", images: [] },
+    { type: "comment.add", key: "k", text: "why", images: [] },
+  ])
 })

@@ -9,7 +9,7 @@ import { toUrl } from "./links.ts"
 const HIDDEN = [
   ".top-bar,.activity-dot,.activity-scrim,.activity-card",
   ".shelf-title-more,.dock-box [data-bar]",
-  '.page-column>a[href="/"]',
+  ".web-chrome",
 ].join(",")
 
 export const hideChrome = `(function () {
@@ -43,3 +43,6 @@ export function move(url: string, current: string): Move {
   const id = /^\/w\/([^/]+)\/?$/.exec(target.pathname)?.[1]
   return id && isWorkstreamId(id) ? { to: "page", id } : { to: "home" }
 }
+
+// Run before the page loads: the app draws the loader, so the page draws none of its own.
+export const shellLoader = "window.workstreamsShellLoader = true; true;"

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is a public repo: never commit personal details, machine paths, host names, secrets or
-private project names. Scope: this repo only. It is the status hub, one Bun and Solid app, with shared packages for other
+private project names. Scope: this repo only. It is Threadwrangler, one Bun and Solid app, with shared packages for other
 clients. Read `README.md` for what it
 does and how to run it, and `DESIGN.md` for the visual rules.
 
@@ -60,6 +60,7 @@ The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudfla
 ## Work
 
 - Install with `pnpm install --frozen-lockfile`. `mise.toml` pins node, pnpm and bun.
+- A user-visible change updates [`docs/user/`](docs/user/features.md) in the same PR.
 - `pnpm lint` includes the design guard (`scripts/lint-design.ts`); keep to `DESIGN.md`.
 - `design/` holds mockups with illustrative content. Sample data there must not name real
   people, projects, hosts, tickets or sessions.

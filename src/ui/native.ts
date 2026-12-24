@@ -17,6 +17,10 @@ import {
 } from "@status-hub/contract"
 import { registerPushToken } from "./api.ts"
 
+// The app sets this before the page loads: it draws the loader over the page itself.
+export const shellDrawsLoader = () =>
+  !!(window as { workstreamsShellLoader?: boolean }).workstreamsShellLoader
+
 export type NativeHost = { capabilities: readonly string[]; send: (message: unknown) => void }
 
 declare global {

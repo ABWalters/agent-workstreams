@@ -10,9 +10,11 @@ import {
   type SenderState,
   unsentLine,
 } from "@status-hub/core"
-import { createSignal } from "solid-js"
+import { createSignal, onCleanup } from "solid-js"
 import { uploadsBlocked } from "./attachments.ts"
+import { goTo, movesInPlace, pageHref } from "./desk/route.ts"
 import { type Drafts, draftsFor } from "./drafts.ts"
+import { homeHref, panelSession } from "./panel.ts"
 import { storage, transport, tray } from "./platform.ts"
 import { start } from "./startDraft.ts"
 
@@ -57,7 +59,8 @@ export function createPageSender(drafts: Drafts, title: () => string, onSent: ()
     onSent()
   })
   const [state, setState] = createSignal<SenderState>(sender.getSnapshot())
-  sender.subscribe(() => setState(() => sender.getSnapshot()))
+  // The sender outlives the page: beside the list, pages come and go in one document.
+  onCleanup(sender.subscribe(() => setState(() => sender.getSnapshot())))
   return {
     ...sender,
     state,
@@ -87,10 +90,12 @@ export function resume(): void {
 export async function undoSend(pill: Pill, here: string | null): Promise<void> {
   const { entry } = pill
   if (entry.kind === "start") {
+    start.bind(panelSession())
     await start.undo(entry.id)
-    if (here !== null) {
+    // Beside the list the composer is already on screen.
+    if (here !== null && !movesInPlace()) {
       sessionStorage.setItem(OPEN_START, "1")
-      location.assign("/")
+      location.assign(homeHref())
     }
     return
   }
@@ -101,7 +106,7 @@ export async function undoSend(pill: Pill, here: string | null): Promise<void> {
   if (!late && here !== workstream) openWorkstream(workstream)
 }
 
-export const openWorkstream = (id: string) => location.assign(`/w/${encodeURIComponent(id)}`)
+export const openWorkstream = (id: string) => goTo(pageHref(id))
 
 // Test seam: senders as a freshly loaded page has them.
 export function forgetSends(): void {

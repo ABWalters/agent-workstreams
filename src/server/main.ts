@@ -24,10 +24,11 @@ const hub = createHub(config.root, {
   leaseMs: config.leaseMs,
   staleMinutes: config.staleMinutes,
   wakeFallback: config.wakeFallback,
-  chosen: () => settings.chosen(),
+  chosen: () => settings.get(),
 })
 // Batches still in their hold when the process stopped are sent now, not lost.
 await hub.flushHeld()
+hub.tidy.start()
 const push = new Push(config.root, hub, expoProvider(), Date.now, () => settings.get())
 settings.onChange(() => {
   push.tick()

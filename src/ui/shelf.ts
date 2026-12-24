@@ -1,6 +1,8 @@
 // Snooze and Archive in this browser. The actions and words are the core's; here are the things
 // only a web page does: leaving for Home with the Undo, keys and motion.
 import { type ShelfAction, said } from "@status-hub/core"
+import { goTo, leaving, movesInPlace, pageHref } from "./desk/route.ts"
+import { homeHref } from "./panel.ts"
 import { shelfActions } from "./platform.ts"
 
 const CARRY = "status-hub:undo"
@@ -8,18 +10,23 @@ const CARRY_MS = 3000
 
 export const shelve = shelfActions.shelve
 
-// From a page, which closes: Home shows the Undo notice once it has loaded.
+// From a page, which closes: on the phone, Home shows the Undo notice once it has loaded.
 export async function shelveAndLeave(
   id: string,
   action: "snooze" | "archive",
   until?: string,
 ): Promise<void> {
   if (!(await shelfActions.put(id, action, until))) return
+  // Beside the list: the neighbour opens, and Undo comes back to this page.
+  if (movesInPlace()) {
+    shelfActions.offerUndo(id, said(action, until), () => goTo(pageHref(id)))
+    return goTo(leaving(id))
+  }
   try {
     const carried = { id, text: said(action, until), at: Date.now() }
     sessionStorage.setItem(CARRY, JSON.stringify(carried))
   } catch {}
-  location.assign("/")
+  location.assign(homeHref())
 }
 
 export function showCarried(reread: () => void): void {
@@ -45,3 +52,37 @@ export function shelfKey(e: KeyboardEvent): "snooze" | "archive" | null {
 }
 
 export type { ShelfAction }
+
+// The page this tab shows, kept across loads: a phone browser and the panel change pages by
+// loading a new document, which runs no cleanup.
+const SHOWN = "status-hub:shown"
+const showing = (id: string) => location.pathname.endsWith(`/w/${id}`)
+
+export function enterPage(id: string): void {
+  try {
+    sessionStorage.setItem(SHOWN, id)
+  } catch {}
+}
+
+// The page went away. Skipped when it is only drawn again in another layout.
+export function leavePage(id: string): void {
+  queueMicrotask(() => {
+    if (!showing(id)) leave(id)
+  })
+}
+
+// After a load (or a return from the back-forward cache): leaves the page shown before. A reload
+// shows the same one, so it leaves nothing.
+export function leaveEarlier(): void {
+  try {
+    const id = sessionStorage.getItem(SHOWN)
+    if (id && !showing(id)) leave(id)
+  } catch {}
+}
+
+function leave(id: string): void {
+  try {
+    if (sessionStorage.getItem(SHOWN) === id) sessionStorage.removeItem(SHOWN)
+  } catch {}
+  void shelfActions.leave(id, () => {})
+}

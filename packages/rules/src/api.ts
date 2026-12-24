@@ -69,6 +69,20 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
     hub.markRead(id, read)
     return { status: 204 }
   }
+  // The user resolves or reopens one comment thread.
+  if (action === "threads" && extra && length === 4) {
+    const wrong = method(request, "POST")
+    if (wrong) return wrong
+    const { resolved } = await request.read(1024)
+    if (typeof resolved !== "boolean") throw new HubError('"resolved" must be true or false')
+    return { status: 200, body: hub.setThreadResolved(id, extra, resolved) }
+  }
+  // The user left a page: a finished one they have read is archived.
+  if (action === "leave" && length === 3) {
+    const wrong = method(request, "POST")
+    if (wrong) return wrong
+    return { status: 200, body: { archived: hub.tidy.leave(id) } }
+  }
   // The user's Snooze, Archive, End snooze, Restore and Undo.
   if (action === "shelf" && length === 3) {
     const wrong = method(request, "POST")
@@ -78,7 +92,10 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
     return { status: 204 }
   }
   if (request.method !== "GET") return null
-  if (length === 2) return { status: 200, body: hub.view(id) }
+  if (length === 2) {
+    await hub.checkSession(id)
+    return { status: 200, body: await hub.pageView(id) }
+  }
   if (action === "archive" && extra && length === 4) {
     return { status: 200, body: hub.archiveView(id, extra) }
   }

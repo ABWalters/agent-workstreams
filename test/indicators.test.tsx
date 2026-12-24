@@ -142,6 +142,21 @@ async function mountPage() {
   return dispose
 }
 
+describe("the page's bar", () => {
+  test("holds back, status, session and menu; the title stands alone", async () => {
+    const dispose = await mountPage()
+    const bar = q("header")
+    expect(bar?.querySelector('a[href="/"]')?.getAttribute("aria-label")).toBe("All workstreams")
+    expect(bar?.textContent).toContain("Waiting on you")
+    expect(bar?.querySelector("[data-session]")?.textContent).toBe("No session")
+    expect(bar?.querySelector('[aria-label="Snooze or archive"]')).not.toBeNull()
+    // Home has only Billing, which does not need you: nowhere to step.
+    expect(bar?.querySelectorAll("button[disabled]")).toHaveLength(2)
+    expect(q("h1")?.parentElement?.querySelector('a[href="/"]')).toBeNull()
+    dispose()
+  })
+})
+
 describe("the Activity dot", () => {
   test("shows the unread count, lists every workstream, and mark all seen clears it", async () => {
     const dispose = await mountPage()

@@ -1,0 +1,67 @@
+.work-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.work-halt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.work-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.work-line p {
+  margin: 2px 0 0;
+  font-size: inherit;
+  color: inherit;
+}
+.work-arc {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.work-hand {
+  stroke: var(--foreground);
+  stroke-dasharray: 14 100;
+  transform-origin: 9px 9px;
+}
+.work-row[data-stopped] .work-hand {
+  display: none;
+}
+.work-row[data-stopped] .work-arc {
+  stroke-dasharray: 3 4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work-hand {
+    animation: work-spin 2.8s linear infinite;
+  }
+}
+@keyframes work-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Neighbouring blocks join into one list; the last one closes it. */
+[data-work="joined"] {
+  margin-top: -2rem;
+}
+[data-work-last] {
+  border-bottom: 1px solid var(--border);
+}

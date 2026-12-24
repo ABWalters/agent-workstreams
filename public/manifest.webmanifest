@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Workstreams",
-  "short_name": "Workstreams",
+  "name": "Threadwrangler",
+  "short_name": "Threadwrangler",
   "description": "What your agents are doing, and what needs you.",
   "start_url": "/",
   "scope": "/",

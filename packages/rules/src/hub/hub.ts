@@ -1,5 +1,6 @@
 // The rules of the hub: what a workstream, page, block, notification and response may be, and
 // what happens when one changes. The MCP tools and the viewer are thin adapters over this class.
+
 import { createHash } from "node:crypto"
 import type { ReadRequest } from "@status-hub/contract"
 import {
@@ -20,20 +21,26 @@ import {
   type Notification,
   type NudgeView,
   needsYou,
+  type PageResponse,
   type QuestionState,
   type Resolution,
   type Response,
   type SentSend,
   type SessionSummary,
+  type Settings,
   type Stale,
+  type Stopped,
   sentSummary,
   storedAnswerKey,
   type Thread,
+  type ThreadAnswer,
   type ThreadStatus,
+  type TreeNode,
   type Turn,
   type Workstream,
   type WorkstreamView,
 } from "@status-hub/contract"
+import { TIDY_DEFAULTS } from "@status-hub/core"
 import { askFingerprint, currentFingerprint } from "@status-hub/pages/fingerprint"
 import {
   ADVICE,
@@ -44,12 +51,14 @@ import {
   pageSize,
 } from "@status-hub/pages/limits"
 import { BlockError, type Described, describeBlock } from "@status-hub/pages/mdx"
+import { covers, decisionsOn, messageFingerprint } from "@status-hub/pages/message"
+import { messageName } from "@status-hub/pages/message-text"
 import { turnOf } from "@status-hub/pages/turn"
 import {
   answerKeyNow,
   answerKeys,
   blockView,
-  instanceComments,
+  expectOf,
   isAnswer,
   leftKeys,
   liveEvents,
@@ -58,10 +67,12 @@ import {
   pendingOf,
   threadsOf,
 } from "@status-hub/pages/view"
+import { expectMinutes } from "@status-hub/pages/work"
 import { type CheckedBlock, checkBlock, nextRef, WriteRefused } from "@status-hub/pages/write"
 import { type AnswersRead, readAnswers } from "../answers.ts"
 import { BatchError, HubError, notFound } from "../errors.ts"
 import { chooseListener } from "../routing.ts"
+import { archivedThreads, threadAnswer, threadResolution } from "../threads.ts"
 import { ASSET_NAME } from "./assets.ts"
 import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
 import { inlineHtml } from "./html.ts"
@@ -79,6 +90,7 @@ import type {
   RootOf,
   SessionInfo,
   SessionInfoOf,
+  SessionProbe,
   WakeResult,
   Waker,
 } from "./ports.ts"
@@ -86,6 +98,7 @@ import { applyRead, carryRead, type PageText, pageChanges, readCounts } from "./
 import { settleBlock } from "./settle.ts"
 import { Shelf, TELL_MS } from "./shelf.ts"
 import { NUDGE_COOLDOWN_MINUTES, nudgeText, STALE_MINUTES, staleOf } from "./stale.ts"
+import { Tidy, type TidyPage } from "./tidy.ts"
 import { Reminders, type Unupdated, unupdatedSince } from "./upkeep.ts"
 
 // `batch` is set when a submission lands, is undone, or is sent to the session. `home` is false
@@ -120,6 +133,8 @@ export type HubOptions = {
   roots?: RootOf
   // Titles and directories of the main chats, for Home's session filter.
   sessionInfo?: SessionInfoOf
+  // Whether OpenCode still knows a session.
+  probe?: SessionProbe
   // Where the live subscriptions are kept (default: in memory).
   listening?: ListenerBook
   // Minutes without an agent write before a workstream is stale (default STALE_MINUTES).
@@ -127,9 +142,26 @@ export type HubOptions = {
   // Minutes between two nudges of one workstream (default NUDGE_COOLDOWN_MINUTES).
   nudgeCooldownMinutes?: number
   // What the user set in Settings; it wins over holdMs and staleMinutes above.
-  chosen?: () => { undoSeconds?: number; nudgeMinutes?: number }
+  chosen?: () => Partial<Settings>
   // How long after the user archives the agent is told (default TELL_MS).
   tellMs?: number
+}
+
+// What tidying reads when a setting is not chosen.
+const TIDY_SETTINGS: Settings = {
+  ...TIDY_DEFAULTS,
+  quietDays: [],
+  windows: [],
+  zone: "UTC",
+  zoneMode: "auto",
+  pauseUntil: null,
+  skipUntil: null,
+  after: "summary",
+  notify: { needs: false, finished: false },
+  nudgeMinutes: STALE_MINUTES,
+  undoSeconds: 5,
+  languages: [],
+  model: "",
 }
 
 const ACTIVE_STATES = ["active", "waiting", "blocked"] as const
@@ -167,10 +199,15 @@ export class Hub<D extends DeskPort = DeskPort> {
   private lastStamp = 0
   private readonly roots: RootOf
   private readonly sessionInfo: SessionInfoOf
+  private readonly probe: SessionProbe
+  // Sessions found to have ended. One that ended does not come back.
+  private readonly ended = new Set<string>()
   // Home's "start a workstream": the sessions to send to and the requests sent.
   readonly desk: D
   // The user's Snooze and Archive.
   readonly shelf: Shelf
+  // Archiving and nudging by itself.
+  readonly tidy: Tidy
 
   constructor(
     private readonly store: HubStore,
@@ -189,6 +226,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.now = options.now ?? (() => new Date())
     this.roots = options.roots ?? (async (session) => session)
     this.sessionInfo = options.sessionInfo ?? (async () => undefined)
+    this.probe = options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" }))
     this.shelf = new Shelf({
       store,
       now: this.now,
@@ -196,6 +234,15 @@ export class Hub<D extends DeskPort = DeskPort> {
       openQuestions: (page) => this.openQuestions(page),
       tell: (page, text) => this.tellAgent(page, text),
       changed: (id, quiet) => this.changed(id, undefined, undefined, true, quiet),
+    })
+    this.tidy = new Tidy({
+      store,
+      now: this.now,
+      rules: () => ({ ...TIDY_SETTINGS, ...this.chosen() }),
+      look: (id) => this.tidyLook(id),
+      sessionGone: (page) => this.sessionsGone(page),
+      nudge: (id) => this.nudge(id, undefined, true),
+      archive: (id, reason, undoable) => this.shelf.autoArchive(id, reason, undoable),
     })
     this.desk = desk({
       holdMs: () => this.holdMs,
@@ -446,7 +493,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const page = this.page(id)
     if (state === "waiting" && this.unanswered(id) === 0) {
       throw new HubError(
-        `${id} has no open question or action, so the user has nothing to do. Add an Ask, Asks or ActionRequired block (put_block), then set waiting. An open one already shows "Waiting on you".`,
+        `${id} has no open question or action, so the user has nothing to do. Add an Ask, Asks, ActionRequired or Message block (put_block), then set waiting. An open one already shows "Waiting on you".`,
       )
     }
     page.state = state
@@ -467,6 +514,12 @@ export class Hub<D extends DeskPort = DeskPort> {
   finish(id: string, summary?: string): Workstream {
     if (summary !== undefined) summaryLimit(summary)
     const page = this.page(id)
+    const working = page.blocks.filter((b) => b.kind === "WorkInProgress").map((b) => b.id)
+    if (working.length > 0) {
+      throw new HubError(
+        `${id} still shows work in progress (${working.join(", ")}). Replace each with its result or remove it, then finish.`,
+      )
+    }
     page.state = "finished"
     if (summary !== undefined) page.summary = summary.trim()
     this.place(page, this.prepareBlock(id, "finished", "<Finished />", { internal: true }))
@@ -521,6 +574,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const page = this.page(id)
     const prepared = this.prepareBlock(id, block, mdx)
     this.requireRoom(page, [prepared])
+    this.requireApproval(id, prepared)
     const at = this.stamp()
     const removed = this.settle(page, prepared, at)
     const revision = (page.revision ?? 0) + 1
@@ -578,6 +632,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       return this.prepareBlock(id, item.id, item.mdx)
     })
     this.requireRoom(page, prepared, reset)
+    for (const block of prepared) this.requireApproval(id, block)
     const at = this.stamp()
     const cleared = reset && page.blocks.length > 0
     // What a reset takes off, so a block it puts back unchanged keeps its revision.
@@ -596,7 +651,12 @@ export class Hub<D extends DeskPort = DeskPort> {
       if (block.source.trim() === "") continue
       const same = previous.get(block.block)
       const kept = same?.source === block.source ? same.ref : undefined
-      if (this.place(page, block, undefined, at, kept?.revision ?? revision, kept)) {
+      const placed = this.place(page, block, undefined, at, kept?.revision ?? revision, kept)
+      // A reset that rewords running work, or puts its result in, keeps when it started.
+      const ref = page.blocks.find((b) => b.id === block.block)
+      const restarted = block.kind === "WorkInProgress" && same?.ref.kind !== "WorkInProgress"
+      if (ref && same?.ref.started && !restarted) ref.started = same.ref.started
+      if (placed) {
         marked.push(block.block)
         if (!kept) changed = true
       }
@@ -684,6 +744,36 @@ export class Hub<D extends DeskPort = DeskPort> {
     page.blocks = rest
     this.touch(page)
     this.changed(id)
+  }
+
+  // The agent answers inside one comment thread.
+  replyToThread(id: string, thread: string, text: string): ThreadAnswer {
+    const page = this.page(id)
+    const at = this.stamp()
+    const stamp = { id: eventId(at), at: at.toISOString() }
+    const reply = threadAnswer(this.threadOn(page, thread), text, stamp)
+    const woke = this.shelf.replied(page)
+    if (woke) this.store.writePage(page)
+    this.store.appendEvent(id, reply)
+    this.wroteAgent(id)
+    this.changed(id, undefined, undefined, true, false, woke)
+    return reply
+  }
+
+  // The user resolves or reopens one thread. Nothing is sent: the agent sees it when it reads.
+  setThreadResolved(id: string, thread: string, resolved: boolean): Resolution {
+    const page = this.page(id)
+    const at = this.stamp()
+    const stamp = { id: eventId(at), at: at.toISOString() }
+    const resolution = threadResolution(this.threadOn(page, thread), resolved, stamp)
+    this.store.appendEvent(id, resolution)
+    this.changed(id)
+    return resolution
+  }
+
+  private threadOn(page: Page, thread: string) {
+    const events = this.store.readEvents(page.id)
+    return { workstream: page.id, blocks: page.blocks, events, thread }
   }
 
   // Marks the comment threads on one block (or every block) resolved. Comments made later stay open.
@@ -853,7 +943,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const events = liveEvents(page.blocks, this.store.readEvents(id))
     const checked = checkBatch(
       rawItems,
-      (block) => this.shapeOf(id, block),
+      (block) => this.shapeOf(page, block, events),
       answerKeys(events),
       leftKeys(events),
     )
@@ -1014,7 +1104,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       page.updatedAt,
       ...this.store
         .readEvents(id)
-        .filter((e) => e.type === "notification" || e.type === "state" || e.type === "resolve")
+        .filter((e) => isAgentWrite(e))
         .map((e) => e.at),
     ].map((at) => Date.parse(at))
     for (const batch of this.store.readBatches(id)) {
@@ -1310,7 +1400,44 @@ export class Hub<D extends DeskPort = DeskPort> {
         this.settleAnswered(workstream, new Set(found.map((r) => r.block)))
       }
     }
-    return { responses: found, cursor: found.at(-1)?.id ?? opts.since ?? null }
+    const responses = found.map((r) =>
+      r.decision === "approve" ? { ...r, current: this.stillDraft(r) } : r,
+    )
+    return { responses, cursor: found.at(-1)?.id ?? opts.since ?? null }
+  }
+
+  // Whether the block still holds the draft that was approved, or the approved text itself.
+  private stillDraft(r: Response): boolean {
+    // A block removed and added again is a new instance: earlier approvals are not its own.
+    const ref = this.page(r.workstream).blocks.find((block) => block.id === r.block)
+    if (!ref || r.at < (ref.since ?? "")) return false
+    const interactive = describeBlock(ref.id, this.readBlock(r.workstream, ref.id), {
+      internal: true,
+    }).interactive
+    return interactive?.type === "message" && covers(r, messageFingerprint(interactive))
+  }
+
+  // `sent=` is a claim about one approved text: refused unless the user approved exactly it.
+  private requireApproval(id: string, block: Prepared): void {
+    const message = block.interactive
+    if (message?.type !== "message" || !message.sent) return
+    const now = this.now().toISOString()
+    const held = new Set(
+      this.store
+        .readBatches(id)
+        .filter((b) => b.state === "held" && b.holdUntil > now)
+        .map((b) => b.id),
+    )
+    const print = messageFingerprint(message)
+    const events = liveEvents(this.page(id).blocks, this.store.readEvents(id))
+    const approved = decisionsOn(events, block.block).some(
+      (r) => r.approved === print && !held.has(r.batch),
+    )
+    if (!approved) {
+      throw new HubError(
+        `block "${block.block}" cannot be marked sent: the user has not approved this exact text and recipient. Write the approved message from get_responses, or leave out sent= and wait for approval.`,
+      )
+    }
   }
 
   // The agent has read these blocks' responses: each clearly answered question becomes a
@@ -1395,7 +1522,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   // subscribed listener hears an `answers` event of kind nudge, else the holder or owner session is
   // woken directly. A repeat with the same `clientId` returns the nudge already made; a second
   // nudge within the cooldown is refused (429). The result says what became of it.
-  async nudge(id: string, clientId?: string): Promise<NudgeView> {
+  async nudge(id: string, clientId?: string, auto = false): Promise<NudgeView> {
     if (clientId !== undefined) {
       if (!isBatchId(clientId)) throw new HubError(`"${clientId}" is not a nudge id (a ULID)`)
       const known = this.getBatch(clientId)
@@ -1415,7 +1542,15 @@ export class Hub<D extends DeskPort = DeskPort> {
       throw new HubError(`${id} was nudged at ${last?.at}; wait until ${last?.retryAt}`, 429)
     }
     const stored = this.store.readEvents(id)
-    const stale = this.staleFor(page, stored, this.turnFor(page, liveEvents(page.blocks, stored)))
+    const quiet = this.stoppedFor(page, stored)
+    const stale =
+      this.staleFor(page, stored, this.turnFor(page, liveEvents(page.blocks, stored))) ??
+      (quiet
+        ? {
+            since: quiet.at,
+            minutes: Math.floor((this.now().getTime() - Date.parse(quiet.at)) / 60_000),
+          }
+        : null)
     if (!stale) throw new HubError(`${id} is not idle: the agent wrote to it recently`, 409)
     const at = this.stamp()
     const batchId = clientId ?? eventId(at)
@@ -1430,10 +1565,10 @@ export class Hub<D extends DeskPort = DeskPort> {
         holdUntil: at.toISOString(),
         state: "held",
         items: 0,
-        prompt: nudgeText(page.title, id, stale.minutes),
+        prompt: nudgeText(page.title, id, stale.minutes, auto),
         wake: null,
         responses: [],
-        nudge: { idleMinutes: stale.minutes },
+        nudge: { idleMinutes: stale.minutes, ...(auto ? { auto: true as const } : {}) },
       })
       await this.send(id, batchId)
     } finally {
@@ -1444,20 +1579,74 @@ export class Hub<D extends DeskPort = DeskPort> {
     return nudgeViewOf(done, this.nudgeCooldownMs, NO_LISTENER)
   }
 
+  private tidyLook(id: string): TidyPage {
+    const page = this.page(id)
+    const events = this.store.readEvents(id)
+    const batches = this.store.readBatches(id)
+    const turn = this.turnFor(page, liveEvents(page.blocks, events))
+    const kind = displayStatus(page.state, turn).kind
+    const failedSend = batches.some((b) => !b.nudge && b.state === "undelivered")
+    return {
+      page,
+      batches,
+      withAgent: kind === "agent",
+      waitingOnUser:
+        kind === "needs" || kind === "blocked" || failedSend || this.unanswered(id) > 0,
+      lastAgentWrite: this.lastAgentWrite(page, events),
+      unread: (() => {
+        const counts = readCounts(this.pageText(page), this.store.loadReads(id))
+        return !counts.opened || counts.fresh + counts.updated > 0
+      })(),
+    }
+  }
+
+  // True when the owner, and the holder if there is another, are both known to have ended.
+  private async sessionsGone(page: Page): Promise<boolean> {
+    const sessions = [...new Set([page.owner, page.holder?.session])].filter((s) => s != null)
+    for (const session of sessions) {
+      if ((await this.probe(session)).status !== "gone") return false
+    }
+    return sessions.length > 0
+  }
+
   private nudgesFor(id: string): NudgeView[] {
     return nudgesOf(this.store.readBatches(id), this.nudgeCooldownMs, NO_LISTENER)
   }
 
   // The agent's newest write to a page: a block, a state change, a note or a resolution.
-  private staleFor(page: Page, events: HubEvent[], turn: Turn): Stale | null {
-    const lastAgentWrite = [
-      page.updatedAt,
-      ...events
-        .filter((e) => e.type === "notification" || e.type === "state" || e.type === "resolve")
-        .map((e) => e.at),
-    ]
+  private lastAgentWrite(page: Page, events: HubEvent[]): string {
+    return [page.updatedAt, ...events.filter((e) => isAgentWrite(e)).map((e) => e.at)]
       .sort()
       .at(-1) as string
+  }
+
+  // Work on the page that may no longer be running: its session has ended, or the agent has written
+  // nothing for the stale limit, or for the longest `expect` if that is longer.
+  private stoppedFor(page: Page, events: HubEvent[]): Stopped | null {
+    const work = page.blocks.filter((b) => b.kind === "WorkInProgress")
+    if (work.length === 0 || page.archived || page.snoozed || page.state === "finished") return null
+    const session = page.holder?.session ?? page.owner
+    const last = this.lastAgentWrite(page, events)
+    if (session && this.ended.has(session)) return { why: "ended", at: last }
+    const expected = work.map((ref) => {
+      const { tree } = describeBlock(ref.id, this.readBlock(page.id, ref.id), { internal: true })
+      return (expectMinutes(expectOf(tree).expect) ?? 0) * 60_000
+    })
+    const limit = Math.max(this.staleMs, ...expected)
+    return this.now().getTime() - Date.parse(last) >= limit ? { why: "quiet", at: last } : null
+  }
+
+  // Asks OpenCode whether the session behind the page's running work still exists.
+  async checkSession(id: string): Promise<void> {
+    const page = this.page(id)
+    if (!page.blocks.some((b) => b.kind === "WorkInProgress")) return
+    const session = page.holder?.session ?? page.owner
+    if (!session || this.ended.has(session)) return
+    if ((await this.probe(session)).status === "gone") this.ended.add(session)
+  }
+
+  private staleFor(page: Page, events: HubEvent[], turn: Turn): Stale | null {
+    const lastAgentWrite = this.lastAgentWrite(page, events)
     return staleOf({
       state: page.state,
       archived: page.archived !== undefined || page.snoozed !== undefined,
@@ -1489,8 +1678,16 @@ export class Hub<D extends DeskPort = DeskPort> {
       sends: this.sendsOf(id),
       holder: page.holder ?? null,
       stale: this.staleFor(page, stored, this.turnFor(page, events)),
+      stopped: this.stoppedFor(page, stored),
       nudges: this.nudgesFor(id),
     }
+  }
+
+  // The view plus the owning session, which takes a question to OpenCode (cached).
+  async pageView(id: string): Promise<PageResponse> {
+    const view = this.view(id)
+    const { owner } = view.workstream
+    return { ...view, session: owner ? ((await this.desk.session?.(owner)) ?? null) : null }
   }
 
   block(id: string, block: string): BlockView {
@@ -1695,13 +1892,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         id: ref.id,
         kind: ref.kind,
         mdx: this.readBlock(page.id, ref.id),
-        comments: instanceComments(ref, events).map((c) => ({
-          id: c.id,
-          at: c.at,
-          text: c.text ?? "",
-          ...(c.quote ? { quote: c.quote } : {}),
-          ...(c.anchor ? { anchor: c.anchor } : {}),
-        })),
+        comments: archivedThreads(ref, events),
       })),
     }
     this.store.writeArchive(page.id, archive)
@@ -1726,11 +1917,13 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   // The block's interactive part and steps; undefined when the page has no such block.
-  private shapeOf(id: string, block: string): BlockShape | undefined {
-    const mdx = this.store.readBlock(id, block)
+  private shapeOf(page: Page, block: string, events: HubEvent[]): BlockShape | undefined {
+    const mdx = this.store.readBlock(page.id, block)
     if (mdx === undefined) return undefined
     const { interactive, steps } = describeBlock(block, mdx, { internal: true })
-    return { interactive, steps }
+    const ref = page.blocks.find((b) => b.id === block)
+    const threads = new Set(ref ? threadsOf(ref, events).map((t) => t.id) : [])
+    return { interactive, steps, threads }
   }
 
   private blockView(page: Page, ref: BlockRef, events: HubEvent[]): BlockView {
@@ -1768,6 +1961,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         )
         if (open) return open.question
       } else {
+        if (interactive.type === "message") return messageName(interactive)
         return interactive.type === "ask" ? interactive.question : interactive.label
       }
     }
@@ -1788,8 +1982,8 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   // What the user has open here, one entry per question or action. A reworded one gets a new key.
-  // Every open question and action, in page order, with its words.
-  waiting(id: string): { key: string; action: boolean; text: string }[] {
+  // Every open question, action and message, in page order, with its words.
+  waiting(id: string): { key: string; action: boolean; message?: boolean; text: string }[] {
     const page = this.page(id)
     const answered = this.answeredKeys(page)
     return page.blocks.flatMap((b) => {
@@ -1802,12 +1996,19 @@ export class Hub<D extends DeskPort = DeskPort> {
           : [
               {
                 id: undefined,
-                text: interactive.type === "action" ? interactive.label : interactive.question,
+                text:
+                  interactive.type === "action"
+                    ? interactive.label
+                    : interactive.type === "message"
+                      ? messageName(interactive)
+                      : interactive.question,
               },
             ]
-      return items
-        .map(({ id: q, text }) => ({ key: answerKeyNow(b.id, q, interactive), action, text }))
-        .filter((w) => !answered.has(w.key))
+      return items.flatMap(({ id: q, text }) => {
+        const key = answerKeyNow(b.id, q, interactive)
+        if (interactive.type === "message") return [{ key, action, message: true, text }]
+        return answered.has(key) ? [] : [{ key, action, text }]
+      })
     })
   }
 
@@ -1841,6 +2042,12 @@ type Prepared = {
   warnings: string[]
 }
 
+// What an agent writes besides blocks; the user's own resolve is not one of them.
+function isAgentWrite(e: HubEvent): boolean {
+  if (e.type === "resolve") return e.by !== "user"
+  return e.type === "notification" || e.type === "state" || e.type === "thread-reply"
+}
+
 // Throws the limit's message as a 400 when there is one.
 function limited(problem: string | null): void {
   if (problem) throw new HubError(problem)
@@ -1856,7 +2063,7 @@ function summaryOf(archive: Archive): ArchiveSummary {
 }
 
 function toWorkstream(page: Page): Workstream {
-  const { blocks: _blocks, revision: _revision, ...rest } = page
+  const { blocks: _blocks, revision: _revision, kept: _kept, ...rest } = page
   return rest
 }
 
@@ -1873,6 +2080,17 @@ function responseOf(workstream: string, batch: string, at: Date, item: CheckedIt
   if (item.kind === "reply") return { ...base, block: null, text: item.text, ...images }
   if (item.kind === "done") return { ...base, block: item.block, fingerprint: item.fingerprint }
   if (item.kind === "leave") return { ...base, block: item.block, step: item.step }
+  if (item.kind === "message")
+    return {
+      ...base,
+      block: item.block,
+      decision: item.decision,
+      fingerprint: item.fingerprint,
+      ...(item.text ? { text: item.text } : {}),
+      ...(item.message
+        ? { message: item.message, approved: item.approved, edited: item.edited }
+        : {}),
+    }
   if (item.kind === "comment")
     return {
       ...base,
@@ -1881,6 +2099,7 @@ function responseOf(workstream: string, batch: string, at: Date, item: CheckedIt
       ...images,
       quote: item.quote,
       ...(item.anchor ? { anchor: item.anchor } : {}),
+      ...(item.thread ? { thread: item.thread } : {}),
     }
   return {
     ...base,
@@ -1914,7 +2133,7 @@ function withRoute(prompt: string, line: string): string {
 // The wake prompt for one batch: every item in order, then where to read the rest.
 function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string {
   const lines = [
-    `Workstreams: ${items.length} ${items.length === 1 ? "response" : "responses"} on "${page.title}" (${page.id}), batch ${batchId}.`,
+    `Threadwrangler: ${items.length} ${items.length === 1 ? "response" : "responses"} on "${page.title}" (${page.id}), batch ${batchId}.`,
     ...items.map((item, i) => `${i + 1}. ${item.line}`),
     ...(items.some((i) => "images" in i && i.images?.length)
       ? [`Read a picture with get_asset(workstream "${page.id}", asset <name>).`]

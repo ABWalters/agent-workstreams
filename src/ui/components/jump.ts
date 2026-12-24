@@ -1,6 +1,7 @@
 // Jumping to a block of the page, for the Needs-you sliver and the bottom bar.
 import { ASK_SELECT } from "../ask-selection.ts"
 import { REVEAL } from "../sent.ts"
+import { OPEN_REMOVED } from "./RemovedLine.tsx"
 
 const FOCUSABLE = 'button, input, textarea, select, [href], [tabindex]:not([tabindex="-1"])'
 const GLOW_MS = 1600
@@ -29,4 +30,15 @@ export function jumpToBlock(id: string, question?: string): boolean {
     ;(first ?? el.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true })
   }
   return true
+}
+
+// Puts a change at the top: a block, or the line standing for a removed one. `open` also opens that
+// line and scrolls to the block's row in it.
+export function showChange(id: string, open = false): void {
+  document.dispatchEvent(new CustomEvent(REVEAL, { detail: id }))
+  if (open) document.dispatchEvent(new CustomEvent(OPEN_REMOVED, { detail: id }))
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  const row = open ? document.querySelector<HTMLElement>(`[data-removed="${id}"]`) : null
+  const el = row ?? document.querySelector<HTMLElement>(`[data-change~="${id}"]`)
+  el?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" })
 }

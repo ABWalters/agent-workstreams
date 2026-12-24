@@ -3,8 +3,9 @@
 // question. When nothing else needs you it says so and offers Back to Home. Used under the reply
 // box, on the Sent card after a send, and in the D1 panel.
 
-import { type NextWorkstream, nextHref } from "@status-hub/core"
+import type { NextWorkstream } from "@status-hub/core"
 import { Show } from "solid-js"
+import { homeHref, pageHref } from "../panel.ts"
 import { Icon } from "./ui.tsx"
 
 export function NextPrompt(props: {
@@ -30,14 +31,14 @@ function NextAction(props: { next: NextWorkstream }) {
   const plural = () => (props.next.needs === 1 ? "needs" : "need")
   return (
     <a
-      href={nextHref(props.next)}
+      href={pageHref(props.next.id)}
       title="Next (Shift+N)"
       aria-label={`Next: ${props.next.title}, ${props.next.needs} ${plural()} you`}
       class="flex min-h-11 w-full items-center gap-3 rounded-lg bg-agent px-4 py-2.5 text-agent-foreground no-underline transition-opacity hover:opacity-90"
     >
       <Show when={props.next.needs > 0}>
         <span
-          class="inline-flex min-w-7 shrink-0 items-center justify-center rounded-pill bg-agent-foreground px-2 py-0.5 text-caption font-semibold tabular-nums text-agent-ink"
+          class="inline-flex min-w-7 shrink-0 items-center justify-center rounded-pill bg-agent-foreground px-2 py-0.5 text-caption font-semibold tabular-nums text-agent"
           aria-hidden="true"
         >
           {props.next.needs}
@@ -67,7 +68,7 @@ function AllClear() {
         <span class="text-muted-foreground">Nothing else needs you.</span>
       </p>
       <a
-        href="/"
+        href={homeHref()}
         class="inline-flex min-h-11 items-center rounded-pill border border-border-strong bg-secondary px-4 text-ui font-semibold text-secondary-foreground no-underline hover:bg-accent"
       >
         Back to Home

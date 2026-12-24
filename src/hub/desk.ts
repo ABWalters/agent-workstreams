@@ -2,8 +2,14 @@
 // hub owns one and passes it the facts it needs (who owns and holds the pages); the HTTP layer
 // calls it directly.
 import { existsSync } from "node:fs"
-import { join } from "node:path"
-import type { Holder, KnownSession, RequestView, SessionsResponse } from "@status-hub/contract"
+import { basename, join } from "node:path"
+import type {
+  Holder,
+  KnownSession,
+  PageSession,
+  RequestView,
+  SessionsResponse,
+} from "@status-hub/contract"
 import { IMAGE_NAME, imageList } from "@status-hub/contract"
 import { type DeskDeps, HubError, storeUpload } from "@status-hub/rules"
 import { saveTo } from "./assets.ts"
@@ -63,6 +69,18 @@ export class Desk {
     return { sessions: known, lastUsed }
   }
 
+  // The session a page's answers go to, as the page header names it.
+  async session(owner: string): Promise<PageSession> {
+    const id = await this.rootOf(owner)
+    const probe = await this.book.info(id)
+    return {
+      id,
+      title: probe.title || `session ${id.slice(-6)}`,
+      project: probe.directory ? basename(probe.directory) : "",
+      status: probe.status,
+    }
+  }
+
   private async known(): Promise<KnownSession[]> {
     const candidates = new Map<string, { workstreams: number }>()
     const add = async (session: string, workstreams = 0) => {
@@ -89,6 +107,13 @@ export class Desk {
         lastSeen: seen.get(id) ?? null,
       })),
     )
+  }
+
+  // The main chat a session belongs to, as the picker would list it, or undefined.
+  async knownSession(id: string): Promise<KnownSession | undefined> {
+    const known = await this.known()
+    const root = await this.rootOf(id)
+    return known.find((s) => s.id === root)
   }
 
   async submit(input: Record<string, unknown>): Promise<RequestRecord> {
