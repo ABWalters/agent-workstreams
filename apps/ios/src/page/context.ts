@@ -1,6 +1,7 @@
 // What every drawn node needs from the page around it.
 import type { PageController, PageSnapshot } from "@status-hub/core"
 import { createContext, useContext } from "react"
+import type { ViewInstance } from "react-native"
 
 export type PageContext = {
   page: PageController
@@ -11,6 +12,8 @@ export type PageContext = {
   asset: (name: string) => string
   // Opens the hub's web page, which draws everything.
   web: () => void
+  // What the comment box should stay above.
+  reveal: (target: ViewInstance) => void
 }
 
 export const Page = createContext<PageContext | null>(null)

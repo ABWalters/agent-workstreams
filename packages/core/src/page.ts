@@ -9,13 +9,15 @@ import {
   type SentSend,
 } from "@status-hub/contract"
 import { attentionItems, undeliveredBlocks } from "./attention.ts"
+import { commentKey, type Place } from "./comments.ts"
 import { countsOf } from "./draft-batch.ts"
-import type { MessageDraft, Stored } from "./draft-shapes.ts"
+import type { Compose, MessageDraft, Stored } from "./draft-shapes.ts"
 import { coalesce, connectLive } from "./live.ts"
 import type { NextWorkstream } from "./next.ts"
 import { createOpening } from "./opening.ts"
 import { withAnswered, withOutgoing } from "./outgoing.ts"
 import { answerDrafts } from "./page-commands.ts"
+import { createPageComments } from "./page-comments.ts"
 import { pageState } from "./page-state.ts"
 import type { Ports } from "./ports.ts"
 import type { Reply } from "./reply.ts"
@@ -36,6 +38,8 @@ export type PageSnapshot = {
   // What the hub refused of the last send: by block, and what names no block.
   problems: { blocks: Record<string, string>; general: string[] }
   jump: Jump | null
+  // The discussion being read, on a block or a piece of it.
+  open: Place | null
 }
 
 const NO_PROBLEMS = { blocks: {}, general: [] }
@@ -61,6 +65,8 @@ export function createPage(options: {
   let said = ""
   let started = false
 
+  let comments: ReturnType<typeof createPageComments> | undefined
+
   const derive = (): PageSnapshot => {
     const sends = withOutgoing(view?.sends ?? [], reply.sender.getSnapshot())
     const blocks = withAnswered(view?.blocks ?? [], sends)
@@ -78,6 +84,7 @@ export function createPage(options: {
       drafts: drafts.getSnapshot(),
       problems: rejected ? problems : NO_PROBLEMS,
       jump,
+      open: comments?.open() ?? null,
     }
   }
   const store = createStore<PageSnapshot>(derive())
@@ -113,7 +120,19 @@ export function createPage(options: {
   const render = () => {
     store.set(derive())
     tell()
+    if (started) comments?.tell()
   }
+  comments = createPageComments({
+    drafts,
+    blocks: () => store.getSnapshot().blocks,
+    finished: () => view?.workstream.state === "finished",
+    box: (box) => reply.receive({ v: 1, id: "page", type: "comment.box", payload: { box } }),
+    changed: (block) => {
+      if (block) jump = { block, n: (jump?.n ?? 0) + 1 }
+      render()
+    },
+  })
+  const own = comments
 
   async function read() {
     const n = ++reads
@@ -138,6 +157,7 @@ export function createPage(options: {
 
   // The composer asks for the page's drafts and tells it what was sent, as it does a web page.
   const hear = (command: PageCommand) => {
+    if (own.hear(command)) return
     if (command.type === "answer") {
       const first = asked()[0]
       if (!first) return
@@ -162,16 +182,24 @@ export function createPage(options: {
     getSnapshot: store.getSnapshot,
     subscribe: store.subscribe,
     opening,
+    comments: own,
+    resolve(thread: string, resolved: boolean) {
+      return ports.transport.resolveThread(workstream, thread, resolved).then(() => read())
+    },
     // Reads the page and keeps it current. Returns the stop.
     start() {
       started = true
       said = ""
+      own.reset()
       opening.begin()
       reply.attachPage(hear, () => {})
       let held = drafts.getSnapshot()
       const offDrafts = drafts.subscribe(() => {
         const now = drafts.getSnapshot()
-        const changed = PAGE_DRAFTS.some((k) => now[k] !== held[k])
+        // The box's words change with every key; only another box is drawn anew.
+        const box = (c: Compose | null) => (c ? commentKey(c) : "")
+        const changed =
+          PAGE_DRAFTS.some((k) => now[k] !== held[k]) || box(now.compose) !== box(held.compose)
         held = now
         if (changed) render()
       })

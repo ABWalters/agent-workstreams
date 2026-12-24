@@ -115,6 +115,12 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
     },
     // A lost call only leaves the mark where it was.
     // False when the hub did not take it, so the change is still unread there.
+    // Resolves or reopens one comment thread. Nothing is sent to the agent.
+    async resolveThread(workstream: string, thread: string, resolved: boolean) {
+      const path = `/api/workstreams/${part(workstream)}/threads/${part(thread)}`
+      const res = await send(path, "POST", { resolved })
+      if (!res.ok) throw new Error(`resolve: ${res.status}`)
+    },
     postReads: (workstream: string, request: ReadRequest): Promise<boolean> =>
       send(`/api/workstreams/${part(workstream)}/reads`, "POST", request).then(
         (res) => res.ok,

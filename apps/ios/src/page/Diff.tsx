@@ -1,15 +1,22 @@
 // A unified diff: one section per file with its counts, shut when large, paired lines with word
 // marks.
-import type { DiffFileView, DiffRowView, PageNode } from "@status-hub/contract"
+import {
+  type DiffFileView,
+  type DiffRowView,
+  diffAnchor,
+  type PageNode,
+} from "@status-hub/contract"
 import { type DiffRun, diffMarks, diffStartsOpen, lineText } from "@status-hub/core"
 import { useState } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
-import { styles as code, Frame, Toks } from "./Code.tsx"
+import { styles as code, Frame, LineNumber, Toks } from "./Code.tsx"
+import { useNotes } from "./notes-context.ts"
 import { mono, type } from "./text.ts"
 
 export function DiffBlock({ node }: { node: Extract<PageNode, { type: "diffBlock" }> }) {
+  const notes = useNotes()
   const adds = node.files.reduce((n, f) => n + f.adds, 0)
   const dels = node.files.reduce((n, f) => n + f.dels, 0)
   const count = `${node.files.length} ${node.files.length === 1 ? "file" : "files"}`
@@ -20,7 +27,12 @@ export function DiffBlock({ node }: { node: Extract<PageNode, { type: "diffBlock
       copy={() => node.files.map(plain).join("\n")}
     >
       {node.files.map((file) => (
-        <File key={file.path} file={file} start={diffStartsOpen(file, node.fold, node.n)} />
+        <File
+          key={file.path}
+          file={file}
+          n={node.n}
+          start={diffStartsOpen(file, node.fold, node.n, notes?.commented)}
+        />
       ))}
     </Frame>
   )
@@ -35,7 +47,7 @@ const plain = (file: DiffFileView) =>
     ...file.hunks.flatMap((h) => [h.header, ...h.rows.map((r) => SIGN[r.k] + lineText(r.x))]),
   ].join("\n")
 
-function File({ file, start }: { file: DiffFileView; start: boolean }) {
+function File({ file, n, start }: { file: DiffFileView; n: number; start: boolean }) {
   const [open, setOpen] = useState(start)
   const tag = file.status === "renamed" ? `renamed from ${file.oldPath}` : file.status
   return (
@@ -64,7 +76,12 @@ function File({ file, start }: { file: DiffFileView; start: boolean }) {
                   {file.hunks.length > 1 && <Text style={styles.hunk}>{hunk.header}</Text>}
                   {hunk.rows.map((row, i) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: a hunk's rows keep their order
-                    <Row key={i} row={row} parts={marks.get(row)} />
+                    <Row
+                      key={i}
+                      row={row}
+                      parts={marks.get(row)}
+                      anchor={diffAnchor(n, file.path, row.k === "d" ? -(row.o ?? 0) : row.n)}
+                    />
                   ))}
                 </View>
               )
@@ -77,12 +94,24 @@ function File({ file, start }: { file: DiffFileView; start: boolean }) {
   )
 }
 
-function Row({ row, parts }: { row: DiffRowView; parts: DiffRun[] | undefined }) {
+function Row(props: { row: DiffRowView; parts: DiffRun[] | undefined; anchor: string }) {
+  const { row, parts } = props
+  const notes = useNotes()
   const back = row.k === "a" ? styles.add : row.k === "d" ? styles.del : null
   const no = row.k === "d" ? row.o : row.n
   return (
-    <View style={[code.row, back]}>
-      <Text style={[code.gutter, type.muted]}>{row.k === "m" ? "" : no}</Text>
+    <View style={[code.row, back, notes?.commented.has(props.anchor) && code.commented]}>
+      {row.k === "m" ? (
+        <Text style={code.gutter} />
+      ) : (
+        <LineNumber
+          anchor={props.anchor}
+          text={lineText(row.x)}
+          label={`Comment on ${row.k === "d" ? "removed" : "new"} line ${no}`}
+        >
+          {no}
+        </LineNumber>
+      )}
       <Text style={[styles.sign, type.muted]}>{SIGN[row.k]}</Text>
       <Text selectable style={[code.code, row.k === "m" && [type.muted, code.comment]]}>
         {parts ? (

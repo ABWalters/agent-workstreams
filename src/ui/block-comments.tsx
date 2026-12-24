@@ -3,7 +3,14 @@
 
 import type { BlockView, Thread, TreeNode } from "@status-hub/contract"
 import { partKey, partWord } from "@status-hub/contract"
-import { type BlockPart, commentTap, type Place, typedIn } from "@status-hub/core"
+import {
+  type BlockPart,
+  blockNotes,
+  commentedAnchors,
+  commentTap,
+  type Place,
+  typedIn,
+} from "@status-hub/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { resolveThread } from "./api.ts"
 import { CommentPopover } from "./components/CommentPopover.tsx"
@@ -56,26 +63,11 @@ export function createBlockComments(
     return at?.block === props.block.id ? { block: at.block, anchor: at.anchor } : null
   })
   const pending = () => props.drafts.commentsFor(props.block.id)
-  // The code and diff lines that already have a comment: a draft, or a thread still open.
-  const commented = () =>
-    new Set([
-      ...pending().flatMap((c) => (c.anchor ? [c.anchor] : [])),
-      ...props.block.threads.flatMap((t) =>
-        t.anchor && t.status !== "resolved" ? [t.anchor] : [],
-      ),
-      ...(compose()?.block === props.block.id && compose()?.anchor
-        ? [compose()?.anchor as string]
-        : []),
-    ])
-  const stale = (at: string) => props.block.changed !== null && at < props.block.changed
-
-  const keys = createMemo(() => new Set([...parts().values()].map((p) => partKey(p.anchor))))
-  // Where a comment shows: under its piece, or (null) under the block, which also takes the ones
-  // whose piece is gone or may no longer be the same after a change.
-  const place = (anchor: string | undefined, old = false) => {
-    const key = partKey(anchor)
-    return !old && key && keys().has(key) ? key : null
-  }
+  // The code and diff lines that already have a comment.
+  const commented = () => commentedAnchors(props.block, pending(), compose())
+  const layout = createMemo(() => blockNotes(props.block, pending(), parts().values()))
+  const stale = (at: string) => layout().stale(at)
+  const place = (anchor: string | undefined, old = false) => layout().place(anchor, old)
 
   // The quoted text stays highlighted while its comment box is open.
   createEffect(() => {
@@ -157,13 +149,7 @@ export function createBlockComments(
     quoteInReply(props.drafts, s.quote)
   }
 
-  const discussed = (at: Place) => {
-    const key = place(at.anchor)
-    return (
-      pending().some((c) => place(c.anchor, stale(c.at)) === key) ||
-      props.block.threads.some((t) => place(t.anchor, t.status === "outdated") === key)
-    )
-  }
+  const discussed = (at: Place) => layout().discussed(at.anchor)
   const dismiss = () => {
     if (compose()) props.drafts.cancelCompose()
     props.ui.setOpen(null)
@@ -271,17 +257,11 @@ export function createBlockComments(
   )
 
   // What is at one place: its threads, then pending comments that start a thread of their own.
-  const at = (key: string | null) => {
-    const threads = () =>
-      props.block.threads.filter((t) => place(t.anchor, t.status === "outdated") === key)
-    const known = () => new Set(props.block.threads.map((t) => t.id))
-    const fresh = () =>
-      pending().filter(
-        (c) => (!c.thread || !known().has(c.thread)) && place(c.anchor, stale(c.at)) === key,
-      )
-    return { threads, fresh }
-  }
-  const repliesTo = (t: Thread) => pending().filter((c) => c.thread === t.id)
+  const at = (key: string | null) => ({
+    threads: () => layout().threadsAt(key),
+    fresh: () => layout().freshAt(key),
+  })
+  const repliesTo = (t: Thread) => layout().repliesTo(t)
 
   const popover = () => {
     const key = () => place(shown()?.anchor)

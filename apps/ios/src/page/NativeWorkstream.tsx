@@ -4,7 +4,14 @@ import { assetsUrl, createPage, dropNoticeText, nextWorkstream } from "@status-h
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native"
+import {
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  View,
+  type ViewInstance,
+} from "react-native"
 import { useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
@@ -90,12 +97,40 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
   const typing = !!shown?.hidden && !box
   const open = !!box || (!!shown && !shown.hidden)
   const bottom = pageBottom({ composer: open ? height : null, keyboard, safe: insets.bottom })
+  // What was tapped stays above the comment box, once the box and the keyboard are up.
+  const frame = useRef<ViewInstance>(null)
+  const tapped = useRef<ViewInstance | null>(null)
+  const offset = useRef(0)
+  const reveal = useCallback((target: ViewInstance) => {
+    tapped.current = target
+  }, [])
+  const boxKey = box?.key
+  useEffect(() => {
+    if (!boxKey || bottom === 0) return
+    const later = setTimeout(() => {
+      tapped.current?.measureInWindow((_x, y, _w, height) => {
+        frame.current?.measureInWindow((_fx, top, _fw, tall) => {
+          const over = y + height - (top + tall - 8)
+          if (over > 0) scroll.current?.scrollTo({ y: offset.current + over, animated: true })
+        })
+      })
+    }, 350)
+    return () => clearTimeout(later)
+  }, [boxKey, bottom])
   return (
-    <Page.Provider value={{ page, snapshot, link, asset, web: onWeb }}>
+    <Page.Provider value={{ page, snapshot, link, asset, web: onWeb, reveal }}>
       <View style={styles.page}>
-        <View style={[styles.page, { marginBottom: typing ? 0 : bottom }]}>
+        <View
+          ref={frame}
+          collapsable={false}
+          style={[styles.page, { marginBottom: typing ? 0 : bottom }]}
+        >
           <ScrollView
             ref={scroll}
+            scrollEventThrottle={32}
+            onScroll={(e) => {
+              offset.current = e.nativeEvent.contentOffset.y
+            }}
             onScrollBeginDrag={() => {
               wanted.current = null
             }}
