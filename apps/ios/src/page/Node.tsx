@@ -25,9 +25,11 @@ export function Nodes({ nodes, draw }: { nodes: TreeNode[]; draw: Draw }) {
   return runs.map((run, i) => {
     const first = run[0] as TreeNode
     if (!isInline(first)) {
+      // biome-ignore lint/suspicious/noArrayIndexKey: the tree is fixed for each version
       return <Node key={i} node={first} draw={draw} />
     }
     if (run.every((n) => n.type === "text" && !String(n.value).trim())) return null
+    // biome-ignore lint/suspicious/noArrayIndexKey: as above
     return <Line key={i} nodes={run} />
   })
 }
@@ -76,6 +78,7 @@ function Node({ node, draw }: { node: TreeNode; draw: Draw }): ReactNode {
       return (
         <View style={styles.footnotes}>
           {n.children.map((item, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: footnotes keep their order
             <View key={i} style={styles.item}>
               <T style={[type.small, type.muted, styles.marker]}>{i + 1}.</T>
               <View style={styles.grow}>

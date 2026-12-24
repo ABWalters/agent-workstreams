@@ -29,6 +29,7 @@ const INLINE = new Set<string>([
 ])
 
 export function Inline({ nodes }: { nodes: TreeNode[] }): ReactNode {
+  // biome-ignore lint/suspicious/noArrayIndexKey: the tree never changes under a node
   return nodes.map((node, i) => <Span key={i} node={node} />)
 }
 

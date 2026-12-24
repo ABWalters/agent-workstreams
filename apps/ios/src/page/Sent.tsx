@@ -43,6 +43,7 @@ export function SentCard(props: {
       {(unsent || failed || !day) && (
         <View style={styles.lines}>
           {lines.map((line, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a send's lines keep their order
             <View key={i} style={styles.line}>
               <T style={[type.caption, type.muted, styles.label]}>{line.label}</T>
               <T style={[type.small, styles.grow]}>{line.text}</T>

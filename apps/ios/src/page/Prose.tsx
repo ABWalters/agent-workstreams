@@ -16,6 +16,7 @@ export function List({ node, draw }: { node: Extract<PageNode, { type: "list" }>
         const task = typeof item.checked === "boolean"
         const children = item.children as TreeNode[]
         return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a list keeps its order
           <View key={i} style={styles.item}>
             {task ? (
               <View
