@@ -1,17 +1,11 @@
 // One thread. What it says comes from the core's rowModel; this only draws it.
 import type { HomeEntry } from "@threadwrangler/contract"
-import {
-  backLine,
-  backUnseen,
-  clock,
-  nudgeButton,
-  rowModel,
-  unsentLine,
-} from "@threadwrangler/core"
+import { backLine, backUnseen, clock, rowModel, unsentLine } from "@threadwrangler/core"
 import { useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, Pill, T } from "../ui/kit.tsx"
+import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { Orb } from "../ui/Orb.tsx"
 import { color, font, shadow } from "../ui/theme.ts"
 
@@ -57,36 +51,15 @@ export function Card({ entry, selected, onOpen }: Props) {
             <T style={styles.small}>{backLine(back).join(" · ")}</T>
           </View>
         )}
-        {entry.stale && w.state !== "finished" && <Nudge entry={entry} />}
+        {entry.stale && w.state !== "finished" && (
+          <NudgeButton
+            thread={w.id}
+            stale={entry.stale}
+            nudge={entry.nudge}
+            onDone={hub.home.refresh}
+          />
+        )}
       </View>
-    </Pressable>
-  )
-}
-
-function Nudge({ entry }: { entry: HomeEntry }) {
-  const hub = useHub()
-  const [busy, setBusy] = useState(false)
-  if (!entry.stale) return null
-  const state = nudgeButton(entry.stale, entry.nudge, Date.now(), busy)
-  const press = async () => {
-    setBusy(true)
-    try {
-      await hub.nudge(entry.thread.id)
-    } catch (error) {
-      hub.notices.notify({ text: (error as Error).message })
-    }
-    setBusy(false)
-    hub.home.refresh()
-  }
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={state.disabled}
-      onPress={() => void press()}
-      style={styles.nudge}
-      hitSlop={6}
-    >
-      <T style={styles.small}>{state.label}</T>
     </Pressable>
   )
 }
@@ -113,13 +86,4 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
   back: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   small: { fontSize: 13 },
-  nudge: {
-    alignSelf: "flex-start",
-    marginTop: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: color.borderStrong,
-  },
 })

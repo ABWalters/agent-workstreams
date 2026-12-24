@@ -3,7 +3,7 @@ import type { BlockView } from "@threadwrangler/contract"
 import type { AnswerDraft } from "./draft-shapes.ts"
 
 // The server's record of an answer: a single Ask, or one question of an Asks group.
-function settledAnswer(
+export function settledAnswer(
   block: BlockView,
   question?: string,
 ): { chosen: string[]; text?: string; skipped?: boolean } | null {
@@ -51,3 +51,9 @@ export function answerView(
     draft: draft !== undefined,
   }
 }
+
+// The title of a block's running work.
+export const workTitle = (block: BlockView): string =>
+  block.tree.children
+    ?.find((c) => c.name === "WorkInProgress")
+    ?.attributes?.find((a) => a.name === "title")?.value ?? ""

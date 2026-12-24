@@ -127,3 +127,8 @@ export function holds(section: Section, parts: Map<TreeNode, BlockPart>) {
     return keys.has(partKey(anchor) ?? anchor.split(":", 2).join(":"))
   }
 }
+
+// Whether a heading or footnote with this id is the node or inside it.
+export function holdsAnchor(node: TreeNode, id: string): boolean {
+  return node.id === id || !!node.children?.some((child) => holdsAnchor(child, id))
+}

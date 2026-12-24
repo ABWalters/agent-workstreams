@@ -6,10 +6,10 @@ import { View } from "react-native"
 import { Pill } from "../ui/kit.tsx"
 import { usePage } from "./context.ts"
 import { Decision, Decisions } from "./Decision.tsx"
+import { DiffFile } from "./DiffFile.tsx"
 import { Html } from "./Html.tsx"
 import { type Draw, Nodes } from "./Node.tsx"
 import { Picture } from "./Picture.tsx"
-import { OpenWeb } from "./Unbuilt.tsx"
 
 export function Asset({ name, svg, alt }: { name?: string; svg?: string; alt?: string }) {
   const { asset, look } = usePage()
@@ -35,8 +35,16 @@ export function Component({ node, draw }: { node: TreeNode; draw: Draw }) {
       return <Html uri={file && asset(file)} height={attr("height")} alt={attr("alt")} />
     }
     case "Diff":
-      // A diff kept as a file is parsed by the web page.
-      return <OpenWeb what="Diff" about={attr("title")} />
+      return (
+        <DiffFile
+          name={attr("file")}
+          n={Number(attr("n") ?? 1)}
+          title={attr("title")}
+          fold={String(attr("fold") ?? "")
+            .split(/\s+/)
+            .filter(Boolean)}
+        />
+      )
     case "Decision":
       return <Decision d={decisionOf(node)}>{inner}</Decision>
     case "Decisions":

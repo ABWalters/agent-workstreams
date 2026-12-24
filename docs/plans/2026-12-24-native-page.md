@@ -37,34 +37,17 @@ Each step is one PR, stacked on the one before.
 - [x] 6. Comment on a selection: a patched `@bsky.app/react-native-uitextview` behind a
       `SelectableText` component, and `expo-clipboard`. Needs a new TestFlight build.
 - [x] 7. The files reader.
-- [ ] 8. The native page is the default.
+- [x] 8. The gaps are closed and the native page is the default. The switch stays as the way back.
+- [ ] 9. Remove the web view page.
 
-## Step 8: native by default, web view gone
+## Given up on purpose
 
-Not built. The web view goes once the native page has no **Open web version** left and the gaps below
-are closed or given up on purpose.
+The native page has no edge marker for blocks that need you off screen (**Answer** jumps to them),
+no outline of a long file on a wide screen and no arrival animation for new blocks.
 
-Still missing on the native page:
+## Step 9: the web view page goes
 
-| Gap                                                              | Proposal                       |
-| :--------------------------------------------------------------- | :----------------------------- |
-| A `<Diff>` kept as a file shows **Open web version**             | Build: the hub sends it parsed |
-| No pictures or dictation on your own answer to a question        | Build                          |
-| No Nudge on a quiet page or a work row                           | Build                          |
-| No note that the page is snoozed or archived, with its undo      | Build                          |
-| No pictures on the Sent card                                     | Build                          |
-| "Not delivered" does not say why                                 | Build                          |
-| Links to a heading or footnote do nothing, in pages and in files | Build                          |
-| The Finished card does not say when or how long it took          | Build                          |
-| No edge marker for blocks that need you off screen               | Give up: **Answer** jumps      |
-| No outline of a long file on a wide screen                       | Give up                        |
-| No arrival animation for new blocks                              | Give up                        |
-
-Then, in this order:
-
-1. Close the gaps, and try the native page on a real iPhone and iPad. Nothing native has been seen
-   on a device or simulator from the development machine (Linux).
-2. Turn **Native page** on by default for one TestFlight round. The switch stays as the way back.
-3. Remove `PageView`, the switch, `OpenWeb`, the bridge host and the web-only parts of
-   `logic/links.ts` and `logic/chrome.ts`. `react-native-webview` stays for `Html` previews. The
-   shell side of `packages/contract/src/bridge.ts` stays until no installed build uses it.
+Not built. First try the native page on a real iPhone and iPad: nothing native has been seen on a
+device or simulator from the development machine (Linux). Then remove `PageView`, the switch and the
+web-only parts of `logic/links.ts` and `logic/chrome.ts`. `react-native-webview` stays for `Html`
+previews. The shell side of `packages/contract/src/bridge.ts` stays until no installed build uses it.

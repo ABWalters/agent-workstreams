@@ -87,7 +87,20 @@ function Span({ node }: { node: TreeNode }): ReactNode {
         </Text>
       )
     case "footnoteReference":
-      return <Text style={[type.caption, type.muted]}> [{n.n}]</Text>
+      return (
+        <Text
+          accessibilityRole="link"
+          accessibilityLabel={`Footnote ${n.n}`}
+          style={[type.caption, type.link]}
+          onPress={() => {
+            selection.linkAt = Date.now()
+            link(`#${n.target}`)
+          }}
+        >
+          {" "}
+          [{n.n}]
+        </Text>
+      )
     case "mdxJsxTextElement":
     case "mdxJsxFlowElement":
       if (n.name === "br") return <Text>{"\n"}</Text>

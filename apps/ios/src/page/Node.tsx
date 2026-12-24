@@ -68,9 +68,14 @@ function Block({ node, draw, look }: { node: TreeNode; draw: Draw; look: Lookup 
 }
 
 export function Heading({ node, children }: { node: TreeNode; children?: ReactNode }) {
+  const { place } = usePage()
   const depth = Number(node.depth ?? 2)
   return (
-    <View style={styles.headingBox}>
+    <View
+      ref={node.id ? (view) => place(String(node.id), view) : undefined}
+      collapsable={false}
+      style={styles.headingBox}
+    >
       <View accessibilityRole="header" style={styles.headingText}>
         <PageText style={depth <= 1 ? type.title : depth === 2 ? type.heading : type.strong}>
           <Inline nodes={node.children ?? []} />
@@ -92,6 +97,7 @@ function Line({ nodes, style }: { nodes: TreeNode[]; style?: object }) {
 function Node({ node, draw }: { node: TreeNode; draw: Draw }): ReactNode {
   const n = pageNode(node)
   const inner = <Nodes nodes={node.children ?? []} draw={draw} />
+  const { place } = usePage()
   if (!n) return inner
   switch (n.type) {
     case "root":
@@ -116,8 +122,13 @@ function Node({ node, draw }: { node: TreeNode; draw: Draw }): ReactNode {
       return (
         <View style={styles.footnotes}>
           {n.children.map((item, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: footnotes keep their order
-            <View key={i} style={styles.item}>
+            <View
+              // biome-ignore lint/suspicious/noArrayIndexKey: footnotes keep their order
+              key={i}
+              ref={(view) => place(String((item as TreeNode).id), view)}
+              collapsable={false}
+              style={styles.item}
+            >
               <T style={[type.small, type.muted, styles.marker]}>{i + 1}.</T>
               <View style={styles.grow}>
                 <Nodes nodes={(item as { children?: TreeNode[] }).children ?? []} draw={draw} />

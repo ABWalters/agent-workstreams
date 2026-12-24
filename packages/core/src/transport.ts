@@ -20,7 +20,7 @@ export type FetchLike = (
     body?: string
     signal?: AbortSignal
   },
-) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown>; text?(): Promise<string> }>
 
 export class ApiError extends Error {
   constructor(
@@ -92,6 +92,12 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
   return {
     getHome: () => get<HomeResponse>("/api/home"),
     getThread: (id: string) => get<PageResponse>(`/api/threads/${encodeURIComponent(id)}`),
+    // A text the hub stored for a thread, such as a diff too big for a fence.
+    getAssetText: async (thread: string, name: string): Promise<string> => {
+      const res = await fetch(`${base}/api/threads/${part(thread)}/assets/${part(name)}`)
+      if (!res.ok || !res.text) throw new Error(`asset: ${res.status}`)
+      return res.text()
+    },
     getFile: (thread: string, file: string) =>
       get<FileDetail>(`/api/threads/${part(thread)}/files/${part(file)}`),
     markFileRead: async (thread: string, file: string, version: number): Promise<void> => {

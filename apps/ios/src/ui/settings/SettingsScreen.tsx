@@ -131,7 +131,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
       <Section title="Pages">
         <SwitchRow
           label="Native page"
-          note="Draws a thread without a web view. Still being built: some parts open the web version."
+          note="Draws a thread without a web view. Turn off to use the web page instead."
           on={native}
           onChange={hub.setNativePage}
         />
