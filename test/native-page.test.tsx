@@ -112,6 +112,21 @@ function open(capabilities: string[]) {
 }
 
 describe("a shell that owns the composer", () => {
+  test("draws the comment box: the page asks, and takes the words back as a pending comment", async () => {
+    const { draftsFor } = await import("../src/ui/drafts.ts")
+    const page = open(["drafts", "comments"])
+    await until(() => page.app.getSnapshot().page !== null)
+    draftsFor("ws").startCompose("ask", "the gate")
+    await until(() => page.app.card.getSnapshot().box !== null)
+    expect(page.app.card.getSnapshot().box?.placeholder).toBe("Comment on this text…")
+    expect(page.host.querySelector("textarea")).toBeNull()
+    page.app.card.type("Which one?")
+    page.app.card.add()
+    await until(() => (page.drafts().comments ?? []).length === 1)
+    expect(page.drafts().comments[0]).toMatchObject({ quote: "the gate", text: "Which one?" })
+    expect(page.app.card.getSnapshot().box).toBeNull()
+  })
+
   test("replaces the page's bar and sends its reply with the page's drafts", async () => {
     const { draftsFor } = await import("../src/ui/drafts.ts")
     const page = open(["drafts"])

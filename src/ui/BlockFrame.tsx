@@ -41,6 +41,8 @@ export function BlockFrame(props: {
   // The page's touch state, and whether the primary pointer is a finger.
   ui: PageUi
   coarse: boolean
+  // A native shell draws the comment box and offers its own selection menu.
+  shellBox?: boolean
   error?: string
   // The change mark, when this block is new or updated since the user last read it.
   mark?: Mark

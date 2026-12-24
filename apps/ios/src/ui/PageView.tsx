@@ -5,6 +5,7 @@
 
 import {
   assetsUrl,
+  type CommentCardState,
   createOpening,
   createStore,
   FILTER_KEY,
@@ -20,6 +21,7 @@ import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-cont
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
 import { reply as bridgeReply } from "../../../../packages/contract/src/bridge.ts"
+import { CommentCard } from "../composer/CommentCard.tsx"
 import { NativeComposer } from "../composer/NativeComposer.tsx"
 import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
@@ -48,6 +50,22 @@ const idOf = (url: string) => /\/w\/([^/?#]+)/.exec(url)?.[1]
 const OFFLINE = -1009
 // The app has no way to hear that the connection is back, so it tries again.
 const OFFLINE_RETRY_MS = 5000
+
+const noCard = createStore<CommentCardState>({
+  box: null,
+  text: "",
+  images: [],
+  uploads: [],
+  problem: null,
+  undo: null,
+})
+
+// The selection menu over the page. Setting it replaces the system's own, so Copy is here too.
+const MENU = [
+  { key: "comment", label: "Comment" },
+  { key: "quote", label: "Quote in reply" },
+  { key: "copy", label: "Copy" },
+]
 
 type Props = {
   path: string
@@ -111,6 +129,16 @@ export function PageView({ path, title, onHome, onPage }: Props) {
       () => view.current?.reload(),
     )
     return next
+  }
+  // The comment box takes the composer's place while the page asks for one.
+  const box = useStore(reply?.card ?? noCard).box
+  const pick = (key: string) => {
+    // Run in the page: the copy counts as the user's own act there, on any hub.
+    if (key === "copy") view.current?.injectJavaScript('document.execCommand("copy"); true;')
+    if (key === "comment" || key === "quote") {
+      const command = { type: "selection", action: key } as const
+      view.current?.injectJavaScript(commandScript(command, origin))
+    }
   }
   const here = idOf(address) ?? null
   const pill = useSendPill(here)
@@ -183,6 +211,8 @@ export function PageView({ path, title, onHome, onPage }: Props) {
       onHttpError={() => fail()}
       onContentProcessDidTerminate={() => view.current?.reload()}
       contentInsetAdjustmentBehavior="never"
+      menuItems={MENU}
+      onCustomMenuSelection={(event) => pick(event.nativeEvent.key)}
       // iOS form bar (previous/next/done) over the keyboard: the page draws its own composer.
       hideKeyboardAccessoryView
       mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
@@ -191,7 +221,7 @@ export function PageView({ path, title, onHome, onPage }: Props) {
       pullToRefreshEnabled
     />
   )
-  const open = !!shown && !shown.hidden
+  const open = !!box || (!!shown && !shown.hidden)
   const bottom = pageBottom({ composer: open ? height : null, keyboard, safe: insets.bottom })
   return (
     <View style={styles.page}>
@@ -210,19 +240,27 @@ export function PageView({ path, title, onHome, onPage }: Props) {
       </View>
       {reply && shown && (
         <KeyboardStickyView
-          style={[styles.composer, shown.hidden && styles.hidden]}
+          style={[styles.composer, shown.hidden && !box && styles.hidden]}
           offset={{ opened: insets.bottom }}
         >
           <View style={{ paddingBottom: insets.bottom }}>
             {snack}
             <View onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-              <NativeComposer
-                key={reply.workstream}
-                reply={reply}
-                assets={assetsUrl(origin, id ?? reply.workstream)}
-                onHome={onHome}
-                onPage={onPage}
-              />
+              {box ? (
+                <CommentCard
+                  key={box.key}
+                  card={reply.card}
+                  assets={assetsUrl(origin, id ?? reply.workstream)}
+                />
+              ) : (
+                <NativeComposer
+                  key={reply.workstream}
+                  reply={reply}
+                  assets={assetsUrl(origin, id ?? reply.workstream)}
+                  onHome={onHome}
+                  onPage={onPage}
+                />
+              )}
             </View>
           </View>
         </KeyboardStickyView>

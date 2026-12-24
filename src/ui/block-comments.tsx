@@ -33,6 +33,7 @@ type Props = {
   drafts: Drafts
   ui: PageUi
   coarse: boolean
+  shellBox?: boolean
   readOnly?: boolean
 }
 
@@ -111,7 +112,8 @@ export function createBlockComments(
   const offer = () => {
     const selection = window.getSelection()
     const text = selection?.toString().trim() ?? ""
-    if (props.readOnly || !selection || !text || selection.rangeCount === 0) return
+    if (props.shellBox || props.readOnly || !selection || !text || selection.rangeCount === 0)
+      return
     const range = selection.getRangeAt(0)
     const at = range.commonAncestorContainer
     const el = at instanceof Element ? at : at.parentElement
@@ -315,14 +317,12 @@ export function createBlockComments(
               acts={props.readOnly ? undefined : acts}
             >
               <For each={repliesTo(t)}>{pendingCard}</For>
-              <Show when={open() && compose()?.thread === t.id}>{boxFor()}</Show>
+              <Show when={!props.shellBox && open() && compose()?.thread === t.id}>{boxFor()}</Show>
             </ThreadCard>
           )}
         </For>
         <For each={here().fresh()}>{pendingCard}</For>
-        <Show when={open() && !inThread()} fallback={null}>
-          {boxFor()}
-        </Show>
+        <Show when={!props.shellBox && open() && !inThread()}>{boxFor()}</Show>
         <Show when={!open() && !props.readOnly}>
           <button
             type="button"
@@ -413,7 +413,12 @@ export function createBlockComments(
       )}
     </Show>
   )
-  const discussion = () => <Show when={shown()}>{popover()}</Show>
+  // With the shell's box, a new comment at a quiet place needs no popover: the highlight is enough.
+  const worth = () => {
+    const at = shown()
+    return !!at && (!props.shellBox || !open() || discussed(at))
+  }
+  const discussion = () => <Show when={worth()}>{popover()}</Show>
 
   return {
     commented,
