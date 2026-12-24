@@ -5,6 +5,8 @@ import {
   type PageCommand,
   parseCommand,
   parseRequest,
+  REPLY_EVENT,
+  reply,
 } from "@status-hub/contract"
 import { createReply, type Reply, type StoragePort, type TransportPort } from "@status-hub/core"
 import { installDom } from "../testing/dom.ts"
@@ -97,7 +99,13 @@ function open(capabilities: string[]) {
     capabilities,
     send: (message) => {
       const parsed = parseRequest(JSON.parse(JSON.stringify(message)))
-      if (parsed.ok) queueMicrotask(() => app.receive(parsed.request))
+      if (!parsed.ok) return
+      queueMicrotask(() => {
+        app.receive(parsed.request)
+        // Unanswered, a request times out after this file's window is gone and fails another test.
+        const detail = reply(parsed.request.id, "ok")
+        window.dispatchEvent(new window.CustomEvent(REPLY_EVENT, { detail }))
+      })
     },
   }
   const command = (detail: PageCommand) =>
