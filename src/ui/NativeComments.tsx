@@ -32,7 +32,10 @@ function selection(): (Place & { quote: string; range: Range }) | null {
   const range = chosen.getRangeAt(0)
   const at = range.commonAncestorContainer
   const el = at instanceof Element ? at : at.parentElement
-  const block = el?.closest(".block-body")?.closest("[data-block]")?.getAttribute("data-block")
+  const frame = el?.closest(".block-body")?.closest("[data-block]")
+  // A read-only block takes no comment and offers no quote, whatever the app's menu shows.
+  if (frame?.hasAttribute("data-readonly")) return null
+  const block = frame?.getAttribute("data-block")
   return block ? { block, anchor: partAt(el).anchor, quote, range: range.cloneRange() } : null
 }
 

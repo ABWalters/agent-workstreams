@@ -127,6 +127,26 @@ describe("a shell that owns the composer", () => {
     expect(page.app.card.getSnapshot().box).toBeNull()
   })
 
+  test("the app's Comment on selected words does nothing on a finished page", async () => {
+    const { draftsFor } = await import("../src/ui/drafts.ts")
+    const words = { type: "paragraph", children: [{ type: "text", value: "Water the beds." }] }
+    const block = { id: "plan", kind: "Text", tree: { type: "root", children: [words] } }
+    const rest = { interactive: null, answered: false, chosen: [], changed: null, threads: [] }
+    const was = { blocks: view.blocks, state: view.workstream.state }
+    view.blocks = [{ ...block, ...rest, version: 1, createdAt: at, updatedAt: at }] as never[]
+    view.workstream.state = "finished"
+    const page = open(["drafts", "comments"])
+    await until(() => !!page.host.querySelector("#block-plan p"))
+    const range = document.createRange()
+    range.selectNodeContents(page.host.querySelector("#block-plan p") as Node)
+    window.getSelection()?.removeAllRanges()
+    window.getSelection()?.addRange(range)
+    page.command({ type: "selection", action: "comment" })
+    expect(draftsFor("ws").state().compose).toBeNull()
+    view.blocks = was.blocks
+    view.workstream.state = was.state
+  })
+
   test("replaces the page's bar and sends its reply with the page's drafts", async () => {
     const { draftsFor } = await import("../src/ui/drafts.ts")
     const page = open(["drafts"])
