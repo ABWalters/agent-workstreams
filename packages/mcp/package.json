@@ -10,8 +10,6 @@
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",
     "@status-hub/contract": "workspace:*",
-    "@status-hub/core": "workspace:*",
-    "@status-hub/pages": "workspace:*",
     "@status-hub/rules": "workspace:*",
     "zod": "4.6.7"
   }

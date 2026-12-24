@@ -22,7 +22,7 @@ export const LAYERS: Record<string, Layer> = {
   },
   "shared-mcp": {
     dir: "packages/mcp/src",
-    layers: ["contract", "rules", "pages", "core"],
+    layers: ["contract", "rules"],
     packages: /^(@modelcontextprotocol\/server(\/.*)?|zod)$/,
   },
   storage: { dir: `${WORKER}/storage`, layers: ["contract", "rules"], packages: null },

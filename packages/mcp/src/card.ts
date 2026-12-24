@@ -3,8 +3,8 @@
 // the tool declaration, so every call of a tool that carries it gets the view; the result says what
 // to show in `_meta`, which the model never sees, and without it the view is zero height.
 import type { Workstream } from "@status-hub/contract"
-import { type Mix, mixFor } from "@status-hub/core"
 import type { Hub } from "@status-hub/rules"
+import { type Mix, mixFor } from "@status-hub/rules"
 
 export const CARD_URI = "ui://status-hub/card"
 export const CARD_MIME = "text/html;profile=mcp-app"
