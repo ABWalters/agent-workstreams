@@ -1,6 +1,7 @@
 // The viewer's routes that both modes serve, over one Hub. An adapter authenticates the request,
 // hands over the path under /api/ and turns the reply into a response. A thrown HubError is the
 // caller's to map. What only one mode has (Start a workstream, dictation, settings) stays there.
+import type { HubApi } from "@status-hub/contract"
 import { HubError } from "./errors.ts"
 import type { Hub } from "./hub/hub.ts"
 import { isWorkstreamId } from "./hub/ids.ts"
@@ -45,7 +46,8 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
   const [head, id, action, extra] = request.parts
   const length = request.parts.length
   if (head === "home" && length === 1 && request.method === "GET") {
-    return { status: 200, body: await hub.home() }
+    const body = (await hub.home()) satisfies HubApi["GET /api/home"]["response"]
+    return { status: 200, body }
   }
   if (head === "w" && id && length === 3) return onPage(hub, request, id, action as string)
   if (head === "batches" && id && action === "retry" && length === 3) {
@@ -94,7 +96,8 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
   if (request.method !== "GET") return null
   if (length === 2) {
     await hub.checkSession(id)
-    return { status: 200, body: await hub.pageView(id) }
+    const body = (await hub.pageView(id)) satisfies HubApi["GET /api/workstreams/:id"]["response"]
+    return { status: 200, body }
   }
   if (action === "archive" && extra && length === 4) {
     return { status: 200, body: hub.archiveView(id, extra) }
@@ -124,5 +127,9 @@ async function onPage(
   }
   const batch = hub.submitBatch(workstream, body.items, clientId(body))
   const holdMs = hub.holdLeft(batch.holdUntil)
-  return { status: 201, body: { batch: batch.id, holdUntil: batch.holdUntil, holdMs } }
+  const receipt = { batch: batch.id, holdUntil: batch.holdUntil, holdMs }
+  return {
+    status: 201,
+    body: receipt satisfies HubApi["POST /api/w/:workstream/batches"]["response"],
+  }
 }
