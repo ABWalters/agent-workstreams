@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type { SessionStatus, Settings } from "@status-hub/contract"
+import { type SessionStatus, type Settings, UNTIL_REPLY } from "@status-hub/contract"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
 
@@ -56,6 +56,7 @@ function tidyHub(settings: Partial<Settings> = {}) {
     session,
     settings,
     archived: (id: string) => hub.get(id).archived,
+    now: () => new Date(clock),
   }
 }
 
@@ -177,5 +178,61 @@ describe("quiet agents", () => {
     await t.after(2 * DAY)
     expect(t.woken).toHaveLength(3)
     for (const id of ["one", "two", "three"]) expect(t.archived(id)).toBeDefined()
+  })
+})
+
+describe("snoozed workstreams", () => {
+  test("are never nudged, archived or nudged by hand while snoozed", async () => {
+    const t = tidyHub()
+    t.create("timed")
+    t.create("reply")
+    t.hub.shelf.act("timed", "snooze", new Date(t.now().getTime() + 30 * DAY).toISOString())
+    t.hub.shelf.act("reply", "snooze", UNTIL_REPLY)
+    t.session.status = "gone"
+    await t.after(10 * DAY)
+    expect(t.woken).toHaveLength(0)
+    for (const id of ["timed", "reply"]) {
+      expect(t.archived(id)).toBeUndefined()
+      await expect(t.hub.nudge(id)).rejects.toThrow()
+    }
+    expect(t.woken).toHaveLength(0)
+  })
+
+  test("after its time passes, no nudge until a full quiet period", async () => {
+    const t = tidyHub()
+    t.create("bill")
+    t.hub.shelf.act("bill", "snooze", new Date(t.now().getTime() + 2 * HOUR).toISOString())
+    await t.after(2 * HOUR)
+    t.hub.shelf.start()
+    expect(t.hub.get("bill").snoozed).toBeUndefined()
+    await t.after(3 * HOUR)
+    expect(t.woken).toHaveLength(0)
+    await t.after(HOUR)
+    expect(t.woken).toHaveLength(1)
+  })
+
+  test("after the user ends it by hand, no nudge until a full quiet period", async () => {
+    const t = tidyHub()
+    t.create("bill")
+    t.hub.shelf.act("bill", "snooze", new Date(t.now().getTime() + 2 * DAY).toISOString())
+    await t.after(DAY)
+    t.hub.shelf.act("bill", "end")
+    expect(t.hub.get("bill").snoozed).toBeUndefined()
+    expect(t.hub.get("bill").back).toBeUndefined()
+    await t.after(3 * HOUR)
+    expect(t.woken).toHaveLength(0)
+    await t.after(HOUR)
+    expect(t.woken).toHaveLength(1)
+  })
+
+  test("Undo of ending it by hand puts the snooze back", async () => {
+    const t = tidyHub()
+    t.create("bill")
+    t.hub.shelf.act("bill", "snooze", new Date(t.now().getTime() + 2 * DAY).toISOString())
+    t.hub.shelf.act("bill", "end")
+    t.hub.shelf.act("bill", "undo")
+    expect(t.hub.get("bill").snoozed).toBeDefined()
+    await t.after(5 * DAY)
+    expect(t.woken).toHaveLength(0)
   })
 })
