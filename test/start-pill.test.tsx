@@ -225,13 +225,16 @@ describe("the Home pill", () => {
   })
 })
 
-describe("the waiting card", () => {
-  test("says who it waits for; then the new workstream takes its place, marked New", async () => {
+describe("the request card", () => {
+  test("a message that went through has no card; the new workstream takes its place, marked New", async () => {
     const { state } = hub({ requests: [request()] })
     await mount()
-    await until(() => container.textContent?.includes("Waiting for Offline map tiles") ?? false)
-    expect(container.textContent).toContain("Add an elevation chart")
-    // The session creates the workstream with the request id: the hub drops the card.
+    // Sent and within the wait: the snackbar confirms it, Home draws nothing for it.
+    await until(() => container.textContent?.includes("No workstreams yet.") ?? false)
+    expect(container.textContent).not.toContain("Sent.")
+    expect(container.textContent).not.toContain("Waiting for")
+    expect(container.textContent).not.toContain("Add an elevation chart")
+    // The session creates the workstream with the request id: the hub drops the request.
     state.requests = []
     state.home = [
       {
@@ -272,6 +275,15 @@ describe("the waiting card", () => {
     await until(() => container.textContent?.includes("Elevation chart") ?? false)
     expect(container.textContent).not.toContain("New")
     dom.win.location.hash = ""
+  })
+
+  test("a wait that has run long shows the card again, with Send again", async () => {
+    const old = new Date(Date.now() - 20 * 60 * 1000).toISOString()
+    hub({ requests: [request({ sentAt: old, at: old })] })
+    await mount()
+    await until(() => container.textContent?.includes("Still waiting") ?? false)
+    expect(container.textContent).toContain("Add an elevation chart")
+    expect(button("Send again")).toBeDefined()
   })
 
   test("not delivered offers Try again and another session; an ended session offers only the second", async () => {
