@@ -140,4 +140,22 @@ describe("threadwrangler over MCP", () => {
       batch: sent.batch,
     })
   })
+
+  test("a put_block reply carries the title check once, after twenty removals", async () => {
+    await call("create_thread", { title: "Title check" })
+    for (let i = 0; i < 20; i++) {
+      await call("put_block", { thread: "title-check", id: `note-${i}`, mdx: `Note ${i}.` })
+      await call("remove_block", { thread: "title-check", id: `note-${i}` })
+    }
+    const check = "Rename it, or start a new one?"
+
+    const first = await call("put_block", {
+      thread: "title-check",
+      id: "progress",
+      mdx: "Working.",
+    })
+    expect(text(first)).toContain(check)
+    const second = await call("put_block", { thread: "title-check", id: "progress", mdx: "Still." })
+    expect(text(second)).not.toContain(check)
+  })
 })

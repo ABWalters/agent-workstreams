@@ -101,6 +101,13 @@ import { settleBlock } from "./settle.ts"
 import { Shelf, TELL_MS } from "./shelf.ts"
 import { NUDGE_COOLDOWN_MINUTES, nudgeText, STALE_MINUTES, staleOf } from "./stale.ts"
 import { Tidy, type TidyPage } from "./tidy.ts"
+import {
+  countChanges,
+  firedWatch,
+  startWatch,
+  TITLE_HINT_TEXT,
+  titleHintDue,
+} from "./title-hint.ts"
 import { Reminders, type Unupdated, unupdatedSince } from "./upkeep.ts"
 
 // `batch` is set when a submission lands, is undone, or is sent to the session. `home` is false
@@ -480,6 +487,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       createdAt: stamp,
       updatedAt: stamp,
       blocks: [],
+      titleWatch: startWatch(),
       ...(input.request ? { request: input.request } : {}),
     }
     this.store.writePage(page)
@@ -685,6 +693,9 @@ export class Hub<D extends DeskPort = DeskPort> {
   // True when the block left the page.
   private settle(page: Page, prepared: Prepared, at: Date): boolean {
     if (prepared.settled.length === 0) return false
+    page.titleWatch = countChanges(page.titleWatch ?? startWatch(), {
+      answered: prepared.settled.length,
+    })
     const existing = page.blocks.find((b) => b.id === prepared.block)
     const removed = prepared.source.trim() === "" && existing !== undefined
     if (removed) this.archive(page, "removed", at, [existing])
@@ -738,8 +749,21 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (!ref) throw notFound(`block "${block}" in ${id}`)
     this.archive(page, "removed", this.stamp(), [ref])
     page.revision = (page.revision ?? 0) + 1
+    page.titleWatch = countChanges(page.titleWatch ?? startWatch(), { removed: 1 })
     this.touch(page)
     this.changed(id)
+  }
+
+  // The title hint for an agent's page write, or "" when none is due. Giving it records the hint,
+  // so the caller appends it to that one reply (title-hint.ts).
+  titleHint(id: string): string {
+    const page = this.page(id)
+    const watch = page.titleWatch ?? startWatch()
+    const now = this.now()
+    if (!titleHintDue(watch, now.getTime())) return ""
+    page.titleWatch = firedWatch(watch, now.toISOString())
+    this.store.writePage(page)
+    return TITLE_HINT_TEXT
   }
 
   moveBlock(id: string, block: string, after: string | null): void {
@@ -866,6 +890,8 @@ export class Hub<D extends DeskPort = DeskPort> {
       const title = change.title.trim()
       if (!title) throw new HubError("title must be 1 to 120 characters")
       limited(lengthProblem("title", title, LIMITS.title, ADVICE.title, true))
+      // A new name starts the count again: the thread now says what it is about.
+      if (title !== page.title) page.titleWatch = startWatch()
       page.title = title
     }
     if (change.summary !== undefined) {
