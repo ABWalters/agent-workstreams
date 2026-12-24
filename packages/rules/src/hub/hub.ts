@@ -363,6 +363,21 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
+  // One key per thing the user owes here, so a push is not repeated for what they were already
+  // told. A reworded question gets a new key.
+  owedKeys(id: string): string[] {
+    try {
+      const failed = this.store
+        .readBatches(id)
+        .filter((b) => !b.nudge && b.state === "undelivered")
+        .map((b) => b.id)
+      const blocked = this.store.readPage(id).state === "blocked" ? ["blocked"] : []
+      return [...this.waiting(id).map((w) => w.key), ...blocked, ...failed]
+    } catch {
+      return []
+    }
+  }
+
   // Whether the user has put this thread away, or it cannot be read.
   shelved(id: string): boolean {
     try {
