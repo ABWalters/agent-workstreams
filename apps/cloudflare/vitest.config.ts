@@ -22,6 +22,9 @@ export default defineConfig(async () => ({
   ],
   test: {
     setupFiles: ["./test/setup.ts"],
+    // With the cache on, a later test file gets every transformed module in one message, which
+    // passes workerd's 32 MiB limit and kills the runner: cloudflare/workers-sdk#16349.
+    fsModuleCache: false,
     // The diagram renderer is one large module. Unbundled, it is too big a message for the test
     // runner to hand to workerd when CI is set.
     deps: { optimizer: { ssr: { enabled: true, include: ["pele"] } } },
