@@ -5,6 +5,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join, normalize } from "node:path"
 import { isFileId } from "@threadwrangler/contract"
+import type { ToolCall } from "@threadwrangler/mcp"
 import { createEvents, type Timing } from "@threadwrangler/mcp"
 import {
   BatchError,
@@ -28,6 +29,8 @@ export type AppOptions = {
   allowed: ReadonlySet<string>
   // Where people open the hub, for example http://127.0.0.1:8780. Tool results link pages with it.
   publicUrl: string
+  // Where MCP tool calls are recorded.
+  toolLog?: (call: ToolCall) => void
   // How often event subscribers are served; tests shorten it.
   eventTiming?: Timing
   // Speech to text for dictation; without one the route answers 503.
@@ -60,6 +63,7 @@ export function createHandler({
   viewerDir,
   allowed,
   publicUrl,
+  toolLog,
   eventTiming,
   voice = new Voice(() => null),
   push,
@@ -67,7 +71,7 @@ export function createHandler({
 }: AppOptions) {
   // The events layer is shared by every MCP request, so a poll lease made by one request is found
   // by the next.
-  const serveMcp = mcpHandler(hub, publicUrl, createEvents(hub, eventTiming))
+  const serveMcp = mcpHandler(hub, publicUrl, createEvents(hub, eventTiming), toolLog)
   const serveSettings = settings && settingsRoutes(settings, push)
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     try {

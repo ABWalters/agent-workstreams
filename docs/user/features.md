@@ -104,3 +104,9 @@ them on. The browser does not send any.
 - "Needs you" buzzes at most once every 30 minutes, and not while you are using the app.
 - **Quiet hours** and **Pause** hold notifications. You get one summary when they end, unless you
   turn it off.
+
+## When something looks wrong
+
+`pnpm threadwrangler explain <thread>`, run on the hub's machine, says why a thread has its status,
+whether it would be nudged and what happened to it. The hub also keeps a short, size-limited log of
+the agent's tool calls, without page contents or your words. See [debugging](../debugging.md).

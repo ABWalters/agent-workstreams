@@ -37,6 +37,7 @@ import {
   sentSummary,
   storedAnswerKey,
   type Thread,
+  type ThreadState,
   type ThreadView,
   type TreeNode,
   type Turn,
@@ -54,7 +55,7 @@ import {
 import { BlockError, type Described, describeBlock } from "@threadwrangler/pages/mdx"
 import { covers, decisionsOn, messageFingerprint } from "@threadwrangler/pages/message"
 import { messageName } from "@threadwrangler/pages/message-text"
-import { turnOf } from "@threadwrangler/pages/turn"
+import { explainTurn, turnOf } from "@threadwrangler/pages/turn"
 import {
   answerKeyNow,
   answerKeys,
@@ -184,6 +185,21 @@ export const NO_LISTENER = "no agent is listening"
 // What a repeated batch POST must match: a hash of the items as the viewer sent them.
 const digestOf = (items: unknown): string =>
   createHash("sha256").update(JSON.stringify(items)).digest("hex").slice(0, 16)
+
+export type Explanation = {
+  state: ThreadState
+  shelf: "archived" | "snoozed" | null
+  status: string
+  turn: Turn
+  why: string[]
+  open: string[]
+  stale: Stale | null
+  // What tidying would do next.
+  auto: { due: string | null; why: string }
+  blocks: BlockRef[]
+  events: HubEvent[]
+  batches: Batch[]
+}
 
 export class Hub<D extends DeskPort = DeskPort> {
   private listeners = new Set<(change: Change) => void>()
@@ -2008,19 +2024,45 @@ export class Hub<D extends DeskPort = DeskPort> {
     )
   }
 
+  // Why a thread has its status and whether it would be nudged. Reads only.
+  explain(id: string): Explanation {
+    const page = this.page(id)
+    const stored = this.store.readEvents(id)
+    const events = liveEvents(this.placesOf(page), stored)
+    const batches = this.store.readBatches(id)
+    const sends = batches.filter((b) => !b.nudge)
+    const { turn, why } = explainTurn(this.pendingBlocks(page, events), events, sends)
+    return {
+      state: page.state,
+      shelf: page.archived ? "archived" : page.snoozed ? "snoozed" : null,
+      status: displayStatus(page.state, turn).label,
+      turn,
+      why,
+      open: this.openQuestions(page),
+      stale: this.staleFor(page, stored, turn),
+      auto: this.tidy.explain(id),
+      blocks: page.blocks,
+      events: stored,
+      batches,
+    }
+  }
+
   private turnFor(page: Page, events: HubEvent[]): Turn {
+    return turnOf(
+      this.pendingBlocks(page, events),
+      events,
+      this.store.readBatches(page.id).filter((b) => !b.nudge),
+    )
+  }
+
+  private pendingBlocks(page: Page, events: HubEvent[]): BlockRef[] {
     const answered = answerKeys(liveEvents(this.placesOf(page), events))
-    const pending = page.blocks.filter((b) => {
+    return page.blocks.filter((b) => {
       const interactive = describeBlock(b.id, this.readBlock(page.id, b.id), {
         internal: true,
       }).interactive
       return pendingOf(b.id, interactive, answered) > 0
     })
-    return turnOf(
-      pending,
-      events,
-      this.store.readBatches(page.id).filter((b) => !b.nudge),
-    )
   }
 
   // The first open question of the page, in page order: its Ask, the first unanswered question of a

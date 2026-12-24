@@ -10,6 +10,7 @@ import {
   type TidyDue,
   type TidyFacts,
   tidyDue,
+  tidyExplain,
 } from "@threadwrangler/core"
 import type { HubStore, Page } from "./ports.ts"
 
@@ -64,6 +65,15 @@ export class Tidy {
     return true
   }
 
+  // What the next pass would do with one thread, and why. The session is not asked about.
+  explain(id: string): { due: TidyDue; why: string } {
+    const now = this.deps.now().getTime()
+    const facts = factsOf(this.deps.look(id), false, this.deps.store.tidyStartedAt(now))
+    const found = tidyExplain(facts, this.deps.rules(), now)
+    const quiet = found.due === "nudge" && quietState(this.deps.rules(), now).quiet
+    return quiet ? { due: null, why: `${found.why}; held back during quiet time` } : found
+  }
+
   // One pass over everything. At most one nudge leaves it, the most recently quiet first.
   async run(): Promise<void> {
     if (this.running) return
@@ -111,21 +121,25 @@ export class Tidy {
       sessionGone = await this.deps.sessionGone(found.page)
       found = this.deps.look(id)
     }
-    const { page } = found
-    const since = sinceOf(found)
-    const facts: TidyFacts = {
-      finished: page.state === "finished",
-      waitingOnUser: found.waitingOnUser,
-      withAgent: found.withAgent,
-      left: left(page),
-      since,
-      sessionGone,
-      nudges: found.batches
-        .filter((b) => b.nudge && Date.parse(b.at) >= since)
-        .map((b) => ({ at: Date.parse(b.at), auto: b.nudge?.auto === true })),
-      backlog: since < started - BACKLOG_MS,
-    }
+    const facts = factsOf(found, sessionGone, started)
     return { action: tidyDue(facts, this.deps.rules(), this.deps.now().getTime()), found }
+  }
+}
+
+function factsOf(found: TidyPage, sessionGone: boolean, started: number): TidyFacts {
+  const { page } = found
+  const since = sinceOf(found)
+  return {
+    finished: page.state === "finished",
+    waitingOnUser: found.waitingOnUser,
+    withAgent: found.withAgent,
+    left: left(page),
+    since,
+    sessionGone,
+    nudges: found.batches
+      .filter((b) => b.nudge && Date.parse(b.at) >= since)
+      .map((b) => ({ at: Date.parse(b.at), auto: b.nudge?.auto === true })),
+    backlog: since < started - BACKLOG_MS,
   }
 }
 

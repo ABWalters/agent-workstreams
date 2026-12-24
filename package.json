@@ -4,6 +4,9 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "threadwrangler": "src/cli/main.ts"
+  },
   "packageManager": "pnpm@12.21.0",
   "devEngines": {
     "packageManager": {
@@ -15,6 +18,7 @@
   "scripts": {
     "dev": "bun src/server/main.ts",
     "start": "bun src/server/main.ts",
+    "threadwrangler": "bun src/cli/main.ts",
     "build": "vite build && pnpm --filter @threadwrangler/cloudflare build",
     "typecheck": "tsc --noEmit && tsc -p packages/contract && tsc -p packages/core && tsc -p packages/pages && tsc -p packages/rules && pnpm --filter @threadwrangler/cloudflare typecheck",
     "test": "bun test && pnpm --filter @threadwrangler/cloudflare test",
