@@ -1,11 +1,10 @@
 // An earlier version of a page, read only: the blocks as they were, each with the comments that were
 // on it. Nothing here answers, ticks or sends; the live page is one link back.
 
-import type { Thread } from "@status-hub/contract"
 import { createResource, For, Show } from "solid-js"
 import type { Actions } from "./actions.ts"
 import { getArchive } from "./api.ts"
-import { SentThread } from "./components/Comments.tsx"
+import { ThreadCard } from "./components/Comments.tsx"
 import { clock } from "./components/Updates.tsx"
 import { Icon } from "./components/ui.tsx"
 import { pageHref } from "./panel.ts"
@@ -72,9 +71,11 @@ export function ArchivePage(props: { id: string; archive: string }) {
                       />
                       <Show when={entry.comments.length > 0}>
                         <div class="mt-3">
-                          <SentThread
-                            items={entry.comments.map((c): Thread => ({ ...c, status: "current" }))}
-                          />
+                          <div class="divide-y divide-border rounded-md border border-border bg-card">
+                            <For each={entry.comments}>
+                              {(c) => <ThreadCard thread={{ ...c, status: "current" }} />}
+                            </For>
+                          </div>
                         </div>
                       </Show>
                     </section>

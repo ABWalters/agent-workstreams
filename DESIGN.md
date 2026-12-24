@@ -146,7 +146,7 @@ changed on a page is marked on the page itself (Changes, below).
   From 760 px the stops are always shown at the right, 16 px in, with a hover or focus tooltip of the
   question and its key (`n` jumps to the next open question); the page column keeps an 80 px gutter
   (on both sides from 1024 px, so it stays centred).
-  The sliver slides off right and goes inert while the keyboard, a comment or thread sheet or the
+  The sliver slides off right and goes inert while the keyboard, a comment popover or the
   Activity card is open. It is absent on a finished page. When the last question is answered it
   leaves with no pill. A polite live region (not visible) says "New question: ..." and "All clear".
   Reduced motion drops the slides and fades.
@@ -213,36 +213,27 @@ The target is a **piece** of a block: a heading, paragraph, list item, table, co
 quote, callout, collapsible section, diagram, picture or card. A block of one piece is its own target.
 
 1. Hover a piece: a "+" appears in the left gutter beside it (the innermost piece only).
-2. Click the "+" or select text: a comment box opens under the piece (selection quoted). The comment
-   carries the piece's kind, number, heading and opening words to the agent. Comments on a whole
-   block, or on a piece that has gone or changed, show under the block.
+2. Click the "+" or select text: a popover opens under the piece with the comment box (selection
+   quoted). The comment carries the piece's kind, number, heading and opening words to the agent.
+   Comments on a whole block, or on a piece that has gone or changed, count under the block.
 3. **Add comment** holds it as pending (dashed, "Pending" pill, editable).
-4. Pending comments ride in the reply composer: a "N pending" chip and one ember Send ("Send 2
-   comments", or "Send reply + 2 comments" once you type). One Send is one wake.
-5. Sent comments become an inline thread under the block; the agent replies in place. The foot
-   says "Delivered · session woken" or "Saved · the session could not be woken".
+4. Pending comments ride in the reply composer: a "N pending" chip, which steps through them, and
+   one ember Send ("Send 2 comments", or "Send reply + 2 comments" once you type). One Send is one wake.
+5. A piece with comments shows a small count (dashed while something is pending, a tick once
+   resolved). The count opens the popover: each thread with the agent's replies, **Resolve** and
+   **Reply**, then **New comment**. A reply is pending and goes with Send; Resolve is immediate,
+   offers Undo and wakes nobody.
 
 ## Commenting with a finger (`pointer: coarse`)
 
-A phone has no hover, so there is no "+" and no pop-up. Tap a piece, then act from the bottom.
+A phone has no hover, so there is no "+". Tap a piece: with no comments the box opens with the
+keyboard; with comments the popover shows them first. A tap elsewhere closes only an empty box.
+Ask options, links and buttons keep their own tap. Selecting text offers **Comment** and **Quote in
+reply** below the selection. While the box is open the reply bar is away.
 
-- **Tap a piece** to select it (a 2 px cobalt ring). Taps on links, buttons, inputs, Ask options,
-  summaries and frames keep their own meaning; a drag or a long press is a scroll or a text
-  selection, never a tap. Tap again, tap away or press × to let go.
-- **Select text** with the native handles. The quote becomes the target (after 250 ms); we draw
-  no menu of our own, so iOS's Copy and Look Up keep working.
-- **Action bar** replaces the reply bar while a target is set: what is targeted, a cobalt
-  **Comment** (44 px) and, for a quote, **Quote in reply**.
-- **Comment sheet** holds the Composer (`bare`): a bottom sheet on the visual viewport, lifted above
-  the keyboard (`--kb`, from `visualViewport`), 16 px field, mic and image input, **Add comment**. Add only: a comment is
-  held and goes with the page's one Send. The scrim closes it unless text is typed.
-- **Chips under a piece** replace inline cards: a dashed chip per pending comment, one chip for the
-  thread ("2 comments · 1 outdated"). A chip opens the **thread sheet**: Pending (Edit, Delete),
-  Sent, Outdated and resolved folded, **Add a comment**. The "N pending" chip in the bar opens the
-  same sheet for every pending comment on the page.
-- Fine pointers keep the hover "+" and the selection pop-up, unchanged.
-- Not built yet (no such blocks on this branch): line targets in diffs and spots on images. Diff
-  rows are 44 px tall on touch when the code-diff blocks land.
+In the iOS app the page keeps the taps, highlights and threads, and the app draws the box: a card on
+the keyboard with an arrow to the piece, which the page scrolls just above it. **Comment**, **Quote
+in reply** and **Copy** are in the selection menu.
 
 ## Session filter (Home)
 

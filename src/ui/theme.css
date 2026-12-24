@@ -1011,12 +1011,21 @@ html {
   }
 }
 
-/* Touch commenting: the action bar and the sheets sit on the visual viewport, so the keyboard
-   (`--kb`, set by keyboardInset) lifts them. A selected block is ringed in the agent's cobalt. */
-.action-bar {
-  left: max(0.625rem, env(safe-area-inset-left));
-  right: max(0.625rem, env(safe-area-inset-right));
-  bottom: calc(max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem)) + var(--kb, 0px));
+/* Sheets sit on the visual viewport, so the keyboard
+   (`--kb`, set by keyboardInset) lifts them. A commented block is ringed in the agent's cobalt. */
+.comment-scroll {
+  max-height: min(24rem, 55dvh);
+}
+.comment-arrow {
+  position: absolute;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  margin-left: -6px;
+  transform: rotate(45deg);
+  background: var(--card);
+  border-top: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border-strong);
 }
 .sheet {
   max-height: calc(100dvh - var(--kb, 0px) - 3rem);

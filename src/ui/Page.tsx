@@ -2,10 +2,12 @@ import type { BatchItem, BlockView, SentSend } from "@status-hub/contract"
 import { displayStatus, newBatchId } from "@status-hub/contract"
 import {
   attentionItems,
+  commentPlace,
   composerModel,
   createQueuePlace,
   initialSessions,
   keepRows,
+  nextPending,
   nextWorkstream,
   readsFor,
   STALE_RECHECK_MS,
@@ -59,7 +61,6 @@ import { ShelfButton, ShelfNote } from "./components/PageShelf.tsx"
 import { RemovedLine } from "./components/RemovedLine.tsx"
 import { SentCard, SentReceipt } from "./components/SentCard.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
-import { ActionBar, CommentSheet, ThreadSheet } from "./components/TouchComment.tsx"
 import { clock } from "./components/Updates.tsx"
 import { Icon, Status, stateLabel } from "./components/ui.tsx"
 import { WorkHead } from "./components/WorkInProgress.tsx"
@@ -87,7 +88,7 @@ import "./components/work.css"
 import "./shelf.css"
 import { enterPage, leavePage } from "./shelf.ts"
 import { notify } from "./snackbar.ts"
-import { createPageUi, watchTarget } from "./target.ts"
+import { createPageUi } from "./target.ts"
 import { knownTitle } from "./titles.ts"
 import { keyboardInset } from "./viewport.ts"
 
@@ -144,7 +145,7 @@ export function Page(props: { id: string }) {
   onNative(() => setShell(can("drafts")))
   // What the hub refused of the shell's last send.
   const [refused, setRefused] = createSignal<Rejected | null>(null)
-  // Touch commenting: tap a block to select it; the action bar and the sheets act on it.
+  // Commenting: the discussion open in the popover; a finger taps a block to start.
   const coarse = useCoarse()
   const ui = createPageUi()
   const keyboard = keyboardInset()
@@ -174,7 +175,7 @@ export function Page(props: { id: string }) {
     props.id,
     () => view()?.changes,
     // A list, a thread or the phone's comment sheet hides the page.
-    () => listOpen() || !!ui.thread() || (coarse() && !!drafts.state().compose),
+    () => listOpen() || (coarse() && (!!ui.open() || !!drafts.state().compose)),
   )
   // Removed blocks share a line after the block they followed; null is the top of the page.
   const removedAfter = (id: string | null) => {
@@ -249,11 +250,16 @@ export function Page(props: { id: string }) {
     return p === "hold" || p === "waiting" || view()?.workstream.state === "finished"
   }
   const sending = () => sender.state().sending
-  createEffect(() => {
-    if (!coarse()) return
-    const stop = watchTarget(ui)
-    onCleanup(stop)
-  })
+  // Steps through the pending comments, opening each where it is.
+  let lastPending: string | null = null
+  const showPending = () => {
+    const comment = nextPending(drafts.state().comments, lastPending)
+    if (!comment || drafts.state().compose) return
+    lastPending = comment.id
+    document.dispatchEvent(new window.CustomEvent(REVEAL, { detail: comment.block }))
+    ui.setOpen(commentPlace(comment, view()?.blocks ?? []))
+    document.getElementById(`block-${comment.block}`)?.scrollIntoView?.({ block: "start" })
+  }
   // A closed comment box lets go of its quote's highlight.
   createEffect(() => {
     if (!drafts.state().compose) ui.setQuoteRange(null)
@@ -676,9 +682,7 @@ export function Page(props: { id: string }) {
                         blocks={v().blocks}
                         open={listOpen()}
                         onOpen={setListOpen}
-                        hidden={
-                          keyboard() > 0 || !!ui.thread() || (coarse() && !!drafts.state().compose)
-                        }
+                        hidden={keyboard() > 0 || (coarse() && !!drafts.state().compose)}
                       />
                     </Show>
                     <div class="dock-box relative" ref={(el) => (composerBox = el)}>
@@ -692,9 +696,9 @@ export function Page(props: { id: string }) {
                             clear={attention().length === 0}
                             next={next()}
                             sends={sends()}
-                            covered={!!ui.thread() || !!drafts.state().compose}
+                            covered={!!drafts.state().compose}
                             onAnswer={answerFirst}
-                            onComments={() => ui.openThread("all")}
+                            onComments={showPending}
                             onSent={(c) => {
                               if (c.outgoing) {
                                 setFromShell({ outgoing: c.outgoing, gone: c.gone ?? [] })
@@ -706,7 +710,9 @@ export function Page(props: { id: string }) {
                           />
                         }
                       >
+                        {/* A finger's comment box has the screen and the keyboard. */}
                         <Dock
+                          hidden={coarse() && !!drafts.state().compose}
                           drafts={drafts}
                           sending={sending()}
                           model={model()}
@@ -715,7 +721,7 @@ export function Page(props: { id: string }) {
                           finished={v().workstream.state === "finished"}
                           onAnswer={answerFirst}
                           onSend={() => void send()}
-                          onPending={coarse() ? () => ui.openThread("all") : undefined}
+                          onPending={showPending}
                         />
                       </Show>
                     </div>
@@ -728,22 +734,6 @@ export function Page(props: { id: string }) {
                   </div>
                 </div>
               </div>
-              <Show when={coarse() && ui.target()}>
-                {(target) => <ActionBar target={target()} drafts={drafts} ui={ui} />}
-              </Show>
-              <Show when={coarse() && drafts.state().compose}>
-                <CommentSheet drafts={drafts} />
-              </Show>
-              <Show when={ui.thread()}>
-                {(scope) => (
-                  <ThreadSheet
-                    scope={scope()}
-                    blocks={v().blocks}
-                    drafts={drafts}
-                    onClose={() => ui.openThread(null)}
-                  />
-                )}
-              </Show>
               <Show when={inDesk}>
                 <PageContext
                   id={props.id}
@@ -756,7 +746,7 @@ export function Page(props: { id: string }) {
               <NeedsYouSliver
                 items={attention()}
                 finished={finished()}
-                covered={keyboard() > 0 || !!drafts.state().compose || !!ui.thread()}
+                covered={keyboard() > 0 || !!drafts.state().compose || !!ui.open()}
               />
             </>
           )

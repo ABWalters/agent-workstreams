@@ -63,6 +63,16 @@ export function getWorkstream(id: string): Promise<View> {
   })
 }
 
+// Resolves or reopens one comment thread. Nothing is sent to the agent.
+export async function resolveThread(workstream: string, thread: string, resolved: boolean) {
+  const at = `/api/workstreams/${encodeURIComponent(workstream)}/threads/${encodeURIComponent(thread)}`
+  await json(at, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ resolved }),
+  })
+}
+
 export const postBatch = transport.postBatch
 export const undoBatch = transport.undoBatch
 export const retryBatch = transport.retryBatch
