@@ -13,6 +13,9 @@ There are two ways to run it. This readme is about the **local server**, for pri
 own machine. A **hosted** Cloudflare mode behind sign-in is being built in
 [`apps/cloudflare`](apps/cloudflare/README.md); it is partial and not deployed.
 
+User docs: [features](docs/user/features.md) and
+[deployment modes](docs/user/deployment.md).
+
 ## Quickstart
 
 You need [mise](https://mise.jdx.dev) (it installs node, pnpm and bun from `mise.toml`).
