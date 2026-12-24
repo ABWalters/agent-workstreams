@@ -37,6 +37,10 @@ export function composeWords(
   return { placeholder: `Comment on ${what}…`, action: "Add comment" }
 }
 
+// Which box this is: typing in it keeps the key, another place or thread changes it.
+export const commentKey = (c: Compose) =>
+  [c.block, c.anchor, c.thread, c.editing, c.quote].map((v) => v ?? "").join("|")
+
 // The pending comment after `last`, round again at the end.
 export function nextPending<T extends { id: string }>(list: T[], last: string | null): T | null {
   const at = list.findIndex((c) => c.id === last)

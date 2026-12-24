@@ -74,6 +74,7 @@ import { finishedAt } from "./finished.ts"
 import { coalesce, connectLive } from "./live.ts"
 import { createPageOpening } from "./loader/opening.ts"
 import { PageLoader } from "./loader/PageLoader.tsx"
+import { NativeComments } from "./NativeComments.tsx"
 import { NativePage } from "./NativePage.tsx"
 import { can, haptic, onNative, shellDrawsLoader, tell } from "./native.ts"
 import { homeHref, pageHref, panelSession } from "./panel.ts"
@@ -142,7 +143,12 @@ export function Page(props: { id: string }) {
   const inDesk = useContext(InDesk)
   // A native shell that draws the composer says so; the page's own bar then steps aside.
   const [shell, setShell] = createSignal(can("drafts"))
-  onNative(() => setShell(can("drafts")))
+  // It may draw the comment box too.
+  const [shellBox, setShellBox] = createSignal(can("comments"))
+  onNative(() => {
+    setShell(can("drafts"))
+    setShellBox(can("comments"))
+  })
   // What the hub refused of the shell's last send.
   const [refused, setRefused] = createSignal<Rejected | null>(null)
   // Commenting: the discussion open in the popover; a finger taps a block to start.
@@ -532,6 +538,7 @@ export function Page(props: { id: string }) {
                   drafts={drafts}
                   ui={ui}
                   coarse={coarse()}
+                  shellBox={shellBox()}
                   error={problems().blocks[block.id]}
                   mark={finished() || block.work ? undefined : changes.marks()[block.id]}
                   readOnly={finished() || !!block.work}
@@ -659,7 +666,11 @@ export function Page(props: { id: string }) {
                       {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
                     </Show>
                   </div>
-                  <div class="dock mt-6 pt-10 pb-5">
+                  {/* With the shell's comment box open, the dock's fade would cover the piece. */}
+                  <div
+                    class="dock mt-6 pt-10 pb-5"
+                    classList={{ invisible: shellBox() && !!drafts.state().compose }}
+                  >
                     {/* An unsent one is the Sent card's to say. */}
                     <Show when={!finished() && !sender.state().unsent && sender.state().error}>
                       <p class="mb-2 text-small text-destructive">{sender.state().error}</p>
@@ -696,7 +707,7 @@ export function Page(props: { id: string }) {
                             clear={attention().length === 0}
                             next={next()}
                             sends={sends()}
-                            covered={!!drafts.state().compose}
+                            covered={!shellBox() && !!drafts.state().compose}
                             onAnswer={answerFirst}
                             onComments={showPending}
                             onSent={(c) => {
@@ -734,6 +745,9 @@ export function Page(props: { id: string }) {
                   </div>
                 </div>
               </div>
+              <Show when={shellBox()}>
+                <NativeComments drafts={drafts} ui={ui} />
+              </Show>
               <Show when={inDesk}>
                 <PageContext
                   id={props.id}
