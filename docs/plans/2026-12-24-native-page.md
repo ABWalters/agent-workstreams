@@ -14,6 +14,12 @@ switch, until the native page is complete.
 - Comments send `quote` and `anchor`, never text offsets.
 - The look follows [`DESIGN.md`](../../DESIGN.md).
 
+## Decided
+
+- An `Html` preview is a small web view inside its block (step 3).
+- Selecting text within one paragraph is enough; a selection does not cross blocks of text
+  (step 6).
+
 ## Steps
 
 Each step is one PR, stacked on the one before.
