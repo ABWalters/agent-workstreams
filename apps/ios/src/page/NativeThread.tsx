@@ -128,6 +128,7 @@ export function NativeThread({ id, title, onHome, onPage, onWeb, onReading }: Pr
   const fileScroll = useRef<ScrollViewInstance>(null)
   const fileOffset = useRef(0)
   const fileId = file?.id
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each file starts at its top
   useEffect(() => {
     fileOffset.current = 0
   }, [fileId])

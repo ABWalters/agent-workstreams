@@ -21,7 +21,7 @@ export function Notes({ at, anchor }: { at: string | null; anchor?: string }) {
   // A pending comment was asked for: an open file scrolls to where it is.
   useEffect(() => {
     if (jump !== null && open) bring?.(ref.current)
-  }, [jump, open])
+  }, [jump, open, bring])
   if (!notes) return null
   const { block, layout, readOnly } = notes
   const comments = layout.commentsAt(at)
