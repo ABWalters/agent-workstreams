@@ -64,6 +64,7 @@ export class Shelf {
     else if (action === "end") {
       if (!page.snoozed) throw new HubError(`${id} is not snoozed`, 409)
       page.snoozed = undefined
+      page.snoozeEnded = this.deps.now().toISOString()
     } else if (action === "restore") {
       if (!page.archived) throw new HubError(`${id} is not archived`, 409)
       page.archived = undefined

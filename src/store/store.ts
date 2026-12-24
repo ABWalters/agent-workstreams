@@ -29,6 +29,8 @@ import type {
 
 // `revision` counts the writes that changed the page's blocks.
 export type Page = Workstream & {
+  // When the user ended a snooze by hand. The quiet spell restarts then (hub/tidy.ts); no notice.
+  snoozeEnded?: string
   blocks: BlockRef[]
   holder?: Holder | null
   revision?: number
