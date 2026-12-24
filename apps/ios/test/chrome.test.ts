@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { move } from "../src/logic/chrome.ts"
+import { isReading, move } from "../src/logic/chrome.ts"
 
 const at = (path: string) => `https://hub.example.com${path}`
 
@@ -24,4 +24,10 @@ describe("a link inside a page", () => {
   test("a push redirect opens the native workstream screen", () => {
     expect(move(at("/w/garden"), "/p/abc")).toEqual({ to: "page", id: "garden" })
   })
+})
+
+test("the app gets out of the way only while a file is open", () => {
+  expect(isReading(at("/w/garden#file-0123456789ab"))).toBe(true)
+  expect(isReading(at("/w/garden#ask"))).toBe(false)
+  expect(isReading(at("/w/garden"))).toBe(false)
 })

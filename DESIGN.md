@@ -235,6 +235,15 @@ In the iOS app the page keeps the taps, highlights and threads, and the app draw
 the keyboard with an arrow to the piece, which the page scrolls just above it. **Comment**, **Quote
 in reply** and **Copy** are in the selection menu.
 
+## Attached files
+
+- A file is a compact row where the text names its path: icon, title, one quiet line, a "New" or
+  "Updated" badge. Rows next to each other join. Inside a sentence it is a link with a dot. Never a
+  preview. Files the text never names sit under "Other files" at the end of the page.
+- The reader covers everything, with a close cross, the title and the files button. Markdown renders
+  as a page block, so change marks, comments and threads are the page's own.
+- "Send" shows in the reader only once a comment waits.
+
 ## Session filter (Home)
 
 - A 40 px round button at the end of the tabs row, with an ink count when on. Ink, never cobalt.

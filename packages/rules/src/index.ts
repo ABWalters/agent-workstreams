@@ -3,6 +3,7 @@
 export * from "./answers.ts"
 export * from "./api.ts"
 export * from "./errors.ts"
+export * from "./file-policy.ts"
 export * from "./hub/assets.ts"
 export * from "./hub/batch.ts"
 export * from "./hub/html.ts"

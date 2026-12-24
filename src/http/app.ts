@@ -4,6 +4,7 @@
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join, normalize } from "node:path"
+import { isFileId } from "@status-hub/contract"
 import { createEvents, type Timing } from "@status-hub/mcp"
 import {
   BatchError,
@@ -184,6 +185,10 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     }
     return json(res, 405, { error: "use POST, or GET on an upload" })
   }
+  const [head, id, sub, file] = parts
+  if (head === "workstreams" && id && isWorkstreamId(id) && sub === "files" && file) {
+    return await files(req, res, hub, id, parts.slice(3))
+  }
   const reply = await hubRoute(hub, {
     method: req.method ?? "GET",
     parts,
@@ -194,6 +199,41 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
   if (reply.body !== undefined) return json(res, reply.status, reply.body)
   res.writeHead(reply.status)
   res.end()
+}
+
+// One attached file: its content to render, the stored picture or PDF, or that it was read.
+async function files(
+  req: IncomingMessage,
+  res: ServerResponse,
+  hub: Hub,
+  id: string,
+  [file, action]: string[],
+) {
+  if (!isFileId(file as string)) return json(res, 404, { error: "no such file" })
+  if (action === "read") {
+    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
+    const { version } = await readJson(req, 256)
+    hub.markFileRead(id, file as string, Number(version))
+    res.writeHead(204)
+    res.end()
+    return
+  }
+  if (req.method !== "GET") return json(res, 405, { error: "use GET" })
+  if (action === undefined) return json(res, 200, hub.file(id, file as string))
+  if (action !== "raw") return json(res, 404, { error: "no such route" })
+  const { path, format, name } = hub.fileRaw(id, file as string)
+  // Only pictures and PDF are served as bytes; text is only ever rendered by the viewer.
+  if ((format !== "image" && format !== "pdf") || !existsSync(path)) {
+    return json(res, 404, { error: "no such file" })
+  }
+  const ext = name.slice(name.lastIndexOf(".")).toLowerCase()
+  res.writeHead(200, {
+    "content-type": format === "pdf" ? "application/pdf" : (TYPES[ext] ?? "image/png"),
+    "content-security-policy": format === "pdf" ? "default-src 'none'" : ASSET_CSP,
+    "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(name)}`,
+    "x-content-type-options": "nosniff",
+  })
+  createReadStream(path).pipe(res)
 }
 
 // Images and SVG are served with a CSP that forbids scripts and loads, so an SVG opened directly

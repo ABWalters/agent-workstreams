@@ -6,7 +6,7 @@ export const MAX_READ_MS = 6000
 const MS_PER_WORD = 85
 const TICK_MS = 200
 // Anything laid over the page: a sheet, Activity, a menu or the list of changes.
-const OVERLAYS = "[data-sheet],[data-activity-scrim],.shelf-scrim,.change-scrim"
+const OVERLAYS = "[data-reader], [data-sheet],[data-activity-scrim],.shelf-scrim,.change-scrim"
 
 export function readMs(words: number): number {
   return Math.min(MAX_READ_MS, Math.max(MIN_READ_MS, words * MS_PER_WORD))

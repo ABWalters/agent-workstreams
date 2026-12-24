@@ -23,6 +23,7 @@ export default function Page() {
   const state = useStore(hub.home)
   const wide = useWide()
   const [loads, setLoads] = useState(0)
+  const [reading, setReading] = useState(false)
   const valid = isWorkstreamId(id)
   const around = useQueue(id)
   const step = (to: string) => router.replace({ pathname: "/w/[id]", params: { id: to } })
@@ -42,7 +43,14 @@ export default function Page() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: "", headerStyle: { backgroundColor: color.background } }} />
+      <Stack.Screen
+        options={{
+          title: "",
+          headerStyle: { backgroundColor: color.background },
+          headerShown: !reading,
+          gestureEnabled: !reading,
+        }}
+      />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           icon="chevron.left"
@@ -70,6 +78,7 @@ export default function Page() {
       <PageView
         key={loads}
         path={`/w/${id}`}
+        onReading={setReading}
         title={workstream?.title}
         onHome={home}
         onPage={(next) => router.replace({ pathname: "/w/[id]", params: { id: next } })}

@@ -1,5 +1,6 @@
 // Wire types shared by the server, the viewer and native clients.
 
+import type { FileEntry } from "./files.ts"
 import type { PageChanges, ReadCounts } from "./reads.ts"
 import { displayStatus } from "./status.ts"
 
@@ -193,6 +194,9 @@ export type Response = {
   thread?: string
   // For an answer or done: the fingerprint of the Ask (or ActionRequired) it answered. An answer
   // counts only while the Ask still has this fingerprint (see hub/fingerprint.ts).
+  // A comment on an attached file: its path and the lines it is on.
+  file?: string
+  lines?: string
   fingerprint?: string
   // Kept on a send's copy once the hub settled the question: it has left the page.
   shown?: { question: string; labels: string[] }
@@ -408,6 +412,8 @@ export type WorkstreamView = {
   stopped: Stopped | null
   // Every nudge, oldest first: the Updates feed lists them.
   nudges: NudgeView[]
+  // Attached files; absent on a hub that has none of them (hosted, for now).
+  files?: FileEntry[]
 }
 
 // One send as the Sent card shows it. `holdUntil` is set while the send is held (Undo is open).

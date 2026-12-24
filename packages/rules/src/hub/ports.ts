@@ -4,6 +4,7 @@ import type {
   Archive,
   Batch,
   BlockRef,
+  FileEntry,
   Holder,
   HubEvent,
   PageSession,
@@ -86,6 +87,16 @@ export type ListenerBook = {
   set(id: string, listener: Listener): void
   delete(id: string): void
   entries(): Iterable<[string, Listener]>
+}
+
+// Files the agent attached. Only a hub that can read the session's disk has them.
+export type FilePort = {
+  refs(id: string): BlockRef[]
+  list(id: string): FileEntry[]
+  // Reads every file again.
+  refresh(id: string): void
+  // Where a comment on a file lands. Throws when the file takes none.
+  commentTarget(id: string, file: string, anchor?: string): { file: string; lines?: string }
 }
 
 // Home's "start a workstream" requests and the sessions they go to.

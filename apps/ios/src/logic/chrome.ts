@@ -46,3 +46,7 @@ export function move(url: string, current: string): Move {
 
 // Run before the page loads: the app draws the loader, so the page draws none of its own.
 export const shellLoader = "window.workstreamsShellLoader = true; true;"
+
+// The page's full-screen file reader is open (its address says which file). The app then gets out
+// of the way: no top bar, and a swipe back closes the file instead of leaving the page.
+export const isReading = (url: string) => /#file-[a-f0-9]{12}$/.test(url)
