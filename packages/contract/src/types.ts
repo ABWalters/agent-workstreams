@@ -56,8 +56,27 @@ export type BlockRef = {
 
 export type Notification = { type: "notification"; id: string; at: string; text: string }
 
-// Resolves the comment threads on one block, or on every block when `block` is null.
-export type Resolution = { type: "resolve"; id: string; at: string; block: string | null }
+// Resolves the comment threads on one block, or on every block when `block` is null. The user
+// resolves (or reopens) one thread at a time: `thread` names it and `by` is "user".
+export type Resolution = {
+  type: "resolve"
+  id: string
+  at: string
+  block: string | null
+  thread?: string
+  reopen?: boolean
+  by?: "user"
+}
+
+// The agent's answer inside one comment thread.
+export type ThreadAnswer = {
+  type: "thread-reply"
+  id: string
+  at: string
+  block: string
+  thread: string
+  text: string
+}
 
 // One item of a batch, as the viewer sends it. Each kind is validated against the page.
 export type BatchItem =
@@ -95,6 +114,8 @@ export type BatchItem =
       anchor?: string
       text?: string
       images?: string[]
+      // The comment this one replies to: the id of the first comment of its thread.
+      thread?: string
     }
   | { kind: "reply"; text?: string; images?: string[] }
 
@@ -168,6 +189,8 @@ export type Response = {
   quote?: string
   // Where in the block the comment sits: a code or diff line (see shared/anchor.ts).
   anchor?: string
+  // For a comment that replies in a thread: the thread's id.
+  thread?: string
   // For an answer or done: the fingerprint of the Ask (or ActionRequired) it answered. An answer
   // counts only while the Ask still has this fingerprint (see hub/fingerprint.ts).
   fingerprint?: string
@@ -240,7 +263,7 @@ export type StateChange = {
   summary?: string
 }
 
-export type HubEvent = Notification | Response | StateChange | Resolution
+export type HubEvent = Notification | Response | StateChange | Resolution | ThreadAnswer
 
 // A parsed MDX/Markdown node, serialised without positions. Only the fields the viewer reads.
 export type TreeNode = {
@@ -299,7 +322,16 @@ export function storedAnswerKey(block: string, question: string | null | undefin
 
 // A comment thread on a block: current, outdated (the block changed after it) or resolved.
 export type ThreadStatus = "current" | "outdated" | "resolved"
+export type ThreadMessage = {
+  id: string
+  at: string
+  by: "user" | "agent"
+  text: string
+  images?: string[]
+}
 export type Thread = {
+  // In time order, after the first comment.
+  replies?: ThreadMessage[]
   id: string
   at: string
   text: string
@@ -345,6 +377,8 @@ export type ArchivedComment = {
   text: string
   quote?: string
   anchor?: string
+  images?: string[]
+  replies?: ThreadMessage[]
 }
 export type ArchivedBlock = { id: string; kind: string; mdx: string; comments: ArchivedComment[] }
 export type Archive = { id: string; at: string; reason: ArchiveReason; blocks: ArchivedBlock[] }

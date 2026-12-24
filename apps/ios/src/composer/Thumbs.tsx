@@ -3,7 +3,12 @@ import { Image, Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 
-type Props = { reply: Reply; images: string[]; uploads: Upload[]; base: string }
+type Props = {
+  reply: Pick<Reply, "removeImage" | "retryUpload" | "dropUpload">
+  images: string[]
+  uploads: Upload[]
+  base: string
+}
 
 // Uploaded pictures, then those still on their way. A tap removes one, or tries a failed one again.
 export function Thumbs({ reply, images, uploads, base }: Props) {

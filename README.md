@@ -41,7 +41,7 @@ Answers go back to the agent's OpenCode session.
 - **MCP** at `/mcp` (Streamable HTTP, stateless; protocol revisions 2026-07-28 and the 2025
   stateless fallback, served by the SDK's `createMcpHandler`). Tools: `help`, `list_workstreams`,
   `create_workstream`, `get_page`, `put_block`, `put_blocks` (atomic, with `reset`), `put_asset`
-  (uploads a picture as base64), `remove_block`, `move_block`, `resolve_comments`, `notify`,
+  (uploads a picture as base64), `remove_block`, `move_block`, `reply_to_comment`, `resolve_comments`, `notify`,
   `set_state`, `finish_workstream`, `get_responses`, `panel_url`, and the cleanup tools `rename_workstream`,
   `archive_workstream`, `unarchive_workstream`, `delete_workstream` (see Skills). `help` holds the
   rules and copyable MDX examples (topics: `workflow`, `blocks`, `markdown`, `asking`, `responses`,
@@ -318,7 +318,10 @@ replaces them in one call; an invalid block rejects the whole call. `remove_bloc
 Archives keep the blocks and their comments and are read only, under "Earlier version" on the page.
 
 Comments follow their block. Changing a block's content marks its threads **outdated**;
-`resolve_comments` marks them **resolved**. Both collapse under the block. An unsent draft on a
+`resolve_comments` marks them **resolved**. Both collapse under the block. The agent answers inside a
+thread with `reply_to_comment`, you reply there (the reply goes with Send), and you can resolve or
+reopen a thread yourself (`POST /api/workstreams/<id>/threads/<thread>` with `{"resolved": true}`),
+which wakes nobody. An unsent draft on a
 changed block is kept and flagged as stale.
 
 **Old comments and answers show only while their block is still on the page.** To retire a

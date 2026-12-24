@@ -30,6 +30,7 @@ const CTA =
   "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-pill px-4 text-ui font-semibold no-underline transition-opacity hover:opacity-90"
 
 export function Dock(props: {
+  hidden?: boolean
   drafts: Drafts
   sending: boolean
   // The one primary action and its words (the core decides; the app's composer reads the same).
@@ -174,7 +175,7 @@ export function Dock(props: {
   const capsule =
     "flex h-13 items-center gap-1 rounded-pill border border-border bg-card p-1 pl-3 shadow-float"
   return (
-    <div data-bar data-kind={kind()}>
+    <div data-bar data-kind={kind()} classList={{ hidden: props.hidden }}>
       <Show when={props.model.reply} fallback={<div class={capsule}>{actions(() => false)}</div>}>
         <Composer
           label="Reply to the agent"

@@ -238,6 +238,12 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     return json(res, 404, { error: "no such route" })
   }
   const id = parts[1]
+  if (parts[2] === "threads" && parts[3] && parts.length === 4) {
+    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
+    const { resolved } = await readJson(req)
+    if (typeof resolved !== "boolean") throw new HubError('"resolved" must be true or false')
+    return json(res, 200, hub.setThreadResolved(id, parts[3], resolved))
+  }
   // What the user has read, shared by every device.
   if (parts[2] === "reads" && parts.length === 3) {
     if (req.method !== "POST") return json(res, 405, { error: "use POST" })

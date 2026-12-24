@@ -129,7 +129,7 @@ event says a batch of answers is ready. Then:
    under a new block id only if you still need it, else proceed and say what you assumed. When you
    read a clear answer (a listed option, a skip or a done tick, with no typed text or comment), the hub turns that question into a `Decision`: set `actedOn=` once you have
    acted. Other answers stay for you to replace or remove.
-4. Call `resolve_comments` for the block once you have addressed it.
+4. Answer comments with `reply_to_comment`, then `resolve_comments` for the block once addressed.
 
 If the event has `kind: "nudge"`, the user is asking where an idle workstream stands. There are no
 answers to read. Do exactly one: `finish_workstream` if the work is done; an `ActionRequired` block
