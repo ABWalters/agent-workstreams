@@ -1,6 +1,6 @@
 // The Updates feed as a rail: a serif heading, a time column, dots coloured by tone, your own
 // actions as a ring. The latest three show; the rest fold behind "Show N earlier".
-import { clock, type FeedItem, type Tone } from "@status-hub/core"
+import { clock, type FeedItem, type Tone } from "@threadwrangler/core"
 import { createSignal, For, Show } from "solid-js"
 import { Icon } from "./ui.tsx"
 

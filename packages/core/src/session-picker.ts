@@ -1,6 +1,6 @@
 // What the To picker shows: sessions grouped by project folder, the recent ones first, a gone
 // session kept in its group (greyed, not selectable). Pure, so a test reads it without rendering.
-import type { KnownSession, PageSession } from "@status-hub/contract"
+import type { KnownSession, PageSession } from "@threadwrangler/contract"
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -39,7 +39,7 @@ export function arrange(
   return { recent: q ? [] : matches.filter(selectable).slice(0, RECENT), groups }
 }
 
-// The page bar's name for the session a workstream belongs to. `state` is said only when the
+// The page bar's name for the session a thread belongs to. `state` is said only when the
 // session cannot be counted on, and stays visible when the name is cut off.
 export function sessionLabel(session: PageSession | null): { name: string; state: string } {
   if (!session) return { name: "No session", state: "" }

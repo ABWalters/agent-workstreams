@@ -1,6 +1,13 @@
-// One workstream. What it says comes from the core's rowModel; this only draws it.
-import type { HomeEntry } from "@status-hub/contract"
-import { backLine, backUnseen, clock, nudgeButton, rowModel, unsentLine } from "@status-hub/core"
+// One thread. What it says comes from the core's rowModel; this only draws it.
+import type { HomeEntry } from "@threadwrangler/contract"
+import {
+  backLine,
+  backUnseen,
+  clock,
+  nudgeButton,
+  rowModel,
+  unsentLine,
+} from "@threadwrangler/core"
 import { useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
@@ -12,7 +19,7 @@ type Props = { entry: HomeEntry; selected?: boolean; onOpen: (id: string) => voi
 
 export function Card({ entry, selected, onOpen }: Props) {
   const hub = useHub()
-  const w = entry.workstream
+  const w = entry.thread
   const card = rowModel(entry)
   const back = backUnseen(w, hub.ports.storage)
   const unsent = unsentLine(useStore(hub.tray), w.id, Date.now())
@@ -64,7 +71,7 @@ function Nudge({ entry }: { entry: HomeEntry }) {
   const press = async () => {
     setBusy(true)
     try {
-      await hub.nudge(entry.workstream.id)
+      await hub.nudge(entry.thread.id)
     } catch (error) {
       hub.notices.notify({ text: (error as Error).message })
     }

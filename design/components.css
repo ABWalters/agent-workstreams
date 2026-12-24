@@ -55,7 +55,7 @@
   font: var(--text-caption); color: var(--muted-foreground); text-transform: none; }
 .group-label .count { font-weight: 500; opacity: .8; }
 
-/* Workstream row */
+/* Thread row */
 .ws-row { display: grid; grid-template-columns: 32px 1fr auto; column-gap: 14px; padding: 14px 12px;
   margin: 0 -12px; border-radius: var(--radius); position: relative; }
 .ws-row + .ws-row::before { content: ""; position: absolute; top: 0; left: 58px; right: 12px;

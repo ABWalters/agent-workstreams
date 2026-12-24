@@ -1,13 +1,13 @@
 // The hosted MCP adapter: the shared MCP server and `answers` event over the hub in the Durable
 // Object. The caller has already been authenticated; `principal` is who that was.
 import { createMcpHandler } from "@modelcontextprotocol/server"
-import { createEvents, createMcpServer, type McpOptions, type Timing } from "@status-hub/mcp"
-import type { Hub } from "@status-hub/rules"
+import { createEvents, createMcpServer, type McpOptions, type Timing } from "@threadwrangler/mcp"
+import type { Hub } from "@threadwrangler/rules"
 
 export type HubMcpOptions = Pick<McpOptions, "prompts" | "card" | "readAsset"> & {
-  pageUrl: (workstream: string) => string
+  pageUrl: (thread: string) => string
   // A subscription asked for events, so it is still there.
-  heard: (workstream: string, session: string) => void
+  heard: (thread: string, session: string) => void
   timing?: Timing
 }
 
@@ -19,9 +19,9 @@ export function createHubMcp(hub: Hub, options: HubMcpOptions) {
     unlisten: hub.unlisten.bind(hub),
     listenerIds: hub.listenerIds.bind(hub),
     subscribe: hub.subscribe.bind(hub),
-    answersAfter: ((workstream, session, cursor, opts) => {
-      options.heard(workstream, session)
-      return hub.answersAfter(workstream, session, cursor, opts)
+    answersAfter: ((thread, session, cursor, opts) => {
+      options.heard(thread, session)
+      return hub.answersAfter(thread, session, cursor, opts)
     }) as Hub["answersAfter"],
   }
   const events = createEvents(source, options.timing, (ctx) => ctx.http?.authInfo?.clientId ?? null)

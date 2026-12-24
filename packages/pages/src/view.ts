@@ -3,6 +3,10 @@
 import {
   type BlockRef,
   type BlockView,
+  type Comment,
+  type CommentAnswer,
+  type CommentMessage,
+  type CommentStatus,
   type GroupedAsk,
   type HubEvent,
   type Interactive,
@@ -11,12 +15,8 @@ import {
   type Resolution,
   type Response,
   storedAnswerKey,
-  type Thread,
-  type ThreadAnswer,
-  type ThreadMessage,
-  type ThreadStatus,
   type TreeNode,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import { askFingerprint, currentFingerprint } from "./fingerprint.ts"
 import { describeBlock } from "./mdx.ts"
 import {
@@ -82,7 +82,7 @@ export function blockView(
     version: ref.version,
     createdAt: ref.createdAt,
     updatedAt: ref.updatedAt,
-    threads: threadsOf(ref, events),
+    comments: commentsOf(ref, events),
   }
 }
 
@@ -116,29 +116,31 @@ export function instanceComments(ref: BlockRef, events: HubEvent[]): Response[] 
   )
 }
 
-// A thread is its first comment and what was said after it. It is resolved while the newest resolve
+// A comment is its first comment and what was said after it. It is resolved while the newest resolve
 // that covers it stands: a reopen, or a reply of the user's after it, opens it again. Otherwise it
 // is outdated when its block changed after everything said in it.
-export function threadsOf(ref: BlockRef, events: HubEvent[]): Thread[] {
+export function commentsOf(ref: BlockRef, events: HubEvent[]): Comment[] {
   const resolves = events.filter(
     (e): e is Resolution => e.type === "resolve" && (e.block === null || e.block === ref.id),
   )
   const comments = instanceComments(ref, events)
   const answers = events.filter(
-    (e): e is ThreadAnswer => e.type === "thread-reply" && e.block === ref.id,
+    (e): e is CommentAnswer => e.type === "comment-reply" && e.block === ref.id,
   )
   return comments
-    .filter((c) => !c.thread)
+    .filter((c) => !c.replyTo)
     .map((c) => {
-      const replies: ThreadMessage[] = [
-        ...comments.filter((r) => r.thread === c.id).map((r) => messageOf(r, "user")),
-        ...answers.filter((r) => r.thread === c.id).map((r) => messageOf(r, "agent")),
+      const replies: CommentMessage[] = [
+        ...comments.filter((r) => r.replyTo === c.id).map((r) => messageOf(r, "user")),
+        ...answers.filter((r) => r.comment === c.id).map((r) => messageOf(r, "agent")),
       ].sort((a, b) => a.id.localeCompare(b.id))
       const said = replies.filter((r) => r.by === "user").at(-1)?.id ?? c.id
-      const resolve = resolves.filter((r) => r.id > c.id && (!r.thread || r.thread === c.id)).at(-1)
+      const resolve = resolves
+        .filter((r) => r.id > c.id && (!r.comment || r.comment === c.id))
+        .at(-1)
       const resolved = resolve !== undefined && !resolve.reopen && resolve.id > said
       const last = replies.at(-1)?.at ?? c.at
-      const status: ThreadStatus = resolved
+      const status: CommentStatus = resolved
         ? "resolved"
         : ref.changed && last < ref.changed
           ? "outdated"
@@ -158,8 +160,8 @@ export function threadsOf(ref: BlockRef, events: HubEvent[]): Thread[] {
 
 function messageOf(
   from: { id: string; at: string; text?: string; images?: string[] },
-  by: ThreadMessage["by"],
-): ThreadMessage {
+  by: CommentMessage["by"],
+): CommentMessage {
   const images = from.images?.length ? { images: from.images } : {}
   return { id: from.id, at: from.at, by, text: from.text ?? "", ...images }
 }

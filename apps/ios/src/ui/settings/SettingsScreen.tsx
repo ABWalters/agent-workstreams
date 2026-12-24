@@ -1,6 +1,6 @@
 // Settings, one page. Its sub-screens open in the same column, so beside the list on a wide screen
-// they stay where a workstream would be.
-import { pauseTimes, type Headline as Words } from "@status-hub/core"
+// they stay where a thread would be.
+import { pauseTimes, type Headline as Words } from "@threadwrangler/core"
 import Constants from "expo-constants"
 import { useEffect, useState } from "react"
 import { Platform, ScrollView, StyleSheet, View } from "react-native"
@@ -98,7 +98,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
               onChange={(needs) => void save({ notify: { needs } })}
             />
             <SwitchRow
-              label="A workstream finishes"
+              label="A thread finishes"
               on={data.settings.notify.finished}
               onChange={(finished) => void save({ notify: { finished } })}
             />
@@ -131,7 +131,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
       <Section title="Pages">
         <SwitchRow
           label="Native page"
-          note="Draws a workstream without a web view. Still being built: some parts open the web version."
+          note="Draws a thread without a web view. Still being built: some parts open the web version."
           on={native}
           onChange={hub.setNativePage}
         />

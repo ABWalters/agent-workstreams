@@ -1,15 +1,15 @@
 // The Activity dot, top right on Home and on every page, and the card it opens: what changed on every
-// workstream. Grey dot when quiet, an ink count when something is unread. The card is a popover on a
+// thread. Grey dot when quiet, an ink count when something is unread. The card is a popover on a
 // wide screen and a sheet on a phone; an outside tap, Escape or a swipe up closes it.
 
-import type { HomeEntry } from "@status-hub/contract"
+import type { HomeEntry } from "@threadwrangler/contract"
 import {
   ACTIVITY_LIMIT,
   type ActivityRow,
   activityRows,
   markAllSeen,
   shortcutFor,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { activityOpen, setActivityOpen } from "../activity.ts"
 import { transport } from "../platform.ts"
@@ -113,7 +113,7 @@ export function ActivityDot(props: { entries: () => HomeEntry[] }) {
             fallback={
               <p class="px-4.5 pb-5 pt-1 font-serif text-lede text-muted-foreground">
                 Nothing new.{" "}
-                <span class="text-muted-foreground">Updates from every workstream land here.</span>
+                <span class="text-muted-foreground">Updates from every thread land here.</span>
               </p>
             }
           >

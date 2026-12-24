@@ -9,7 +9,7 @@ let snack: typeof import("../src/ui/snackbar.ts")
 let render: typeof import("solid-js/web").render
 
 beforeAll(async () => {
-  dom = installDom("http://hub.test/w/ws")
+  dom = installDom("http://hub.test/thread/ws")
   ;({ bottomFor, Snackbar } = await import("../src/ui/components/Snackbar.tsx"))
   snack = await import("../src/ui/snackbar.ts")
   render = (await import("solid-js/web")).render

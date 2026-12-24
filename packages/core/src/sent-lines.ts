@@ -1,13 +1,13 @@
 // The words and lines of the Sent card and its receipt. Pure, so the tests read them
 // without rendering. Times are local, as the rest of the viewer shows them.
 
-import { anchorLabel, type BlockView, type Option, type Response } from "@status-hub/contract"
+import { anchorLabel, type BlockView, type Option, type Response } from "@threadwrangler/contract"
 import { clock } from "./clock.ts"
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
-export type SentLine = { label: string; text: string; images?: string[]; workstream?: string }
+export type SentLine = { label: string; text: string; images?: string[]; thread?: string }
 
 // The card's heading after an hour: the day the send was made, then the wait.
 export function sentDay(since: string, now: number): string {
@@ -24,9 +24,7 @@ export function sentDay(since: string, now: number): string {
 export function sentLines(list: Response[], blocks: BlockView[]): SentLine[] {
   return list.map((item) => {
     const line = lineOf(item, blocks)
-    return item.images?.length
-      ? { ...line, images: item.images, workstream: item.workstream }
-      : line
+    return item.images?.length ? { ...line, images: item.images, thread: item.thread } : line
   })
 }
 

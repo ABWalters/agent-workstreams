@@ -1,11 +1,11 @@
 // The phones that asked for a push, in push.json in the data root. The hub has no sign-in, so
 // anyone who can reach it can register: the list is small, strictly checked, and the oldest entry
 // makes way for a new one (a real phone registers again the next time its app opens). The salt
-// makes the workstream reference in a push impossible to guess from a title.
+// makes the thread reference in a push impossible to guess from a title.
 import { createHmac, randomBytes } from "node:crypto"
 import { readFileSync, renameSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { HubError } from "@status-hub/rules"
+import { HubError } from "@threadwrangler/rules"
 
 export const MAX_TOKENS = 5
 const TOKEN = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,100}\]$/
@@ -27,7 +27,7 @@ export class PushTokens {
       value = JSON.parse(readFileSync(this.path, "utf8"))
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        console.error(`status-hub: ignoring unreadable push.json: ${(error as Error).message}`)
+        console.error(`threadwrangler: ignoring unreadable push.json: ${(error as Error).message}`)
       }
     }
     const tokens = Array.isArray(value.tokens) ? value.tokens : []
@@ -61,9 +61,9 @@ export class PushTokens {
     this.write()
   }
 
-  // What a push names instead of the workstream: an id is a slug of the title.
-  ref(workstream: string): string {
-    return createHmac("sha256", this.state.salt).update(workstream).digest("hex").slice(0, 24)
+  // What a push names instead of the thread: an id is a slug of the title.
+  ref(thread: string): string {
+    return createHmac("sha256", this.state.salt).update(thread).digest("hex").slice(0, 24)
   }
 }
 

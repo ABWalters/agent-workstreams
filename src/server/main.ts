@@ -52,5 +52,5 @@ const server = createServer(
 )
 
 server.listen(config.port, config.host, () => {
-  console.log(`status-hub on ${config.publicUrl} (root ${config.root})`)
+  console.log(`threadwrangler on ${config.publicUrl} (root ${config.root})`)
 })

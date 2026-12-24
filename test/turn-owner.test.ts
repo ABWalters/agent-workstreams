@@ -9,8 +9,8 @@ const ask = `<Ask question="Which path?">
   <Option id="b">Do B</Option>
 </Ask>`
 
-describe("the root session owns a workstream", () => {
-  test("a subagent's workstream is owned by its root and remembers its creator", async () => {
+describe("the root session owns a thread", () => {
+  test("a subagent's thread is owned by its root and remembers its creator", async () => {
     const roots = async (session: string) => (session === "sub" ? "root" : session)
     const f = tempHub({ delivered: true }, 60_000, roots)
     cleanup = f.cleanup

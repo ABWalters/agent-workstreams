@@ -1,4 +1,4 @@
-import { insertAt, uploadUrl } from "@status-hub/core"
+import { insertAt, uploadUrl } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { useRef, useState } from "react"
 import { Image, Pressable, StyleSheet, TextInput, View } from "react-native"

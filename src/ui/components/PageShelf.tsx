@@ -1,6 +1,6 @@
-import { UNTIL_REPLY, type Workstream } from "@status-hub/contract"
-import { said, seeBack } from "@status-hub/core"
-// Snooze and Archive on a workstream's page: the ⋯ at the end of the page's bar (S and E on the
+import { type Thread, UNTIL_REPLY } from "@threadwrangler/contract"
+import { said, seeBack } from "@threadwrangler/core"
+// Snooze and Archive on a thread's page: the ⋯ at the end of the page's bar (S and E on the
 // keyboard), and the line that says it is put away.
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { storage } from "../platform.ts"
@@ -8,12 +8,12 @@ import { shelfKey, shelve, shelveAndLeave } from "../shelf.ts"
 import { ShelfIcon } from "./ShelfIcon.tsx"
 import { ShelfMenu } from "./ShelfMenu.tsx"
 
-type Props = { workstream: Workstream; reread: () => void }
+type Props = { thread: Thread; reread: () => void }
 
 // The popover takes its width and place from the nearest positioned ancestor: the bar's row.
 export function ShelfButton(props: Props) {
   const [menu, setMenu] = createSignal(false)
-  const w = () => props.workstream
+  const w = () => props.thread
   let more: HTMLButtonElement | undefined
   const archive = () => {
     if (!w().archived) void shelveAndLeave(w().id, "archive")
@@ -68,7 +68,7 @@ export function ShelfButton(props: Props) {
 }
 
 export function ShelfNote(props: Props) {
-  const w = () => props.workstream
+  const w = () => props.thread
   return (
     <Show when={w().snoozed || w().archived}>
       <p class="mt-1.5 flex min-h-11 flex-wrap items-center gap-x-3.5 text-ui text-foreground">

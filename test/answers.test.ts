@@ -18,7 +18,7 @@ let cleanup: () => void = () => {}
 afterEach(() => cleanup())
 
 function fixture(options: { wakeFallback?: boolean } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "status-hub-answers-"))
+  const root = mkdtempSync(join(tmpdir(), "threadwrangler-answers-"))
   cleanup = () => rmSync(root, { recursive: true, force: true })
   let clock = Date.parse("2026-12-21T10:00:00Z")
   const woken: string[] = []
@@ -61,11 +61,11 @@ describe("hold visibility", () => {
 
     submitSeen(hub, "route", [comment])
     expect((await read("owner")).events).toEqual([])
-    expect(hub.responses({ workstream: "route" }).responses).toEqual([])
+    expect(hub.responses({ thread: "route" }).responses).toEqual([])
     advance(HOLD + 1)
     const seen = await read("owner")
-    expect(seen.events.map((e) => e.data)).toEqual([{ workstream: "route", batch: 2, count: 1 }])
-    expect(hub.responses({ workstream: "route" }).responses).toHaveLength(1)
+    expect(seen.events.map((e) => e.data)).toEqual([{ thread: "route", batch: 2, count: 1 }])
+    expect(hub.responses({ thread: "route" }).responses).toHaveLength(1)
   })
 })
 
@@ -122,7 +122,7 @@ describe("routing picks exactly one listener", () => {
     const { hub, send, read } = fixture()
     await hub.listen("a", "route", "owner")
     await send()
-    hub.responses({ workstream: "route", pickup: false })
+    hub.responses({ thread: "route", pickup: false })
     expect((await read("owner")).events).toHaveLength(1)
   })
 
@@ -194,7 +194,7 @@ describe("cursors and pickup", () => {
     advance(10 * 60_000)
     const { events } = await read("owner", "0", { maxAgeMs: 60_000 })
     expect(events).toHaveLength(1)
-    expect(events[0]?.data).toEqual({ workstream: "route", batch: 2, count: 2 })
+    expect(events[0]?.data).toEqual({ thread: "route", batch: 2, count: 2 })
     const latest = hub.view("route").sends.at(-1)
     expect(events[0]?.timestamp > (latest?.holdUntil ?? latest?.at ?? "")).toBe(true)
   })
@@ -204,7 +204,7 @@ describe("cursors and pickup", () => {
     await hub.listen("a", "route", "owner")
     await send()
     await send()
-    hub.responses({ workstream: "route", since: undefined })
+    hub.responses({ thread: "route", since: undefined })
     expect((await read("owner", "0")).events).toEqual([])
 
     await send()

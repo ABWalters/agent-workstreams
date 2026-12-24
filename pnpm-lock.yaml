@@ -184,19 +184,19 @@ importers:
       '@opencode/client':
         specifier: 2.6.6
         version: 2.6.6(effect@4.1.0)(solid-js@1.9.20)
-      '@status-hub/contract':
+      '@threadwrangler/contract':
         specifier: workspace:*
         version: link:packages/contract
-      '@status-hub/core':
+      '@threadwrangler/core':
         specifier: workspace:*
         version: link:packages/core
-      '@status-hub/mcp':
+      '@threadwrangler/mcp':
         specifier: workspace:*
         version: link:packages/mcp
-      '@status-hub/pages':
+      '@threadwrangler/pages':
         specifier: workspace:*
         version: link:packages/pages
-      '@status-hub/rules':
+      '@threadwrangler/rules':
         specifier: workspace:*
         version: link:packages/rules
       lucide-solid:
@@ -278,13 +278,13 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 2.6.0
         version: 2.6.0
-      '@status-hub/contract':
+      '@threadwrangler/contract':
         specifier: workspace:*
         version: link:../../packages/contract
-      '@status-hub/mcp':
+      '@threadwrangler/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
-      '@status-hub/rules':
+      '@threadwrangler/rules':
         specifier: workspace:*
         version: link:../../packages/rules
       better-auth:
@@ -323,7 +323,7 @@ importers:
 
   packages/core:
     dependencies:
-      '@status-hub/contract':
+      '@threadwrangler/contract':
         specifier: workspace:*
         version: link:../contract
       '@tanstack/query-core':
@@ -335,10 +335,10 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 2.6.0
         version: 2.6.0
-      '@status-hub/contract':
+      '@threadwrangler/contract':
         specifier: workspace:*
         version: link:../contract
-      '@status-hub/rules':
+      '@threadwrangler/rules':
         specifier: workspace:*
         version: link:../rules
       zod:
@@ -347,7 +347,7 @@ importers:
 
   packages/pages:
     dependencies:
-      '@status-hub/contract':
+      '@threadwrangler/contract':
         specifier: workspace:*
         version: link:../contract
       pele:
@@ -368,13 +368,13 @@ importers:
 
   packages/rules:
     dependencies:
-      '@status-hub/contract':
+      '@threadwrangler/contract':
         specifier: workspace:*
         version: link:../contract
-      '@status-hub/core':
+      '@threadwrangler/core':
         specifier: workspace:*
         version: link:../core
-      '@status-hub/pages':
+      '@threadwrangler/pages':
         specifier: workspace:*
         version: link:../pages
 

@@ -1,6 +1,6 @@
 // Commenting on the page: which discussion is open, and what a finger or the pointer picked. The
 // rules are the core's (comments.ts).
-import type { Place } from "@status-hub/core"
+import type { Place } from "@threadwrangler/core"
 import { createSignal } from "solid-js"
 
 const TAP_PX = 10

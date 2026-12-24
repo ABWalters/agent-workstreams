@@ -2,7 +2,7 @@
 // to the hub as assets, and kept in the draft by name. The hub stores only what passes its own byte
 // checks (hub/assets.ts); these checks are for a clear message before any upload.
 
-import { MAX_IMAGE_BYTES, MAX_IMAGES } from "@status-hub/contract"
+import { MAX_IMAGE_BYTES, MAX_IMAGES } from "@threadwrangler/contract"
 import { createEffect, createSignal, onCleanup } from "solid-js"
 import { toBase64 } from "./compose-api.ts"
 
@@ -57,17 +57,17 @@ export async function shrink(file: Blob): Promise<Blob> {
   }
 }
 
-// Where an uploaded picture is served: a workstream's assets, or the uploads of a new request.
+// Where an uploaded picture is served: a thread's assets, or the uploads of a new request.
 export function assetUrl(scope: string | null, name: string): string {
   return scope === null
     ? `/api/uploads/${encodeURIComponent(name)}`
-    : `/api/workstreams/${encodeURIComponent(scope)}/assets/${encodeURIComponent(name)}`
+    : `/api/threads/${encodeURIComponent(scope)}/assets/${encodeURIComponent(name)}`
 }
 
 // Uploads one JPEG; resolves to its asset name. A dropped network throws the TypeError of fetch.
 export async function uploadImage(scope: string | null, blob: Blob): Promise<string> {
   const res = await fetch(
-    scope === null ? "/api/uploads" : `/api/w/${encodeURIComponent(scope)}/assets`,
+    scope === null ? "/api/uploads" : `/api/threads/${encodeURIComponent(scope)}/assets`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -185,7 +185,7 @@ export function createAttachments(options: {
   }
 }
 
-// Composers of a workstream holding pictures that are not ready. A whole-page Send (the Dock, the
+// Composers of a thread holding pictures that are not ready. A whole-page Send (the Dock, the
 // composer) reads it, so it cannot post an answer without the picture it is waiting for.
 const [holds, setHolds] = createSignal<Record<string, number>>({})
 

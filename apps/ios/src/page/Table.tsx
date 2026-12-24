@@ -1,5 +1,5 @@
 // A table with columns as wide as their longest cell, within limits. A wide one scrolls sideways.
-import type { Align, TreeNode } from "@status-hub/contract"
+import type { Align, TreeNode } from "@threadwrangler/contract"
 import { ScrollView, StyleSheet, View } from "react-native"
 import { color } from "../ui/theme.ts"
 import { Inline } from "./Inline.tsx"

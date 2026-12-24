@@ -8,7 +8,7 @@ import {
   createTray,
   type Ports,
   type StoragePort,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { rememberTitles } from "./titles.ts"
 
 // Every call reads the global at that moment, so a full or blocked store only loses the memory.

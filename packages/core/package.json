@@ -1,5 +1,5 @@
 {
-  "name": "@status-hub/core",
+  "name": "@threadwrangler/core",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -8,7 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@status-hub/contract": "workspace:*",
+    "@threadwrangler/contract": "workspace:*",
     "@tanstack/query-core": "5.108.9"
   }
 }

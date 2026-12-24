@@ -1,6 +1,6 @@
 // The one snackbar: a send that can still be taken back, else the core's notices, one at a time. A
 // notice's own Undo goes first.
-import { NOTICE_MS } from "@status-hub/core"
+import { NOTICE_MS } from "@threadwrangler/core"
 import { useEffect } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"

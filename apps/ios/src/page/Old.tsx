@@ -1,5 +1,5 @@
 // A block as it was: drawn like any other, with nothing to answer, tick or comment on.
-import type { BlockView } from "@status-hub/contract"
+import type { BlockView } from "@threadwrangler/contract"
 import { useMemo } from "react"
 import { StyleSheet, View } from "react-native"
 import { Block } from "./Block.tsx"
@@ -15,7 +15,7 @@ export function OldBlock({ block, headless }: { block: BlockView; headless?: boo
       id: `${block.id}:before`,
       tree: cut ? { ...block.tree, children: rest } : block.tree,
       answered: true,
-      threads: [],
+      comments: [],
       changed: null,
     }
   }, [block, headless])

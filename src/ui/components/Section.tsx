@@ -1,7 +1,7 @@
 // One collapsible section: the heading with its chevron, and the body under it. A closed section
 // keeps its body in the page (drafts and open questions live on) and hides all but open questions.
 
-import type { Section, SectionState } from "@status-hub/core"
+import type { Section, SectionState } from "@threadwrangler/core"
 import { createMemo, type JSX, onCleanup, onMount, Show } from "solid-js"
 import { OPEN_SECTION } from "../reveal.ts"
 import { Icon } from "./ui.tsx"

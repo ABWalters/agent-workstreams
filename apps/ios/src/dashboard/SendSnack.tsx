@@ -1,6 +1,6 @@
 // The snackbar of a send: "Sent", a ring that runs down while the hub holds it, and Undo. A swipe
 // puts it away; the send goes on.
-import type { Pill } from "@status-hub/core"
+import type { Pill } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
 import { AccessibilityInfo, PanResponder, Pressable, StyleSheet, View } from "react-native"
@@ -12,7 +12,7 @@ import { useWide } from "./useWide.ts"
 
 const SWIPE = 40
 
-// `here` is the workstream on screen; null on Home.
+// `here` is the thread on screen; null on Home.
 export function useSendPill(here: string | null): Pill | null {
   const hub = useHub()
   const entries = useStore(hub.tray)
@@ -26,7 +26,7 @@ export function useSendPill(here: string | null): Pill | null {
 }
 
 function open(hub: Hub, wide: boolean, id: string) {
-  if (!wide) return router.push({ pathname: "/w/[id]", params: { id } })
+  if (!wide) return router.push({ pathname: "/thread/[id]", params: { id } })
   hub.selection.set(id)
   router.dismissTo("/")
 }
@@ -54,17 +54,17 @@ export function SendSnack({ pill, here }: { pill: Pill; here: string | null }) {
     [hub, pill.id],
   )
   const press = async () => {
-    const workstream = entry.workstream
-    if (action === "Open") return workstream && open(hub, wide, workstream)
+    const thread = entry.thread
+    if (action === "Open") return thread && open(hub, wide, thread)
     if (entry.kind === "start") {
       await hub.start.undo(entry.id)
       return router.push("/start")
     }
-    if (!workstream) return
-    await hub.reply(workstream).undo(entry.id)
+    if (!thread) return
+    await hub.reply(thread).undo(entry.id)
     // Too late: it stays sent, and the snackbar says so.
     const late = hub.tray.getSnapshot().some((e) => e.id === entry.id && e.state === "late")
-    if (!late && here !== workstream) open(hub, wide, workstream)
+    if (!late && here !== thread) open(hub, wide, thread)
   }
   return (
     <View style={[styles.snack, !action && styles.plain]} {...swipe.panHandlers}>

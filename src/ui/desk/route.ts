@@ -10,7 +10,7 @@ let leaveTo: (id: string) => string = () => "/"
 export { pageHref }
 
 export function routeId(path = location.pathname): string | null {
-  const match = /^\/w\/([^/]+)\/?$/.exec(path)
+  const match = /^\/thread\/([^/]+)\/?$/.exec(path)
   return match ? decodeURIComponent(match[1] ?? "") : null
 }
 

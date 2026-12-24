@@ -1,15 +1,15 @@
-// The core's fold store for the web page: one for each workstream, remembered in this browser.
-import { createFolds } from "@status-hub/core"
+// The core's fold store for the web page: one for each thread, remembered in this browser.
+import { createFolds } from "@threadwrangler/core"
 import { createSignal } from "solid-js"
 
-export type { Closed } from "@status-hub/core"
+export type { Closed } from "@threadwrangler/core"
 
-function webFolds(workstream: string) {
+function webFolds(thread: string) {
   const storage = {
     get: (key: string) => localStorage.getItem(key),
     set: (key: string, value: string) => localStorage.setItem(key, value),
   }
-  const core = createFolds(storage, workstream)
+  const core = createFolds(storage, thread)
   const [closed, setClosed] = createSignal(core.getSnapshot())
   core.subscribe(() => setClosed(core.getSnapshot()))
   return { get: (id: string): string[] | undefined => closed()[id], set: core.set }
@@ -18,11 +18,11 @@ function webFolds(workstream: string) {
 export type Folds = ReturnType<typeof webFolds>
 const registry = new Map<string, Folds>()
 
-export function foldsFor(workstream: string): Folds {
-  let folds = registry.get(workstream)
+export function foldsFor(thread: string): Folds {
+  let folds = registry.get(thread)
   if (!folds) {
-    folds = webFolds(workstream)
-    registry.set(workstream, folds)
+    folds = webFolds(thread)
+    registry.set(thread, folds)
   }
   return folds
 }

@@ -1,7 +1,7 @@
 // An attached file as the tree the viewer renders. Markdown here is any file from a repo, not the
 // dialect agents write blocks in, so nothing in it is refused: raw HTML shows as text, pictures as
 // their alt text, and a fence the renderer cannot take stays plain code.
-import type { TreeNode } from "@status-hub/contract"
+import type { TreeNode } from "@threadwrangler/contract"
 import remarkGfm from "remark-gfm"
 import remarkParse from "remark-parse"
 import { unified } from "unified"

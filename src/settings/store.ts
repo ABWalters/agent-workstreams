@@ -1,9 +1,9 @@
 // What the user chose in Settings, in settings.json in the data root. Only chosen values are
 // stored, so what the server was started with stays the fallback for the rest.
 import { join } from "node:path"
-import type { Settings } from "@status-hub/contract"
-import { quietState, TIDY_DEFAULTS } from "@status-hub/core"
-import { HubError } from "@status-hub/rules"
+import type { Settings } from "@threadwrangler/contract"
+import { quietState, TIDY_DEFAULTS } from "@threadwrangler/core"
+import { HubError } from "@threadwrangler/rules"
 import { readJsonFile, writeJsonFile } from "./file.ts"
 import { check } from "./validate.ts"
 

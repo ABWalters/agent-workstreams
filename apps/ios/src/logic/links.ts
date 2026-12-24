@@ -1,6 +1,6 @@
 // Every way the app is told where to go, and every URL the web view wants to load. Pure, so it is
 // tested without a device.
-import { isWorkstreamId } from "@status-hub/contract"
+import { isThreadId } from "@threadwrangler/contract"
 
 // The hub address as typed: https only (the microphone and iOS both want it), origin only.
 export function parseHubAddress(input: string): string | null {
@@ -20,13 +20,13 @@ export function toUrl(value: string): URL | null {
   }
 }
 
-// workstreams://w/<id> and nothing else.
-export function workstreamFromLink(link: string): string | null {
-  const id = /^workstreams:\/\/w\/([^/?#]+)\/?$/.exec(link)?.[1]
-  return id && isWorkstreamId(id) ? id : null
+// threadwrangler://thread/<id> and nothing else.
+export function threadFromLink(link: string): string | null {
+  const id = /^threadwrangler:\/\/thread\/([^/?#]+)\/?$/.exec(link)?.[1]
+  return id && isThreadId(id) ? id : null
 }
 
-// The reference a tapped push carries; the hub turns it into a workstream page. A summary or a test
+// The reference a tapped push carries; the hub turns it into a thread page. A summary or a test
 // names none and opens Home.
 export function pushPath(data: unknown): string | null {
   const ref = (data as { ref?: unknown } | null | undefined)?.ref

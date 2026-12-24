@@ -1,5 +1,5 @@
 // The Markdown blocks with a shape of their own: lists, alerts and collapsible sections.
-import type { AlertKind, PageNode, TreeNode } from "@status-hub/contract"
+import type { AlertKind, PageNode, TreeNode } from "@threadwrangler/contract"
 import { type ReactNode, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"

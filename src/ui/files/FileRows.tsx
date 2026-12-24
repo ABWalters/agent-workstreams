@@ -1,7 +1,7 @@
 // The compact marker of an attached file: a row of its own, joined with its neighbours, or a link
 // inside a sentence. Never a preview.
-import type { FileEntry } from "@status-hub/contract"
-import { type Lookup, textRuns } from "@status-hub/core"
+import type { FileEntry } from "@threadwrangler/contract"
+import { type Lookup, textRuns } from "@threadwrangler/core"
 import { createContext, For, Show, useContext } from "solid-js"
 import { Icon } from "../components/ui.tsx"
 import { fileHash, subline } from "./words.ts"

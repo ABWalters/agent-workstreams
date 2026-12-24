@@ -1,5 +1,5 @@
 // Recording, turning it into text, and the ways it can go wrong.
-import { clockText } from "@status-hub/core"
+import { clockText } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"

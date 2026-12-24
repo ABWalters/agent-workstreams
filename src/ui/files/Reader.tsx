@@ -1,6 +1,6 @@
 // The full-screen reader: one attached file over everything, the window scrolling it. Markdown and
-// text render through the page's own block, so comments, threads and change marks work as there.
-import type { FileDetail, FileEntry, TreeNode } from "@status-hub/contract"
+// text render through the page's own block, so comments, comments and change marks work as there.
+import type { FileDetail, FileEntry, TreeNode } from "@threadwrangler/contract"
 import {
   createMemo,
   createSignal,
@@ -26,7 +26,7 @@ import { FileRows, FilesContext } from "./FileRows.tsx"
 import { KIND, notice } from "./words.ts"
 
 type Props = {
-  workstream: string
+  thread: string
   file: string
   files: FileEntry[]
   stamp: unknown
@@ -48,7 +48,7 @@ const textOf = (node: TreeNode): string =>
 export function Reader(props: Props) {
   const page = useContext(FilesContext)
   const { shown, missing } = createFileDetail(
-    props.workstream,
+    props.thread,
     () => props.file,
     () => props.stamp,
     () => props.onRead(),
@@ -179,7 +179,7 @@ export function Reader(props: Props) {
 
 function Body(props: Props & { detail: FileDetail }) {
   const file = () => props.detail.file
-  const src = () => rawUrl(props.workstream, file().id, file().version)
+  const src = () => rawUrl(props.thread, file().id, file().version)
   const mark = (): Mark | undefined => {
     const before = props.detail.before
     if (!before) return undefined
@@ -203,7 +203,7 @@ function Body(props: Props & { detail: FileDetail }) {
       {(block) => (
         <div class={props.detail.before ? "mt-10" : "mt-4"}>
           <BlockFrame
-            workstream={props.workstream}
+            thread={props.thread}
             block={block()}
             assetUrl={() => ""}
             actions={props.actions}

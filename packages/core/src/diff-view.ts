@@ -1,5 +1,5 @@
 // How a diff is shown: the word marks of paired lines, and which files start open.
-import { type DiffFileView, type DiffRowView, diffAnchor } from "@status-hub/contract"
+import { type DiffFileView, type DiffRowView, diffAnchor } from "@threadwrangler/contract"
 import { lineText } from "./terminal.ts"
 import { type DiffRun, wordDiff } from "./word-diff.ts"
 

@@ -4,9 +4,9 @@
 // takes the batch. An answered question collapses to one row (check, question, answer) that opens read-only.
 // Choosing only sets a draft; the page sends every draft with its one Send.
 
-import type { AskSpec, BlockView, Interactive } from "@status-hub/contract"
-import { fingerprintOf } from "@status-hub/contract"
-import { askKeyIntent, type KeyZone, stepLabel } from "@status-hub/core"
+import type { AskSpec, BlockView, Interactive } from "@threadwrangler/contract"
+import { fingerprintOf } from "@threadwrangler/contract"
+import { askKeyIntent, type KeyZone, stepLabel } from "@threadwrangler/core"
 import { createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js"
 import type { Actions } from "../actions.ts"
 import { ASK_SELECT, type Changed, createAskSelection } from "../ask-selection.ts"

@@ -1,8 +1,8 @@
-// Send, Undo and Retry for one workstream, over a saved outbox. A send is written down with its id
+// Send, Undo and Retry for one thread, over a saved outbox. A send is written down with its id
 // and its exact items, shown as sent and taken out of the drafts, and only then posted, so a lost
 // answer or a restart posts the same batch again. The drafts leave only as they were sent, and come
 // back on Undo or when the hub refuses them.
-import { type BatchItem, newBatchId, type SentSend } from "@status-hub/contract"
+import { type BatchItem, newBatchId, type SentSend } from "@threadwrangler/contract"
 import { batchItems, EMPTY_DRAFTS, type Part } from "./draft-batch.ts"
 import { asSend } from "./outgoing.ts"
 import type { StoragePort } from "./ports.ts"
@@ -58,11 +58,11 @@ const KEEP_MS = 60_000
 // How soon an Undo is repeated while its post may still arrive: well within any hold.
 const SOON_MS = 1000
 
-export const outboxKey = (workstream: string) => `status-hub:outbox:${workstream}`
+export const outboxKey = (thread: string) => `threadwrangler:outbox:${thread}`
 
 export function createSender(options: {
-  workstream: string
-  // The workstream's title, for the snackbar away from its page.
+  thread: string
+  // The thread's title, for the snackbar away from its page.
   title?: () => string
   storage: StoragePort
   transport: Pick<TransportPort, "postBatch" | "undoBatch" | "retryBatch">
@@ -75,9 +75,9 @@ export function createSender(options: {
   // How often an unanswered send is posted again; off when 0.
   retryMs?: number
 }) {
-  const { workstream, storage, transport, page, reply, tray } = options
+  const { thread, storage, transport, page, reply, tray } = options
   const now = options.now ?? Date.now
-  const key = outboxKey(workstream)
+  const key = outboxKey(thread)
   let entries = load()
   const gone = new Set<string>()
   const store = createStore<SenderState>({
@@ -95,7 +95,7 @@ export function createSender(options: {
       unsent: open.some((e) => e.state === "unsent" && e.failed && e.until <= now()),
       outgoing: open
         .filter((e) => e.state === "unsent" || e.until > now())
-        .map((e) => asSend(workstream, e, now())),
+        .map((e) => asSend(thread, e, now())),
       gone: [...gone],
     }
   }
@@ -122,8 +122,8 @@ export function createSender(options: {
   const shown = (entry: Entry): TrayEntry => ({
     id: entry.id,
     kind: "batch",
-    workstream,
-    title: options.title?.() || workstream,
+    thread,
+    title: options.title?.() || thread,
     what: sentWhat(entry.items),
     count: entry.items.length,
     at: entry.at,
@@ -187,7 +187,7 @@ export function createSender(options: {
   async function post(entry: Entry) {
     const started = now()
     try {
-      const batch = await transport.postBatch(workstream, entry.items, entry.id)
+      const batch = await transport.postBatch(thread, entry.items, entry.id)
       entry.answered = true
       if (entry.undone) return await cancel(entry)
       // Posted again after its ring ran out: it has a new one, and a new snackbar.

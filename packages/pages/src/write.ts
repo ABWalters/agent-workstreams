@@ -1,6 +1,6 @@
 // The rules of one block write, the same in both hubs: what is checked, what settled Decisions
 // leave behind, and how a block's record changes. The hub stores the result.
-import { type BlockRef, isBlockId } from "@status-hub/contract"
+import { type BlockRef, isBlockId } from "@threadwrangler/contract"
 import { type Described, describeBlock } from "./mdx.ts"
 import { settledDecisions } from "./settled.ts"
 

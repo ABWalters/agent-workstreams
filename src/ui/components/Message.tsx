@@ -1,9 +1,9 @@
 // An email or chat message the agent wants to send. Approve, edit, reject or skip are drafts that go
 // with the page's one Send. Where the agent cannot send, the card opens the user's own app and asks
 // whether it was sent. The hub never sends anything.
-import type { BlockView, MessageContent, MessageState } from "@status-hub/contract"
-import { clock, type MessageDraft, messageView } from "@status-hub/core"
-import { mailto, recipient } from "@status-hub/pages/message-text"
+import type { BlockView, MessageContent, MessageState } from "@threadwrangler/contract"
+import { clock, type MessageDraft, messageView } from "@threadwrangler/core"
+import { mailto, recipient } from "@threadwrangler/pages/message-text"
 import { createSignal, Match, Show, Switch } from "solid-js"
 import type { Actions } from "../actions.ts"
 import { copyText } from "../copy.ts"

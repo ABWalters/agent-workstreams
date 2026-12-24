@@ -1,5 +1,5 @@
 // What every drawn node needs from the page around it.
-import type { PageController, PageSnapshot } from "@status-hub/core"
+import type { PageController, PageSnapshot } from "@threadwrangler/core"
 import { createContext, useContext } from "react"
 import type { ViewInstance } from "react-native"
 
@@ -8,7 +8,7 @@ export type PageContext = {
   snapshot: PageSnapshot
   // Follows a link of the page.
   link: (url: string) => void
-  // The address of a picture or page the hub stored for this workstream.
+  // The address of a picture or page the hub stored for this thread.
   asset: (name: string) => string
   // Opens the hub's web page, which draws everything.
   web: () => void

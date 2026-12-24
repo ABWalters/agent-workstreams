@@ -31,7 +31,7 @@ jobs:
       EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
       EAS_OWNER: ${{ vars.EAS_OWNER }}
       # Part of the fingerprint, so it must be what the build had.
-      WORKSTREAMS_BUNDLE_ID: ${{ vars.WORKSTREAMS_BUNDLE_ID }}
+      THREADWRANGLER_BUNDLE_ID: ${{ vars.THREADWRANGLER_BUNDLE_ID }}
     steps:
       - id: setup
         env:
@@ -61,14 +61,14 @@ jobs:
         working-directory: apps/ios
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          WORKSTREAMS_EXPO_GO: "1"
+          THREADWRANGLER_EXPO_GO: "1"
         run: >-
           ./tools/eas/node_modules/.bin/eas update --channel expo-go --platform ios
           --environment preview
           --message "main ${GITHUB_SHA::7}" --non-interactive
-      # Without WORKSTREAMS_EXPO_GO the runtime is the native fingerprint: only a build with the
+      # Without THREADWRANGLER_EXPO_GO the runtime is the native fingerprint: only a build with the
       # same native code takes the update.
-      - if: steps.setup.outputs.ready && env.WORKSTREAMS_BUNDLE_ID != ''
+      - if: steps.setup.outputs.ready && env.THREADWRANGLER_BUNDLE_ID != ''
         working-directory: apps/ios
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

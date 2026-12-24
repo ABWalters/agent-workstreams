@@ -1,7 +1,7 @@
 // The page from its title down: status, the Sent or Finished card, and the blocks. Blocks that need
 // nothing fold away while a send waits and on a finished page.
-import { displayStatus, sentPhase } from "@status-hub/contract"
-import { clock, foldSegments, type PageSnapshot, pendingCount } from "@status-hub/core"
+import { displayStatus, sentPhase } from "@threadwrangler/contract"
+import { clock, foldSegments, type PageSnapshot, pendingCount } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Pill, T } from "../ui/kit.tsx"
@@ -31,14 +31,14 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
     if (jump) setOpen(true)
   }, [jump])
   if (!view) return null
-  const { workstream, session } = view
-  const finished = workstream.state === "finished"
+  const { thread, session } = view
+  const finished = thread.state === "finished"
   const phase = sentPhase(sends)
   const waiting = phase === "hold" || phase === "waiting"
   // A send on its way has handed the turn over, before the hub says so.
   const handed = waiting && view.turn.turn === "you" && !sends.some((s) => s.unsent)
   const status = displayStatus(
-    workstream.state,
+    thread.state,
     handed ? { turn: "agent", since: sends.at(-1)?.at ?? null } : view.turn,
   )
   const receipt = sends.find((s) => s.ackedAt)
@@ -111,10 +111,10 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
         )}
       </View>
       <T accessibilityRole="header" style={type.title}>
-        {workstream.title}
+        {thread.title}
       </T>
-      {!finished && !!workstream.summary && (
-        <T style={[type.lede, type.muted, styles.summary]}>{workstream.summary}</T>
+      {!finished && !!thread.summary && (
+        <T style={[type.lede, type.muted, styles.summary]}>{thread.summary}</T>
       )}
       {!finished && view.undelivered.length > 0 && (
         <T style={[type.small, type.muted, styles.summary]}>
@@ -130,7 +130,7 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
         {finished && (
           <View style={styles.finished}>
             <T style={type.title}>Finished.</T>
-            {!!workstream.summary && <T style={type.body}>{workstream.summary}</T>}
+            {!!thread.summary && <T style={type.body}>{thread.summary}</T>}
           </View>
         )}
       </View>

@@ -1,6 +1,6 @@
 // Pictures, authored SVG and the hub's diagrams. A tap opens one full screen, where it zooms.
-import type { PageNode } from "@status-hub/contract"
-import { flattenSvg, svgSize } from "@status-hub/core"
+import type { PageNode } from "@threadwrangler/contract"
+import { flattenSvg, svgSize } from "@threadwrangler/core"
 import { type ReactNode, useEffect, useMemo, useState } from "react"
 import {
   Image,

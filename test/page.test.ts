@@ -1,8 +1,8 @@
 // The page controller against a fake hub: an answer picked on a page leaves with the composer's Send,
 // counts as answered while it is held, and comes back on Undo.
 import { expect, test } from "bun:test"
-import type { BatchItem, BlockView, PageResponse } from "@status-hub/contract"
-import { createPage, createReply, type TransportPort } from "@status-hub/core"
+import type { BatchItem, BlockView, PageResponse } from "@threadwrangler/contract"
+import { createPage, createReply, type TransportPort } from "@threadwrangler/core"
 
 const BLOCK: BlockView = {
   id: "q",
@@ -22,11 +22,11 @@ const BLOCK: BlockView = {
   version: 1,
   createdAt: "2026-12-01T00:00:00Z",
   updatedAt: "2026-12-01T00:00:00Z",
-  threads: [],
+  comments: [],
 }
 
 const VIEW = {
-  workstream: { id: "w", title: "W", state: "active", summary: "" },
+  thread: { id: "w", title: "W", state: "active", summary: "" },
   turn: { turn: "you", since: null },
   blocks: [BLOCK],
   events: [],
@@ -41,7 +41,7 @@ function setup() {
   const kept = new Map<string, string>()
   const posted: BatchItem[][] = []
   const transport = {
-    getWorkstream: async () => VIEW,
+    getThread: async () => VIEW,
     postBatch: async (_: string, items: BatchItem[]) => {
       posted.push(items)
       return { batch: "b", holdUntil: "", holdMs: 60_000 }
@@ -57,8 +57,8 @@ function setup() {
     network: { onOnline: () => () => {} },
     focus: { isFocused: () => true, onFocus: () => () => {} },
   }
-  const reply = createReply({ workstream: "w", ...ports })
-  return { reply, page: createPage({ workstream: "w", ports, reply }), posted }
+  const reply = createReply({ thread: "w", ...ports })
+  return { reply, page: createPage({ thread: "w", ports, reply }), posted }
 }
 
 test("an answer picked on the page is sent by the composer and Undo brings it back", async () => {

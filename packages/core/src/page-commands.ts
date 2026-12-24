@@ -1,5 +1,5 @@
 // What the page does when the shell asks about its drafts.
-import type { PageCommand, PageResult } from "@status-hub/contract"
+import type { PageCommand, PageResult } from "@threadwrangler/contract"
 import { type Part, pagePart } from "./draft-batch.ts"
 import type { DraftStore } from "./drafts.ts"
 

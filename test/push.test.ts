@@ -67,7 +67,7 @@ describe("push", () => {
     expect(sent).toEqual([])
   })
 
-  test("sends one generic push when a workstream newly needs the user", async () => {
+  test("sends one generic push when a thread newly needs the user", async () => {
     const { hub, push, sent, later } = fixture()
     push.tokens.add(TOKEN)
     const id = ask(hub)
@@ -75,7 +75,7 @@ describe("push", () => {
     await push.settled()
     expect(sent).toHaveLength(1)
     const [message] = sent as [PushMessage]
-    expect(message).toMatchObject({ title: "Threadwrangler", body: "A workstream needs you" })
+    expect(message).toMatchObject({ title: "Threadwrangler", body: "A thread needs you" })
     expect(JSON.stringify(message).toLowerCase()).not.toContain("secret")
     expect(push.resolve(message.data.ref)).toBe(id)
 
@@ -166,12 +166,12 @@ describe("push routes", () => {
     expect(push.tokens.list()).toEqual([])
   })
 
-  test("a tapped push lands on its workstream, anything else on Home", async () => {
+  test("a tapped push lands on its thread, anything else on Home", async () => {
     const { hub, push, base } = await serve()
     const id = ask(hub)
     const go = async (ref: string) =>
       (await fetch(`${base}/p/${ref}`, { redirect: "manual" })).headers.get("location")
-    expect(await go(push.tokens.ref(id))).toBe(`/w/${id}`)
+    expect(await go(push.tokens.ref(id))).toBe(`/thread/${id}`)
     expect(await go("0".repeat(24))).toBe("/")
   })
 })

@@ -62,7 +62,7 @@ export default function Layout() {
                 <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: "Back" }}>
                   <Stack.Screen name="index" options={{ title: "" }} />
                   <Stack.Screen name="settings" options={{ headerShown: false }} />
-                  <Stack.Screen name="start" options={{ ...SHEET, title: "Start a workstream" }} />
+                  <Stack.Screen name="start" options={{ ...SHEET, title: "Start a thread" }} />
                   <Stack.Screen name="filter" options={{ ...SHEET, title: "Show sessions" }} />
                   <Stack.Screen name="activity" options={{ ...SHEET, title: "Activity" }} />
                   <Stack.Screen name="snooze" options={{ ...SHEET, title: "Snooze until" }} />

@@ -1,5 +1,5 @@
-// The latest note of each workstream, as the web's Activity card lists them.
-import { activityRows, clock, markAllSeen } from "@status-hub/core"
+// The latest note of each thread, as the web's Activity card lists them.
+import { activityRows, clock, markAllSeen } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
@@ -14,7 +14,7 @@ export default function Activity() {
   const rows = activityRows(state.all)
   const open = (id: string) => {
     router.back()
-    router.push({ pathname: "/w/[id]", params: { id } })
+    router.push({ pathname: "/thread/[id]", params: { id } })
   }
   const seen = () =>
     void markAllSeen(hub.ports.transport, rows).then(hub.home.refresh, (error: Error) =>

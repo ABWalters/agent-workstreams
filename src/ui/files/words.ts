@@ -1,5 +1,5 @@
 // The words a file row and the reader say about a file.
-import { type FileEntry, isFileId } from "@status-hub/contract"
+import { type FileEntry, isFileId } from "@threadwrangler/contract"
 import { clock } from "../components/Updates.tsx"
 
 export const KIND: Record<FileEntry["kind"], string> = {

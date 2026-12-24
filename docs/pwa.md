@@ -27,7 +27,7 @@ here has been tried on a real iPhone yet (see "Try it on the phone").
 - Built files under `/assets/` (named by content hash) are cached and served first.
 
 It ignores `/api`, `/events` (the live-update stream) and `/mcp`, and it never stores a page, so
-the phone can never show stale workstream data. The hub serves `sw.js`, the HTML and the manifest
+the phone can never show stale thread data. The hub serves `sw.js`, the HTML and the manifest
 with `Cache-Control: no-cache` so a new build replaces the old shell on the next open.
 
 iOS limits to know: the worker is stopped whenever iOS likes and restarts on the next event, so it
@@ -47,12 +47,12 @@ The proxy forwards the request with the proxy's name as `Host` (no port) and the
 `Origin: https://<name>`. The hub's guard compares host names only, so add the name:
 
 ```sh
-STATUS_HUB_ALLOWED_HOSTS=<private-name>
-STATUS_HUB_PUBLIC_URL=https://<private-name>   # so tool results link to it
+THREADWRANGLER_ALLOWED_HOSTS=<private-name>
+THREADWRANGLER_PUBLIC_URL=https://<private-name>   # so tool results link to it
 ```
 
 `test/pwa.test.ts` covers this: a page, a read and a JSON write pass with that Host and Origin; any
-other name gets `403` naming `STATUS_HUB_ALLOWED_HOSTS`. Do not expose the hub on the public internet: there is no sign-in.
+other name gets `403` naming `THREADWRANGLER_ALLOWED_HOSTS`. Do not expose the hub on the public internet: there is no sign-in.
 
 ### Touch
 
@@ -89,10 +89,10 @@ other name gets `403` naming `STATUS_HUB_ALLOWED_HOSTS`. Do not expose the hub o
    `POST /api/push/subscriptions`. The hub stores it in `push/subscriptions.json` keyed by
    endpoint. `DELETE` removes it, and the hub drops any subscription that Apple answers with
    `404` or `410`.
-3. **Send.** The hub already knows when a workstream's turn changes to the user (`turn.ts`,
+3. **Send.** The hub already knows when a thread's turn changes to the user (`turn.ts`,
    "needs you"). On that change only, it sends one push per subscription: title is the
-   workstream title, body the first open question or the latest note, `data.url` is
-   `/w/<id>`, `tag` is the workstream id (a newer push for the same workstream replaces the
+   thread title, body the first open question or the latest note, `data.url` is
+   `/thread/<id>`, `tag` is the thread id (a newer push for the same thread replaces the
    old one), and the payload carries the current "needs you" count. No push when the page is
    open and focused, which the worker checks with `clients.matchAll`.
 4. **Receive.** `sw.js` gains a `push` handler (always calls `showNotification`, sets the
@@ -119,7 +119,7 @@ other name gets `403` naming `STATUS_HUB_ALLOWED_HOSTS`. Do not expose the hub o
 
 ## Try it on the phone
 
-1. Put the hub behind HTTPS (above), add the name to `STATUS_HUB_ALLOWED_HOSTS`, and open the
+1. Put the hub behind HTTPS (above), add the name to `THREADWRANGLER_ALLOWED_HOSTS`, and open the
    `https://` address in Safari. Plain `http://` also installs, but with no offline page.
 2. Share, then "Add to Home Screen". Check the icon is the orb and the name is "Status".
 3. Open it from the Home Screen: no Safari bar, the top bar sits below the notch, and the reply

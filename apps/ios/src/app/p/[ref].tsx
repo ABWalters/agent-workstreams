@@ -13,7 +13,7 @@ export default function Pushed() {
       <PageView
         path={path}
         onHome={() => router.dismissTo("/")}
-        onPage={(id) => router.replace({ pathname: "/w/[id]", params: { id } })}
+        onPage={(id) => router.replace({ pathname: "/thread/[id]", params: { id } })}
       />
     </>
   )

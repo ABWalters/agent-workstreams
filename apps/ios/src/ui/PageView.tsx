@@ -1,16 +1,16 @@
-// A workstream's page in a web view. It keeps the drafts and Send; the app draws the bars and, when the
+// A thread's page in a web view. It keeps the drafts and Send; the app draws the bars and, when the
 // hub's page asks for it, the composer.
 // Every navigation goes through `decide`; the library's own allow-list is opened up because it
 // would otherwise launch whatever it refuses, even for a frame.
 
-import { reply as bridgeReply } from "@status-hub/contract"
+import { reply as bridgeReply } from "@threadwrangler/contract"
 import {
   createOpening,
   createStore,
   FILTER_KEY,
   type Reply,
   type ReplyState,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { getRandomBytes } from "expo-crypto"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
@@ -48,7 +48,7 @@ function openOutside(url: string) {
 // Stands in until a page speaks.
 const silent = createStore<ReplyState>({ page: null, uploads: [], problem: null, undo: null })
 
-const idOf = (url: string) => /\/w\/([^/?#]+)/.exec(url)?.[1]
+const idOf = (url: string) => /\/thread\/([^/?#]+)/.exec(url)?.[1]
 
 // NSURLErrorNotConnectedToInternet.
 const OFFLINE = -1009
@@ -64,7 +64,7 @@ const MENU = [
 
 type Props = {
   path: string
-  // What Home calls this workstream, for the loader.
+  // What Home calls this thread, for the loader.
   title?: string
   onHome: () => void
   onPage: (id: string) => void
@@ -105,12 +105,12 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
     setCovered(true)
     opening.fail()
   }
-  // Where the web view is: a pushed notice's address redirects to its workstream.
+  // Where the web view is: a pushed notice's address redirects to its thread.
   const [address, setAddress] = useState(path)
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0))
   const [height, setHeight] = useState(0)
   const insets = useSafeAreaInsets()
-  // The composer of the workstream shown; it speaks once the page does.
+  // The composer of the thread shown; it speaks once the page does.
   const [reply, setReply] = useState<Reply | null>(null)
   const connected = useRef<Reply | null>(null)
   const shown = useStore(reply ?? silent).page
@@ -189,7 +189,7 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
         let answer = incoming.kind === "answer" ? incoming.answer : null
         if (incoming.kind === "request") {
           const { request } = incoming
-          // What concerns the composer goes to the workstream of the page that said it.
+          // What concerns the composer goes to the thread of the page that said it.
           const from = idOf(event.nativeEvent.url)
           if (request.type === "haptics.play" || request.type === "push.register") {
             answer = await perform(request)

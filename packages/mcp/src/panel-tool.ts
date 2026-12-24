@@ -1,6 +1,6 @@
 // panel_url: the address of the side panel for the calling session.
 import type { McpServer } from "@modelcontextprotocol/server"
-import type { Hub } from "@status-hub/rules"
+import type { Hub } from "@threadwrangler/rules"
 import { z } from "zod"
 import { textResult } from "./card.ts"
 import { sessionOf } from "./server.ts"
@@ -14,11 +14,11 @@ export function registerPanelTool(
     "panel_url",
     {
       description:
-        "The address of this session's side panel: its workstreams, answering, and starting a new one, in a narrow page. When the user asks to see them beside the chat, open this address in the host's side panel or built-in browser.",
+        "The address of this session's side panel: its threads, answering, and starting a new one, in a narrow page. When the user asks to see them beside the chat, open this address in the host's side panel or built-in browser.",
       inputSchema: z.object({}),
     },
     async (_args, ctx) => {
-      // Also records the session, so the panel knows it before its first workstream.
+      // Also records the session, so the panel knows it before its first thread.
       const { owner } = await hub.ownerFor(sessionOf(ctx))
       if (!owner) {
         const why = "This client sends no session id, so there is no panel for this session."

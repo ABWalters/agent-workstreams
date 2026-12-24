@@ -1,8 +1,8 @@
 // The removed blocks of one place, as one line. One block: its name and "Show". More: "N removed",
 // which opens the list; each row opens its old text. They are read, and marked unread, as one.
 
-import type { BlockView } from "@status-hub/contract"
-import { blockName } from "@status-hub/core"
+import type { BlockView } from "@threadwrangler/contract"
+import { blockName } from "@threadwrangler/core"
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import type { Mark } from "../changes.ts"
 import "../changes.css"
@@ -10,7 +10,7 @@ import { ReadOnlyBlock } from "./ReadOnlyBlock.tsx"
 import { Icon } from "./ui.tsx"
 
 // Opens the list that holds a block, when the block is picked by name in the changes list.
-export const OPEN_REMOVED = "status-hub:open-removed"
+export const OPEN_REMOVED = "threadwrangler:open-removed"
 
 // The line or row already names the block, so its old text starts after the opening heading.
 function body(block: BlockView): BlockView {
@@ -20,7 +20,7 @@ function body(block: BlockView): BlockView {
 }
 
 export function RemovedLine(props: {
-  workstream: string
+  thread: string
   marks: Mark[]
   assetUrl: (name: string) => string
   onUnread: (ids: string[]) => void
@@ -65,11 +65,7 @@ export function RemovedLine(props: {
     <Show when={shown().has(id) && mark(id)?.before}>
       {(before) => (
         <div class="removed-old">
-          <ReadOnlyBlock
-            workstream={props.workstream}
-            block={body(before())}
-            assetUrl={props.assetUrl}
-          />
+          <ReadOnlyBlock thread={props.thread} block={body(before())} assetUrl={props.assetUrl} />
         </div>
       )}
     </Show>

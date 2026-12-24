@@ -1,5 +1,5 @@
 // The lines of a file a comment anchor points at: the piece's own, or one line of a fence.
-import { partKey, type TreeNode } from "@status-hub/contract"
+import { partKey, type TreeNode } from "@threadwrangler/contract"
 import { partsOf } from "./parts.ts"
 
 type Position = { start: { line: number }; end: { line: number } }

@@ -9,7 +9,7 @@ import {
   parseRequest,
   READY_EVENT,
   REPLY_EVENT,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import { isHubPage } from "./links.ts"
 
 // Room for a composer state with a long reply in it.
@@ -50,7 +50,7 @@ export function bootstrapScript(secret: string, origin: string): string {
   var secret = ${JSON.stringify(secret)}
   var send = shim.postMessage.bind(shim)
   var stringify = JSON.stringify
-  Object.defineProperty(window, "workstreamsNative", {
+  Object.defineProperty(window, "threadwranglerNative", {
     configurable: true,
     value: Object.freeze({
       capabilities: Object.freeze(${JSON.stringify(CAPABILITIES)}),

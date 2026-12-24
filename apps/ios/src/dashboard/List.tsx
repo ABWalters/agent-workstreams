@@ -1,5 +1,5 @@
 // The cards of the open tab, or of Snoozed and Archived, with their states around them.
-import { sessionNames, withStarting } from "@status-hub/core"
+import { sessionNames, withStarting } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
@@ -34,19 +34,19 @@ export function List({ open, onOpen }: Props) {
       {state.loading && <Loading />}
       {fresh.map((entry) => (
         <Card
-          key={entry.workstream.id}
+          key={entry.thread.id}
           entry={entry}
-          selected={open === entry.workstream.id}
+          selected={open === entry.thread.id}
           onOpen={onOpen}
         />
       ))}
       {!away && requests.map((request) => <RequestCard key={request.id} request={request} />)}
       {entries.map((entry) => (
-        <Swipe key={entry.workstream.id} entry={entry}>
+        <Swipe key={entry.thread.id} entry={entry}>
           {away ? (
-            <AwayCard entry={entry} selected={open === entry.workstream.id} onOpen={onOpen} />
+            <AwayCard entry={entry} selected={open === entry.thread.id} onOpen={onOpen} />
           ) : (
-            <Card entry={entry} selected={open === entry.workstream.id} onOpen={onOpen} />
+            <Card entry={entry} selected={open === entry.thread.id} onOpen={onOpen} />
           )}
         </Swipe>
       ))}

@@ -4,7 +4,7 @@
 import { createResource, For, Show } from "solid-js"
 import type { Actions } from "./actions.ts"
 import { getArchive } from "./api.ts"
-import { ThreadCard } from "./components/Comments.tsx"
+import { CommentEntry } from "./components/Comments.tsx"
 import { clock } from "./components/Updates.tsx"
 import { Icon } from "./components/ui.tsx"
 import { pageHref } from "./panel.ts"
@@ -31,8 +31,7 @@ export function ArchivePage(props: { id: string; archive: string }) {
     () => [props.id, props.archive] as const,
     ([id, archive]) => getArchive(id, archive),
   )
-  const assetUrl = (name: string) =>
-    `/api/workstreams/${encodeURIComponent(props.id)}/assets/${name}`
+  const assetUrl = (name: string) => `/api/threads/${encodeURIComponent(props.id)}/assets/${name}`
   return (
     <>
       <TopBar column />
@@ -50,7 +49,7 @@ export function ArchivePage(props: { id: string; archive: string }) {
                 <Icon name="back" /> Back to the page
               </a>
               <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
-                {v().workstream.title}
+                {v().thread.title}
               </h1>
               <p class="mt-3 text-small text-muted-foreground">
                 Earlier version from {clock(v().archive.at)}, {REASON[v().archive.reason]}. Read
@@ -63,7 +62,7 @@ export function ArchivePage(props: { id: string; archive: string }) {
                       <Blocks
                         node={entry.block.tree}
                         ctx={{
-                          workstream: props.id,
+                          thread: props.id,
                           block: entry.block,
                           actions: readOnly,
                           assetUrl,
@@ -73,7 +72,7 @@ export function ArchivePage(props: { id: string; archive: string }) {
                         <div class="mt-3">
                           <div class="divide-y divide-border rounded-md border border-border bg-card">
                             <For each={entry.comments}>
-                              {(c) => <ThreadCard thread={{ ...c, status: "current" }} />}
+                              {(c) => <CommentEntry comment={{ ...c, status: "current" }} />}
                             </For>
                           </div>
                         </div>

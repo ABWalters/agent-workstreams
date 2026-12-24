@@ -1,8 +1,8 @@
 // What a block can do with the viewer's state. The page backs it with drafts (nothing is sent until
 // the composer's Send); a read-only view shows the record. `question` names one Ask of an Asks
 // group; a single Ask leaves it out.
-import { type BlockView, fingerprintOf } from "@status-hub/contract"
-import { type AnswerView, answerView, type MessageDraft } from "@status-hub/core"
+import { type BlockView, fingerprintOf } from "@threadwrangler/contract"
+import { type AnswerView, answerView, type MessageDraft } from "@threadwrangler/core"
 import { uploadsBlocked } from "./attachments.ts"
 import { type Drafts, sendableCount, sendLabel } from "./drafts.ts"
 
@@ -29,7 +29,7 @@ export function pageActions(drafts: Drafts): Actions {
       return { on: block.answered || draft, locked: block.answered, draft }
     },
     images: {
-      scope: drafts.workstream,
+      scope: drafts.thread,
       get: (block, question) => drafts.answerFor(block.id, question)?.images ?? [],
       set: (block, names, question) =>
         drafts.setAnswerImages(block.id, names, question, fingerprintOf(block, question)),
@@ -52,7 +52,7 @@ export type Actions = {
   setText(block: BlockView, text: string, question?: string): void
   // Skips a question as a draft, or takes it back. Absent where the view only reads.
   skip?(block: BlockView, question?: string): void
-  // Pictures on the typed answer, uploaded to `scope` (a workstream). Absent where the view only reads,
+  // Pictures on the typed answer, uploaded to `scope` (a thread). Absent where the view only reads,
   // which keeps the plain one-line box.
   images?: {
     scope: string

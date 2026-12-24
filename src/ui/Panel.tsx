@@ -1,7 +1,7 @@
 // The side panel's list, /panel?to=<session>: Home for that one session, under a bar that names it.
 // A link to a session the hub does not know says so, and offers no composer.
 
-import { createPanel } from "@status-hub/core"
+import { createPanel } from "@threadwrangler/core"
 import { createEffect, createMemo, type JSX, Match, onCleanup, onMount, Switch } from "solid-js"
 import { Button } from "./components/ui.tsx"
 import { Home } from "./Home.tsx"
@@ -60,7 +60,7 @@ export function Panel() {
           text="The link may be old or cut short. Ask the agent to open the panel again. You can’t write here, because we don’t know who should get the message."
         >
           <a href="/" target="_blank" rel="noreferrer" class="text-link">
-            Show all workstreams
+            Show all threads
           </a>
         </Blank>
       </Match>

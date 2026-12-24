@@ -14,8 +14,8 @@ import {
 } from "node:fs"
 import { homedir } from "node:os"
 import { dirname, join, relative, sep } from "node:path"
-import type { FileFormat } from "@status-hub/contract"
-import { contentProblem, FILE_LIMIT, formatOf, pathProblem } from "@status-hub/rules"
+import type { FileFormat } from "@threadwrangler/contract"
+import { contentProblem, FILE_LIMIT, formatOf, pathProblem } from "@threadwrangler/rules"
 
 export type FileRead =
   | { ok: true; bytes: Buffer; text: string; format: FileFormat }

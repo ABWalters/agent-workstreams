@@ -1,11 +1,11 @@
-// The sessions the hub knows: owners and holders of workstreams, recipients of requests and any
+// The sessions the hub knows: owners and holders of threads, recipients of requests and any
 // session that called the hub. The picker needs a title and folder (from the local OpenCode server,
 // cached), when the session last called, and whether the server still knows it.
 import { existsSync, readFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { isSessionNotFoundError } from "@opencode/client"
-import type { KnownSession, SessionStatus } from "@status-hub/contract"
-import type { Probe, SessionProbe } from "@status-hub/rules"
+import type { KnownSession, SessionStatus } from "@threadwrangler/contract"
+import type { Probe, SessionProbe } from "@threadwrangler/rules"
 import { writeAtomic } from "../store/store.ts"
 import { type OpenCodeClient, openCodeClient } from "./wake.ts"
 
@@ -56,12 +56,12 @@ export function openCodeProbe(
 }
 
 // What the hub knows about a session without asking OpenCode.
-export type Candidate = { id: string; workstreams: number; lastSeen: string | null }
+export type Candidate = { id: string; threads: number; lastSeen: string | null }
 
 const WRITE_EVERY_MS = 30 * 1000
 
 // When each session last called the hub, kept in <root>/_sessions.json (a file, not a directory,
-// so the workstream listing never reads it).
+// so the thread listing never reads it).
 export class SessionBook {
   private readonly file: string
   private readonly seenAt = new Map<string, string>()
@@ -79,7 +79,7 @@ export class SessionBook {
         for (const [id, at] of Object.entries(data)) this.seenAt.set(id, at)
       }
     } catch {
-      console.error("status-hub: could not read _sessions.json; starting without it")
+      console.error("threadwrangler: could not read _sessions.json; starting without it")
     }
   }
 
@@ -91,7 +91,7 @@ export class SessionBook {
     try {
       writeAtomic(this.file, `${JSON.stringify(Object.fromEntries(this.seenAt))}\n`)
     } catch (error) {
-      console.error(`status-hub: could not write _sessions.json: ${(error as Error).message}`)
+      console.error(`threadwrangler: could not write _sessions.json: ${(error as Error).message}`)
     }
   }
 
@@ -118,7 +118,7 @@ export class SessionBook {
       const prev = merged.get(c.id)
       merged.set(c.id, {
         id: c.id,
-        workstreams: (prev?.workstreams ?? 0) + c.workstreams,
+        threads: (prev?.threads ?? 0) + c.threads,
         lastSeen:
           [prev?.lastSeen ?? null, seen ?? null]
             .filter((x): x is string => !!x)
@@ -136,7 +136,7 @@ export class SessionBook {
           project: probe.directory ? basename(probe.directory) : "",
           lastSeen: c.lastSeen,
           status: probe.status,
-          workstreams: c.workstreams,
+          threads: c.threads,
         }
       }),
     )

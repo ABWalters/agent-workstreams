@@ -1,9 +1,16 @@
 // Renders the restricted MDX tree the server stored. Only the component names the server allows
 // are handled; anything else renders its children, so an unknown node can never run.
 
-import type { BlockView, TreeNode } from "@status-hub/contract"
-import { deadLink, fileOf, type Piece, rowsOf, type sectionsOf, staysOpen } from "@status-hub/core"
-import type { DiffFileView, Tok } from "@status-hub/pages/code-model"
+import type { BlockView, TreeNode } from "@threadwrangler/contract"
+import {
+  deadLink,
+  fileOf,
+  type Piece,
+  rowsOf,
+  type sectionsOf,
+  staysOpen,
+} from "@threadwrangler/core"
+import type { DiffFileView, Tok } from "@threadwrangler/pages/code-model"
 import { For, type JSX, Match, Show, Switch } from "solid-js"
 import type { Actions } from "../actions.ts"
 import { ActionRequired } from "../components/ActionRequired.tsx"
@@ -26,7 +33,7 @@ import { WorkRow } from "../components/WorkInProgress.tsx"
 import { FileLink, FileRows, FileText, useFiles } from "../files/FileRows.tsx"
 
 export type Ctx = {
-  workstream: string
+  thread: string
   block: BlockView
   actions: Actions
   assetUrl: (name: string) => string

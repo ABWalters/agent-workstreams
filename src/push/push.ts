@@ -1,18 +1,18 @@
-// Sends generic pushes, if the user asked for them: "needs you", throttled across all workstreams
+// Sends generic pushes, if the user asked for them: "needs you", throttled across all threads
 // (packages/core push-throttle), and finishes. While it is quiet the news is held, and one summary
 // goes out when quiet ends. Opt-in: with no registered token nothing leaves the hub.
 import { join } from "node:path"
-import type { Settings } from "@status-hub/contract"
-import { type NeedsThrottle, needsDue, quietState, summaryText } from "@status-hub/core"
-import { HubError } from "@status-hub/rules"
+import type { Settings } from "@threadwrangler/contract"
+import { type NeedsThrottle, needsDue, quietState, summaryText } from "@threadwrangler/core"
+import { HubError } from "@threadwrangler/rules"
 import { readJsonFile, writeJsonFile } from "../settings/file.ts"
 import type { PushProvider } from "./expo.ts"
 import { PushTokens } from "./tokens.ts"
 
 export const PUSH_TITLE = "Threadwrangler"
-export const PUSH_BODY = "A workstream needs you"
-export const FINISHED_BODY = "A workstream finished"
-// A workstream that finishes over and over does not buzz the phone each time.
+export const PUSH_BODY = "A thread needs you"
+export const FINISHED_BODY = "A thread finished"
+// A thread that finishes over and over does not buzz the phone each time.
 const COOLDOWN_MS = 60_000
 // Expo advises asking for receipts after 15 minutes and drops them after a day.
 const RECEIPT_AFTER_MS = 15 * 60_000
@@ -23,7 +23,7 @@ const RECEIPT_KEEP_MS = 24 * 60 * 60_000
 const TICK_MS = 20_000
 const TEST_EVERY_MS = 10_000
 const TEST_BODY = "Test: notifications reach this device"
-// A tapped summary names no workstream: it opens Home.
+// A tapped summary names no thread: it opens Home.
 const HOME_REF = "home"
 
 // "replied": a reply ended a snooze and left nothing to answer.
@@ -48,9 +48,9 @@ const NEVER_QUIET: Rules = {
 // What this needs of the hub.
 export type Watched = {
   subscribe(
-    listener: (change: { workstream: string; quiet?: boolean; woke?: boolean }) => void,
+    listener: (change: { thread: string; quiet?: boolean; woke?: boolean }) => void,
   ): () => void
-  workstreamIds(): string[]
+  threadIds(): string[]
   needsUser(id: string): boolean
   finished(id: string): boolean
   shelved(id: string): boolean
@@ -91,11 +91,11 @@ export class Push {
       wasQuiet: wasQuiet === true,
     }
     // What already waits or is finished at start is not news.
-    for (const id of hub.workstreamIds()) {
+    for (const id of hub.threadIds()) {
       if (hub.needsUser(id)) this.needing.add(id)
       if (hub.finished(id)) this.done.add(id)
     }
-    this.stop = hub.subscribe((c) => this.changed(c.workstream, c.quiet, c.woke))
+    this.stop = hub.subscribe((c) => this.changed(c.thread, c.quiet, c.woke))
   }
 
   // Sends what was held, now and then from here on.
@@ -215,7 +215,7 @@ export class Push {
         throw new Error("the device is gone")
       }
     } catch (error) {
-      console.error(`status-hub: test push failed: ${(error as Error).message}`)
+      console.error(`threadwrangler: test push failed: ${(error as Error).message}`)
       throw new HubError("Not sent. The hub could not reach the push service.", 502)
     }
   }
@@ -224,7 +224,7 @@ export class Push {
     try {
       writeJsonFile(this.heldPath, this.held)
     } catch (error) {
-      console.error(`status-hub: could not save held.json: ${(error as Error).message}`)
+      console.error(`threadwrangler: could not save held.json: ${(error as Error).message}`)
     }
   }
 
@@ -233,9 +233,9 @@ export class Push {
     this.pending.add(work)
   }
 
-  // The workstream a push referred to, if it still exists.
+  // The thread a push referred to, if it still exists.
   resolve(ref: string): string | undefined {
-    return this.hub.workstreamIds().find((id) => this.tokens.ref(id) === ref)
+    return this.hub.threadIds().find((id) => this.tokens.ref(id) === ref)
   }
 
   private async deliver(body: string, ref: string): Promise<void> {
@@ -249,7 +249,7 @@ export class Push {
           this.tickets.push({ id: outcome.ticket, token: to, at: this.now() })
         }
       } catch (error) {
-        console.error(`status-hub: push failed: ${(error as Error).message}`)
+        console.error(`threadwrangler: push failed: ${(error as Error).message}`)
       }
     }
   }
@@ -263,7 +263,7 @@ export class Push {
       for (const t of due) if (gone.includes(t.id)) this.tokens.remove(t.token)
       this.tickets = this.tickets.filter((t) => !done.includes(t.id))
     } catch (error) {
-      console.error(`status-hub: push receipts failed: ${(error as Error).message}`)
+      console.error(`threadwrangler: push receipts failed: ${(error as Error).message}`)
     }
   }
 

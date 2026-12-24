@@ -89,7 +89,7 @@ describe("drafts", () => {
 })
 
 describe("Home answers", () => {
-  test("an answer chosen on Home is a draft in its workstream's store only", () => {
+  test("an answer chosen on Home is a draft in its thread's store only", () => {
     const storage = memoryStorage()
     createDrafts("alpha", storage).pick("decide", "a", false)
 

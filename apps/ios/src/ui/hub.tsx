@@ -12,7 +12,7 @@ import {
   createTray,
   type Reply,
   type Store,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import * as Haptics from "expo-haptics"
 import {
   createContext,
@@ -37,30 +37,29 @@ function createHub(origin: string) {
   const notices = createNotices()
   // This device draws pages itself instead of showing the web ones (Settings).
   const nativePage = createStore(ports.storage.get(NATIVE_PAGE) === "on")
-  // One composer for each workstream opened, so a send goes on when its page is left.
+  // One composer for each thread opened, so a send goes on when its page is left.
   const replies = new Map<string, Reply>()
-  const reply = (workstream: string) => {
-    let found = replies.get(workstream)
+  const reply = (thread: string) => {
+    let found = replies.get(thread)
     if (!found) {
       found = createReply({
-        workstream,
+        thread,
         storage: ports.storage,
         transport: ports.transport,
         tray,
         title: () =>
-          home.getSnapshot().all.find((e) => e.workstream.id === workstream)?.workstream.title ??
-          workstream,
+          home.getSnapshot().all.find((e) => e.thread.id === thread)?.thread.title ?? thread,
         retryMs: 5000,
         onSent: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
       })
-      replies.set(workstream, found)
+      replies.set(thread, found)
     }
     return found
   }
   // Posts what an earlier moment left unfinished.
   const resume = () => {
     for (const e of tray.getSnapshot()) {
-      if (e.kind === "batch" && e.workstream) void reply(e.workstream).sender.flush()
+      if (e.kind === "batch" && e.thread) void reply(e.thread).sender.flush()
     }
     void start.flush()
   }
@@ -83,7 +82,7 @@ function createHub(origin: string) {
     requests: createRequestActions(ports.transport, notices),
     nudge: createNudger(ports.transport),
     settings: createSettings(ports, notices),
-    // The workstream open beside the list on a wide screen.
+    // The thread open beside the list on a wide screen.
     selection: createStore<string | null>(null),
   }
 }

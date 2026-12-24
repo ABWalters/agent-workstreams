@@ -2,12 +2,12 @@
 // comment box, which speaks to the composer as a web page's does.
 import {
   type BlockView,
+  type Comment,
   type CommentBox,
   type PageCommand,
   partKey,
   partWord,
-  type Thread,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import { blockNotes } from "./block-notes.ts"
 import {
   commentKey,
@@ -55,9 +55,9 @@ export function createPageComments(options: {
     show(null)
   }
   // Opens the box on a new comment, unless another one holds something.
-  const start = (block: BlockView, quote?: string, anchor?: string, thread?: string) => {
+  const start = (block: BlockView, quote?: string, anchor?: string, replyTo?: string) => {
     if (readOnly(block) || typedIn(compose())) return
-    drafts.startCompose(block.id, quote, anchor, thread)
+    drafts.startCompose(block.id, quote, anchor, replyTo)
   }
 
   // Tells the composer about the box when it is another one; the typing is the composer's.
@@ -69,7 +69,7 @@ export function createPageComments(options: {
     if (!c || !key) return options.box(null)
     const part = partAt(c.block, c.anchor)
     // A whole piece's words are already marked: only chosen words are quoted in the box.
-    const quote = c.thread || c.quote === part?.lead ? undefined : c.quote
+    const quote = c.replyTo || c.quote === part?.lead ? undefined : c.quote
     const kind = part ? partWord(part.kind) : c.anchor ? "line" : "block"
     options.box({
       key,
@@ -116,8 +116,8 @@ export function createPageComments(options: {
       if (!typedIn(compose())) dismiss()
     },
     start,
-    reply(block: BlockView, thread: Thread) {
-      start(block, undefined, thread.anchor, thread.id)
+    reply(block: BlockView, comment: Comment) {
+      start(block, undefined, comment.anchor, comment.id)
     },
     edit(id: string) {
       if (!typedIn(compose())) drafts.startEdit(id)

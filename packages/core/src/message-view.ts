@@ -7,7 +7,7 @@ import {
   type MessageContent,
   type MessageState,
   sameContent,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import type { MessageDraft } from "./draft-shapes.ts"
 
 const LONG_CHARS = 700

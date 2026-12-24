@@ -1,5 +1,5 @@
 {
-  "name": "@status-hub/pages",
+  "name": "@threadwrangler/pages",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -8,7 +8,7 @@
     "./*": "./src/*.ts"
   },
   "dependencies": {
-    "@status-hub/contract": "workspace:*",
+    "@threadwrangler/contract": "workspace:*",
     "pele": "1.13.0",
     "remark-gfm": "4.0.1",
     "remark-mdx": "3.1.1",

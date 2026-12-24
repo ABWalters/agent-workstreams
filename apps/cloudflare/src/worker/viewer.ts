@@ -14,7 +14,7 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join("; ")
 
-export const isPage = (path: string) => path === "/" || /^\/w\/[a-z0-9-]{1,48}$/.test(path)
+export const isPage = (path: string) => path === "/" || /^\/thread\/[a-z0-9-]{1,48}$/.test(path)
 
 export const isFile = (path: string) =>
   path.startsWith("/assets/") ||

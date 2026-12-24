@@ -4,16 +4,16 @@
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join, normalize } from "node:path"
-import { isFileId } from "@status-hub/contract"
-import { createEvents, type Timing } from "@status-hub/mcp"
+import { isFileId } from "@threadwrangler/contract"
+import { createEvents, type Timing } from "@threadwrangler/mcp"
 import {
   BatchError,
   HubError,
   hubRoute,
-  isWorkstreamId,
+  isThreadId,
   UPLOAD_LIMIT,
   upload,
-} from "@status-hub/rules"
+} from "@threadwrangler/rules"
 import type { Hub } from "../hub/hub.ts"
 import { mcpHandler } from "../mcp/handler.ts"
 import type { Push } from "../push/push.ts"
@@ -113,10 +113,10 @@ async function pushTokens(req: IncomingMessage, res: ServerResponse, push: Push)
   res.end()
 }
 
-// Where a tapped push goes: the workstream it referred to, or Home.
+// Where a tapped push goes: the thread it referred to, or Home.
 function pushed(res: ServerResponse, push: Push | undefined, ref: string) {
   const id = push?.resolve(ref)
-  res.writeHead(302, { location: id ? `/w/${id}` : "/", "cache-control": "no-store" })
+  res.writeHead(302, { location: id ? `/thread/${id}` : "/", "cache-control": "no-store" })
   res.end()
 }
 
@@ -186,7 +186,7 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     return json(res, 405, { error: "use POST, or GET on an upload" })
   }
   const [head, id, sub, file] = parts
-  if (head === "workstreams" && id && isWorkstreamId(id) && sub === "files" && file) {
+  if (head === "threads" && id && isThreadId(id) && sub === "files" && file) {
     return await files(req, res, hub, id, parts.slice(3))
   }
   const reply = await hubRoute(hub, {
@@ -252,7 +252,7 @@ function asset(res: ServerResponse, path: string | undefined) {
 
 // Reports the page's height to the viewer (postMessage), so the frame fits its content.
 const HEIGHT_REPORTER =
-  '<script>new ResizeObserver(() => parent.postMessage({ statusHubHeight: Math.ceil(document.body.getBoundingClientRect().bottom) }, "*")).observe(document.body)</script>'
+  '<script>new ResizeObserver(() => parent.postMessage({ threadwranglerHeight: Math.ceil(document.body.getBoundingClientRect().bottom) }, "*")).observe(document.body)</script>'
 
 function htmlAsset(res: ServerResponse, path: string) {
   const html = readFileSync(path, "utf8")

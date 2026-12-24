@@ -18,8 +18,8 @@ export const HAPTICS = ["success", "warning", "light"] as const
 export type Haptic = (typeof HAPTICS)[number]
 
 // Events the shell raises on the viewer's window.
-export const READY_EVENT = "workstreams:native"
-export const REPLY_EVENT = "workstreams:reply"
+export const READY_EVENT = "threadwrangler:native"
+export const REPLY_EVENT = "threadwrangler:reply"
 
 export type BridgeRequest =
   | { v: 1; id: string; type: "haptics.play"; payload: { kind: Haptic } }

@@ -1,7 +1,7 @@
 // The page's change marks. The hub says what is unread and what keeps a lasting mark; this adds what
 // was read during this visit: its badge shows with a tick for a while and then goes, and a removed
 // block's line stays until the page is left (or the app was away for half an hour).
-import type { ChangeEntry, PageChanges, ReadRequest } from "@status-hub/contract"
+import type { ChangeEntry, PageChanges, ReadRequest } from "@threadwrangler/contract"
 import { createStore } from "./store.ts"
 
 export const BADGE_MS = 4000

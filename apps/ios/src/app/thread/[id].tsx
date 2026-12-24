@@ -1,8 +1,8 @@
-// One workstream on a narrow screen: a native bar over the hub's page. A wide screen shows it
+// One thread on a narrow screen: a native bar over the hub's page. A wide screen shows it
 // beside the list instead.
 
-import { isWorkstreamId } from "@status-hub/contract"
-import { seeBack } from "@status-hub/core"
+import { isThreadId } from "@threadwrangler/contract"
+import { seeBack } from "@threadwrangler/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import { StyleSheet, View } from "react-native"
@@ -11,9 +11,9 @@ import { Snack } from "../../dashboard/Snack.tsx"
 import { useLeave } from "../../dashboard/useLeave.ts"
 import { useWide } from "../../dashboard/useWide.ts"
 import { useHub, useStore } from "../../ui/hub.tsx"
+import { ThreadPage } from "../../ui/ThreadPage.tsx"
 import { color } from "../../ui/theme.ts"
 import { useQueue } from "../../ui/useQueue.ts"
-import { WorkstreamPage } from "../../ui/WorkstreamPage.tsx"
 
 const home = () => router.dismissTo("/")
 
@@ -24,16 +24,16 @@ export default function Page() {
   const wide = useWide()
   const [loads, setLoads] = useState(0)
   const [reading, setReading] = useState(false)
-  const valid = isWorkstreamId(id)
+  const valid = isThreadId(id)
   const around = useQueue(id)
-  const step = (to: string) => router.replace({ pathname: "/w/[id]", params: { id: to } })
-  const workstream = [...state.all, ...state.away].find((e) => e.workstream.id === id)?.workstream
+  const step = (to: string) => router.replace({ pathname: "/thread/[id]", params: { id: to } })
+  const thread = [...state.all, ...state.away].find((e) => e.thread.id === id)?.thread
 
   useLeave(!wide && valid ? id : null)
 
   useEffect(() => {
-    if (workstream) seeBack(workstream, hub.ports.storage)
-  }, [workstream, hub])
+    if (thread) seeBack(thread, hub.ports.storage)
+  }, [thread, hub])
   useEffect(() => {
     if (!wide && valid) return
     if (valid) hub.selection.set(id)
@@ -64,24 +64,24 @@ export default function Page() {
           disabled={!around.next}
           onPress={() => around.next && step(around.next)}
         />
-        {workstream && (
+        {thread && (
           <Stack.Toolbar.Button
             icon="ellipsis"
             accessibilityLabel="Snooze or archive"
             onPress={() =>
-              pageMenu(hub, workstream, { reload: () => setLoads((n) => n + 1), after: home })
+              pageMenu(hub, thread, { reload: () => setLoads((n) => n + 1), after: home })
             }
           />
         )}
       </Stack.Toolbar>
       <Snack sends={false} />
-      <WorkstreamPage
+      <ThreadPage
         key={loads}
         id={id}
         onReading={setReading}
-        title={workstream?.title}
+        title={thread?.title}
         onHome={home}
-        onPage={(next) => router.replace({ pathname: "/w/[id]", params: { id: next } })}
+        onPage={(next) => router.replace({ pathname: "/thread/[id]", params: { id: next } })}
       />
     </View>
   )

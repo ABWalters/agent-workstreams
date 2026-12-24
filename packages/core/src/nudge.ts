@@ -1,9 +1,9 @@
 // The Nudge button's words and its call to the hub.
-import { idleWords, type NudgeView, newBatchId, type Stale } from "@status-hub/contract"
+import { idleWords, type NudgeView, newBatchId, type Stale } from "@threadwrangler/contract"
 import { clock } from "./clock.ts"
 import type { TransportPort } from "./transport.ts"
 
-// How often Home and a page read again so a quiet workstream gains its Nudge button on time.
+// How often Home and a page read again so a quiet thread gains its Nudge button on time.
 export const STALE_RECHECK_MS = 2 * 60_000
 
 // How long a failed nudge's note stays on the button before it offers the plain Nudge again.
@@ -16,7 +16,7 @@ export type NudgeButtonState = {
   tone: "idle" | "done" | "problem"
 }
 
-// What the button says now. `stale` is the hub's reading of the workstream, `nudge` the last nudge.
+// What the button says now. `stale` is the hub's reading of the thread, `nudge` the last nudge.
 export function nudgeButton(
   stale: Stale,
   nudge: NudgeView | null,
@@ -50,18 +50,18 @@ export function idleLine(since: string, now: number): string {
 
 export class NudgeRefused extends Error {}
 
-// One request id per tap, kept for each workstream. A tap whose answer was lost reuses its id, so
-// the hub nudges once; another workstream's tap never shares it.
+// One request id per tap, kept for each thread. A tap whose answer was lost reuses its id, so
+// the hub nudges once; another thread's tap never shares it.
 export function createNudger(transport: TransportPort) {
   const pending = new Map<string, string>()
-  return async (workstream: string): Promise<NudgeView> => {
-    const id = pending.get(workstream) ?? newBatchId()
-    pending.set(workstream, id)
-    const res = await transport.nudge(workstream, id).catch(() => {
+  return async (thread: string): Promise<NudgeView> => {
+    const id = pending.get(thread) ?? newBatchId()
+    pending.set(thread, id)
+    const res = await transport.nudge(thread, id).catch(() => {
       throw new Error("The nudge did not reach the hub. Tap again; it is sent once.")
     })
     // Any answer from the hub settles the request: the next tap is a new one.
-    pending.delete(workstream)
+    pending.delete(thread)
     if (!res.ok) throw new NudgeRefused(res.data.error ?? `HTTP ${res.status}`)
     return res.data as unknown as NudgeView
   }

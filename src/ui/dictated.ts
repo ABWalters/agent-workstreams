@@ -3,7 +3,7 @@
 import { createSignal } from "solid-js"
 import { createDictation, type Dictation, type DictationEnv, insertAt } from "./dictation.ts"
 
-const HINT_KEY = "status-hub:dictation-hint"
+const HINT_KEY = "threadwrangler:dictation-hint"
 
 export type Field = HTMLInputElement | HTMLTextAreaElement
 

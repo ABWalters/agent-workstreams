@@ -6,7 +6,7 @@
 //   next/home after a send, until the agent writes, the way on leads even with questions still
 //           open; Answer sits beside it as an extra
 //   send    something written is staged, or nothing is left to answer: Send     (ink)
-//   next    the page has nothing for you: on to the next workstream             (cobalt)
+//   next    the page has nothing for you: on to the next thread             (cobalt)
 //   home    the page has nothing for you and no other does: back to Home        (ink)
 import type { Counts } from "./draft-shapes.ts"
 
@@ -22,7 +22,7 @@ export type BarInput = {
   failed: boolean
   // You replied and the agent has not written since (the send is held or waiting).
   sent: boolean
-  // Another workstream needs you.
+  // Another thread needs you.
   hasNext: boolean
 }
 

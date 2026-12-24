@@ -1,9 +1,9 @@
-// The local hub's assets: files in the workstream's assets folder. file= may copy a picture, HTML
+// The local hub's assets: files in the thread's assets folder. file= may copy a picture, HTML
 // page or diff from disk: the real path (symlinks resolved) must sit under the home or temp folder.
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { extname, join, sep } from "node:path"
-import { diffModel, SourceError } from "@status-hub/pages/code-model"
+import { diffModel, SourceError } from "@threadwrangler/pages/code-model"
 import {
   assetName,
   checkedStore,
@@ -14,7 +14,7 @@ import {
   MAX_HTML_BYTES,
   type Save,
   storeImage,
-} from "@status-hub/rules"
+} from "@threadwrangler/rules"
 import { writeAtomic } from "../store/atomic.ts"
 
 const TYPES = new Set([...IMAGE_TYPES, ".html", ".diff", ".patch"])

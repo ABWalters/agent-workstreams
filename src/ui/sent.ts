@@ -20,4 +20,4 @@ export function takeStamp(ids: string[]): boolean {
 
 // Event name for "show this block": the navigator dispatches it before it scrolls to a block, so a
 // block under a closed fold opens the fold first. The page listens for it.
-export const REVEAL = "status-hub:reveal"
+export const REVEAL = "threadwrangler:reveal"

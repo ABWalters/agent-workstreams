@@ -1,8 +1,8 @@
 // A block's comment layer: a tap or a text selection that starts one, the count where there are
 // comments, and the popover over them. What a tap does is the core's (comments.ts).
 
-import type { BlockView, Thread, TreeNode } from "@status-hub/contract"
-import { partKey, partWord } from "@status-hub/contract"
+import type { BlockView, Comment, TreeNode } from "@threadwrangler/contract"
+import { partKey, partWord } from "@threadwrangler/contract"
 import {
   type BlockPart,
   blockNotes,
@@ -10,11 +10,16 @@ import {
   commentTap,
   type Place,
   typedIn,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { resolveThread } from "./api.ts"
+import { resolveComment } from "./api.ts"
 import { CommentPopover } from "./components/CommentPopover.tsx"
-import { ComposeBox, PendingComment, type ThreadActs, ThreadCard } from "./components/Comments.tsx"
+import {
+  type CommentActs,
+  CommentEntry,
+  ComposeBox,
+  PendingComment,
+} from "./components/Comments.tsx"
 import { Icon } from "./components/ui.tsx"
 import type { CommentDraft, Drafts } from "./drafts.ts"
 import { markQuote, quoteInReply } from "./quote.ts"
@@ -34,7 +39,7 @@ const MENU_HALF_WIDTH = 120
 const SELECTION_MS = 250
 
 type Props = {
-  workstream: string
+  thread: string
   block: BlockView
   drafts: Drafts
   ui: PageUi
@@ -196,14 +201,14 @@ export function createBlockComments(
     if (todo === "compose") props.drafts.startCompose(props.block.id, part.lead, part.anchor)
   }
 
-  const acts: ThreadActs = {
+  const acts: CommentActs = {
     reply: (t) => {
       props.ui.setOpen(shown())
       props.drafts.startCompose(props.block.id, undefined, t.anchor, t.id)
     },
     resolve: (t, resolved) => {
       const set = (on: boolean) =>
-        void resolveThread(props.workstream, t.id, on).catch(() =>
+        void resolveComment(props.thread, t.id, on).catch(() =>
           notify({ text: "Could not reach the hub. Try again." }),
         )
       set(resolved)
@@ -216,20 +221,20 @@ export function createBlockComments(
   const picked = () => {
     const c = compose()
     const whole = [...parts().values()].some((p) => p.lead === c?.quote)
-    return c?.thread || whole ? undefined : c?.quote
+    return c?.replyTo || whole ? undefined : c?.quote
   }
   const boxFor = () => (
     <div class="px-3 py-2">
       <ComposeBox
         quote={picked()}
-        anchor={compose()?.thread ? undefined : compose()?.anchor}
-        thread={compose()?.thread}
+        anchor={compose()?.replyTo ? undefined : compose()?.anchor}
+        replyTo={compose()?.replyTo}
         kind={partKind()}
         text={compose()?.text ?? ""}
         onText={(t) => props.drafts.setComposeText(t)}
         images={compose()?.images ?? []}
         onImages={(names) => props.drafts.setComposeImages(names)}
-        scope={props.workstream}
+        scope={props.thread}
         editing={compose()?.editing !== undefined}
         onCancel={() => props.drafts.cancelCompose()}
         onAdd={() => props.drafts.addComment()}
@@ -246,7 +251,7 @@ export function createBlockComments(
       <PendingComment
         comment={c}
         stale={stale(c.at)}
-        scope={props.workstream}
+        scope={props.thread}
         onEdit={() => {
           props.ui.setOpen(shown())
           props.drafts.startEdit(c.id)
@@ -256,23 +261,23 @@ export function createBlockComments(
     </Show>
   )
 
-  // What is at one place: its threads, then pending comments that start a thread of their own.
+  // What is at one place: its comments, then pending comments that start a comment of their own.
   const at = (key: string | null) => ({
-    threads: () => layout().threadsAt(key),
+    comments: () => layout().commentsAt(key),
     fresh: () => layout().freshAt(key),
   })
-  const repliesTo = (t: Thread) => layout().repliesTo(t)
+  const repliesTo = (t: Comment) => layout().repliesTo(t)
 
   const popover = () => {
     const key = () => layout().placeOf((open() ? compose() : shown()) ?? {})
     const here = () => at(key())
-    const threads = createMemo(() =>
-      [...here().threads()].sort(
+    const comments = createMemo(() =>
+      [...here().comments()].sort(
         (a, b) => Number(a.status === "resolved") - Number(b.status === "resolved"),
       ),
     )
-    // The box sits in the thread it replies to, else at the foot.
-    const inThread = () => threads().some((t) => t.id === compose()?.thread)
+    // The box sits in the comment it replies to, else at the foot.
+    const inComment = () => comments().some((t) => t.id === compose()?.replyTo)
     const target = () => {
       const anchor = shown()?.anchor
       const piece = [...frame.content().querySelectorAll("[data-part]")].find(
@@ -288,20 +293,18 @@ export function createBlockComments(
         column={frame.content}
         onClose={leave}
       >
-        <For each={threads()}>
+        <For each={comments()}>
           {(t) => (
-            <ThreadCard
-              thread={t}
-              scope={props.workstream}
-              acts={props.readOnly ? undefined : acts}
-            >
+            <CommentEntry comment={t} scope={props.thread} acts={props.readOnly ? undefined : acts}>
               <For each={repliesTo(t)}>{pendingCard}</For>
-              <Show when={!props.shellBox && open() && compose()?.thread === t.id}>{boxFor()}</Show>
-            </ThreadCard>
+              <Show when={!props.shellBox && open() && compose()?.replyTo === t.id}>
+                {boxFor()}
+              </Show>
+            </CommentEntry>
           )}
         </For>
         <For each={here().fresh()}>{pendingCard}</For>
-        <Show when={!props.shellBox && open() && !inThread()}>{boxFor()}</Show>
+        <Show when={!props.shellBox && open() && !inComment()}>{boxFor()}</Show>
         <Show when={!open() && !props.readOnly}>
           <button
             type="button"
@@ -325,11 +328,11 @@ export function createBlockComments(
     const waiting = () =>
       pending().filter((c) => place(c.anchor, stale(c.at)) === key).length +
       here
-        .threads()
+        .comments()
         .flatMap(repliesTo)
         .filter((c) => place(c.anchor, stale(c.at)) !== key).length
-    const total = () => here.threads().length + here.fresh().length
-    const open = () => here.threads().filter((t) => t.status !== "resolved").length
+    const total = () => here.comments().length + here.fresh().length
+    const open = () => here.comments().filter((t) => t.status !== "resolved").length
     const anchor = () => [...parts().values()].find((p) => partKey(p.anchor) === key)?.anchor
     const label = () =>
       [

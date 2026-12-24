@@ -1,5 +1,5 @@
 // The core's dictation over the phone's microphone and the hub's transcriber.
-import { createDictationCore } from "@status-hub/core"
+import { createDictationCore } from "@threadwrangler/core"
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import { AppState } from "react-native"
 import { useMic } from "../native/mic.ts"

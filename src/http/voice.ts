@@ -3,7 +3,7 @@
 // a client and never logged. No audio is stored.
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { HubError } from "@status-hub/rules"
+import { HubError } from "@threadwrangler/rules"
 
 export const MAX_SECONDS = 300
 export const MAX_BYTES = 4 * 1024 * 1024
@@ -42,8 +42,8 @@ export type VoiceConfig = {
 const DEFAULT_MODEL = "gpt-transcribe"
 const DEFAULT_BASE = "https://api.openai.com/v1"
 
-// The key comes from STATUS_HUB_OPENAI_API_KEY, then OPENAI_API_KEY, then the config file
-// (STATUS_HUB_CONFIG, or config.json in the data root) as { "openaiApiKey": "…" }.
+// The key comes from THREADWRANGLER_OPENAI_API_KEY, then OPENAI_API_KEY, then the config file
+// (THREADWRANGLER_CONFIG, or config.json in the data root) as { "openaiApiKey": "…" }.
 export function loadVoiceConfig(
   root: string,
   env: NodeJS.ProcessEnv = process.env,
@@ -51,16 +51,23 @@ export function loadVoiceConfig(
 ): VoiceConfig {
   let file: Record<string, unknown> = {}
   try {
-    file = JSON.parse(read(env.STATUS_HUB_CONFIG ?? join(root, "config.json")))
+    file = JSON.parse(read(env.THREADWRANGLER_CONFIG ?? join(root, "config.json")))
   } catch {
     // No config file, or not JSON: the environment alone decides.
   }
   const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null)
   return {
-    key: text(env.STATUS_HUB_OPENAI_API_KEY) ?? text(env.OPENAI_API_KEY) ?? text(file.openaiApiKey),
-    model: text(env.STATUS_HUB_TRANSCRIBE_MODEL) ?? text(file.transcribeModel) ?? DEFAULT_MODEL,
-    baseUrl: (text(env.STATUS_HUB_OPENAI_BASE_URL) ?? DEFAULT_BASE).replace(/\/+$/, ""),
-    languages: (text(env.STATUS_HUB_TRANSCRIBE_LANGUAGES) ?? text(file.transcribeLanguages) ?? "")
+    key:
+      text(env.THREADWRANGLER_OPENAI_API_KEY) ??
+      text(env.OPENAI_API_KEY) ??
+      text(file.openaiApiKey),
+    model: text(env.THREADWRANGLER_TRANSCRIBE_MODEL) ?? text(file.transcribeModel) ?? DEFAULT_MODEL,
+    baseUrl: (text(env.THREADWRANGLER_OPENAI_BASE_URL) ?? DEFAULT_BASE).replace(/\/+$/, ""),
+    languages: (
+      text(env.THREADWRANGLER_TRANSCRIBE_LANGUAGES) ??
+      text(file.transcribeLanguages) ??
+      ""
+    )
       .split(",")
       .map((code) => code.trim())
       .filter(Boolean),
@@ -124,7 +131,7 @@ export class Voice {
       return { text }
     } catch (error) {
       this.spent -= cost
-      console.error(`status-hub: transcription failed: ${(error as Error).message}`)
+      console.error(`threadwrangler: transcription failed: ${(error as Error).message}`)
       throw new HubError("The speech service could not turn this into text. Try again.", 502)
     } finally {
       this.busy = false

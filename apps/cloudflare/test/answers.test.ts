@@ -1,8 +1,8 @@
 // Answering from the viewer, and the delivery of what was sent across restarts and repeats.
 import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test"
 import { env } from "cloudflare:workers"
-import { fingerprintOf, type WorkstreamView } from "@status-hub/contract"
-import type { Hub } from "@status-hub/rules"
+import { fingerprintOf, type ThreadView } from "@threadwrangler/contract"
+import type { Hub } from "@threadwrangler/rules"
 import { beforeEach, expect, test } from "vitest"
 import { freshBudget, post, signIn } from "./support.ts"
 
@@ -47,7 +47,7 @@ test("a reply held across a restart is delivered to the agent that asks again", 
 test("an answer can be undone while held; sent again, the agent reads it", async () => {
   await make("ask")
   const { go } = await signIn()
-  const view = async () => (await (await go("/api/workstreams/ask")).json()) as WorkstreamView
+  const view = async () => (await (await go("/api/threads/ask")).json()) as ThreadView
   const block = (await view()).blocks[0]
   if (!block) throw new Error("no block")
   const answer = {
@@ -56,7 +56,7 @@ test("an answer can be undone while held; sent again, the agent reads it", async
       { kind: "comment", block: "ship", quote: "Ship", text: "after lunch" },
     ],
   }
-  const first = (await (await go("/api/w/ask/batches", post(answer))).json()) as {
+  const first = (await (await go("/api/threads/ask/batches", post(answer))).json()) as {
     batch: string
     holdMs: number
   }
@@ -68,12 +68,12 @@ test("an answer can be undone while held; sent again, the agent reads it", async
   expect(undone.status).toBe(204)
   expect((await view()).blocks[0]?.answered).toBe(false)
 
-  expect((await go("/api/w/ask/batches", post(answer))).status).toBe(201)
+  expect((await go("/api/threads/ask/batches", post(answer))).status).toBe(201)
   const sent = await view()
   expect(sent.blocks[0]).toMatchObject({ answered: true, chosen: ["yes"] })
-  expect(sent.blocks[0]?.threads).toHaveLength(1)
+  expect(sent.blocks[0]?.comments).toHaveLength(1)
   await pastTheHold()
-  const read = await inHub((hub) => hub.responses({ workstream: "ask" }))
+  const read = await inHub((hub) => hub.responses({ thread: "ask" }))
   expect(read.responses.map((r) => r.kind)).toEqual(["answer", "comment"])
   const late = await go(`/api/batches/${sent.sends[0]?.id}`, {
     method: "DELETE",
@@ -85,12 +85,12 @@ test("an answer can be undone while held; sent again, the agent reads it", async
 test("the viewer marks pages read, snoozes and archives", async () => {
   await make("shelf")
   const { go } = await signIn()
-  expect((await go("/api/workstreams/shelf/reads", post({ action: "open" }))).status).toBe(204)
+  expect((await go("/api/threads/shelf/reads", post({ action: "open" }))).status).toBe(204)
   const snooze = post({ action: "snooze", until: "reply" })
-  expect((await go("/api/workstreams/shelf/shelf", snooze)).status).toBe(204)
-  const home = (await (await go("/api/home")).json()) as { away: { workstream: { id: string } }[] }
-  expect(home.away.map((e) => e.workstream.id)).toContain("shelf")
-  expect((await go("/api/workstreams/shelf/shelf", post({ action: "undo" }))).status).toBe(204)
+  expect((await go("/api/threads/shelf/shelf", snooze)).status).toBe(204)
+  const home = (await (await go("/api/home")).json()) as { away: { thread: { id: string } }[] }
+  expect(home.away.map((e) => e.thread.id)).toContain("shelf")
+  expect((await go("/api/threads/shelf/shelf", post({ action: "undo" }))).status).toBe(204)
 })
 
 test("the live stream says what changed", async () => {
@@ -101,8 +101,8 @@ test("the live stream says what changed", async () => {
   const reader = (stream.body as ReadableStream<Uint8Array>).getReader()
   const next = async () => new TextDecoder().decode((await reader.read()).value)
   expect(await next()).toContain("connected")
-  await go("/api/w/live/batches", post(reply("hi")))
-  expect(await next()).toContain('"workstream":"live"')
+  await go("/api/threads/live/batches", post(reply("hi")))
+  expect(await next()).toContain('"thread":"live"')
   await reader.cancel()
 })
 
@@ -110,7 +110,7 @@ test("a repeated send delivers once", async () => {
   await make("twice")
   const { go } = await signIn()
   await inHub((hub) => hub.listen("sub-2", "twice", ""))
-  const send = async (text: string) => go("/api/w/twice/batches", post(reply(text, ULID)))
+  const send = async (text: string) => go("/api/threads/twice/batches", post(reply(text, ULID)))
   const first = (await (await send("once")).json()) as { batch: string }
   const again = (await (await send("once")).json()) as { batch: string }
   expect(again.batch).toBe(first.batch)

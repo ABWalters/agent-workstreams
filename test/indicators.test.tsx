@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
-import type { AttentionItem } from "@status-hub/core"
+import type { AttentionItem } from "@threadwrangler/core"
 import { createSignal } from "solid-js"
 import { installDom } from "../testing/dom.ts"
 
@@ -13,7 +13,7 @@ let render: typeof import("solid-js/web").render
 let realCustomEvent: typeof CustomEvent
 
 beforeAll(async () => {
-  dom = installDom("http://hub.test/w/ws")
+  dom = installDom("http://hub.test/thread/ws")
   Object.assign(globalThis, {
     IntersectionObserver: class {
       observe() {}
@@ -47,7 +47,7 @@ const ask = (id: string, question: string) => ({
   answered: false,
   chosen: [] as string[],
   changed: null,
-  threads: [],
+  comments: [],
   version: 1,
   createdAt: NOW,
   updatedAt: NOW,
@@ -60,7 +60,7 @@ const ask = (id: string, question: string) => ({
   },
 })
 const billing = (version: number) => ({
-  workstream: {
+  thread: {
     id: "billing",
     title: "Billing",
     owner: null,
@@ -94,9 +94,9 @@ beforeEach(() => {
       if (path.includes("billing")) billingVersion = 1
       return new Response(null, { status: 204 })
     }
-    if (path.startsWith("/api/workstreams/ws"))
+    if (path.startsWith("/api/threads/ws"))
       return Response.json({
-        workstream: {
+        thread: {
           id: "ws",
           title: "Work",
           state: finished ? "finished" : "waiting",
@@ -146,7 +146,7 @@ describe("the page's bar", () => {
   test("holds back, status, session and menu; the title stands alone", async () => {
     const dispose = await mountPage()
     const bar = q("header")
-    expect(bar?.querySelector('a[href="/"]')?.getAttribute("aria-label")).toBe("All workstreams")
+    expect(bar?.querySelector('a[href="/"]')?.getAttribute("aria-label")).toBe("All threads")
     expect(bar?.textContent).toContain("Waiting on you")
     expect(bar?.querySelector("[data-session]")?.textContent).toBe("No session")
     expect(bar?.querySelector('[aria-label="Snooze or archive"]')).not.toBeNull()
@@ -158,7 +158,7 @@ describe("the page's bar", () => {
 })
 
 describe("the Activity dot", () => {
-  test("shows the unread count, lists every workstream, and mark all seen clears it", async () => {
+  test("shows the unread count, lists every thread, and mark all seen clears it", async () => {
     const dispose = await mountPage()
     const dot = q("[data-activity]")
     expect(dot?.getAttribute("aria-label")).toBe("Activity, 1 unread")
@@ -167,7 +167,7 @@ describe("the Activity dot", () => {
     await tick()
     const rows = [...doc().querySelectorAll("[data-activity-card] a")]
     expect(rows).toHaveLength(1)
-    expect(rows[0]?.getAttribute("href")).toBe("/w/billing")
+    expect(rows[0]?.getAttribute("href")).toBe("/thread/billing")
     expect(rows[0]?.textContent).toContain("Invoices reconciled")
     expect(rows[0]?.textContent).toContain("1 updated")
     const mark = [...doc().querySelectorAll("[data-activity-card] button")].find((b) =>
@@ -175,7 +175,7 @@ describe("the Activity dot", () => {
     )
     click(mark ?? null)
     await tick()
-    expect(reads).toContain('/api/workstreams/billing/reads {"action":"all"}')
+    expect(reads).toContain('/api/threads/billing/reads {"action":"all"}')
     dispose()
   })
 
@@ -207,7 +207,7 @@ describe("the Activity dot", () => {
       String(url) === "/api/home"
         ? Response.json({ home: [], sessions: [] })
         : Response.json({
-            workstream: {
+            thread: {
               id: "ws",
               title: "Work",
               state: "waiting",
@@ -290,7 +290,9 @@ describe("the sliver's stops", () => {
   test("an Asks group's questions are its steps, and the keyboard hides it", async () => {
     const [covered, setCovered] = createSignal(false)
     const selected: unknown[] = []
-    doc().addEventListener("status-hub:ask-select", (e) => selected.push((e as CustomEvent).detail))
+    doc().addEventListener("threadwrangler:ask-select", (e) =>
+      selected.push((e as CustomEvent).detail),
+    )
     const host = doc().createElement("div") as HTMLElement
     doc().body.appendChild(host)
     const items = [item("g", "a", "First?"), item("g", "b", "Second?")]
@@ -349,18 +351,18 @@ describe("nudges in the Activity card", () => {
     expect(row?.textContent).toContain("You nudged · no agent listening")
     expect(row?.getAttribute("data-unread")).toBe("false")
     expect(row?.querySelector("time")?.textContent).toMatch(/\d\d:\d\d/)
-    // Only the changed workstream counts as unread.
+    // Only the changed thread counts as unread.
     expect(q("[data-activity]")?.getAttribute("aria-label")).toBe("Activity, 1 unread")
     dispose()
   })
 
   test("delivered and failed read plainly; an old nudge is gone", async () => {
-    const { activityRows, NUDGE_WINDOW_MS } = await import("@status-hub/core")
+    const { activityRows, NUDGE_WINDOW_MS } = await import("@threadwrangler/core")
     const entry = (state: string, at: string) =>
       ({
         ...billing(1),
         latestNote: null,
-        workstream: { ...billing(1).workstream, summary: "" },
+        thread: { ...billing(1).thread, summary: "" },
         nudge: nudgeOf(state, at),
       }) as never
     const at = "2026-12-22T09:00:00Z"
@@ -373,10 +375,10 @@ describe("nudges in the Activity card", () => {
 })
 
 describe("activity rows", () => {
-  test("every unread workstream counts, though the card lists only the newest eight", async () => {
-    const { activityRows, ACTIVITY_LIMIT } = await import("@status-hub/core")
+  test("every unread thread counts, though the card lists only the newest eight", async () => {
+    const { activityRows, ACTIVITY_LIMIT } = await import("@threadwrangler/core")
     const entries = Array.from({ length: 10 }, (_, i) => ({
-      workstream: {
+      thread: {
         id: `w${i}`,
         title: `W${i}`,
         state: "waiting",

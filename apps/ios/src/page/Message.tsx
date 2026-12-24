@@ -1,8 +1,8 @@
 // An email or chat message the agent wants to send. Approve, edit, reject or skip are drafts for the
 // page's one Send. Where the agent cannot send, the card opens your own app and asks whether you sent
 // it. The hub never sends anything.
-import { type BlockView, type MessageContent, mailto, recipient } from "@status-hub/contract"
-import { clock, type MessageDraft, messageView, stagedWords, wordDiff } from "@status-hub/core"
+import { type BlockView, type MessageContent, mailto, recipient } from "@threadwrangler/contract"
+import { clock, type MessageDraft, messageView, stagedWords, wordDiff } from "@threadwrangler/core"
 import * as Linking from "expo-linking"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
@@ -19,7 +19,7 @@ const CLIP = 16
 export function Message({ block }: { block: BlockView }) {
   const { page, snapshot, link } = usePage()
   const draft = snapshot.drafts.messages[block.id] ?? {}
-  const finished = snapshot.view?.workstream.state === "finished"
+  const finished = snapshot.view?.thread.state === "finished"
   const view = messageView(finished ? { ...block, answered: true } : block, draft)
   const [editing, setEditing] = useState(false)
   const [rejecting, setRejecting] = useState(false)

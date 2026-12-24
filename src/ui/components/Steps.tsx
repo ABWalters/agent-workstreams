@@ -2,7 +2,7 @@
 // circle to leave a step out. Leaving a step out is a draft until the page's one Send; a step the
 // server already holds as left out stays struck through. Read-only where there are no actions.
 
-import type { BlockView } from "@status-hub/contract"
+import type { BlockView } from "@threadwrangler/contract"
 import { For, Show } from "solid-js"
 import type { Actions } from "../actions.ts"
 

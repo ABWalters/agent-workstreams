@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import type { HomeResponse, KnownSession } from "@status-hub/contract"
-import { ApiError, createHome, createStart, type Ports } from "@status-hub/core"
+import type { HomeResponse, KnownSession } from "@threadwrangler/contract"
+import { ApiError, createHome, createStart, type Ports } from "@threadwrangler/core"
 
-// Starting a workstream and reading an older hub, as a client without a DOM drives them.
+// Starting a thread and reading an older hub, as a client without a DOM drives them.
 
 const session = (id: string, status: KnownSession["status"] = "online") =>
-  ({ id, title: id, project: "p", directory: "/w/p", lastSeen: null, status }) as KnownSession
+  ({ id, title: id, project: "p", directory: "/thread/p", lastSeen: null, status }) as KnownSession
 
 function client(saved: Record<string, string> = {}, refuse: string | null = null) {
   const stored = new Map(Object.entries(saved))
@@ -32,7 +32,7 @@ function client(saved: Record<string, string> = {}, refuse: string | null = null
   return { start: createStart({ storage, transport }), sent, storage, transport }
 }
 
-describe("starting a workstream", () => {
+describe("starting a thread", () => {
   test("goes to the last session used, and keeps the draft for the next client", async () => {
     const { start, storage, transport } = client()
     await start.load()
@@ -109,7 +109,7 @@ describe("starting a workstream", () => {
 
 describe("a hub older than the client", () => {
   const old = {
-    home: [{ workstream: { id: "w", state: "active" } }],
+    home: [{ thread: { id: "w", state: "active" } }],
     sessions: [],
     requests: [],
   } as unknown as HomeResponse

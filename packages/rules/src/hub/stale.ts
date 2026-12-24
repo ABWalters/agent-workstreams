@@ -1,22 +1,22 @@
-// When a workstream counts as stale, and what a nudge says. Pure, so the hub, Home and the tests
+// When a thread counts as stale, and what a nudge says. Pure, so the hub, Home and the tests
 // read one rule. The two numbers below are the only knobs (the hub options override them).
 import {
   type Batch,
   idleWords,
   type Stale,
+  type ThreadState,
   type Turn,
-  type WorkstreamState,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 
-// No agent write for this long, while the agent owns the turn, makes a workstream stale.
+// No agent write for this long, while the agent owns the turn, makes a thread stale.
 export const STALE_MINUTES = 30
-// One nudge per workstream per this long. A failed nudge does not count: retry at once.
+// One nudge per thread per this long. A failed nudge does not count: retry at once.
 export const NUDGE_COOLDOWN_MINUTES = 10
 
 const MINUTE = 60_000
 
 export type StaleInput = {
-  state: WorkstreamState
+  state: ThreadState
   archived: boolean
   turn: Turn
   // The newest agent write: a block, a state change, a note, a resolution or the finish.
@@ -48,13 +48,13 @@ export function staleOf(input: StaleInput): Stale | null {
   return { since, minutes: Math.floor(age / MINUTE) }
 }
 
-// What the agent is woken with. Short and imperative; it names the workstream and the idle time and
+// What the agent is woken with. Short and imperative; it names the thread and the idle time and
 // offers exactly four ways to answer, so the agent does one of them and does not invent work.
 export function nudgeText(title: string, id: string, idleMinutes: number, auto = false): string {
   return [
     `Threadwrangler nudge: "${title}" (${id}) has had no update from you for ${idleWords(idleMinutes)}. ${auto ? "Say where it stands." : "The user asks where it stands."}`,
     "Do exactly one:",
-    "1. The work is done: call finish_workstream with a one-line summary.",
+    "1. The work is done: call finish_thread with a one-line summary.",
     "2. The user must act: put an ActionRequired block on the page.",
     "3. You are blocked or need an answer: put an Ask or Decision block on the page.",
     "4. You are still working: call notify (or set_state) with one honest line of status.",

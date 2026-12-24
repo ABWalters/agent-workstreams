@@ -1,6 +1,6 @@
 // What the hub tidies away by itself, and the settings' words for it. Pure, so every rule reads in
 // one place and is tested on any clock. The hub (src/hub/tidy.ts) gathers the facts and acts.
-import type { Settings } from "@status-hub/contract"
+import type { Settings } from "@threadwrangler/contract"
 
 export type TidyRules = Pick<
   Settings,
@@ -27,7 +27,7 @@ export const SILENT_REASON = "agent stopped responding"
 
 // Automatic nudges in one quiet spell. A backlog that was already old when tidying began gets one.
 export const AUTO_NUDGES = 2
-// The least time between two automatic nudges of any workstreams, so a backlog never storms.
+// The least time between two automatic nudges of any threads, so a backlog never storms.
 export const NUDGE_GAP_MS = 5 * 60_000
 // A gone session is believed only once the agent has also been quiet this long.
 const GONE_AFTER_MS = 30 * 60_000
@@ -39,7 +39,7 @@ export type TidyFacts = {
   finished: boolean
   // Anything the user owes: a question, a wait, a block, a send that did not arrive.
   waitingOnUser: boolean
-  // The agent's turn on an active workstream.
+  // The agent's turn on an active thread.
   withAgent: boolean
   // Archived, snoozed, or brought back by the user's own hand: left alone.
   left: boolean

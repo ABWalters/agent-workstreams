@@ -1,6 +1,6 @@
 // The wide desktop layout's rules: the compact list, the panes beside it and where J, K and
 // "send and open next" go. Pure, so the view only renders and calls them.
-import type { HomeEntry } from "@status-hub/contract"
+import type { HomeEntry } from "@threadwrangler/contract"
 import { shortcutTarget } from "./attention.ts"
 import { type HomeSnapshot, rowModel } from "./home-model.ts"
 import { sayTime } from "./shelf.ts"
@@ -12,8 +12,8 @@ export const DESK_MIN_WIDTH = 860
 export function deskRow(entry: HomeEntry, now = Date.now()) {
   const card = rowModel(entry, now)
   return {
-    id: entry.workstream.id,
-    title: entry.workstream.title,
+    id: entry.thread.id,
+    title: entry.thread.title,
     line: card.line,
     sending: card.sending,
     at: card.at,
@@ -25,7 +25,7 @@ export function deskRow(entry: HomeEntry, now = Date.now()) {
   }
 }
 
-// The list as shown: asked-for workstreams not yet opened, then the open tab's.
+// The list as shown: asked-for threads not yet opened, then the open tab's.
 export const deskList = (home: Pick<HomeSnapshot, "fresh" | "shown">): HomeEntry[] => [
   ...home.fresh,
   ...home.shown,
@@ -48,22 +48,21 @@ export function afterLeaving(ids: string[], current: string): string | null {
 // "Coming back": the snoozed ones with a time first, then those waiting for a reply.
 export function comingBack(home: Pick<HomeSnapshot, "snoozed">, now = new Date()) {
   return home.snoozed.map((e) => {
-    const until = e.workstream.snoozed?.until
+    const until = e.thread.snoozed?.until
     return {
-      id: e.workstream.id,
-      title: e.workstream.title,
+      id: e.thread.id,
+      title: e.thread.title,
       when: until ? sayTime(new Date(until), now) : "on a reply",
     }
   })
 }
 
-// The same session's other unfinished workstreams, for an open page.
+// The same session's other unfinished threads, for an open page.
 export function sameSession(entries: HomeEntry[], id: string): HomeEntry[] {
-  const owner = entries.find((e) => e.workstream.id === id)?.workstream.owner
+  const owner = entries.find((e) => e.thread.id === id)?.thread.owner
   if (!owner) return []
   return entries.filter(
-    (e) =>
-      e.workstream.id !== id && e.workstream.owner === owner && e.workstream.state !== "finished",
+    (e) => e.thread.id !== id && e.thread.owner === owner && e.thread.state !== "finished",
   )
 }
 

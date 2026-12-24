@@ -1,6 +1,6 @@
 // The removed blocks of one place, as one line. One block: its name and "Show". More: "N removed",
 // which opens the list; each row opens its old text. They are read, and marked unread, as one.
-import { blockName, type Mark } from "@status-hub/core"
+import { blockName, type Mark } from "@threadwrangler/core"
 import { useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, View, type ViewInstance } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"

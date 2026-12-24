@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { HomeEntry, HomeResponse } from "@status-hub/contract"
+import type { HomeEntry, HomeResponse } from "@threadwrangler/contract"
 import {
   afterLeaving,
   comingBack,
@@ -12,11 +12,11 @@ import {
   type Ports,
   sameSession,
   stepId,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 
 const entry = (id: string, over: Partial<HomeEntry> = {}, more: object = {}): HomeEntry =>
   ({
-    workstream: {
+    thread: {
       id,
       title: id,
       state: "active",
@@ -58,8 +58,8 @@ describe("the desk", () => {
 
   test("lists the open tab, and keeps what the agent has beside it", () => {
     const state = home([asking("tiles"), entry("pump")])
-    expect(deskList(state).map((e) => e.workstream.id)).toEqual(["tiles"])
-    expect(state.moving.map((e) => e.workstream.id)).toEqual(["pump"])
+    expect(deskList(state).map((e) => e.thread.id)).toEqual(["tiles"])
+    expect(state.moving.map((e) => e.thread.id)).toEqual(["pump"])
   })
 
   test("a row counts only more than one item, and unread changes make it bold", () => {
@@ -84,7 +84,7 @@ describe("the desk", () => {
     expect(afterLeaving(["a"], "a")).toBeNull()
   })
 
-  test("says when a snoozed workstream is back", () => {
+  test("says when a snoozed thread is back", () => {
     const later = entry("seed", {}, { snoozed: { at: "", until: "2026-12-24T09:00:00", open: [] } })
     const reply = entry("choir", {}, { snoozed: { at: "", open: [] } })
     const rows = comingBack(home([], [reply, later]), new Date("2026-12-23T12:00:00"))
@@ -94,14 +94,14 @@ describe("the desk", () => {
     ])
   })
 
-  test("names the same session's other unfinished workstreams", () => {
+  test("names the same session's other unfinished threads", () => {
     const entries = [
       asking("a"),
       entry("b"),
       entry("done", {}, { state: "finished" }),
       entry("other", {}, { owner: "z" }),
     ]
-    expect(sameSession(entries, "a").map((e) => e.workstream.id)).toEqual(["b"])
+    expect(sameSession(entries, "a").map((e) => e.thread.id)).toEqual(["b"])
   })
 
   test("keys do nothing in a field or with a modifier", () => {
@@ -115,7 +115,7 @@ describe("the desk", () => {
 
   test("send and open next moves only when asked", () => {
     const opened: string[] = []
-    const next = createSendNext({ leaving: () => "/w/b", open: (href) => opened.push(href) })
+    const next = createSendNext({ leaving: () => "/thread/b", open: (href) => opened.push(href) })
     next.sent()
     next.arm()
     next.disarm()
@@ -124,6 +124,6 @@ describe("the desk", () => {
     next.arm()
     next.sent()
     next.sent()
-    expect(opened).toEqual(["/w/b"])
+    expect(opened).toEqual(["/thread/b"])
   })
 })

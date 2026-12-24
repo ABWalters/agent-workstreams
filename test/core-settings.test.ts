@@ -1,7 +1,7 @@
 // The shared Settings controller: a failed write goes back, and the zone is told only on change.
 import { describe, expect, test } from "bun:test"
-import type { SettingsPatch, SettingsResponse } from "@status-hub/contract"
-import { createNotices, createSettings, type Ports } from "@status-hub/core"
+import type { SettingsPatch, SettingsResponse } from "@threadwrangler/contract"
+import { createNotices, createSettings, type Ports } from "@threadwrangler/core"
 
 const data = {
   settings: {

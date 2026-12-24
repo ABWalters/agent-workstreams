@@ -1,8 +1,8 @@
-// Home: a brief headline, the workstreams behind pill tabs (needs you, moving, idle), and the
-// Today rail with the latest note of each workstream. A view over the core's Home controller
+// Home: a brief headline, the threads behind pill tabs (needs you, moving, idle), and the
+// Today rail with the latest note of each thread. A view over the core's Home controller
 // (packages/core/src/home.ts): what Home shows and does is decided there.
 
-import type { HomeEntry, KnownSession, Stale, WorkstreamState } from "@status-hub/contract"
+import type { HomeEntry, KnownSession, Stale, ThreadState } from "@threadwrangler/contract"
 import {
   backLine,
   backUnseen,
@@ -12,7 +12,7 @@ import {
   rowModel,
   sentLine,
   withStarting,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { For, Show } from "solid-js"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { AwayLinks, AwayList, AwayRow } from "./components/Away.tsx"
@@ -72,7 +72,7 @@ export function Home(props: { session?: KnownSession }) {
               Nothing here yet.
             </h1>
             <p class="mt-2 text-body text-muted-foreground">
-              Write what you want done. This session starts a workstream for it, and it shows here.
+              Write what you want done. This session starts a thread for it, and it shows here.
             </p>
           </Show>
           <Show when={(only || !away()) && !nothing()}>
@@ -138,7 +138,7 @@ export function Home(props: { session?: KnownSession }) {
             </Show>
             <AwayLinks entries={state().away} snoozed={!only} />
             <Show when={state().empty && !only}>
-              <p class="mt-8 text-body text-muted-foreground">No workstreams yet.</p>
+              <p class="mt-8 text-body text-muted-foreground">No threads yet.</p>
             </Show>
           </Show>
           <Show when={!only}>
@@ -171,7 +171,7 @@ function Ended() {
         <div class="start-box rounded-lg border border-border bg-card p-4" role="status">
           <b class="text-ui font-semibold text-foreground">This session has ended.</b>
           <p class="mt-0.5 text-small text-muted-foreground">
-            It can’t take new work. You can still read its workstreams.
+            It can’t take new work. You can still read its threads.
           </p>
         </div>
       </div>
@@ -201,7 +201,7 @@ export function Tabs(props: {
   return (
     <div
       role="tablist"
-      aria-label="Workstreams"
+      aria-label="Threads"
       class="inline-flex max-w-full overflow-x-auto rounded-pill bg-muted p-1"
     >
       <For each={HOME_TABS}>
@@ -289,10 +289,10 @@ function NeedsEmpty(props: { moving: number; onChoose: (tab: HomeTab) => void })
   )
 }
 
-// One workstream: the whole card is the link and the hover surface. Two lines: the title (with its
+// One thread: the whole card is the link and the hover surface. Two lines: the title (with its
 // status and badges) and the summary, clamped to one line. Time sits at the end of the summary.
 function Row(props: { entry: HomeEntry; reread: () => void }) {
-  const w = () => props.entry.workstream
+  const w = () => props.entry.thread
   const card = () => rowModel(props.entry)
   const back = () => backUnseen(w(), storage)
   return (
@@ -371,7 +371,7 @@ function Row(props: { entry: HomeEntry; reread: () => void }) {
           <Show when={props.entry.stale && w().state !== "finished"}>
             <div class="mt-1.5">
               <NudgeButton
-                workstream={w().id}
+                thread={w().id}
                 stale={props.entry.stale as Stale}
                 nudge={props.entry.nudge}
               />
@@ -383,8 +383,8 @@ function Row(props: { entry: HomeEntry; reread: () => void }) {
   )
 }
 
-// The workstream's own grain orb, in its state's motion.
-function Tile(props: { id: string; state: WorkstreamState }) {
+// The thread's own grain orb, in its state's motion.
+function Tile(props: { id: string; state: ThreadState }) {
   return (
     <span class="mt-px flex shrink-0 items-center justify-center">
       <Orb size={32} id={props.id} state={props.state} />

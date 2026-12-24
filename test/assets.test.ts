@@ -21,7 +21,7 @@ let dir: string
 beforeAll(() => {
   fixture = tempHub()
   fixture.hub.create({ title: "Files", owner: null })
-  dir = mkdtempSync(join(tmpdir(), "status-hub-files-"))
+  dir = mkdtempSync(join(tmpdir(), "threadwrangler-files-"))
 })
 
 afterAll(() => {
@@ -135,7 +135,7 @@ describe("served assets carry a CSP", () => {
       fixture.hub.getPage("files").blocks.at(-1)?.mdx ?? "",
     )?.[1]
     expect(name).toBeDefined()
-    const res = await fetch(`${base}/api/workstreams/files/assets/${name}`)
+    const res = await fetch(`${base}/api/threads/files/assets/${name}`)
     expect(res.status).toBe(200)
     expect(res.headers.get("content-type")).toBe("image/svg+xml")
     expect(res.headers.get("content-security-policy")).toBe(ASSET_CSP)

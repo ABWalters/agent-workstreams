@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import type { TreeNode } from "@status-hub/contract"
-import { treeDiff } from "@status-hub/core"
-import { describeBlock } from "@status-hub/pages/mdx"
+import type { TreeNode } from "@threadwrangler/contract"
+import { treeDiff } from "@threadwrangler/core"
+import { describeBlock } from "@threadwrangler/pages/mdx"
 
 const tree = (mdx: string) => describeBlock("b", mdx, { internal: true }).tree
 

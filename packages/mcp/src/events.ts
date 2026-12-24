@@ -1,25 +1,25 @@
 // The `answers` event (MCP Events, SEP-3415, experimental in the SDK). An agent subscribes to one
-// workstream and is told, with ids only, that a batch of the user's answers is ready; it then reads
+// thread and is told, with ids only, that a batch of the user's answers is ready; it then reads
 // them with get_responses. The SDK asks `check` for events after a cursor, and the cursor is a
-// batch number. Which subscription hears of a batch is the hub's routing (@status-hub/rules chooseListener);
+// batch number. Which subscription hears of a batch is the hub's routing (@threadwrangler/rules chooseListener);
 // the hub also keeps the list of live subscriptions, fed by the hooks below.
 import { EventsError, EventsExtension } from "@modelcontextprotocol/server/ext/events"
-import { type AnswersRead, HubError } from "@status-hub/rules"
+import { type AnswersRead, HubError } from "@threadwrangler/rules"
 import { z } from "zod"
 
 // What the event layer needs from a hub. The local hub and the hosted service both fit it.
 export type AnswersSource = {
-  get(workstream: string): { state: string }
+  get(thread: string): { state: string }
   answersAfter(
-    workstream: string,
+    thread: string,
     session: string,
     cursor: string | null,
     opts: { maxEvents?: number; maxAgeMs?: number },
   ): Promise<AnswersRead>
-  listen(id: string, workstream: string, session: string): Promise<void>
+  listen(id: string, thread: string, session: string): Promise<void>
   unlisten(id: string): Promise<void>
-  listenerIds(workstream: string): string[]
-  subscribe(listener: (change: { workstream: string }) => void): () => void
+  listenerIds(thread: string): string[]
+  subscribe(listener: (change: { thread: string }) => void): () => void
 }
 
 export const ANSWERS = "answers"
@@ -29,7 +29,7 @@ export type Timing = { checkMs: number; pollMs: number }
 const DEFAULT_TIMING: Timing = { checkMs: 1000, pollMs: 3000 }
 
 const Arguments = z.object({
-  workstream: z.string().describe("The workstream whose answers you want."),
+  thread: z.string().describe("The thread whose answers you want."),
   session: z
     .string()
     .optional()
@@ -37,7 +37,7 @@ const Arguments = z.object({
 })
 
 const Payload = z.object({
-  workstream: z.string(),
+  thread: z.string(),
   batch: z.number().int().describe("The batch number: the cursor."),
   count: z.number().int().describe("How many items the batch holds."),
   kind: z.literal("nudge").optional().describe('"nudge": the user asks for an update; see text.'),
@@ -54,23 +54,21 @@ export function createEvents(
     getPrincipal,
     checkIntervalMs: timing.checkMs,
     defaultNextPollMs: timing.pollMs,
-    onerror: (error) => console.warn(`status-hub events: ${error.message}`),
+    onerror: (error) => console.warn(`threadwrangler events: ${error.message}`),
   })
   const answers = events.registerEvent(ANSWERS, {
     description:
-      'A batch of the user\'s answers on a workstream is ready: read the answers with get_responses. Or, with kind "nudge", the user asks where an idle workstream stands: follow its text.',
+      'A batch of the user\'s answers on a thread is ready: read the answers with get_responses. Or, with kind "nudge", the user asks where an idle thread stands: follow its text.',
     inputSchema: Arguments,
     payloadSchema: Payload,
     check: async (ctx, args, cursor) => {
       // A hub may drop a listener that went quiet. The SDK still holds the subscription and does
       // not call onSubscribe again, so asking again puts the listener back.
-      if (!hub.listenerIds(args.workstream).includes(ctx.subscriptionId)) {
-        await asEventsError(() =>
-          hub.listen(ctx.subscriptionId, args.workstream, args.session ?? ""),
-        )
+      if (!hub.listenerIds(args.thread).includes(ctx.subscriptionId)) {
+        await asEventsError(() => hub.listen(ctx.subscriptionId, args.thread, args.session ?? ""))
       }
       const read = await asEventsError(() =>
-        hub.answersAfter(args.workstream, args.session ?? "", cursor, {
+        hub.answersAfter(args.thread, args.session ?? "", cursor, {
           maxEvents: ctx.maxEvents,
           maxAgeMs: ctx.maxAgeMs,
         }),
@@ -78,19 +76,19 @@ export function createEvents(
       return { ...read, nextPollMs: timing.pollMs }
     },
     onSubscribe: async (ctx, args) => {
-      const state = await asEventsError(async () => hub.get(args.workstream).state)
-      if (state === "finished") throw new EventsError("forbidden", "this workstream is finished")
-      await hub.listen(ctx.subscriptionId, args.workstream, args.session ?? "")
+      const state = await asEventsError(async () => hub.get(args.thread).state)
+      if (state === "finished") throw new EventsError("forbidden", "this thread is finished")
+      await hub.listen(ctx.subscriptionId, args.thread, args.session ?? "")
     },
     onUnsubscribe: (ctx) => hub.unlisten(ctx.subscriptionId),
   })
 
-  // Finishing a workstream ends its subscriptions.
-  hub.subscribe(({ workstream }) => {
-    const ids = hub.listenerIds(workstream)
-    if (ids.length === 0 || !isFinished(hub, workstream)) return
+  // Finishing a thread ends its subscriptions.
+  hub.subscribe(({ thread }) => {
+    const ids = hub.listenerIds(thread)
+    if (ids.length === 0 || !isFinished(hub, thread)) return
     for (const subscriptionId of ids) {
-      void answers.terminate(new EventsError("forbidden", "this workstream is finished"), {
+      void answers.terminate(new EventsError("forbidden", "this thread is finished"), {
         subscriptionId,
       })
     }
@@ -98,9 +96,9 @@ export function createEvents(
   return events
 }
 
-function isFinished(hub: AnswersSource, workstream: string): boolean {
+function isFinished(hub: AnswersSource, thread: string): boolean {
   try {
-    return hub.get(workstream).state === "finished"
+    return hub.get(thread).state === "finished"
   } catch {
     return false
   }

@@ -1,6 +1,6 @@
 // /api/* inside the Durable Object: the shared viewer routes, plus listing and creating a
-// workstream. The Worker has already checked the session and the origin.
-import { type Hub, HubError, hubRoute } from "@status-hub/rules"
+// thread. The Worker has already checked the session and the origin.
+import { type Hub, HubError, hubRoute } from "@threadwrangler/rules"
 import type { SqliteStore } from "../storage/sqlite-store.ts"
 
 const TYPES: Record<string, string> = {
@@ -19,7 +19,7 @@ const HTML_CSP =
   "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; sandbox allow-scripts"
 // Tells the viewer how tall an <Html> page is, so its frame fits.
 const HEIGHT_REPORTER =
-  '<script>new ResizeObserver(() => parent.postMessage({ statusHubHeight: Math.ceil(document.body.getBoundingClientRect().bottom) }, "*")).observe(document.body)</script>'
+  '<script>new ResizeObserver(() => parent.postMessage({ threadwranglerHeight: Math.ceil(document.body.getBoundingClientRect().bottom) }, "*")).observe(document.body)</script>'
 
 async function body(request: Request, limit?: number): Promise<Record<string, unknown>> {
   const text = await request.text()
@@ -61,9 +61,9 @@ function asset(store: SqliteStore, ref: string | undefined): Response {
 
 export async function serveApi(hub: Hub, store: SqliteStore, request: Request): Promise<Response> {
   const parts = new URL(request.url).pathname.split("/").slice(2).map(decodeURIComponent)
-  if (parts.length === 1 && parts[0] === "workstreams") {
+  if (parts.length === 1 && parts[0] === "threads") {
     if (request.method === "GET") {
-      return Response.json(hub.list().map((entry) => entry.workstream))
+      return Response.json(hub.list().map((entry) => entry.thread))
     }
     if (request.method === "POST") {
       const { id, title } = await body(request)

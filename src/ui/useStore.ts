@@ -1,5 +1,5 @@
 // A core store as a Solid accessor.
-import type { Store } from "@status-hub/core"
+import type { Store } from "@threadwrangler/core"
 import { createSignal, onCleanup } from "solid-js"
 
 export function useStore<T>(store: Store<T>): () => T {

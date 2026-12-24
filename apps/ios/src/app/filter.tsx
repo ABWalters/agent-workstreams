@@ -1,5 +1,5 @@
-// Which main chats' workstreams Home shows.
-import { lastSegment, toggleSession } from "@status-hub/core"
+// Which main chats' threads Home shows.
+import { lastSegment, toggleSession } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
@@ -33,15 +33,15 @@ export default function Filter() {
             <View style={styles.grow}>
               <T numberOfLines={2}>{s.title}</T>
               <T style={styles.meta}>
-                {lastSegment(s.directory)} · {s.workstreamCount}{" "}
-                {s.workstreamCount === 1 ? "workstream" : "workstreams"}
+                {lastSegment(s.directory)} · {s.threadCount}{" "}
+                {s.threadCount === 1 ? "thread" : "threads"}
               </T>
             </View>
             {s.needsYouCount > 0 && <T style={styles.meta}>{s.needsYouCount} need you</T>}
           </Pressable>
         )
       })}
-      <Button label={`Show ${state.count} workstreams`} onPress={() => router.back()} />
+      <Button label={`Show ${state.count} threads`} onPress={() => router.back()} />
       {state.picked.length > 0 && (
         <Button quiet label="Show all sessions" onPress={() => hub.home.chooseSessions([])} />
       )}

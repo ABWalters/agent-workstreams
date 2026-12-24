@@ -1,11 +1,11 @@
-// Housekeeping facts about a workstream, for the cleanup skill: ages, how long the user has been
-// owed an answer, open comment threads and whether an agent is working on it now. Pure functions
+// Housekeeping facts about a thread, for the cleanup skill: ages, how long the user has been
+// owed an answer, open comments and whether an agent is working on it now. Pure functions
 // over what the hub already derives; the Hub methods that call them live in hub.ts.
-import type { Holder, HubEvent, Thread, Turn, Workstream } from "@status-hub/contract"
+import type { Comment, Holder, HubEvent, Thread, Turn } from "@threadwrangler/contract"
 
 const DAY_MS = 86_400_000
 
-// "archived" is a filter value, not a stored state: an archived workstream keeps its own state.
+// "archived" is a filter value, not a stored state: an archived thread keeps its own state.
 export const LIST_STATES = ["active", "waiting", "blocked", "finished", "archived"] as const
 export type ListState = (typeof LIST_STATES)[number]
 
@@ -18,7 +18,7 @@ export type ListFilter = {
 export type Inventory = {
   id: string
   title: string
-  state: Workstream["state"]
+  state: Thread["state"]
   summary: string
   createdAt: string
   updatedAt: string
@@ -30,30 +30,30 @@ export type Inventory = {
   waitingDays: number | null
   // The user's latest answer, tick or comment; null when they never wrote anything.
   lastUserActivityAt: string | null
-  // Comment threads that are not resolved.
-  openThreads: number
+  // Comments that are not resolved.
+  openComments: number
   // Unanswered Asks and ActionRequired items.
   needsYou: number
   owner: string | null
   holder: Holder | null
-  // An agent called the hub about this workstream within the lease. Do not clean up while true.
+  // An agent called the hub about this thread within the lease. Do not clean up while true.
   leaseActive: boolean
-  archived: Workstream["archived"] | null
+  archived: Thread["archived"] | null
 }
 
 export type Facts = {
-  workstream: Workstream
+  thread: Thread
   turn: Turn
   waiting: boolean
   needsYou: number
   events: HubEvent[]
-  threads: Thread[]
+  comments: Comment[]
   holder: Holder | null
   now: Date
 }
 
 export function inventoryOf(f: Facts): Inventory {
-  const w = f.workstream
+  const w = f.thread
   const waitingSince = f.waiting && f.turn.turn === "you" ? f.turn.since : null
   const responses = f.events.filter((e) => e.type === "response").map((e) => e.at)
   return {
@@ -68,7 +68,7 @@ export function inventoryOf(f: Facts): Inventory {
     waitingSince,
     waitingDays: waitingSince ? daysSince(waitingSince, f.now) : null,
     lastUserActivityAt: responses.sort().at(-1) ?? null,
-    openThreads: f.threads.filter((t) => t.status !== "resolved").length,
+    openComments: f.comments.filter((t) => t.status !== "resolved").length,
     needsYou: f.needsYou,
     owner: w.owner,
     holder: f.holder,

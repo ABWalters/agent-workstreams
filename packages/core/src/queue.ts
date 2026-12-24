@@ -1,6 +1,6 @@
-// The previous and next workstream in the queue: everything that needs you, in the order the Next
+// The previous and next thread in the queue: everything that needs you, in the order the Next
 // action reads it (Home's, honouring the session filter). The ends are ends; it does not wrap.
-import { type HomeEntry, needsYou } from "@status-hub/contract"
+import { type HomeEntry, needsYou } from "@threadwrangler/contract"
 import { filterEntries } from "./session-filter.ts"
 
 export type Neighbours = { previous: string | null; next: string | null }
@@ -11,7 +11,7 @@ export function createQueuePlace(current: string) {
   return (entries: HomeEntry[], sessions: string[]): Neighbours => {
     const queue = filterEntries(entries, sessions)
       .filter(needsYou)
-      .map((e) => e.workstream.id)
+      .map((e) => e.thread.id)
     const found = queue.indexOf(current)
     if (found >= 0) {
       at = found
@@ -23,7 +23,7 @@ export function createQueuePlace(current: string) {
       return { previous: queue[here - 1] ?? null, next: queue[here] ?? null }
     }
     // It was not in the queue when opened: go by where it stands on Home.
-    const order = entries.map((e) => e.workstream.id)
+    const order = entries.map((e) => e.thread.id)
     const place = order.indexOf(current)
     return {
       previous: queue.filter((id) => order.indexOf(id) < place).at(-1) ?? null,
@@ -32,4 +32,4 @@ export function createQueuePlace(current: string) {
   }
 }
 
-export const workstreamHref = (id: string) => `/w/${encodeURIComponent(id)}`
+export const threadHref = (id: string) => `/thread/${encodeURIComponent(id)}`

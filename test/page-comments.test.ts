@@ -1,7 +1,13 @@
 // Commenting on a page a client draws itself, through the composer's comment box.
 import { expect, test } from "bun:test"
-import type { BlockView, PageResponse } from "@status-hub/contract"
-import { blockNotes, createPage, createReply, partsOf, type TransportPort } from "@status-hub/core"
+import type { BlockView, PageResponse } from "@threadwrangler/contract"
+import {
+  blockNotes,
+  createPage,
+  createReply,
+  partsOf,
+  type TransportPort,
+} from "@threadwrangler/core"
 
 const paragraph = (value: string) => ({
   type: "paragraph",
@@ -14,7 +20,7 @@ const BLOCK = {
   answered: false,
   chosen: [],
   changed: null,
-  threads: [],
+  comments: [],
 } as unknown as BlockView
 
 const [FIRST] = [...partsOf(BLOCK.tree).values()]
@@ -22,7 +28,7 @@ const [FIRST] = [...partsOf(BLOCK.tree).values()]
 async function setup() {
   const kept = new Map<string, string>()
   const view = {
-    workstream: { id: "w", title: "W", state: "active", summary: "" },
+    thread: { id: "w", title: "W", state: "active", summary: "" },
     blocks: [BLOCK],
     events: [],
     undelivered: [],
@@ -34,12 +40,12 @@ async function setup() {
       get: (key: string) => kept.get(key) ?? null,
       set: (key: string, value: string) => void kept.set(key, value),
     },
-    transport: { getWorkstream: async () => view } as unknown as TransportPort,
+    transport: { getThread: async () => view } as unknown as TransportPort,
     network: { onOnline: () => () => {} },
     focus: { isFocused: () => true, onFocus: () => () => {} },
   }
-  const reply = createReply({ workstream: "w", ...ports })
-  const page = createPage({ workstream: "w", ports, reply })
+  const reply = createReply({ thread: "w", ...ports })
+  const page = createPage({ thread: "w", ports, reply })
   page.start()
   await new Promise((done) => setTimeout(done, 10))
   return { reply, page }
@@ -79,11 +85,11 @@ test("typed words are not thrown away by a tap elsewhere, and Cancel closes the 
   expect(page.getSnapshot().drafts.compose).toBeNull()
 })
 
-test("a reply to an outdated thread stays under the block, where the thread shows", () => {
-  const thread = { id: "t", at: "", text: "", anchor: FIRST?.anchor, status: "outdated" as const }
-  const notes = blockNotes({ changed: null, threads: [thread] }, [], partsOf(BLOCK.tree).values())
-  expect(notes.placeOf({ anchor: thread.anchor, thread: "t" })).toBeNull()
-  expect(notes.placeOf({ anchor: thread.anchor })).toBe("paragraph:1")
+test("a reply to an outdated comment stays under the block, where the comment shows", () => {
+  const comment = { id: "t", at: "", text: "", anchor: FIRST?.anchor, status: "outdated" as const }
+  const notes = blockNotes({ changed: null, comments: [comment] }, [], partsOf(BLOCK.tree).values())
+  expect(notes.placeOf({ anchor: comment.anchor, replyTo: "t" })).toBeNull()
+  expect(notes.placeOf({ anchor: comment.anchor })).toBe("paragraph:1")
 })
 
 test("words picked on the page are quoted in the reply", async () => {

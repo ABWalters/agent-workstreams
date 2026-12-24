@@ -1,4 +1,4 @@
-// Which colours a workstream's orb has. The same id gives the same orb on every client.
+// Which colours a thread's orb has. The same id gives the same orb on every client.
 export const PALETTE = ["cobalt", "indigo", "sky", "violet", "ice", "teal", "coral", "ink"] as const
 export type Tint = (typeof PALETTE)[number]
 
@@ -19,7 +19,7 @@ function hash(s: string): number {
   return (h ^ (h >>> 16)) >>> 0
 }
 
-// A workstream's mix: core and sweep from the blues, glint an accent half the time, and the angle
+// A thread's mix: core and sweep from the blues, glint an accent half the time, and the angle
 // that turns the mesh. The same id always gives the same orb.
 export function mixFor(id: string): Mix {
   const h = hash(id)

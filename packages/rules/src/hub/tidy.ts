@@ -1,7 +1,7 @@
-// The hub's side of tidying: gathers each workstream's facts, asks the core rule what is due and
+// The hub's side of tidying: gathers each thread's facts, asks the core rule what is due and
 // does it. It keeps nothing in memory that matters: nudges are stored batches, and tidy.json holds
 // when tidying first ran, so a restart changes nothing.
-import type { Batch, Settings } from "@status-hub/contract"
+import type { Batch, Settings } from "@threadwrangler/contract"
 import {
   FINISHED_REASON,
   NUDGE_GAP_MS,
@@ -10,7 +10,7 @@ import {
   type TidyDue,
   type TidyFacts,
   tidyDue,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import type { HubStore, Page } from "./ports.ts"
 
 const TICK_MS = 60_000
@@ -85,23 +85,23 @@ export class Tidy {
             this.deps.archive(id, reason, false)
           }
         } catch (error) {
-          console.error(`status-hub: could not tidy ${id}: ${(error as Error).message}`)
+          console.error(`threadwrangler: could not tidy ${id}: ${(error as Error).message}`)
         }
       }
       const next = due.sort((a, b) => b.since - a.since)[0]
       if (!next || now - lastAuto < NUDGE_GAP_MS) return
       if (quietState(this.deps.rules(), now).quiet) return
-      // Asked again: the pass has awaited other workstreams since this one was judged.
+      // Asked again: the pass has awaited other threads since this one was judged.
       if ((await this.judge(next.id, started)).action !== "nudge") return
       await this.deps.nudge(next.id).catch((error) => {
-        console.error(`status-hub: could not nudge ${next.id}: ${(error as Error).message}`)
+        console.error(`threadwrangler: could not nudge ${next.id}: ${(error as Error).message}`)
       })
     } finally {
       this.running = false
     }
   }
 
-  // What is due for one workstream. The session probe is awaited first and the facts read after it,
+  // What is due for one thread. The session probe is awaited first and the facts read after it,
   // so nothing written or done meanwhile is missed: act on the result without awaiting.
   private async judge(id: string, started: number): Promise<{ action: TidyDue; found: TidyPage }> {
     let found = this.deps.look(id)
@@ -132,7 +132,7 @@ export class Tidy {
 const left = (page: Page) => Boolean(page.archived || page.snoozed || page.kept)
 
 // The quiet spell began at the agent's last write, the oldest send it has not answered after that,
-// or when the workstream came back to Home (from a snooze or archive, or the user ended a snooze
+// or when the thread came back to Home (from a snooze or archive, or the user ended a snooze
 // by hand), whichever is latest.
 function sinceOf({ page, batches, lastAgentWrite }: TidyPage): number {
   const unanswered = batches

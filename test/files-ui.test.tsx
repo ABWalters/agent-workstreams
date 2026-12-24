@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test"
-import type { FileEntry, TreeNode } from "@status-hub/contract"
-import { markdownTree } from "@status-hub/pages/file"
+import type { FileEntry, TreeNode } from "@threadwrangler/contract"
+import { markdownTree } from "@threadwrangler/pages/file"
 import { installDom } from "../testing/dom.ts"
 
 // A page with attached files: what shows as a row or a link, and the reader over it.
@@ -12,7 +12,7 @@ let dispose: (() => void) | undefined
 const realFetch = globalThis.fetch
 
 beforeAll(async () => {
-  dom = installDom("http://hub.test/w/ws")
+  dom = installDom("http://hub.test/thread/ws")
   Page = (await import("../src/ui/Page.tsx")).Page
   render = (await import("solid-js/web")).render
 })
@@ -22,7 +22,7 @@ afterEach(() => {
   globalThis.fetch = realFetch
   document.body.innerHTML = ""
   localStorage.clear()
-  history.replaceState(null, "", "/w/ws")
+  history.replaceState(null, "", "/thread/ws")
 })
 
 const at = new Date().toISOString()
@@ -54,11 +54,11 @@ const block = (id: string, tree: TreeNode) => ({
   version: 1,
   createdAt: at,
   updatedAt: at,
-  threads: [],
+  comments: [],
 })
 const page = "Read it:\n\ndocs/plan.md\n\nAs `docs/test.md` shows, not docs/other.md."
 const view = {
-  workstream: {
+  thread: {
     id: "ws",
     title: "Maps",
     state: "waiting",
@@ -92,8 +92,8 @@ function open() {
   const read: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const path = decodeURIComponent(String(input))
-    if (path === "/api/workstreams/ws") return Response.json(view)
-    if (path === `/api/workstreams/ws/files/${plan.id}`) {
+    if (path === "/api/threads/ws") return Response.json(view)
+    if (path === `/api/threads/ws/files/${plan.id}`) {
       const tree = markdownTree(
         "# The plan\n\nSee [the test](test.md) and [gone](no.md). [Down](#end).\n\n## End",
         plan.id,

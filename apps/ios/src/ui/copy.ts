@@ -1,5 +1,5 @@
 // Puts words on the clipboard and says so.
-import type { Notices } from "@status-hub/core"
+import type { Notices } from "@threadwrangler/core"
 import * as Clipboard from "expo-clipboard"
 
 export async function copyText(text: string, notices: Notices) {

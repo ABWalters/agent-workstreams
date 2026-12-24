@@ -14,7 +14,7 @@ One visual language for the viewer and the chat card. Mocks: `design/mockups.htm
 - **Chat only points at the page.** One card (`src/mcp/card.html`), only when something needs you
   or on finish. Nothing is answered in chat: the card and its "Open" open the page. See Chat card.
 - **One Send.** On the page, every answer, tick, comment and reply is a draft (kept in localStorage
-  per workstream) until the composer's single Send posts one batch. An Asks group adds no send of
+  per thread) until the composer's single Send posts one batch. An Asks group adds no send of
   its own.
 - **One recording row.** While recording, the composer's tools give way to one pill: discard (X),
   a live wave and the time, stop (writes the text, muted) and, where the composer sends, stop and
@@ -23,7 +23,7 @@ One visual language for the viewer and the chat card. Mocks: `design/mockups.htm
 
 ## Chat card
 
-"Orbit": a Home row with the workstream's own orb (the `core/orb-mix` colours), grown to 112 px,
+"Orbit": a Home row with the thread's own orb (the `core/orb-mix` colours), grown to 112 px,
 with the title, a "N need you" badge, the first open question or task in serif, what else waits
 and how many blocks are new, and "Open". One moon circles the orb per open item, solid for a
 question and hollow for a task, eight at most. Finished: a green ring and check, "Finished." with
@@ -35,15 +35,15 @@ inside the document, because a sandboxed view cannot load them.
 
 ## One status, one orb
 
-- **One status everywhere.** A workstream shows one display status, derived by `displayStatus`
+- **One status everywhere.** A thread shows one display status, derived by `displayStatus`
   (`src/hub/turn.ts`) from the stored state and whose turn it is: Finished, Blocked, Waiting on you,
   With agent (with "since" time), or Active. The page header, Home cards and tabs, pills and the
   Today rail all read it. A page never shows a stored state beside it, and "Waiting on you" never
   shows while the turn is with the agent.
 - **Orbs mark identity, not state.** An orb appears only in the brand mark (top left) and on Home's
-  workstream cards, where it also shows motion. Page titles, status pills and needs-you badges
+  thread cards, where it also shows motion. Page titles, status pills and needs-you badges
   never carry an orb. **One exception: a page while it opens** (see Opening a page), where the
-  workstream's orb draws the loading line and is gone once the page is there.
+  thread's orb draws the loading line and is gone once the page is there.
 - **Pills use a dot.** A status pill or badge has a small 8px dot in its tone, then the word:
   needs you `--agent` (cobalt), with agent `--foreground` (ink), blocked `--state-blocked`,
   finished `--tone-done-bar`, active `--state-active`. Icons from Lucide are an alternative where
@@ -51,7 +51,7 @@ inside the document, because a sandboxed view cannot load them.
 
 ## Opening a page
 
-"One line" (`docs/design/2026-12-23-page-loader/`): the workstream's orb draws the rows of the page
+"One line" (`docs/design/2026-12-23-page-loader/`): the thread's orb draws the rows of the page
 in one stroke where the text will be, goes back up the margin and draws them again, so it never
 stops at a false "90%". The title shows at once when Home knows it. The web and the app share the
 line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
@@ -92,16 +92,16 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
 - **Updates feed = U1 rail.** "Today" serif heading plus muted date, time column, a line with
   dots coloured by tone, your own actions as a ring. Latest 3, then "Show N earlier". Home rows,
   the phone uses U4 (one latest line).
-- **Workstream cards.** Each workstream is a card: state tile, title, a status pill, and an outline
+- **Thread cards.** Each thread is a card: state tile, title, a status pill, and an outline
   needs-you badge pinned right; summary and time on the second row, latest note below. Home shows
   one group at a time behind segmented pill tabs (Needs you · Moving · Idle), kept in the URL hash.
   Idle is the finished work. A card never holds a question, option or Send: it links to the
-  workstream, where questions are answered.
+  thread, where questions are answered.
 
 ## The desk (wide screens, web)
 
 From 860 px Home is the desk (`src/ui/desk/`); below that it is the phone layout, which the desk
-does not change. The list stays on the left (brand, tabs, filter, one 49 px row per workstream with
+does not change. The list stays on the left (brand, tabs, filter, one 49 px row per thread with
 bold for unread, the start composer at its foot), the middle column shows Today, and from 1280 px a
 right pane shows what is with the agent and what is coming back. The panes are fixed and the middle
 scrolls with the window. Widths: 320 px list from 860, 340 and 300 from 1280, 440 and 440 from
@@ -109,14 +109,14 @@ scrolls with the window. Widths: 320 px list from 860, 340 and 300 from 1280, 44
 
 A row opens its page in the middle without a reload, and the list stays where it is. The page keeps
 its own one bar (without the brand, which the list has) and scrolls with the window. From 1280 px
-the right pane lists the page's questions, its unread changes and the session's other workstreams,
+the right pane lists the page's questions, its unread changes and the session's other threads,
 and the numbered stops are not drawn. Putting a page away opens its neighbour, with Undo. `[` or the
 header button hides the list, and the browser remembers it.
 
 Keys (the right pane names them): `J` and `K` move along the list (beside an open page they open the
 next or previous one), `Enter` opens, `Esc` goes back to Today, `1` to `9` answer the first open
 question, `N` goes to the next one, `R` writes a reply, `⌘↵` or `Ctrl+↵` sends and opens the next
-with Undo, `S` snoozes, `E` archives, `Z` undoes, `C` starts a workstream. A field keeps every key,
+with Undo, `S` snoozes, `E` archives, `Z` undoes, `C` starts a thread. A field keeps every key,
 and so does a focused question card (there `J` and `K` step through its group). The Send button does
 not move you on.
 
@@ -130,12 +130,12 @@ changed on a page is marked on the page itself (Changes, below).
   `top: safe-area-inset-top + 4px`, `right: max(10px, safe-area-inset-right)`. Grey when quiet, an
   ink count when unread; once content scrolls under it, it gets a white disc and the float shadow.
   Tap it (or press `t`) to open a card: a popover from the dot on a wide screen, a sheet under it on
-  a phone. It lists one row per workstream (newest first, at most 8): the title, time, the latest
+  a phone. It lists one row per thread (newest first, at most 8): the title, time, the latest
   agent note (or "Finished."), "2 new · 1 updated" in cobalt, a tone dot, and a link to the page. An
-  unread row has an ink dot and a heavier line. **Mark all seen** marks every unread workstream's
+  unread row has an ink dot and a heavier line. **Mark all seen** marks every unread thread's
   changes read. With nothing to show it says "Nothing new." An outside tap, Escape or a swipe up
-  closes it. Unread is the hub's read record (a workstream with unread changes); there is no second
-  model. A workstream never opened is not unread.
+  closes it. Unread is the hub's read record (a thread with unread changes); there is no second
+  model. A thread never opened is not unread.
 - **Needs you: the sliver, right edge, pages only.** A 10 px cobalt pill, centred between the top
   row and the bottom bar, one 4 px dot per open question or action on this page (an Asks group's
   questions count one by one; a drafted answer leaves). It sits in the page margin, so it covers no
@@ -158,7 +158,7 @@ changed on a page is marked on the page itself (Changes, below).
 
 - The top bar sits in the same column as the content under it: Home's width on Home, the reading
   column on a page, its earlier versions and Settings.
-- A workstream page has one bar, never two rows: back and brand, status pill (not on a finished page), the owning session
+- A thread page has one bar, never two rows: back and brand, status pill (not on a finished page), the owning session
   ("title · project", truncated; "ended" or "status unknown" stays visible; else "No session"),
   previous and next in the queue (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Below it come the title, then the description. On a phone the brand is its mark,
   the pill sits over the session name, has no time and "New page" is left out. The native app draws
@@ -220,7 +220,7 @@ quote, callout, collapsible section, diagram, picture or card. A block of one pi
 4. Pending comments ride in the reply composer: a "N pending" chip, which steps through them, and
    one ember Send ("Send 2 comments", or "Send reply + 2 comments" once you type). One Send is one wake.
 5. A piece with comments shows a small count (dashed while something is pending, a tick once
-   resolved). The count opens the popover: each thread with the agent's replies, **Resolve** and
+   resolved). The count opens the popover: each comment with the agent's replies, **Resolve** and
    **Reply**, then **New comment**. A reply is pending and goes with Send; Resolve is immediate,
    offers Undo and wakes nobody.
 
@@ -231,7 +231,7 @@ keyboard; with comments the popover shows them first. A tap elsewhere closes onl
 Ask options, links and buttons keep their own tap. Selecting text offers **Comment** and **Quote in
 reply** below the selection. While the box is open the reply bar is away.
 
-In the iOS app the page keeps the taps, highlights and threads, and the app draws the box: a card on
+In the iOS app the page keeps the taps, highlights and comments, and the app draws the box: a card on
 the keyboard with an arrow to the piece, which the page scrolls just above it. **Comment**, **Quote
 in reply** and **Copy** are in the selection menu.
 
@@ -241,7 +241,7 @@ in reply** and **Copy** are in the selection menu.
   "Updated" badge. Rows next to each other join. Inside a sentence it is a link with a dot. Never a
   preview. Files the text never names sit under "Other files" at the end of the page.
 - The reader covers everything, with a close cross, the title and the files button. Markdown renders
-  as a page block, so change marks, comments and threads are the page's own.
+  as a page block, so change marks, comments and comments are the page's own.
 - "Send" shows in the reader only once a comment waits.
 
 ## Session filter (Home)
@@ -257,7 +257,7 @@ in reply** and **Copy** are in the selection menu.
 - The chevron follows the title: on hover or focus with a mouse, always on touch and when closed.
   Shift-click folds every heading of that level.
 - A closed row shows comments, pending and "N updated". Open questions and steps never fold.
-- # links, footnotes and Needs-you jumps open what they point into. Remembered per workstream.
+- # links, footnotes and Needs-you jumps open what they point into. Remembered per thread.
 
 ## Composer and feedback
 
@@ -276,7 +276,7 @@ in reply** and **Copy** are in the selection menu.
   remove target on its corner. One still uploading, or failed (offline), shows "Uploading…" or
   **Retry** and keeps the primary action off until it is retried or removed. Errors (not a
   picture, over 30 MB picked, a fifth image) show under the thumbnails in `--destructive`. Sent
-  cards, the thread and the request card show 56 px thumbnails that open the full picture. The
+  cards, the comment and the request card show 56 px thumbnails that open the full picture. The
   composer adds no motion, so reduced motion needs nothing extra; Home's card and sheets sit on
   the visual viewport and lift above the keyboard (`--kb`).
 - **One bottom bar, one primary action**. The page ends
@@ -300,7 +300,7 @@ in reply** and **Copy** are in the selection menu.
   reduced motion fades over 120 ms and does not spring. Send's tooltip says what goes ("Sends: 2
   answers, 1 comment and your reply"). Counts change in place without a move.
 - The reply bar is the Composer (see above): attach, mic, send. The "N pending" chip is its header.
-- The agent's draft (C15) is the composer prefilled: "Agent's draft · To <workstream>".
+- The agent's draft (C15) is the composer prefilled: "Agent's draft · To <thread>".
 - Every send says **Sent** on tap (see Sends). The Sent card takes the top of the content.
 
 ## Sends: at once, with undo
@@ -371,7 +371,7 @@ in reply** and **Copy** are in the selection menu.
   (shown here, not under the title), and "22:59 · took 2 h 14 min" in muted caption. A finished
   page is read only and has no other status text: no status pill, Needs-you sliver, Activity change marks, "Mark all seen",
   Earlier-version link, Sent receipt, reply composer or gutter "+". The bottom bar holds only the
-  next-workstream prompt (or "All clear").
+  next-thread prompt (or "All clear").
 - **Sent:** the Finished card's sibling, at the top of a page. Serif "Sent." with the wait in muted
   words ("With the agent for 12 min."), then what was sent, one line each, and "Delivered to the
   session". While held it reads the same, with "Sent at 10:45" below (Undo is in the snackbar). A send that could not

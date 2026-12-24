@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { createReadPause, MAX_READ_MS, MIN_READ_MS, readMs } from "@status-hub/core"
+import { createReadPause, MAX_READ_MS, MIN_READ_MS, readMs } from "@threadwrangler/core"
 
 const view = { top: 0, bottom: 600 }
 const short = { id: "a", box: { top: 100, bottom: 300 }, words: 5 }

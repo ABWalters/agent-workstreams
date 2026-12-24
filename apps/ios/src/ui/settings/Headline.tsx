@@ -1,5 +1,10 @@
 // The top of Settings: what happens now, and the one action for it.
-import { clock, quietHeadline, type SettingsState, type Headline as Words } from "@status-hub/core"
+import {
+  clock,
+  quietHeadline,
+  type SettingsState,
+  type Headline as Words,
+} from "@threadwrangler/core"
 import { Linking, StyleSheet, View } from "react-native"
 import { Button, T } from "../kit.tsx"
 import { color, font } from "../theme.ts"
@@ -40,7 +45,7 @@ function words(p: HeadlineProps): Shown | null {
     return say(
       "Know when an agent needs you.",
       "Notifications are not set up.",
-      "iOS asks you once. The message never names the workstream.",
+      "iOS asks you once. The message never names the thread.",
       [{ label: "Turn on notifications", primary: true, run: p.turnOn }],
     )
   }

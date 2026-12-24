@@ -2,7 +2,7 @@
 
 The hosted version of the hub. It runs the same rules as the local one
 (`packages/rules`), so you answer, comment, undo, snooze and follow a page live the same way. An
-agent is told through the `answers` event and reads with `get_responses`. Start a workstream,
+agent is told through the `answers` event and reads with `get_responses`. Start a thread,
 dictation, settings and push are only in the local server
 ([plan](../../docs/plans/2026-12-23-hosted-parity.md)).
 
@@ -15,7 +15,7 @@ dictation, settings and push are only in the local server
   `put_asset` takes pictures up to about 750 KB; `file=` paths are refused (the hub cannot read your
   disk). OAuth protected, with protected resource metadata and client ID metadata documents for the
   clients in `src/auth/clients.ts`. Dynamic client registration is off.
-- `/` and `/w/<id>`: the shared viewer, built into Worker assets, with its API under `/api/`
+- `/` and `/thread/<id>`: the shared viewer, built into Worker assets, with its API under `/api/`
   (the shared routes in `packages/rules/src/api.ts`) and its live stream on `/events`.
 - One Durable Object with SQLite. A send is held 5 s, so it can be undone, then routed to one
   subscriber. A subscription not heard from for a minute has ended. An alarm ends holds and
@@ -59,10 +59,10 @@ pnpm test    # local workerd, no credentials
    [Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/), which
    adds its DNS records. No API key is needed. Depending on the plan, mail may only go to verified
    destination addresses; then verify `OWNER_EMAIL` as one.
-3. `wrangler d1 create status-hub-auth`, its id in an untracked copy of
+3. `wrangler d1 create threadwrangler-auth`, its id in an untracked copy of
    `wrangler.jsonc` (such as `.wrangler/local.jsonc`, with its paths adjusted), then
    `wrangler d1 migrations apply DB --remote --env="" -c <copy>`. Pass `-c <copy>` below too.
-4. `wrangler turnstile widget create status-hub-login --domain <hostname> --mode managed`, then
+4. `wrangler turnstile widget create threadwrangler-login --domain <hostname> --mode managed`, then
    `wrangler secret put` for `PUBLIC_ORIGIN`, `BETTER_AUTH_SECRET`, `OWNER_EMAIL`, `EMAIL_FROM`
    (an address on that domain), `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`.
    In the config copy, restrict the mail binding to the owner:

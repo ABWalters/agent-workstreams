@@ -1,5 +1,5 @@
 {
-  "name": "@status-hub/cloudflare",
+  "name": "@threadwrangler/cloudflare",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -18,9 +18,9 @@
     "@better-auth/mcp": "1.7.31",
     "@better-auth/oauth-provider": "1.7.31",
     "@modelcontextprotocol/server": "2.6.0",
-    "@status-hub/contract": "workspace:*",
-    "@status-hub/mcp": "workspace:*",
-    "@status-hub/rules": "workspace:*",
+    "@threadwrangler/contract": "workspace:*",
+    "@threadwrangler/mcp": "workspace:*",
+    "@threadwrangler/rules": "workspace:*",
     "better-auth": "1.7.31",
     "hono": "5.0.4",
     "zod": "4.6.7"

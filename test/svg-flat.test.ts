@@ -1,6 +1,6 @@
 // A diagram as a renderer without CSS variables draws it.
 import { expect, test } from "bun:test"
-import { flattenSvg, svgSize } from "@status-hub/core"
+import { flattenSvg, svgSize } from "@threadwrangler/core"
 import { renderDiagram } from "../packages/pages/src/mermaid.ts"
 
 const THEME = { vars: { "--pele-line": "#111111" }, font: "Sans" }

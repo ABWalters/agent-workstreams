@@ -1,6 +1,6 @@
 // The app's side of the core's ports: a synchronous store, the hub over fetch, the live stream and
 // whether the app is in front.
-import { createHttpTransport, type Ports } from "@status-hub/core"
+import { createHttpTransport, type Ports } from "@threadwrangler/core"
 import { fetch as streamingFetch } from "expo/fetch"
 import Storage from "expo-sqlite/kv-store"
 import { AppState } from "react-native"

@@ -46,22 +46,22 @@ const call = (name: string, args: Record<string, unknown>) =>
 
 const text = (result: { content: unknown }) => (result.content as { text: string }[])[0]?.text ?? ""
 
-describe("status-hub over MCP", () => {
+describe("threadwrangler over MCP", () => {
   test("create, put an Ask, reject bad MDX, answer over HTTP, and read the answer back", async () => {
-    const created = await call("create_workstream", { title: "Path choice" })
+    const created = await call("create_thread", { title: "Path choice" })
     expect(text(created)).toContain('"owner": "ses_owner_test"')
 
-    await call("put_block", { workstream: "path-choice", id: "decision", mdx: ask })
+    await call("put_block", { thread: "path-choice", id: "decision", mdx: ask })
 
     const bad = await call("put_block", {
-      workstream: "path-choice",
+      thread: "path-choice",
       id: "progress",
       mdx: "Hi\n\nimport x from 'y'",
     })
     expect(bad.isError).toBe(true)
     expect(text(bad)).toContain('block "progress" line 3')
 
-    const submitted = await fetch(`${base}/api/w/path-choice/batches`, {
+    const submitted = await fetch(`${base}/api/threads/path-choice/batches`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -87,7 +87,7 @@ describe("status-hub over MCP", () => {
     expect(undone.status).toBe(204)
     expect(fixture.woken).toHaveLength(0)
 
-    const again = await fetch(`${base}/api/w/path-choice/batches`, {
+    const again = await fetch(`${base}/api/threads/path-choice/batches`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -113,7 +113,7 @@ describe("status-hub over MCP", () => {
     })
     expect(late.status).toBe(409)
 
-    const rejected = await fetch(`${base}/api/w/path-choice/batches`, {
+    const rejected = await fetch(`${base}/api/threads/path-choice/batches`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -131,7 +131,7 @@ describe("status-hub over MCP", () => {
     expect(rejected.status).toBe(400)
     expect(await rejected.json()).toMatchObject({ items: [{ index: 0 }] })
 
-    const responses = JSON.parse(text(await call("get_responses", { workstream: "path-choice" })))
+    const responses = JSON.parse(text(await call("get_responses", { thread: "path-choice" })))
     expect(responses.responses).toHaveLength(1)
     expect(responses.responses[0]).toMatchObject({
       kind: "answer",

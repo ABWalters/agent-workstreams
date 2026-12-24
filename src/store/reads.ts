@@ -1,8 +1,8 @@
-// What the user last read of a workstream, in <workstream>/reads.json. It is shared by every device.
+// What the user last read of a thread, in <thread>/reads.json. It is shared by every device.
 // No file means the page was never opened. The text kept here is bounded (hub/reads.ts).
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import type { ReadRecord } from "@status-hub/rules"
+import type { ReadRecord } from "@threadwrangler/rules"
 import { writeAtomic } from "./atomic.ts"
 
 const file = (dir: string) => join(dir, "reads.json")
@@ -13,7 +13,7 @@ export function loadReads(dir: string): ReadRecord | null {
     const raw = JSON.parse(readFileSync(file(dir), "utf8")) as ReadRecord
     return { blocks: raw.blocks ?? {}, marks: raw.marks ?? {}, order: raw.order ?? [] }
   } catch (error) {
-    console.error(`status-hub: skipping damaged reads.json: ${(error as Error).message}`)
+    console.error(`threadwrangler: skipping damaged reads.json: ${(error as Error).message}`)
     return null
   }
 }

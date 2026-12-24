@@ -1,4 +1,4 @@
-import { LANGUAGES } from "@status-hub/core"
+import { LANGUAGES } from "@threadwrangler/core"
 import { View } from "react-native"
 import { CheckRow } from "./pieces.tsx"
 

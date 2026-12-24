@@ -85,7 +85,7 @@ describe("notifications and quiet times", () => {
     push.tick()
     push.tick()
     await push.settled()
-    expect(f.sent.map((m) => m.body)).toEqual(["2 workstreams need you"])
+    expect(f.sent.map((m) => m.body)).toEqual(["2 threads need you"])
     expect(f.sent[0]?.data).toEqual({ ref: "home" })
   })
 
@@ -104,7 +104,7 @@ describe("notifications and quiet times", () => {
     const third = f.boot()
     third.push.start()
     await third.push.settled()
-    expect(f.sent.map((m) => m.body)).toEqual(["1 workstream needs you"])
+    expect(f.sent.map((m) => m.body)).toEqual(["1 thread needs you"])
   })
 
   test("a reply that ends a snooze while quiet is counted in the summary", async () => {
@@ -121,7 +121,7 @@ describe("notifications and quiet times", () => {
     f.to("2026-12-17T07:00:00Z")
     push.tick()
     await push.settled()
-    expect(f.sent.map((m) => m.body)).toEqual(["A workstream needs you", "1 workstream needs you"])
+    expect(f.sent.map((m) => m.body)).toEqual(["A thread needs you", "1 thread needs you"])
   })
 
   test("nothing is sent after quiet when the user chose so, or all was answered", async () => {
@@ -151,10 +151,10 @@ describe("notifications and quiet times", () => {
     f.ask("two")
     store.patch({ skip: true })
     await push.settled()
-    expect(f.sent.map((m) => m.body)).toEqual(["1 workstream needs you", "1 workstream needs you"])
+    expect(f.sent.map((m) => m.body)).toEqual(["1 thread needs you", "1 thread needs you"])
   })
 
-  test("a finished workstream notifies only when that event is on", async () => {
+  test("a finished thread notifies only when that event is on", async () => {
     const f = fixture("2026-12-16T12:00:00Z")
     const { store, push } = f.boot()
     push.tokens.add(TOKEN)
@@ -162,7 +162,7 @@ describe("notifications and quiet times", () => {
     store.patch({ notify: { finished: true } })
     f.hub.finish(f.hub.create({ title: "on", owner: null }).id)
     await push.settled()
-    expect(f.sent.map((m) => m.body)).toEqual(["A workstream finished"])
+    expect(f.sent.map((m) => m.body)).toEqual(["A thread finished"])
   })
 
   test("the zone follows a device, unless it was fixed", () => {

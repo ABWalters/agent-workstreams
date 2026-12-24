@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test"
-import type { HomeEntry, HomeResponse } from "@status-hub/contract"
+import type { HomeEntry, HomeResponse } from "@threadwrangler/contract"
 import { installDom } from "../testing/dom.ts"
 
 // Home runs in a browser: a happy-dom window stands in for it, and fetch serves the hub's payload.
@@ -30,7 +30,7 @@ afterEach(() => {
 // A Home entry as the hub lists it. `turn` decides whose turn it is; the rest is what Home reads.
 function entry(id: string, turn: "you" | "agent", needsYou: number, question: string | null) {
   return {
-    workstream: {
+    thread: {
       id,
       title: `Title ${id}`,
       owner: null,
@@ -79,7 +79,7 @@ describe("Home opens on Needs you", () => {
     await until(() => withAgentLink() !== undefined)
 
     expect(selectedTab()).toContain("Needs you")
-    expect(container.querySelector('a[href="/w/a"]')).toBeNull()
+    expect(container.querySelector('a[href="/thread/a"]')).toBeNull()
     expect(container.textContent).toContain("Nothing needs you.")
   })
 
@@ -90,7 +90,7 @@ describe("Home opens on Needs you", () => {
 
     withAgentLink()?.click()
     await until(() => selectedTab()?.includes("With agent") === true)
-    expect(container.querySelector('a[href="/w/a"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/thread/a"]')).not.toBeNull()
     expect(dom.win.location.hash).toBe("#moving")
   })
 

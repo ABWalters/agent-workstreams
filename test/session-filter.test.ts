@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import type { HomeEntry } from "@status-hub/contract"
-import type { StoragePort } from "@status-hub/core"
+import type { HomeEntry } from "@threadwrangler/contract"
+import type { StoragePort } from "@threadwrangler/core"
 import {
   filterEntries,
   initialSessions,
   lastSegment,
   searchWith,
   sessionsFromUrl,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 
 // A stand-in for localStorage: what a reload on this browser would find.
 function memory(initial: Record<string, string> = {}): StoragePort {
@@ -16,7 +16,7 @@ function memory(initial: Record<string, string> = {}): StoragePort {
 }
 
 const entry = (id: string, owner: string | null): HomeEntry => ({
-  workstream: {
+  thread: {
     id,
     title: id,
     state: "active",
@@ -37,7 +37,7 @@ const entry = (id: string, owner: string | null): HomeEntry => ({
 })
 
 describe("Home session filter", () => {
-  test("keeps only the workstreams of the named sessions", () => {
+  test("keeps only the threads of the named sessions", () => {
     const entries = [
       entry("a", "ses_x"),
       entry("b", "ses_y"),
@@ -45,14 +45,11 @@ describe("Home session filter", () => {
       entry("d", null),
     ]
 
-    expect(filterEntries(entries, ["ses_x", "ses_y"]).map((e) => e.workstream.id)).toEqual([
-      "a",
-      "b",
-    ])
-    expect(filterEntries(entries, []).map((e) => e.workstream.id)).toEqual(["a", "b", "c", "d"])
+    expect(filterEntries(entries, ["ses_x", "ses_y"]).map((e) => e.thread.id)).toEqual(["a", "b"])
+    expect(filterEntries(entries, []).map((e) => e.thread.id)).toEqual(["a", "b", "c", "d"])
   })
 
-  test("a workstream with no session is hidden once any session is chosen", () => {
+  test("a thread with no session is hidden once any session is chosen", () => {
     expect(filterEntries([entry("d", null)], ["ses_x"])).toEqual([])
   })
 
@@ -65,7 +62,7 @@ describe("Home session filter", () => {
   })
 
   test("a URL filter wins over the remembered choice, even when it is empty", () => {
-    const stored = memory({ "status-hub:home-sessions": JSON.stringify(["ses_old"]) })
+    const stored = memory({ "threadwrangler:home-sessions": JSON.stringify(["ses_old"]) })
 
     expect(initialSessions("?sessions=ses_x", stored)).toEqual(["ses_x"])
     expect(initialSessions("?sessions=", stored)).toEqual([])
@@ -73,7 +70,7 @@ describe("Home session filter", () => {
   })
 
   test("a damaged stored choice is ignored", () => {
-    expect(initialSessions("", memory({ "status-hub:home-sessions": "{nope" }))).toEqual([])
+    expect(initialSessions("", memory({ "threadwrangler:home-sessions": "{nope" }))).toEqual([])
   })
 
   test("a directory reads as its last segment", () => {

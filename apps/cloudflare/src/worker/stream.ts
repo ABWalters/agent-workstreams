@@ -1,7 +1,7 @@
 // /events: the viewer's live stream, the same messages as the local hub's. A stream ends after a
 // few minutes, so a signed-out browser stops hearing; EventSource reconnects and is checked again.
 // A browser that went away is noticed when a write fails.
-import type { Hub } from "@status-hub/rules"
+import type { Hub } from "@threadwrangler/rules"
 
 const HEARTBEAT_MS = 25_000
 const STREAM_MS = 10 * 60 * 1000

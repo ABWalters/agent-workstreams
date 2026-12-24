@@ -3,7 +3,7 @@
 // stored in its canonical form (mdx/svg.ts), never as sent.
 import { createHash } from "node:crypto"
 import { extname } from "node:path"
-import { canonicalSvg } from "@status-hub/pages/svg"
+import { canonicalSvg } from "@threadwrangler/pages/svg"
 import { HubError } from "../errors.ts"
 
 export const IMAGE_TYPES = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"])

@@ -4,7 +4,7 @@ import { commandScript, receive } from "../src/logic/bridge-host.ts"
 const HUB = "https://hub.example.com"
 
 test("a composer state needs this load's secret like any request", () => {
-  const event = { data: JSON.stringify({ message: {} }), url: `${HUB}/w/a` }
+  const event = { data: JSON.stringify({ message: {} }), url: `${HUB}/thread/a` }
   expect(receive(event, "s".repeat(64), HUB).kind).toBe("ignore")
 })
 

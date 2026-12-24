@@ -1,6 +1,6 @@
-// The files attached to one workstream: what they are (files.json), the last copy the hub read
+// The files attached to one thread: what they are (files.json), the last copy the hub read
 // (files/<hash>) and the copy the user last read (files/<hash>.read). The copies are what clients
-// see, so a removed worktree or a finished workstream still has readable files.
+// see, so a removed worktree or a finished thread still has readable files.
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
@@ -12,12 +12,12 @@ import type {
   FileFormat,
   FileKind,
   HubEvent,
-} from "@status-hub/contract"
-import { anchorLines } from "@status-hub/core"
-import { codeTree, markdownTree, titleOf } from "@status-hub/pages/file"
-import { threadsOf } from "@status-hub/pages/view"
-import type { FilePort } from "@status-hub/rules"
-import { HubError, MAX_FILES, notFound } from "@status-hub/rules"
+} from "@threadwrangler/contract"
+import { anchorLines } from "@threadwrangler/core"
+import { codeTree, markdownTree, titleOf } from "@threadwrangler/pages/file"
+import { commentsOf } from "@threadwrangler/pages/view"
+import type { FilePort } from "@threadwrangler/rules"
+import { HubError, MAX_FILES, notFound } from "@threadwrangler/rules"
 import { type Store, writeAtomic } from "../store/store.ts"
 import { type FileRead, readRepoFile } from "./file-read.ts"
 import { isCheckout, type Repo, repoOf, splitCheckout } from "./worktree.ts"
@@ -42,44 +42,44 @@ export class Files implements FilePort {
     private readonly now: () => Date,
   ) {}
 
-  records(workstream: string): FileRecord[] {
-    const path = join(this.store.dir(workstream), "files.json")
+  records(thread: string): FileRecord[] {
+    const path = join(this.store.dir(thread), "files.json")
     if (!existsSync(path)) return []
     try {
       return JSON.parse(readFileSync(path, "utf8")) as FileRecord[]
     } catch (error) {
-      console.error(`status-hub: ${workstream}: unreadable files.json: ${(error as Error).message}`)
+      console.error(`threadwrangler: ${thread}: unreadable files.json: ${(error as Error).message}`)
       return []
     }
   }
 
-  private save(workstream: string, records: FileRecord[]): void {
-    const path = join(this.store.dir(workstream), "files.json")
+  private save(thread: string, records: FileRecord[]): void {
+    const path = join(this.store.dir(thread), "files.json")
     writeAtomic(path, `${JSON.stringify(records, null, 2)}\n`)
   }
 
-  private copy(workstream: string, id: string, read = false): string {
-    const dir = join(this.store.dir(workstream), "files")
+  private copy(thread: string, id: string, read = false): string {
+    const dir = join(this.store.dir(thread), "files")
     mkdirSync(dir, { recursive: true })
     return join(dir, `${id.slice("file:".length)}${read ? ".read" : ""}`)
   }
 
-  private record(workstream: string, id: string): FileRecord {
-    const found = this.records(workstream).find((r) => r.id === id)
-    if (!found) throw notFound(`file "${id}" in ${workstream}`)
+  private record(thread: string, id: string): FileRecord {
+    const found = this.records(thread).find((r) => r.id === id)
+    if (!found) throw notFound(`file "${id}" in ${thread}`)
     return found
   }
 
   // `session` is the session's own checkout; `given` may name a file in any checkout of its
   // repository by an absolute path.
-  attach(workstream: string, session: string, given: string, kind?: FileKind): FileEntry {
+  attach(thread: string, session: string, given: string, kind?: FileKind): FileEntry {
     const { repo, root, path } = locate(session, given)
     const read = readRepoFile(root, path)
     if (!read.ok) throw new HubError(`Not attached: ${read.why}.`)
-    const records = this.records(workstream)
+    const records = this.records(thread)
     const known = records.find((r) => r.path === path)
     if (!known && records.length >= MAX_FILES) {
-      throw new HubError(`A workstream takes at most ${MAX_FILES} files; remove one first.`)
+      throw new HubError(`A thread takes at most ${MAX_FILES} files; remove one first.`)
     }
     const at = this.now().toISOString()
     const hash = hashOf(read.bytes)
@@ -100,30 +100,27 @@ export class Files implements FilePort {
       attachedAt: known?.attachedAt ?? at,
       readHash: known?.readHash ?? null,
     }
-    writeAtomic(this.copy(workstream, record.id), read.bytes)
-    this.save(
-      workstream,
-      known ? records.map((r) => (r === known ? record : r)) : [...records, record],
-    )
+    writeAtomic(this.copy(thread, record.id), read.bytes)
+    this.save(thread, known ? records.map((r) => (r === known ? record : r)) : [...records, record])
     return entryOf(record)
   }
 
-  remove(workstream: string, path: string): boolean {
-    const records = this.records(workstream)
+  remove(thread: string, path: string): boolean {
+    const records = this.records(thread)
     const found = records.find((r) => r.path === path)
     if (!found) return false
     this.save(
-      workstream,
+      thread,
       records.filter((r) => r !== found),
     )
-    rmSync(this.copy(workstream, found.id), { force: true })
-    rmSync(this.copy(workstream, found.id, true), { force: true })
+    rmSync(this.copy(thread, found.id), { force: true })
+    rmSync(this.copy(thread, found.id, true), { force: true })
     return true
   }
 
   // Reads every file again. A file that cannot be read keeps its last copy and says why.
-  refresh(workstream: string): void {
-    const records = this.records(workstream)
+  refresh(thread: string): void {
+    const records = this.records(thread)
     let dirty = false
     for (const record of records) {
       const { read, fromMain } = readRecord(record)
@@ -138,7 +135,7 @@ export class Files implements FilePort {
       const at = this.now().toISOString()
       if (state !== record.state) Object.assign(record, { state, stateAt: read.ok ? null : at })
       if (!read.ok || hash === record.hash) continue
-      writeAtomic(this.copy(workstream, record.id), read.bytes)
+      writeAtomic(this.copy(thread, record.id), read.bytes)
       Object.assign(record, {
         hash,
         changedAt: at,
@@ -146,20 +143,20 @@ export class Files implements FilePort {
         title: titleOf(read.text, record.path, record.format === "markdown"),
       })
     }
-    if (dirty) this.save(workstream, records)
+    if (dirty) this.save(thread, records)
   }
 
-  list(workstream: string): FileEntry[] {
-    return this.records(workstream).map(entryOf)
+  list(thread: string): FileEntry[] {
+    return this.records(thread).map(entryOf)
   }
 
   // The files as blocks, for what treats a comment on one like a comment on a block.
-  refs(workstream: string): BlockRef[] {
-    return this.records(workstream).map(refOf)
+  refs(thread: string): BlockRef[] {
+    return this.records(thread).map(refOf)
   }
 
-  private text(workstream: string, id: string, read = false): string {
-    const path = this.copy(workstream, id, read)
+  private text(thread: string, id: string, read = false): string {
+    const path = this.copy(thread, id, read)
     return existsSync(path) ? readFileSync(path, "utf8") : ""
   }
 
@@ -169,7 +166,7 @@ export class Files implements FilePort {
     const ref = refOf(record)
     // A comment goes out of date when its words go, not on any edit of the file.
     const flat = squash(source)
-    const threads = threadsOf(ref, events).map((t) =>
+    const comments = commentsOf(ref, events).map((t) =>
       t.status !== "resolved" && t.quote && !flat.includes(squash(t.quote))
         ? { ...t, status: "outdated" as const }
         : t,
@@ -185,44 +182,44 @@ export class Files implements FilePort {
       version: record.version,
       createdAt: ref.createdAt,
       updatedAt: ref.updatedAt,
-      threads,
+      comments,
     }
   }
 
-  detail(workstream: string, id: string, events: HubEvent[]): FileDetail {
-    const record = this.record(workstream, id)
+  detail(thread: string, id: string, events: HubEvent[]): FileDetail {
+    const record = this.record(thread, id)
     const file = entryOf(record)
     if (record.format === "image" || record.format === "pdf") return { file }
-    const block = this.view(record, this.text(workstream, id), events)
+    const block = this.view(record, this.text(thread, id), events)
     const changed = record.readHash !== null && record.readHash !== record.hash
     if (!changed) return { file, block }
-    return { file, block, before: this.view(record, this.text(workstream, id, true), []) }
+    return { file, block, before: this.view(record, this.text(thread, id, true), []) }
   }
 
   // The stored copy of a file and its name's ending, to serve a picture or a PDF.
-  raw(workstream: string, id: string): { path: string; format: FileFormat; name: string } {
-    const record = this.record(workstream, id)
+  raw(thread: string, id: string): { path: string; format: FileFormat; name: string } {
+    const record = this.record(thread, id)
     const name = record.path.split("/").at(-1) as string
-    return { path: this.copy(workstream, id), format: record.format, name }
+    return { path: this.copy(thread, id), format: record.format, name }
   }
 
-  markRead(workstream: string, id: string, version: number): void {
-    const records = this.records(workstream)
+  markRead(thread: string, id: string, version: number): void {
+    const records = this.records(thread)
     const record = records.find((r) => r.id === id)
     // A read of an older version says nothing about the one now.
     if (!record || record.version !== version || record.readHash === record.hash) return
     record.readHash = record.hash
-    writeAtomic(this.copy(workstream, id, true), readFileSync(this.copy(workstream, id)))
-    this.save(workstream, records)
+    writeAtomic(this.copy(thread, id, true), readFileSync(this.copy(thread, id)))
+    this.save(thread, records)
   }
 
   // Where a comment on a file is: its path and lines, or why it takes none.
-  commentTarget(workstream: string, id: string, anchor?: string): { file: string; lines?: string } {
-    const record = this.record(workstream, id)
+  commentTarget(thread: string, id: string, anchor?: string): { file: string; lines?: string } {
+    const record = this.record(thread, id)
     if (record.format !== "markdown" || record.state === "deleted") {
       throw new Error(`"${record.path}" is read only`)
     }
-    const tree = markdownTree(this.text(workstream, id), id)
+    const tree = markdownTree(this.text(thread, id), id)
     const lines = anchorLines(tree, anchor)
     return { file: record.path, ...(lines ? { lines } : {}) }
   }

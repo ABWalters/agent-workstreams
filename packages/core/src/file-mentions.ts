@@ -1,6 +1,6 @@
 // Where a page's text names an attached file. A paragraph or list that is nothing but paths shows as
 // file rows; a path inside a sentence as a link. A path that is not attached stays plain text.
-import type { FileEntry, TreeNode } from "@status-hub/contract"
+import type { FileEntry, TreeNode } from "@threadwrangler/contract"
 
 export type Lookup = {
   files: FileEntry[]

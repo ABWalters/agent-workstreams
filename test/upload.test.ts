@@ -61,7 +61,7 @@ describe("put_asset stores a checked picture", () => {
     expect(fixture.hub.assetPath("uploads", name)).toBe(join(assetsDir(), name))
   })
 
-  test("an asset= name that was never uploaded to this workstream is refused", () => {
+  test("an asset= name that was never uploaded to this thread is refused", () => {
     expect(() =>
       fixture.hub.putBlock("uploads", "missing", `<Image asset="0123456789ab.png" alt="x" />`),
     ).toThrow(/no uploaded image "0123456789ab.png" in uploads; upload it with put_asset first/)
@@ -89,8 +89,8 @@ describe("put_asset stores a checked picture", () => {
     ).toThrow(/is not a real PNG file/)
   })
 
-  test("a workstream that does not exist is refused", () => {
-    expect(() => fixture.hub.putAsset("nope", FILE_TYPE, b64(PNG))).toThrow(/no workstream/)
+  test("a thread that does not exist is refused", () => {
+    expect(() => fixture.hub.putAsset("nope", FILE_TYPE, b64(PNG))).toThrow(/no thread/)
   })
 
   test("more than 5 MB is refused before it is decoded", () => {
@@ -124,13 +124,13 @@ describe("an uploaded SVG is canonical, and a hostile one is refused", () => {
 describe("the put_asset tool, over MCP", () => {
   test("the tool stores the picture and returns the name to use in Image asset=", async () => {
     await client.callTool({
-      name: "create_workstream",
+      name: "create_thread",
       arguments: { title: "Tool uploads" },
       _meta: { "ai.opencode/sessionID": "ses_owner_test" },
     })
     const result = await client.callTool({
       name: "put_asset",
-      arguments: { workstream: "tool-uploads", name: "tool.png", base64: b64(PNG) },
+      arguments: { thread: "tool-uploads", name: "tool.png", base64: b64(PNG) },
       _meta: { "ai.opencode/sessionID": "ses_owner_test" },
     })
     const text = (result.content as { text: string }[])[0]?.text ?? ""
@@ -142,7 +142,7 @@ describe("the put_asset tool, over MCP", () => {
   test("a refused upload comes back as an error the agent can read", async () => {
     const result = await client.callTool({
       name: "put_asset",
-      arguments: { workstream: "tool-uploads", name: "x.html", base64: b64(PNG) },
+      arguments: { thread: "tool-uploads", name: "x.html", base64: b64(PNG) },
       _meta: { "ai.opencode/sessionID": "ses_owner_test" },
     })
     expect(result.isError).toBe(true)

@@ -1,7 +1,7 @@
 // What drafts add up to, and how a send takes them away and puts them back. A draft has two
 // halves that may live apart: the page's (answers, ticks, comments) and the reply's (text and
 // pictures). All pure, so one owner or two build the same batch.
-import type { BatchItem } from "@status-hub/contract"
+import type { BatchItem } from "@threadwrangler/contract"
 import type { AnswerDraft, Counts, Stored } from "./draft-shapes.ts"
 
 export const EMPTY_DRAFTS: Stored = {
@@ -88,7 +88,7 @@ export function batchItems(s: Stored): BatchItem[] {
       block: c.block,
       ...(c.quote ? { quote: c.quote } : {}),
       ...(c.anchor ? { anchor: c.anchor } : {}),
-      ...(c.thread ? { thread: c.thread } : {}),
+      ...(c.replyTo ? { replyTo: c.replyTo } : {}),
       ...(c.text ? { text: c.text } : {}),
       ...(c.images?.length ? { images: c.images } : {}),
     })

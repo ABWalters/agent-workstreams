@@ -4,7 +4,7 @@ import {
   decide,
   parseHubAddress,
   pushPath,
-  workstreamFromLink,
+  threadFromLink,
 } from "../src/logic/links.ts"
 
 const HUB = "https://hub.example.com"
@@ -16,7 +16,12 @@ describe("hub address", () => {
     expect(parseHubAddress("hub.example.com:8443")).toBe(`${HUB}:8443`)
   })
   test("refuses anything else", () => {
-    for (const bad of ["", "http://hub.example.com", `${HUB}/w/a`, "https://a:@hub.example.com"]) {
+    for (const bad of [
+      "",
+      "http://hub.example.com",
+      `${HUB}/thread/a`,
+      "https://a:@hub.example.com",
+    ]) {
       expect(parseHubAddress(bad)).toBeNull()
     }
   })
@@ -24,7 +29,7 @@ describe("hub address", () => {
 
 describe("navigation", () => {
   test("the main frame stays on the exact hub origin", () => {
-    expect(decide(`${HUB}/w/a`, true, HUB)).toBe("allow")
+    expect(decide(`${HUB}/thread/a`, true, HUB)).toBe("allow")
     for (const url of [
       "https://hub.example.com.evil.test/",
       "https://sub.hub.example.com/",
@@ -37,7 +42,7 @@ describe("navigation", () => {
     }
   })
   test("hub assets leave the main frame", () => {
-    expect(decide(`${HUB}/api/workstreams/a/assets/x.html`, true, HUB)).toBe("external")
+    expect(decide(`${HUB}/api/threads/a/assets/x.html`, true, HUB)).toBe("external")
   })
   test("other schemes go nowhere", () => {
     for (const url of ["file:///etc/passwd", "javascript:alert(1)", "data:text/html,x", "tel:1"]) {
@@ -53,17 +58,17 @@ describe("navigation", () => {
 })
 
 describe("links", () => {
-  test("only workstreams://w/<id>", () => {
-    expect(workstreamFromLink("workstreams://w/my-work")).toBe("my-work")
+  test("only threadwrangler://thread/<id>", () => {
+    expect(threadFromLink("threadwrangler://thread/my-work")).toBe("my-work")
     for (const bad of [
-      "workstreams://w/",
-      "workstreams://w/../x",
-      "workstreams://w/a/b",
-      "workstreams://w/a?x=1",
-      "workstreams://settings",
-      "https://w/a",
+      "threadwrangler://thread/",
+      "threadwrangler://thread/../x",
+      "threadwrangler://thread/a/b",
+      "threadwrangler://thread/a?x=1",
+      "threadwrangler://settings",
+      "https://thread/a",
     ]) {
-      expect(workstreamFromLink(bad)).toBeNull()
+      expect(threadFromLink(bad)).toBeNull()
     }
   })
   test("a push carries only a reference", () => {

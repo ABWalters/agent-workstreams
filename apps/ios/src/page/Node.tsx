@@ -1,6 +1,6 @@
 // The nodes of a block's tree: prose, lists, quotes, alerts, tables, footnotes, code, diffs and
 // pictures.
-import { pageNode, type TreeNode } from "@status-hub/contract"
+import { pageNode, type TreeNode } from "@threadwrangler/contract"
 import type { ReactNode } from "react"
 import { StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"

@@ -8,7 +8,7 @@ export function readJsonFile<T extends object>(path: string): Partial<T> {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
       // The name only: a parse error quotes the file's own text, which may be a secret.
-      console.error(`status-hub: ignoring an unreadable ${path.split("/").pop()}`)
+      console.error(`threadwrangler: ignoring an unreadable ${path.split("/").pop()}`)
     }
     return {}
   }

@@ -1,8 +1,8 @@
-// The rules of the hub: what a workstream, page, block, notification and response may be, and
+// The rules of the hub: what a thread, page, block, notification and response may be, and
 // what happens when one changes. The MCP tools and the viewer are thin adapters over this class.
 
 import { createHash } from "node:crypto"
-import type { ReadRequest } from "@status-hub/contract"
+import type { ReadRequest } from "@threadwrangler/contract"
 import {
   type Archive,
   type ArchiveReason,
@@ -11,6 +11,9 @@ import {
   type Batch,
   type BlockRef,
   type BlockView,
+  type Comment,
+  type CommentAnswer,
+  type CommentStatus,
   displayStatus,
   type GroupedAsk,
   type HomeEntry,
@@ -34,15 +37,12 @@ import {
   sentSummary,
   storedAnswerKey,
   type Thread,
-  type ThreadAnswer,
-  type ThreadStatus,
+  type ThreadView,
   type TreeNode,
   type Turn,
-  type Workstream,
-  type WorkstreamView,
-} from "@status-hub/contract"
-import { TIDY_DEFAULTS } from "@status-hub/core"
-import { askFingerprint, currentFingerprint } from "@status-hub/pages/fingerprint"
+} from "@threadwrangler/contract"
+import { TIDY_DEFAULTS } from "@threadwrangler/core"
+import { askFingerprint, currentFingerprint } from "@threadwrangler/pages/fingerprint"
 import {
   ADVICE,
   LIMITS,
@@ -50,15 +50,16 @@ import {
   markdownWarning,
   pageProblem,
   pageSize,
-} from "@status-hub/pages/limits"
-import { BlockError, type Described, describeBlock } from "@status-hub/pages/mdx"
-import { covers, decisionsOn, messageFingerprint } from "@status-hub/pages/message"
-import { messageName } from "@status-hub/pages/message-text"
-import { turnOf } from "@status-hub/pages/turn"
+} from "@threadwrangler/pages/limits"
+import { BlockError, type Described, describeBlock } from "@threadwrangler/pages/mdx"
+import { covers, decisionsOn, messageFingerprint } from "@threadwrangler/pages/message"
+import { messageName } from "@threadwrangler/pages/message-text"
+import { turnOf } from "@threadwrangler/pages/turn"
 import {
   answerKeyNow,
   answerKeys,
   blockView,
+  commentsOf,
   expectOf,
   isAnswer,
   leftKeys,
@@ -66,18 +67,17 @@ import {
   matchingAnswers,
   notesOf,
   pendingOf,
-  threadsOf,
-} from "@status-hub/pages/view"
-import { expectMinutes } from "@status-hub/pages/work"
-import { type CheckedBlock, checkBlock, nextRef, WriteRefused } from "@status-hub/pages/write"
+} from "@threadwrangler/pages/view"
+import { expectMinutes } from "@threadwrangler/pages/work"
+import { type CheckedBlock, checkBlock, nextRef, WriteRefused } from "@threadwrangler/pages/write"
 import { type AnswersRead, readAnswers } from "../answers.ts"
+import { archivedComments, commentAnswer, commentResolution } from "../comment-rules.ts"
 import { BatchError, HubError, notFound } from "../errors.ts"
 import { chooseListener } from "../routing.ts"
-import { archivedThreads, threadAnswer, threadResolution } from "../threads.ts"
 import { ASSET_NAME } from "./assets.ts"
 import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
 import { inlineHtml } from "./html.ts"
-import { eventId, isBlockId, isWorkstreamId, slugify } from "./ids.ts"
+import { eventId, isBlockId, isThreadId, slugify } from "./ids.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
 import { nudgesOf, nudgeViewOf } from "./nudge.ts"
 import { outdatedHint } from "./outdated.ts"
@@ -108,14 +108,14 @@ import { Reminders, type Unupdated, unupdatedSince } from "./upkeep.ts"
 export type Change = {
   // The block ids added or changed by this write, when there are any.
   blocks?: string[]
-  workstream: string
+  thread: string
   home: boolean
   batch?: { id: string; state: "landed" | "undone" | "sent" | "undelivered" }
-  // Set when a "start a workstream" request is sent, undone or started.
+  // Set when a "start a thread" request is sent, undone or started.
   request?: { id: string; state: string }
-  // Set when the settings changed; no workstream did.
+  // Set when the settings changed; no thread did.
   settings?: boolean
-  // Set when the user or the clock moved the workstream: it is not news to push.
+  // Set when the user or the clock moved the thread: it is not news to push.
   quiet?: boolean
   // A reply ended a snooze: push even if nothing is left to answer.
   woke?: boolean
@@ -126,7 +126,7 @@ export type HubOptions = {
   holdMs?: number
   // How much longer than the hold a send waits, so an Undo tapped as the ring ends still counts.
   graceMs?: number
-  // How long a session keeps answers for a workstream after its last call about it.
+  // How long a session keeps answers for a thread after its last call about it.
   leaseMs?: number
   // Wake the owning session directly when a batch has no listener (default true). With false, a
   // batch with no listener waits for an agent to subscribe.
@@ -139,9 +139,9 @@ export type HubOptions = {
   probe?: SessionProbe
   // Where the live subscriptions are kept (default: in memory).
   listening?: ListenerBook
-  // Minutes without an agent write before a workstream is stale (default STALE_MINUTES).
+  // Minutes without an agent write before a thread is stale (default STALE_MINUTES).
   staleMinutes?: number
-  // Minutes between two nudges of one workstream (default NUDGE_COOLDOWN_MINUTES).
+  // Minutes between two nudges of one thread (default NUDGE_COOLDOWN_MINUTES).
   nudgeCooldownMinutes?: number
   // What the user set in Settings; it wins over holdMs and staleMinutes above.
   chosen?: () => Partial<Settings>
@@ -171,7 +171,7 @@ const ACTIVE_STATES = ["active", "waiting", "blocked"] as const
 const DEFAULT_HOLD_MS = 5000
 const DEFAULT_LEASE_MS = 15 * 60 * 1000
 
-// Why a batch waits: no agent subscribed to the workstream's answers when its hold ended.
+// Why a batch waits: no agent subscribed to the thread's answers when its hold ended.
 export const NO_LISTENER = "no agent is listening"
 
 // What a repeated batch POST must match: a hash of the items as the viewer sent them.
@@ -182,12 +182,12 @@ export class Hub<D extends DeskPort = DeskPort> {
   private listeners = new Set<(change: Change) => void>()
   private holds = new Map<string, ReturnType<typeof setTimeout>>()
   private sends = new Set<Promise<void>>()
-  // Workstreams whose nudge is being delivered: the cooldown holds for them from the first tap.
+  // Threads whose nudge is being delivered: the cooldown holds for them from the first tap.
   private nudging = new Set<string>()
   private readonly reminders = new Reminders()
   // Batches being delivered now, so a retry cannot wake the session twice for one batch.
   private delivering = new Set<string>()
-  // Agent writes per workstream, in this process: a write during a wake acknowledges its send.
+  // Agent writes per thread, in this process: a write during a wake acknowledges its send.
   private writes = new Map<string, number>()
   private readonly baseHoldMs: number
   private readonly graceMs: number
@@ -205,7 +205,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   private readonly probe: SessionProbe
   // Sessions found to have ended. One that ended does not come back.
   private readonly ended = new Set<string>()
-  // Home's "start a workstream": the sessions to send to and the requests sent.
+  // Home's "start a thread": the sessions to send to and the requests sent.
   readonly desk: D
   // The user's Snooze and Archive.
   readonly shelf: Shelf
@@ -257,7 +257,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       now: this.now,
       emit: (request) => {
         for (const listener of this.listeners) {
-          listener({ workstream: request.workstream ?? "", home: true, request })
+          listener({ thread: request.thread ?? "", home: true, request })
         }
       },
       pages: () =>
@@ -295,7 +295,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     return new Date(this.lastStamp)
   }
 
-  // Makes `session` the holder of a workstream for leaseMs: answers route to it until then. Quiet:
+  // Makes `session` the holder of a thread for leaseMs: answers route to it until then. Quiet:
   // a lease is not a change to the page, so Home and the viewer do not re-read.
   renewLease(id: string, session: string): void {
     this.desk.seen(session)
@@ -304,7 +304,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.store.writePage(page)
   }
 
-  // Who owns a workstream made by this session: the root of its chain, so a subagent's workstream
+  // Who owns a thread made by this session: the root of its chain, so a subagent's thread
   // still answers to the main chat. Without a session there is no owner.
   async ownerFor(
     session: string | null,
@@ -320,7 +320,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       return await this.roots(session)
     } catch (error) {
       console.warn(
-        `status-hub: no root session for ${session}; using it (${(error as Error).message})`,
+        `threadwrangler: no root session for ${session}; using it (${(error as Error).message})`,
       )
       return session
     }
@@ -334,15 +334,15 @@ export class Hub<D extends DeskPort = DeskPort> {
   // Tells open clients that Settings changed.
   settingsChanged(): void {
     for (const listener of this.listeners) {
-      listener({ workstream: "", home: false, settings: true })
+      listener({ thread: "", home: false, settings: true })
     }
   }
 
-  workstreamIds(): string[] {
+  threadIds(): string[] {
     return this.store.listIds()
   }
 
-  // Whether this workstream waits on the user now (Home's "Needs you"). False when it is gone,
+  // Whether this thread waits on the user now (Home's "Needs you"). False when it is gone,
   // archived or cannot be read.
   needsUser(id: string): boolean {
     try {
@@ -356,7 +356,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  // Whether the user has put this workstream away, or it cannot be read.
+  // Whether the user has put this thread away, or it cannot be read.
   shelved(id: string): boolean {
     try {
       const page = this.store.readPage(id)
@@ -366,7 +366,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  // Whether this workstream is finished and not archived.
+  // Whether this thread is finished and not archived.
   finished(id: string): boolean {
     try {
       const page = this.store.readPage(id)
@@ -376,7 +376,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  // One workstream that cannot be read is logged and left out; the rest still list.
+  // One thread that cannot be read is logged and left out; the rest still list.
   list(): HomeEntry[] {
     const entries: HomeEntry[] = []
     for (const id of this.store.listIds()) {
@@ -385,7 +385,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         const events = this.store.readEvents(page.id)
         const turn = this.turnFor(page, events)
         entries.push({
-          workstream: toWorkstream(page),
+          thread: toThread(page),
           turn,
           needsYou: displayStatus(page.state, turn).kind === "needs" ? this.unanswered(page.id) : 0,
           latestNote: notesOf(events)[0] ?? null,
@@ -397,26 +397,26 @@ export class Hub<D extends DeskPort = DeskPort> {
         })
       } catch (error) {
         console.error(
-          `status-hub: skipping unreadable workstream ${id}: ${(error as Error).message}`,
+          `threadwrangler: skipping unreadable thread ${id}: ${(error as Error).message}`,
         )
       }
     }
     // One that just came back goes to the top, as if it had been written.
-    const rank = ({ workstream: w }: HomeEntry) =>
+    const rank = ({ thread: w }: HomeEntry) =>
       w.back && w.back.at > w.updatedAt ? w.back.at : w.updatedAt
     return entries.sort((a, b) => rank(b).localeCompare(rank(a)))
   }
 
-  // Home's payload: every workstream, and the main chats that own them with their counts. A session
+  // Home's payload: every thread, and the main chats that own them with their counts. A session
   // whose title cannot be read is labelled with a short id.
   async home(): Promise<HomeResponse> {
     const all = this.list()
-    const isAway = (e: HomeEntry) => !!(e.workstream.archived || e.workstream.snoozed)
+    const isAway = (e: HomeEntry) => !!(e.thread.archived || e.thread.snoozed)
     const entries = all.filter((e) => !isAway(e))
     const away = all.filter(isAway)
     const sessions = new Map<string, SessionSummary>()
     for (const entry of [...entries, ...away]) {
-      const owner = entry.workstream.owner
+      const owner = entry.thread.owner
       if (!owner) continue
       let summary = sessions.get(owner)
       if (!summary) {
@@ -425,13 +425,13 @@ export class Hub<D extends DeskPort = DeskPort> {
           id: owner,
           title: info?.title || shortId(owner),
           directory: info?.directory ?? "",
-          workstreamCount: 0,
+          threadCount: 0,
           needsYouCount: 0,
         }
         sessions.set(owner, summary)
       }
       if (isAway(entry)) continue
-      summary.workstreamCount += 1
+      summary.threadCount += 1
       if (needsYou(entry)) summary.needsYouCount += 1
     }
     return {
@@ -456,18 +456,18 @@ export class Hub<D extends DeskPort = DeskPort> {
     summary?: string
     owner: string | null
     createdBy?: string | null
-    // The id of the "start a workstream" request this answers.
+    // The id of the "start a thread" request this answers.
     request?: string
-  }): Workstream {
+  }): Thread {
     const title = input.title.trim()
     if (!title) throw new HubError("title is empty; give a short title")
     limited(lengthProblem("title", title, LIMITS.title, ADVICE.title, true))
     const summary = input.summary?.trim() ?? ""
     limited(lengthProblem("summary", summary, LIMITS.summary, ADVICE.summary, true))
     const id = input.id ?? this.uniqueId(slugify(title))
-    if (!isWorkstreamId(id))
+    if (!isThreadId(id))
       throw new HubError(`id "${id}" must be lowercase letters, digits or dashes`)
-    if (this.store.has(id)) throw new HubError(`workstream "${id}" already exists`)
+    if (this.store.has(id)) throw new HubError(`thread "${id}" already exists`)
     if (input.request) this.desk.check(input.request)
     const stamp = this.stamp().toISOString()
     const page: Page = {
@@ -485,16 +485,15 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.store.writePage(page)
     if (input.request) this.desk.start(input.request, id)
     this.changed(id)
-    return toWorkstream(page)
+    return toThread(page)
   }
 
-  get(id: string): Workstream {
-    return toWorkstream(this.page(id))
+  get(id: string): Thread {
+    return toThread(this.page(id))
   }
 
-  setState(id: string, state: (typeof ACTIVE_STATES)[number], summary?: string): Workstream {
-    if (!ACTIVE_STATES.includes(state))
-      throw new HubError("use finish_workstream to finish a workstream")
+  setState(id: string, state: (typeof ACTIVE_STATES)[number], summary?: string): Thread {
+    if (!ACTIVE_STATES.includes(state)) throw new HubError("use finish_thread to finish a thread")
     if (summary !== undefined) summaryLimit(summary)
     const page = this.page(id)
     if (state === "waiting" && this.unanswered(id) === 0) {
@@ -514,10 +513,10 @@ export class Hub<D extends DeskPort = DeskPort> {
       summary,
     })
     this.changed(id, undefined, undefined, true, false, woke)
-    return toWorkstream(page)
+    return toThread(page)
   }
 
-  finish(id: string, summary?: string): Workstream {
+  finish(id: string, summary?: string): Thread {
     // The last copy, while the repo is likely still there.
     this.refreshFiles(this.page(id))
     if (summary !== undefined) summaryLimit(summary)
@@ -541,7 +540,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       summary,
     })
     this.changed(id, undefined, undefined, true, false, woke)
-    return toWorkstream(page)
+    return toThread(page)
   }
 
   notify(id: string, text: string): Notification {
@@ -562,12 +561,12 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   getPage(id: string): {
-    workstream: Workstream
+    thread: Thread
     blocks: { id: string; kind: string; mdx: string }[]
   } {
     const page = this.page(id)
     return {
-      workstream: toWorkstream(page),
+      thread: toThread(page),
       blocks: page.blocks.map((b) => ({ id: b.id, kind: b.kind, mdx: this.readBlock(id, b.id) })),
     }
   }
@@ -754,12 +753,12 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.changed(id)
   }
 
-  // The agent answers inside one comment thread.
-  replyToThread(id: string, thread: string, text: string): ThreadAnswer {
+  // The agent answers inside one comment.
+  replyToComment(id: string, comment: string, text: string): CommentAnswer {
     const page = this.page(id)
     const at = this.stamp()
     const stamp = { id: eventId(at), at: at.toISOString() }
-    const reply = threadAnswer(this.threadOn(page, thread), text, stamp)
+    const reply = commentAnswer(this.commentOn(page, comment), text, stamp)
     const woke = this.shelf.replied(page)
     if (woke) this.store.writePage(page)
     this.store.appendEvent(id, reply)
@@ -768,20 +767,20 @@ export class Hub<D extends DeskPort = DeskPort> {
     return reply
   }
 
-  // The user resolves or reopens one thread. Nothing is sent: the agent sees it when it reads.
-  setThreadResolved(id: string, thread: string, resolved: boolean): Resolution {
+  // The user resolves or reopens one comment. Nothing is sent: the agent sees it when it reads.
+  setCommentResolved(id: string, comment: string, resolved: boolean): Resolution {
     const page = this.page(id)
     const at = this.stamp()
     const stamp = { id: eventId(at), at: at.toISOString() }
-    const resolution = threadResolution(this.threadOn(page, thread), resolved, stamp)
+    const resolution = commentResolution(this.commentOn(page, comment), resolved, stamp)
     this.store.appendEvent(id, resolution)
     this.changed(id)
     return resolution
   }
 
-  private threadOn(page: Page, thread: string) {
+  private commentOn(page: Page, comment: string) {
     const events = this.store.readEvents(page.id)
-    return { workstream: page.id, blocks: this.placesOf(page), events, thread }
+    return { thread: page.id, blocks: this.placesOf(page), events, comment }
   }
 
   // Everything a comment can be on: the page's blocks and its files.
@@ -790,11 +789,11 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   protected refreshFiles(page: Page): void {
-    // A finished workstream keeps the copies it ended with.
+    // A finished thread keeps the copies it ended with.
     if (page.state !== "finished") this.files?.refresh(page.id)
   }
 
-  // Marks the comment threads on one block (or every block) resolved. Comments made later stay open.
+  // Marks the comments on one block (or every block) resolved. Comments made later stay open.
   resolveComments(id: string, target?: string, file?: string): Resolution {
     const page = this.page(id)
     const places = this.placesOf(page)
@@ -804,11 +803,11 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (block !== undefined && !places.some((b) => b.id === block)) {
       throw notFound(`block "${block}" in ${id}`)
     }
-    // Resolving an open comment thread is the agent's reply to it.
+    // Resolving an open comment is the agent's reply to it.
     const events = liveEvents(places, this.store.readEvents(id))
     const closes = places
       .filter((b) => block === undefined || b.id === block)
-      .some((b) => threadsOf(b, events).some((t) => t.status !== "resolved"))
+      .some((b) => commentsOf(b, events).some((t) => t.status !== "resolved"))
     const woke = closes && this.shelf.replied(page)
     if (woke) this.store.writePage(page)
     const at = this.stamp()
@@ -833,24 +832,24 @@ export class Hub<D extends DeskPort = DeskPort> {
     return given && this.shelf.replied(page)
   }
 
-  // Every workstream with the facts the cleanup skill judges by. Archived ones are listed only when
+  // Every thread with the facts the cleanup skill judges by. Archived ones are listed only when
   // the filter asks for them. Reads only: nothing here renews a lease or writes a file.
   inventory(filter: ListFilter = {}): Inventory[] {
     const now = this.now()
     const found: Inventory[] = []
     for (const entry of this.list()) {
-      const id = entry.workstream.id
+      const id = entry.thread.id
       const page = this.page(id)
       const events = this.store.readEvents(id)
       const live = liveEvents(this.placesOf(page), events)
       const waiting = needsYou(entry)
       const item = inventoryOf({
-        workstream: entry.workstream,
+        thread: entry.thread,
         turn: entry.turn,
         waiting,
         needsYou: entry.needsYou,
         events,
-        threads: page.blocks.flatMap((ref) => threadsOf(ref, live)),
+        comments: page.blocks.flatMap((ref) => commentsOf(ref, live)),
         holder: page.holder ?? null,
         now,
       })
@@ -860,8 +859,8 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   // Changes the title or the one-line summary. Not a page write: the age and the Sent card stay as
-  // they are, so tidying a stale workstream does not make it look fresh.
-  rename(id: string, change: { title?: string; summary?: string }): Workstream {
+  // they are, so tidying a stale thread does not make it look fresh.
+  rename(id: string, change: { title?: string; summary?: string }): Thread {
     const page = this.page(id)
     if (change.title !== undefined) {
       const title = change.title.trim()
@@ -876,12 +875,12 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.shelf.agentWrote(page)
     this.store.writePage(page)
     this.changed(id)
-    return toWorkstream(page)
+    return toThread(page)
   }
 
-  // Shelves a workstream: hidden from Home, everything kept, undone by unarchiveWorkstream. It
+  // Shelves a thread: hidden from Home, everything kept, undone by unarchiveThread. It
   // refuses while an agent holds the lease, unless forced: someone is working on it.
-  archiveWorkstream(id: string, reason: string, force = false): Workstream {
+  archiveThread(id: string, reason: string, force = false): Thread {
     const page = this.page(id)
     if (page.archived) throw new HubError(`${id} is already archived`, 409)
     const why = reason.trim()
@@ -897,31 +896,31 @@ export class Hub<D extends DeskPort = DeskPort> {
     page.snoozed = undefined
     this.store.writePage(page)
     this.changed(id)
-    return toWorkstream(page)
+    return toThread(page)
   }
 
-  unarchiveWorkstream(id: string): Workstream {
+  unarchiveThread(id: string): Thread {
     const page = this.page(id)
     if (!page.archived) throw new HubError(`${id} is not archived`, 409)
     page.archived = undefined
     this.store.writePage(page)
     this.changed(id)
-    return toWorkstream(page)
+    return toThread(page)
   }
 
-  // Removes a workstream and every file under it, for good. Two guards: it must be archived first,
+  // Removes a thread and every file under it, for good. Two guards: it must be archived first,
   // and `confirm` must repeat its id, so one stray call cannot do it.
-  deleteWorkstream(id: string, confirm: string): void {
+  deleteThread(id: string, confirm: string): void {
     const page = this.page(id)
     if (!page.archived) {
-      throw new HubError(`archive ${id} first; only an archived workstream can be deleted`, 409)
+      throw new HubError(`archive ${id} first; only an archived thread can be deleted`, 409)
     }
     if (confirm !== id) {
-      throw new HubError(`confirm must equal the workstream id "${id}"; nothing was deleted`)
+      throw new HubError(`confirm must equal the thread id "${id}"; nothing was deleted`)
     }
     for (const batch of this.store.readBatches(id)) this.cancelHold(batch.id)
     this.shelf.forget(id)
-    this.store.removeWorkstream(id)
+    this.store.removeThread(id)
     this.changed(id)
   }
 
@@ -930,7 +929,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const archive = this.store.readArchives(id).find((a) => a.id === archiveId)
     if (!archive) throw notFound(`archive "${archiveId}" of ${id}`)
     return {
-      workstream: toWorkstream(page),
+      thread: toThread(page),
       archive: summaryOf(archive),
       blocks: archive.blocks.map((b) => {
         const described = describeBlock(b.id, b.mdx, { internal: true })
@@ -945,7 +944,7 @@ export class Hub<D extends DeskPort = DeskPort> {
           answered: false,
           chosen: [],
           changed: null,
-          threads: [],
+          comments: [],
         }
         return { block, comments: b.comments }
       }),
@@ -981,7 +980,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const responses = checked.map((item) => responseOf(id, batchId, at, item))
     const batch: Batch = {
       id: batchId,
-      workstream: id,
+      thread: id,
       seq,
       at: at.toISOString(),
       holdUntil: new Date(at.getTime() + this.holdMs).toISOString(),
@@ -1003,7 +1002,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     return batch
   }
 
-  // Every picture an item names must already be stored in the workstream.
+  // Every picture an item names must already be stored in the thread.
   private requireImages(id: string, items: CheckedItem[]): void {
     const errors: { index: number; error: string }[] = []
     items.forEach((item, index) => {
@@ -1015,11 +1014,11 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (errors.length > 0) throw new BatchError(errors)
   }
 
-  // The stored batch for a repeated POST. It must be the same batch: same workstream, same items,
+  // The stored batch for a repeated POST. It must be the same batch: same thread, same items,
   // and not undone.
-  private repeatBatch(known: Batch, workstream: string, rawItems: unknown): Batch {
-    if (known.workstream !== workstream) {
-      throw new HubError(`batch "${known.id}" belongs to another workstream`, 409)
+  private repeatBatch(known: Batch, thread: string, rawItems: unknown): Batch {
+    if (known.thread !== thread) {
+      throw new HubError(`batch "${known.id}" belongs to another thread`, 409)
     }
     if (known.state === "undone") throw new HubError(`batch "${known.id}" was undone`, 409)
     if (known.digest !== digestOf(rawItems)) {
@@ -1041,13 +1040,13 @@ export class Hub<D extends DeskPort = DeskPort> {
     // The state is written first: if the process stops before the events are removed, the next
     // start removes them (repairBatches), so an undone batch never comes back.
     this.store.writeBatch({ ...batch, state: "undone" })
-    this.store.removeEvents(batch.workstream, (e) => e.type === "response" && e.batch === batchId)
-    this.changed(batch.workstream, { id: batchId, state: "undone" })
+    this.store.removeEvents(batch.thread, (e) => e.type === "response" && e.batch === batchId)
+    this.changed(batch.thread, { id: batchId, state: "undone" })
   }
 
   // Sends every held batch now and waits for the wakes. Called on start, so a batch held across a
   // restart still wakes its session. Also repairs batches cut short by a crash, retries the
-  // undelivered batches, and moves owners to their root sessions. One unreadable workstream or
+  // undelivered batches, and moves owners to their root sessions. One unreadable thread or
   // batch is logged and skipped; it does not stop the others.
   async flushHeld(): Promise<void> {
     for (const id of this.store.listIds()) {
@@ -1069,7 +1068,7 @@ export class Hub<D extends DeskPort = DeskPort> {
           if (batch.state === "held" || batch.state === "undelivered") void this.send(id, batch.id)
         }
       } catch (error) {
-        console.error(`status-hub: could not start ${id}: ${(error as Error).message}`)
+        console.error(`threadwrangler: could not start ${id}: ${(error as Error).message}`)
       }
     }
     await this.desk.flushHeld()
@@ -1117,7 +1116,9 @@ export class Hub<D extends DeskPort = DeskPort> {
           if (!present.has(response.id)) this.store.appendEvent(id, response)
         }
       } catch (error) {
-        console.error(`status-hub: could not repair batch ${batch.id}: ${(error as Error).message}`)
+        console.error(
+          `threadwrangler: could not repair batch ${batch.id}: ${(error as Error).message}`,
+        )
       }
     }
   }
@@ -1148,9 +1149,9 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.holds.delete(batchId)
   }
 
-  private send(workstream: string, batchId: string): Promise<void> {
+  private send(thread: string, batchId: string): Promise<void> {
     this.cancelHold(batchId)
-    const run = this.deliver(workstream, batchId).catch((error) => console.error(error))
+    const run = this.deliver(thread, batchId).catch((error) => console.error(error))
     this.sends.add(run)
     void run.finally(() => this.sends.delete(run))
     return run
@@ -1159,37 +1160,37 @@ export class Hub<D extends DeskPort = DeskPort> {
   // Routes a batch once its hold is over. A subscribed listener gets it (see chooseListener); with
   // none, the owning session is woken directly when the fallback is on, else the batch waits for an
   // agent to subscribe. The wake prompt says where the batch went.
-  private async deliver(workstream: string, batchId: string): Promise<void> {
+  private async deliver(thread: string, batchId: string): Promise<void> {
     if (this.delivering.has(batchId)) return
     this.delivering.add(batchId)
     try {
-      await this.deliverOnce(workstream, batchId)
+      await this.deliverOnce(thread, batchId)
     } finally {
       this.delivering.delete(batchId)
     }
   }
 
-  private async deliverOnce(workstream: string, batchId: string): Promise<void> {
-    const batch = this.store.readBatches(workstream).find((b) => b.id === batchId)
+  private async deliverOnce(thread: string, batchId: string): Promise<void> {
+    const batch = this.store.readBatches(thread).find((b) => b.id === batchId)
     if (batch?.state !== "held" && batch?.state !== "undelivered") return
-    const writes = this.writes.get(workstream) ?? 0
-    const owner = await this.currentOwner(this.page(workstream))
-    const page = this.page(workstream)
+    const writes = this.writes.get(thread) ?? 0
+    const owner = await this.currentOwner(this.page(thread))
+    const page = this.page(thread)
     const listener = chooseListener(this.listenersOf(page.id), owner, this.freshHolder(page))
     if (listener !== undefined) {
       const sentAt = this.stamp().toISOString()
       const wake = { delivered: true, via: "event" as const }
       this.store.writeBatch({ ...batch, state: "sent", wake, listener, sentAt })
-      this.changed(workstream, { id: batchId, state: "sent" })
+      this.changed(thread, { id: batchId, state: "sent" })
       return
     }
     if (!this.wakeFallback) {
       const wake = { delivered: false, reason: NO_LISTENER }
       this.store.writeBatch({ ...batch, state: "undelivered", wake })
-      this.changed(workstream, { id: batchId, state: "undelivered" })
+      this.changed(thread, { id: batchId, state: "undelivered" })
       return
     }
-    const holder = this.freshHolder(this.page(workstream))
+    const holder = this.freshHolder(this.page(thread))
     const routes: { session: string; line: string }[] = []
     if (holder && holder !== owner) {
       routes.push({ session: holder, line: ROUTE_SUBAGENT })
@@ -1200,42 +1201,41 @@ export class Hub<D extends DeskPort = DeskPort> {
         line: routes.length > 0 ? ROUTE_FALLBACK : ROUTE_MAIN,
       })
     }
-    let wake: WakeResult = { delivered: false, reason: "this workstream has no owning session" }
+    let wake: WakeResult = { delivered: false, reason: "this thread has no owning session" }
     for (const route of routes) {
       const text = batch.nudge ? batch.prompt : withRoute(batch.prompt, route.line)
       wake = await this.wakeSafely(route.session, text)
       if (wake.delivered) break
     }
-    // The workstream may have been deleted while the wake was in flight; writing the batch now
+    // The thread may have been deleted while the wake was in flight; writing the batch now
     // would bring its directory back.
-    if (!this.store.listIds().includes(workstream)) return
+    if (!this.store.listIds().includes(thread)) return
     const state = wake.delivered ? "sent" : "undelivered"
     const sentAt = wake.delivered ? this.stamp().toISOString() : undefined
     const stored = wake.delivered ? { ...wake, via: "wake" as const } : wake
     this.store.writeBatch({ ...batch, state, wake: stored, ...(sentAt ? { sentAt } : {}) })
     // The agent may have written while the wake was in flight; that write acknowledges this send.
-    if (wake.delivered && (this.writes.get(workstream) ?? 0) !== writes)
-      this.acknowledge(workstream)
-    this.changed(workstream, { id: batchId, state })
+    if (wake.delivered && (this.writes.get(thread) ?? 0) !== writes) this.acknowledge(thread)
+    this.changed(thread, { id: batchId, state })
   }
 
-  // The sessions subscribed to a workstream's answers, in the order they subscribed. "" is a
+  // The sessions subscribed to a thread's answers, in the order they subscribed. "" is a
   // subscription that named none.
-  listenersOf(workstream: string): string[] {
+  listenersOf(thread: string): string[] {
     const sessions = [...this.listening.entries()]
       .map(([, l]) => l)
-      .filter((l) => l.workstream === workstream)
+      .filter((l) => l.thread === thread)
       .map((l) => l.session)
     return [...new Set(sessions)]
   }
 
-  // A subscription to a workstream's answers began. Batches that were waiting for a listener go to
+  // A subscription to a thread's answers began. Batches that were waiting for a listener go to
   // one now. `id` is the subscription's id, `session` the one it named (none: "").
-  async listen(id: string, workstream: string, session = ""): Promise<void> {
-    this.listening.set(id, { workstream, session })
-    this.changed(workstream)
-    for (const batch of this.store.readBatches(workstream)) {
-      if (batch.state === "undelivered" && !batch.nudge) await this.send(workstream, batch.id)
+  async listen(id: string, thread: string, session = ""): Promise<void> {
+    this.listening.set(id, { thread, session })
+    this.changed(thread)
+    for (const batch of this.store.readBatches(thread)) {
+      if (batch.state === "undelivered" && !batch.nudge) await this.send(thread, batch.id)
     }
   }
 
@@ -1245,37 +1245,37 @@ export class Hub<D extends DeskPort = DeskPort> {
     const gone = this.listening.get(id)
     if (!gone) return
     this.listening.delete(id)
-    if (this.listenersOf(gone.workstream).includes(gone.session)) return
-    if (!this.store.has(gone.workstream)) return
-    for (const batch of this.store.readBatches(gone.workstream)) {
+    if (this.listenersOf(gone.thread).includes(gone.session)) return
+    if (!this.store.has(gone.thread)) return
+    for (const batch of this.store.readBatches(gone.thread)) {
       if (batch.nudge || batch.state !== "sent" || batch.listener !== gone.session) continue
       if (batch.pickedAt) continue
       if (batch.ackedAt) continue
-      this.requeue(gone.workstream, batch)
-      await this.send(gone.workstream, batch.id)
+      this.requeue(gone.thread, batch)
+      await this.send(gone.thread, batch.id)
     }
-    this.changed(gone.workstream)
+    this.changed(gone.thread)
   }
 
-  // What the `answers` subscription of `session` on `workstream` is told after `cursor`. Batches
+  // What the `answers` subscription of `session` on `thread` is told after `cursor`. Batches
   // whose hold is over but which a timer has not routed yet are routed first.
   async answersAfter(
-    workstream: string,
+    thread: string,
     session: string,
     cursor: string | null,
     opts: { maxEvents?: number; maxAgeMs?: number } = {},
   ): Promise<AnswersRead> {
-    const page = this.page(workstream)
-    if (page.state === "finished") throw new HubError(`workstream "${workstream}" is finished`, 409)
+    const page = this.page(thread)
+    if (page.state === "finished") throw new HubError(`thread "${thread}" is finished`, 409)
     const due = this.holdCutoff()
-    for (const batch of this.store.readBatches(workstream)) {
+    for (const batch of this.store.readBatches(thread)) {
       if (batch.nudge) continue
       const ready =
         (batch.state === "held" && batch.holdUntil <= due) || batch.state === "undelivered"
-      if (ready && this.listenersOf(workstream).length > 0) await this.send(workstream, batch.id)
+      if (ready && this.listenersOf(thread).length > 0) await this.send(thread, batch.id)
     }
-    return readAnswers(this.store.readBatches(workstream), {
-      workstream,
+    return readAnswers(this.store.readBatches(thread), {
+      thread,
       listener: session,
       cursor,
       now: this.now(),
@@ -1283,31 +1283,29 @@ export class Hub<D extends DeskPort = DeskPort> {
     })
   }
 
-  // Ends every answers subscription of a finished workstream: the events layer is told to stop them.
-  listenerIds(workstream: string): string[] {
-    return [...this.listening.entries()]
-      .filter(([, l]) => l.workstream === workstream)
-      .map(([id]) => id)
+  // Ends every answers subscription of a finished thread: the events layer is told to stop them.
+  listenerIds(thread: string): string[] {
+    return [...this.listening.entries()].filter(([, l]) => l.thread === thread).map(([id]) => id)
   }
 
   // The agent read these batches with get_responses. A batch that had not been delivered counts as
   // delivered now: the agent has the answers.
-  private pickup(workstream: string, batchIds: Set<string>): void {
-    for (const batch of this.store.readBatches(workstream)) {
+  private pickup(thread: string, batchIds: Set<string>): void {
+    for (const batch of this.store.readBatches(thread)) {
       if (!batchIds.has(batch.id) || batch.pickedAt) continue
       if (batch.state === "held" || batch.state === "undone") continue
       const pickedAt = this.stamp().toISOString()
       if (batch.state === "undelivered") {
         const wake = { delivered: true, via: "pickup" as const }
         this.store.writeBatch({ ...batch, state: "sent", wake, sentAt: pickedAt, pickedAt })
-        this.changed(workstream, { id: batch.id, state: "sent" })
+        this.changed(thread, { id: batch.id, state: "sent" })
       } else {
         this.store.writeBatch({ ...batch, pickedAt })
       }
     }
   }
 
-  // The session holding a workstream while its lease is fresh; undefined once it has lapsed.
+  // The session holding a thread while its lease is fresh; undefined once it has lapsed.
   private freshHolder(page: Page): string | undefined {
     const holder = page.holder
     if (!holder || holder.until <= this.now().toISOString()) return undefined
@@ -1322,7 +1320,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  // Re-resolves the owner to its root and stores it. A workstream a subagent made before roots were
+  // Re-resolves the owner to its root and stores it. A thread a subagent made before roots were
   // tracked moves to the main chat the next time it is woken, or when the hub starts. Re-reads the
   // page first, so a write made while the lookup was in flight is not lost.
   private async currentOwner(page: Page): Promise<string | null> {
@@ -1376,7 +1374,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         409,
       )
     }
-    void this.send(batch.workstream, batchId)
+    void this.send(batch.thread, batchId)
   }
 
   getBatch(batchId: string): Batch | undefined {
@@ -1394,11 +1392,11 @@ export class Hub<D extends DeskPort = DeskPort> {
   // The responses the agent may read: a batch still in its hold is not visible, so an undo cannot
   // leave the agent with answers it was never meant to see. Reading records the pickup.
   // `pickup: false` reads without recording a pickup, so a cleanup read takes nothing from the agent.
-  responses(opts: { workstream?: string; since?: string; pickup?: boolean } = {}): {
+  responses(opts: { thread?: string; since?: string; pickup?: boolean } = {}): {
     responses: Response[]
     cursor: string | null
   } {
-    const ids = opts.workstream ? [this.page(opts.workstream).id] : this.store.listIds()
+    const ids = opts.thread ? [this.page(opts.thread).id] : this.store.listIds()
     const picked = new Map<string, Set<string>>()
     const found = ids
       .flatMap((id) => {
@@ -1416,14 +1414,14 @@ export class Hub<D extends DeskPort = DeskPort> {
       .filter((r) => !opts.since || r.id > opts.since)
       .sort((a, b) => a.id.localeCompare(b.id))
     for (const r of found) {
-      const set = picked.get(r.workstream) ?? new Set<string>()
+      const set = picked.get(r.thread) ?? new Set<string>()
       set.add(r.batch)
-      picked.set(r.workstream, set)
+      picked.set(r.thread, set)
     }
     if (opts.pickup !== false) {
-      for (const [workstream, batches] of picked) {
-        this.pickup(workstream, batches)
-        this.settleAnswered(workstream, new Set(found.map((r) => r.block)))
+      for (const [thread, batches] of picked) {
+        this.pickup(thread, batches)
+        this.settleAnswered(thread, new Set(found.map((r) => r.block)))
       }
     }
     const responses = found.map((r) =>
@@ -1435,9 +1433,9 @@ export class Hub<D extends DeskPort = DeskPort> {
   // Whether the block still holds the draft that was approved, or the approved text itself.
   private stillDraft(r: Response): boolean {
     // A block removed and added again is a new instance: earlier approvals are not its own.
-    const ref = this.page(r.workstream).blocks.find((block) => block.id === r.block)
+    const ref = this.page(r.thread).blocks.find((block) => block.id === r.block)
     if (!ref || r.at < (ref.since ?? "")) return false
-    const interactive = describeBlock(ref.id, this.readBlock(r.workstream, ref.id), {
+    const interactive = describeBlock(ref.id, this.readBlock(r.thread, ref.id), {
       internal: true,
     }).interactive
     return interactive?.type === "message" && covers(r, messageFingerprint(interactive))
@@ -1490,7 +1488,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         interactive,
         answers: matchingAnswers(responses.filter(isAnswer), block, interactive),
         responses,
-        openComments: threadsOf(ref, events).some((t) => t.status !== "resolved"),
+        openComments: commentsOf(ref, events).some((t) => t.status !== "resolved"),
       })
       // A response still in its Undo window leaves the question open.
       const pending = responses.some((r) => r.block === block && held.has(r.batch))
@@ -1544,7 +1542,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     return this.reminders.next(session, found, now)
   }
 
-  // Asks the agent of a stale workstream for an update. It is woken the way answers wake it: the
+  // Asks the agent of a stale thread for an update. It is woken the way answers wake it: the
   // subscribed listener hears an `answers` event of kind nudge, else the holder or owner session is
   // woken directly. A repeat with the same `clientId` returns the nudge already made; a second
   // nudge within the cooldown is refused (429). The result says what became of it.
@@ -1553,14 +1551,14 @@ export class Hub<D extends DeskPort = DeskPort> {
       if (!isBatchId(clientId)) throw new HubError(`"${clientId}" is not a nudge id (a ULID)`)
       const known = this.getBatch(clientId)
       if (known) {
-        if (known.workstream !== id || !known.nudge) {
+        if (known.thread !== id || !known.nudge) {
           throw new HubError(`"${clientId}" is not a nudge of ${id}`, 409)
         }
         return nudgeViewOf(known, this.nudgeCooldownMs, NO_LISTENER)
       }
     }
     const page = this.page(id)
-    if (page.state === "finished") throw new HubError(`workstream "${id}" is finished`, 409)
+    if (page.state === "finished") throw new HubError(`thread "${id}" is finished`, 409)
     if (this.nudging.has(id)) throw new HubError(`${id} is being nudged now; wait a moment`, 429)
     const last = this.nudgesFor(id).at(-1)
     const retryAt = last?.retryAt ? Date.parse(last.retryAt) : 0
@@ -1585,7 +1583,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     try {
       this.store.writeBatch({
         id: batchId,
-        workstream: id,
+        thread: id,
         seq,
         at: at.toISOString(),
         holdUntil: at.toISOString(),
@@ -1684,13 +1682,13 @@ export class Hub<D extends DeskPort = DeskPort> {
     })
   }
 
-  view(id: string): WorkstreamView {
+  view(id: string): ThreadView {
     const page = this.page(id)
     const stored = this.store.readEvents(id)
     // Only what still belongs to the page: responses and drafts on a removed block are archived.
     const events = liveEvents(this.placesOf(page), stored)
     return {
-      workstream: toWorkstream(page),
+      thread: toThread(page),
       turn: this.turnFor(page, events),
       blocks: page.blocks.map((ref) => this.blockView(page, ref, events)),
       events,
@@ -1714,7 +1712,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   async pageView(id: string): Promise<PageResponse> {
     this.refreshFiles(this.page(id))
     const view = this.view(id)
-    const { owner } = view.workstream
+    const { owner } = view.thread
     return { ...view, session: owner ? ((await this.desk.session?.(owner)) ?? null) : null }
   }
 
@@ -1747,7 +1745,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   protected page(id: string): Page {
-    if (!isWorkstreamId(id) || !this.store.has(id)) throw notFound(`workstream "${id}"`)
+    if (!isThreadId(id) || !this.store.has(id)) throw notFound(`thread "${id}"`)
     return this.store.readPage(id)
   }
 
@@ -1808,7 +1806,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   ): void {
     for (const listener of this.listeners)
       listener({
-        workstream: id,
+        thread: id,
         home,
         batch,
         ...(quiet ? { quiet } : {}),
@@ -1873,7 +1871,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  // Puts a prepared block at its place. Same content keeps the block's threads; new content marks
+  // Puts a prepared block at its place. Same content keeps the block's comments; new content marks
   // it changed, so its earlier comments show as outdated. A block put on the page again is a new
   // instance: its responses start from now.
   // Returns true when the block is new or its content changed (the viewer marks it).
@@ -1920,7 +1918,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         id: ref.id,
         kind: ref.kind,
         mdx: this.readBlock(page.id, ref.id),
-        comments: archivedThreads(ref, events),
+        comments: archivedComments(ref, events),
       })),
     }
     this.store.writeArchive(page.id, archive)
@@ -1949,15 +1947,15 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (isFileId(block)) {
       const ref = this.files?.refs(page.id).find((f) => f.id === block)
       if (!ref) return undefined
-      const threads = new Set(threadsOf(ref, events).map((t) => t.id))
-      return { interactive: null, steps: [], threads }
+      const comments = new Set(commentsOf(ref, events).map((t) => t.id))
+      return { interactive: null, steps: [], comments }
     }
     const mdx = this.store.readBlock(page.id, block)
     if (mdx === undefined) return undefined
     const { interactive, steps } = describeBlock(block, mdx, { internal: true })
     const ref = page.blocks.find((b) => b.id === block)
-    const threads = new Set(ref ? threadsOf(ref, events).map((t) => t.id) : [])
-    return { interactive, steps, threads }
+    const comments = new Set(ref ? commentsOf(ref, events).map((t) => t.id) : [])
+    return { interactive, steps, comments }
   }
 
   private blockView(page: Page, ref: BlockRef, events: HubEvent[]): BlockView {
@@ -2056,7 +2054,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const session = this.freshHolder(page) ?? (await this.currentOwner(page))
     if (!session) return
     const result = await this.wakeSafely(session, text)
-    if (!result.delivered) console.warn(`status-hub: ${page.id}: ${result.reason}`)
+    if (!result.delivered) console.warn(`threadwrangler: ${page.id}: ${result.reason}`)
   }
 
   // Needs you: one per unanswered Ask or ActionRequired, and one per unanswered question of a group.
@@ -2084,7 +2082,7 @@ type Prepared = {
 // What an agent writes besides blocks; the user's own resolve is not one of them.
 function isAgentWrite(e: HubEvent): boolean {
   if (e.type === "resolve") return e.by !== "user"
-  return e.type === "notification" || e.type === "state" || e.type === "thread-reply"
+  return e.type === "notification" || e.type === "state" || e.type === "comment-reply"
 }
 
 // Throws the limit's message as a 400 when there is one.
@@ -2092,7 +2090,7 @@ function limited(problem: string | null): void {
   if (problem) throw new HubError(problem)
 }
 
-// A workstream summary is one line within its limit. Empty clears it.
+// A thread summary is one line within its limit. Empty clears it.
 function summaryLimit(summary: string): void {
   limited(lengthProblem("summary", summary.trim(), LIMITS.summary, ADVICE.summary, true))
 }
@@ -2101,17 +2099,17 @@ function summaryOf(archive: Archive): ArchiveSummary {
   return { id: archive.id, at: archive.at, reason: archive.reason, blocks: archive.blocks.length }
 }
 
-function toWorkstream(page: Page): Workstream {
+function toThread(page: Page): Thread {
   const { blocks: _blocks, revision: _revision, kept: _kept, ...rest } = page
   return rest
 }
 
-function responseOf(workstream: string, batch: string, at: Date, item: CheckedItem): Response {
+function responseOf(thread: string, batch: string, at: Date, item: CheckedItem): Response {
   const base = {
     type: "response" as const,
     id: eventId(at),
     at: at.toISOString(),
-    workstream,
+    thread,
     batch,
     kind: item.kind,
   }
@@ -2139,7 +2137,7 @@ function responseOf(workstream: string, batch: string, at: Date, item: CheckedIt
       ...images,
       quote: item.quote,
       ...(item.anchor ? { anchor: item.anchor } : {}),
-      ...(item.thread ? { thread: item.thread } : {}),
+      ...(item.replyTo ? { replyTo: item.replyTo } : {}),
     }
   return {
     ...base,
@@ -2159,7 +2157,7 @@ function shortId(session: string): string {
 }
 
 // Where a batch went, said in the wake prompt so the session knows why it was woken.
-const ROUTE_SUBAGENT = "This batch was routed to the working subagent, which holds this workstream."
+const ROUTE_SUBAGENT = "This batch was routed to the working subagent, which holds this thread."
 const ROUTE_MAIN = "This batch was routed to the main chat: no active subagent."
 const ROUTE_FALLBACK =
   "This batch was routed to the main chat: the working subagent could not be woken."
@@ -2176,7 +2174,7 @@ function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string 
     `Threadwrangler: ${items.length} ${items.length === 1 ? "response" : "responses"} on "${page.title}" (${page.id}), batch ${batchId}.`,
     ...items.map((item, i) => `${i + 1}. ${item.line}`),
     ...(items.some((i) => "images" in i && i.images?.length)
-      ? [`Read a picture with get_asset(workstream "${page.id}", asset <name>).`]
+      ? [`Read a picture with get_asset(thread "${page.id}", asset <name>).`]
       : []),
     `Read the page with get_page("${page.id}"); earlier replies come from get_responses (batch ${batchId}).`,
   ]

@@ -1,7 +1,7 @@
 // The reminder a tool reply carries: pages of the calling session that hold answers it has not
 // followed up with a write. Capped hard, so it costs few tokens, and each page is named once.
-import type { Batch } from "@status-hub/contract"
-import { idleWords } from "@status-hub/contract"
+import type { Batch } from "@threadwrangler/contract"
+import { idleWords } from "@threadwrangler/contract"
 
 // An answered page is left alone this long before it counts as forgotten.
 export const UNUPDATED_MINUTES = 10

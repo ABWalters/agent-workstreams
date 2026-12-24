@@ -19,7 +19,7 @@ export function homeHref(): string {
 
 export function pageHref(id: string, query = ""): string {
   const session = panelSession()
-  const path = `/w/${encodeURIComponent(id)}`
+  const path = `/thread/${encodeURIComponent(id)}`
   if (session === null) return query ? `${path}?${query}` : path
   return `/panel${path}?${to(session)}${query ? `&${query}` : ""}`
 }

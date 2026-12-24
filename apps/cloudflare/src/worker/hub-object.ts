@@ -2,7 +2,7 @@
 // the data, MCP and the live stream live together. Only the Worker can reach it, and it has
 // checked the caller. An alarm ends holds and snoozes that a timer lost to eviction would have.
 import { DurableObject } from "cloudflare:workers"
-import { BatchError, type DeskPort, Hub, HubError } from "@status-hub/rules"
+import { BatchError, type DeskPort, Hub, HubError } from "@threadwrangler/rules"
 import { createHubMcp } from "../mcp/server.ts"
 import { sendBudget } from "../storage/send-budget.ts"
 import { sqliteListeners, sqliteStore } from "../storage/sqlite-store.ts"
@@ -13,7 +13,7 @@ import { changeStream } from "./stream.ts"
 
 export const PRINCIPAL_HEADER = "x-hub-principal"
 
-// There is no OpenCode server to start a workstream in, so the desk is empty.
+// There is no OpenCode server to start a thread in, so the desk is empty.
 const NO_DESK: DeskPort = {
   seen: () => {},
   check: (request) => {
@@ -44,8 +44,8 @@ export class HubObject extends DurableObject<Env> {
     prompts,
     card: readCard,
     readAsset: (ref) => this.store.readAsset(ref),
-    pageUrl: (id) => `${this.env.PUBLIC_ORIGIN}/w/${id}`,
-    heard: (workstream, session) => this.listeners.heard(workstream, session),
+    pageUrl: (id) => `${this.env.PUBLIC_ORIGIN}/thread/${id}`,
+    heard: (thread, session) => this.listeners.heard(thread, session),
   })
 
   override async fetch(request: Request): Promise<Response> {

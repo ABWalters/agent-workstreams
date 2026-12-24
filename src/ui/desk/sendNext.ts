@@ -1,5 +1,5 @@
 // The web's keys for "send and open next" (the core's send-next.ts): ⌘↵ or Ctrl+↵ on a page.
-import { createSendNext } from "@status-hub/core"
+import { createSendNext } from "@threadwrangler/core"
 import { onCleanup, onMount } from "solid-js"
 import { covered } from "./keys.ts"
 import { goTo, leaving } from "./route.ts"

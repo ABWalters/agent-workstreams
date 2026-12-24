@@ -2,6 +2,7 @@
 // storage comes in through ports.ts.
 export * from "./answers.ts"
 export * from "./api.ts"
+export * from "./comment-rules.ts"
 export * from "./errors.ts"
 export * from "./file-policy.ts"
 export * from "./hub/assets.ts"
@@ -21,4 +22,3 @@ export * from "./hub/tidy.ts"
 export * from "./hub/upkeep.ts"
 export * from "./routing.ts"
 export * from "./surface.ts"
-export * from "./threads.ts"

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { BatchError } from "@status-hub/rules"
+import { BatchError } from "@threadwrangler/rules"
 import { submitSeen, tempHub } from "./support.ts"
 
 let cleanup: () => void = () => {}
@@ -10,7 +10,7 @@ const ask = `<Ask question="Which path?">
   <Option id="b">Do B</Option>
 </Ask>`
 
-describe("hub: workstreams, blocks and responses", () => {
+describe("hub: threads, blocks and responses", () => {
   test("an answer is recorded and wakes the owning session with its text", async () => {
     const fixture = tempHub()
     cleanup = fixture.cleanup
@@ -26,7 +26,7 @@ describe("hub: workstreams, blocks and responses", () => {
     expect(woken).toHaveLength(1)
     expect(woken[0]?.session).toBe("ses_owner")
     expect(woken[0]?.text).toContain('Answer to "Which path?"')
-    expect(hub.responses({ workstream: "lint-rollout" }).responses).toMatchObject([
+    expect(hub.responses({ thread: "lint-rollout" }).responses).toMatchObject([
       { batch: batch.id, kind: "answer", block: "decision", choice: ["b"] },
     ])
     expect(hub.getBatch(batch.id)).toMatchObject({ state: "sent", wake: { delivered: true } })
@@ -47,7 +47,7 @@ describe("hub: workstreams, blocks and responses", () => {
       delivered: false,
       reason: "no healthy local OpenCode server",
     })
-    expect(fixture.hub.responses({ workstream: "offline" }).responses).toHaveLength(1)
+    expect(fixture.hub.responses({ thread: "offline" }).responses).toHaveLength(1)
   })
 
   test("get_responses returns only what is newer than the cursor", async () => {
@@ -58,12 +58,12 @@ describe("hub: workstreams, blocks and responses", () => {
     hub.putBlock("cursor", "x", "Some text.")
     submitSeen(hub, "cursor", [{ kind: "comment", block: "x", text: "one" }])
     await hub.flushHeld()
-    const first = hub.responses({ workstream: "cursor" }).responses[0]
+    const first = hub.responses({ thread: "cursor" }).responses[0]
     submitSeen(hub, "cursor", [{ kind: "reply", text: "two" }])
     await hub.flushHeld()
-    const second = hub.responses({ workstream: "cursor" }).responses[1]
+    const second = hub.responses({ thread: "cursor" }).responses[1]
 
-    const later = hub.responses({ workstream: "cursor", since: first?.id })
+    const later = hub.responses({ thread: "cursor", since: first?.id })
     expect(later.responses.map((r) => r.id)).toEqual([second?.id])
     expect(later.cursor).toBe(second?.id)
   })
@@ -83,7 +83,7 @@ describe("hub: workstreams, blocks and responses", () => {
     expect(hub.getPage("order").blocks.map((b) => b.id)).toEqual(["decision", "progress"])
   })
 
-  test("finish_workstream renders the Finished block at the end and sets the state", () => {
+  test("finish_thread renders the Finished block at the end and sets the state", () => {
     const fixture = tempHub()
     cleanup = fixture.cleanup
     const { hub } = fixture

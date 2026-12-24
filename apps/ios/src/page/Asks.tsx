@@ -1,6 +1,6 @@
 // An Asks group: one card that shows one numbered question at a time, with a step for each.
-import type { BlockView, Interactive } from "@status-hub/contract"
-import { answerKey } from "@status-hub/contract"
+import type { BlockView, Interactive } from "@threadwrangler/contract"
+import { answerKey } from "@threadwrangler/contract"
 import {
   answerView,
   nextOpen,
@@ -9,7 +9,7 @@ import {
   type StepState,
   stepLabel,
   stepState,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { useEffect, useRef, useState } from "react"
 import { Pressable, View } from "react-native"
 import { Button, Icon, T } from "../ui/kit.tsx"

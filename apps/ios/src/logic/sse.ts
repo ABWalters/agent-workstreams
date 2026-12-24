@@ -1,6 +1,6 @@
 // The hub's event stream over a fetch that streams, shaped like the EventSource the core expects.
 // It reconnects by itself, and gives up on a connection that has gone silent (the hub pings).
-import type { StreamLike } from "@status-hub/core"
+import type { StreamLike } from "@threadwrangler/core"
 
 export type Chunks = {
   ok: boolean

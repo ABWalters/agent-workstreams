@@ -1,15 +1,15 @@
 // One file as the hub has it, read again when the page is, and marked read when the reader leaves.
-import type { FileDetail } from "@status-hub/contract"
+import type { FileDetail } from "@threadwrangler/contract"
 import { createEffect, createResource, on, onCleanup } from "solid-js"
 
-const base = (workstream: string, file: string) =>
-  `/api/workstreams/${encodeURIComponent(workstream)}/files/${encodeURIComponent(file)}`
+const base = (thread: string, file: string) =>
+  `/api/threads/${encodeURIComponent(thread)}/files/${encodeURIComponent(file)}`
 
-export const rawUrl = (workstream: string, file: string, version: number) =>
-  `${base(workstream, file)}/raw?v=${version}`
+export const rawUrl = (thread: string, file: string, version: number) =>
+  `${base(thread, file)}/raw?v=${version}`
 
 export function createFileDetail(
-  workstream: string,
+  thread: string,
   file: () => string,
   // Changes when the page is read again.
   stamp: () => unknown,
@@ -20,7 +20,7 @@ export function createFileDetail(
     async ([id], { value }): Promise<FileDetail | null> => {
       const same = value?.file.id === id ? value : null
       try {
-        const res = await fetch(base(workstream, id))
+        const res = await fetch(base(thread, id))
         if (!res.ok) return same
         const next = (await res.json()) as FileDetail
         // Keeping the object keeps an open popover and the fold state as they are.
@@ -37,7 +37,7 @@ export function createFileDetail(
     const was = seen
     seen = null
     if (!was?.unread) return
-    void fetch(`${base(workstream, was.id)}/read`, {
+    void fetch(`${base(thread, was.id)}/read`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ version: was.version }),

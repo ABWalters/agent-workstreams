@@ -1,7 +1,7 @@
 // The root session of a caller: the session with no parent, found by walking parentID up through
-// the local OpenCode server. A workstream is owned by its root, so answers reach the main chat even
+// the local OpenCode server. A thread is owned by its root, so answers reach the main chat even
 // when a subagent made it. Parents never change, so each lookup is cached.
-import type { RootOf, SessionInfo, SessionInfoOf } from "@status-hub/rules"
+import type { RootOf, SessionInfo, SessionInfoOf } from "@threadwrangler/rules"
 import { type OpenCodeClient, openCodeClient } from "./wake.ts"
 
 export type { RootOf, SessionInfo, SessionInfoOf }

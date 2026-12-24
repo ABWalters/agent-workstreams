@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import type { BatchItem } from "@status-hub/contract"
-import { sentLines } from "@status-hub/core"
-import { REMINDER_CHARS, reminderText, UNUPDATED_MINUTES } from "@status-hub/rules"
+import type { BatchItem } from "@threadwrangler/contract"
+import { sentLines } from "@threadwrangler/core"
+import { REMINDER_CHARS, reminderText, UNUPDATED_MINUTES } from "@threadwrangler/rules"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
 import { submitSeen, tempHub } from "./support.ts"
@@ -26,7 +26,7 @@ async function send(items: BatchItem[]) {
   submitSeen(fixture.hub, "page", items)
   await new Promise((done) => setTimeout(done, 5))
 }
-const read = () => fixture.hub.responses({ workstream: "page" }).responses
+const read = () => fixture.hub.responses({ thread: "page" }).responses
 const source = (id = "q") => fixture.hub.getPage("page").blocks.find((b) => b.id === id)?.mdx ?? ""
 const answer = (more: Partial<BatchItem> = {}) =>
   ({ kind: "answer", block: "q", choice: ["a"], ...more }) as BatchItem
@@ -35,7 +35,7 @@ describe("settling answered questions", () => {
   test("a clear answer becomes a Decision once read, and the history stays", async () => {
     fixture.hub.putBlock("page", "q", ASK)
     await send([answer()])
-    fixture.hub.responses({ workstream: "page", pickup: false })
+    fixture.hub.responses({ thread: "page", pickup: false })
     expect(source()).toContain("<Ask")
 
     expect(read()).toHaveLength(1)
@@ -62,7 +62,7 @@ describe("settling answered questions", () => {
     await send([answer({ question: "one" })])
     const holding = new Hub(new Store(fixture.root), fixture.wake, { holdMs: 60_000 })
     const held = submitSeen(holding, "page", [answer({ question: "two" })])
-    expect(holding.responses({ workstream: "page" }).responses).toHaveLength(1)
+    expect(holding.responses({ thread: "page" }).responses).toHaveLength(1)
     expect(source()).toContain("<Asks")
     holding.undoBatch(held.id)
     expect(source()).toContain("<Asks")

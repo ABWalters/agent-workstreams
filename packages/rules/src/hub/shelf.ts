@@ -1,7 +1,7 @@
-// Putting a workstream away: the user's Snooze (until a time or the agent's reply; a new question
+// Putting a thread away: the user's Snooze (until a time or the agent's reply; a new question
 // ends either) and Archive (until restored, or until the agent writes). Both only change the page record.
 // The Hub calls the hooks `agentWrote`, `replied` and `newQuestions`; the viewer calls `act`.
-import { UNTIL_REPLY } from "@status-hub/contract"
+import { UNTIL_REPLY } from "@threadwrangler/contract"
 import { HubError, notFound } from "../errors.ts"
 import type { HubStore, Page } from "./ports.ts"
 
@@ -27,7 +27,7 @@ export type ShelfDeps = {
 }
 
 export class Shelf {
-  // What each workstream was before the user's last action, for Undo.
+  // What each thread was before the user's last action, for Undo.
   private readonly before = new Map<string, Before>()
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>()
 
@@ -40,7 +40,7 @@ export class Shelf {
       try {
         this.arm(id)
       } catch (error) {
-        console.error(`status-hub: could not start ${id}: ${(error as Error).message}`)
+        console.error(`threadwrangler: could not start ${id}: ${(error as Error).message}`)
       }
     }
   }
@@ -52,7 +52,7 @@ export class Shelf {
 
   // One action of the user's, from the viewer.
   act(id: string, action: string, until?: unknown): void {
-    if (!this.deps.store.has(id)) throw notFound(`workstream "${id}"`)
+    if (!this.deps.store.has(id)) throw notFound(`thread "${id}"`)
     const page = this.deps.store.readPage(id)
     if (action === "undo") {
       this.undo(page)
@@ -84,7 +84,7 @@ export class Shelf {
     this.save(page)
   }
 
-  // The agent wrote to the page: an archived workstream comes back, and one the user kept may be
+  // The agent wrote to the page: an archived thread comes back, and one the user kept may be
   // tidied again. Changes `page`; the caller writes it. True when something changed.
   agentWrote(page: Page): boolean {
     const kept = page.kept === true
@@ -165,7 +165,7 @@ export class Shelf {
     this.deps.changed(page.id, true)
   }
 
-  // A deleted workstream takes its timer and its Undo with it.
+  // A deleted thread takes its timer and its Undo with it.
   forget(id: string): void {
     this.disarm(id)
     this.before.delete(id)
@@ -176,7 +176,7 @@ export class Shelf {
     this.timers.delete(id)
   }
 
-  // Does what is due for one workstream, and sets a timer for what is not.
+  // Does what is due for one thread, and sets a timer for what is not.
   private arm(id: string): void {
     this.disarm(id)
     if (!this.deps.store.has(id)) return
@@ -212,13 +212,13 @@ const beforeOf = ({ snoozed, archived, back, kept }: Page): Before => ({
   kept,
 })
 
-// The message asks for silence: any reply written on the page would bring the workstream back.
+// The message asks for silence: any reply written on the page would bring the thread back.
 export function archivedNotice(page: Pick<Page, "id" | "title">, open: number): string {
   const left =
     open === 0 ? "" : ` ${open} ${open === 1 ? "question was" : "questions were"} left unanswered.`
   return [
-    `Threadwrangler: the user archived "${page.title}" (workstream ${page.id}).${left}`,
-    "Stop work on it. Do not write to this workstream to confirm: any write returns it to the",
+    `Threadwrangler: the user archived "${page.title}" (thread ${page.id}).${left}`,
+    "Stop work on it. Do not write to this thread to confirm: any write returns it to the",
     "user's Home. Write again only if something needs the user.",
   ].join(" ")
 }

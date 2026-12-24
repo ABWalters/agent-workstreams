@@ -1,5 +1,5 @@
 // The running text of a paragraph, heading or cell: nested text, so it wraps as one.
-import { pageNode, type TreeNode } from "@status-hub/contract"
+import { pageNode, type TreeNode } from "@threadwrangler/contract"
 import type { ReactNode } from "react"
 import { StyleSheet } from "react-native"
 import { useTextSpan } from "../ui/SelectableText.tsx"

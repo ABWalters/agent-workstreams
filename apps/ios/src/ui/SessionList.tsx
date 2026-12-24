@@ -1,6 +1,6 @@
 // The To picker: search, the recent sessions, then every session by project (the core arranges them).
-import type { KnownSession } from "@status-hub/contract"
-import { agoText, arrange, selectable } from "@status-hub/core"
+import type { KnownSession } from "@threadwrangler/contract"
+import { agoText, arrange, selectable } from "@threadwrangler/core"
 import { useState } from "react"
 import { Pressable, StyleSheet, TextInput, View } from "react-native"
 import { T } from "./kit.tsx"
@@ -47,7 +47,7 @@ export function SessionList({ sessions, onPick }: Props) {
       {view.groups.length === 0 && (
         <T style={styles.meta}>
           {sessions.length === 0
-            ? "The hub has not met a session yet. Ask an agent to open a workstream first."
+            ? "The hub has not met a session yet. Ask an agent to open a thread first."
             : "No session matches."}
         </T>
       )}

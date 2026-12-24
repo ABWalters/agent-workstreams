@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { displayStatus } from "@status-hub/contract"
+import { displayStatus } from "@threadwrangler/contract"
 import { submitSeen, tempHub } from "./support.ts"
 
 let cleanup: () => void = () => {}
@@ -10,10 +10,10 @@ const ask = `<Ask question="Which path?">
   <Option id="b">Do B</Option>
 </Ask>`
 
-// The one status a workstream shows: the stored state read against whose turn it is.
+// The one status a thread shows: the stored state read against whose turn it is.
 function shown(hub: ReturnType<typeof tempHub>["hub"], id: string) {
   const view = hub.view(id)
-  return displayStatus(view.workstream.state, view.turn)
+  return displayStatus(view.thread.state, view.turn)
 }
 
 describe("the display status", () => {
@@ -26,7 +26,7 @@ describe("the display status", () => {
     submitSeen(f.hub, "disp-a", [{ kind: "comment", block: "decision", text: "Why?" }])
     await f.hub.flushHeld()
 
-    expect(f.hub.view("disp-a").workstream.state).toBe("waiting")
+    expect(f.hub.view("disp-a").thread.state).toBe("waiting")
     expect(shown(f.hub, "disp-a").label).toBe("With agent")
     expect(f.hub.list()[0]?.needsYou).toBe(0)
   })

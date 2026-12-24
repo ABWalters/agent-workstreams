@@ -1,6 +1,6 @@
-// What may be attached to a workstream, for both hubs: which paths, which types, how big, and
+// What may be attached to a thread, for both hubs: which paths, which types, how big, and
 // which content looks like a secret. The hubs have no say in loosening it.
-import type { FileFormat } from "@status-hub/contract"
+import type { FileFormat } from "@threadwrangler/contract"
 
 export const FILE_LIMIT = 1024 * 1024
 export const MAX_FILES = 30

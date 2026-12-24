@@ -3,7 +3,13 @@
 // and version, so a changed question gets a mark, and it saves the place in sessionStorage so a
 // live re-render or a reload keeps it.
 
-import { nextOpen, openingSelection, reselect, type StepState, stepState } from "@status-hub/core"
+import {
+  nextOpen,
+  openingSelection,
+  reselect,
+  type StepState,
+  stepState,
+} from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, untrack } from "solid-js"
 
 // A changed question: its wording before the change, and whether the user had a pick on it then.
@@ -21,9 +27,9 @@ export type SelectionInput = {
 }
 
 // The DOM event an edge-tab jump sends to a question: `{ block, question }`. The group selects it.
-export const ASK_SELECT = "status-hub:ask-select"
+export const ASK_SELECT = "threadwrangler:ask-select"
 
-const storageKey = (block: string) => `status-hub:asks:${block}`
+const storageKey = (block: string) => `threadwrangler:asks:${block}`
 
 function load(block: string): Partial<Saved> {
   try {

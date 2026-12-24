@@ -1,18 +1,18 @@
 // The web page's change marks: the core's store as signals, with what is on screen marked read.
-import type { PageChanges } from "@status-hub/contract"
-import { createChanges as createStore, type Mark } from "@status-hub/core"
+import type { PageChanges } from "@threadwrangler/contract"
+import { createChanges as createStore, type Mark } from "@threadwrangler/core"
 import { type Accessor, createComputed, createSignal, onCleanup } from "solid-js"
 import { postReads } from "./api.ts"
 import { watchReading } from "./reading.ts"
 
-export { BADGE_MS, FADE_MS, type Mark } from "@status-hub/core"
+export { BADGE_MS, FADE_MS, type Mark } from "@threadwrangler/core"
 
 export function createChanges(
-  workstream: string,
+  thread: string,
   server: Accessor<PageChanges | undefined>,
   covered: () => boolean,
 ) {
-  const core = createStore((request) => postReads(workstream, request))
+  const core = createStore((request) => postReads(thread, request))
   const [snapshot, setSnapshot] = createSignal(core.getSnapshot())
   onCleanup(core.subscribe(() => setSnapshot(core.getSnapshot())))
   createComputed(() => core.server(server()))

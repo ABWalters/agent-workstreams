@@ -1,8 +1,8 @@
-// Whose turn a workstream is: the user's (needs you) or the agent's (with agent). Derived from the
+// Whose turn a thread is: the user's (needs you) or the agent's (with agent). Derived from the
 // record, never set by the agent. Sending a batch hands the turn to the agent, even while Asks stay
 // open. It comes back to the user only when the agent writes something that needs them: an open
 // Ask, a wait or block state, or a batch whose wake failed.
-import type { Batch, BlockRef, HubEvent, Turn } from "@status-hub/contract"
+import type { Batch, BlockRef, HubEvent, Turn } from "@threadwrangler/contract"
 
 export function turnOf(pending: BlockRef[], events: HubEvent[], batches: Batch[]): Turn {
   // A held send counts too: the user has sent it, and Undo takes the record away.

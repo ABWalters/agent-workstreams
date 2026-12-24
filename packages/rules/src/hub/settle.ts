@@ -3,9 +3,9 @@
 // reply in the same send and no unresolved comment on the block. A group settles only when every
 // question in it is clear. A skip is clear: it reads "Skipped". Anything else stays for the agent. Pure: the hub stores the result.
 
-import type { Interactive, Response } from "@status-hub/contract"
-import { LIMITS } from "@status-hub/pages/limits"
-import { parseMdx } from "@status-hub/pages/parse"
+import type { Interactive, Response } from "@threadwrangler/contract"
+import { LIMITS } from "@threadwrangler/pages/limits"
+import { parseMdx } from "@threadwrangler/pages/parse"
 
 type Node = {
   type: string
@@ -26,7 +26,7 @@ export type SettleInput = {
   interactive: Interactive | null
   // The answers and done ticks that match the block as it is now, oldest first.
   answers: Response[]
-  // Every response of the workstream, to find replies sent with an answer.
+  // Every response of the thread, to find replies sent with an answer.
   responses: Response[]
   openComments: boolean
 }

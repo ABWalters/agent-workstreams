@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { writeFileSync } from "node:fs"
-import { LIMITS } from "@status-hub/pages/limits"
+import { LIMITS } from "@threadwrangler/pages/limits"
 import { tempHub } from "./support.ts"
 
 let fixture: ReturnType<typeof tempHub>

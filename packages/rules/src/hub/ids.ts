@@ -1,4 +1,4 @@
-import { isBlockId, isWorkstreamId } from "@status-hub/contract"
+import { isBlockId, isThreadId } from "@threadwrangler/contract"
 
 // Sortable ids: a base-36 timestamp then a counter, so later events sort after earlier ones and a
 // response cursor is just the last id seen.
@@ -18,7 +18,7 @@ export function slugify(title: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 48)
     .replace(/-+$/, "")
-  return slug || "workstream"
+  return slug || "thread"
 }
 
-export { isBlockId, isWorkstreamId }
+export { isBlockId, isThreadId }

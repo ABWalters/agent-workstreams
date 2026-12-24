@@ -1,5 +1,5 @@
 // The page side of a wide screen with nothing open: the headline, the latest notes, what is back soon.
-import { clock, type HomeSnapshot, sayTime } from "@status-hub/core"
+import { clock, type HomeSnapshot, sayTime } from "@threadwrangler/core"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { Dot, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
@@ -41,17 +41,15 @@ export function Overview({ state, onOpen }: { state: HomeSnapshot; onOpen: (id: 
       )}
       {state.snoozed.map((e) => (
         <Pressable
-          key={e.workstream.id}
+          key={e.thread.id}
           accessibilityRole="button"
-          onPress={() => onOpen(e.workstream.id)}
+          onPress={() => onOpen(e.thread.id)}
           style={styles.row}
         >
           <T style={styles.meta}>
-            {e.workstream.snoozed?.until
-              ? sayTime(new Date(e.workstream.snoozed.until))
-              : "On reply"}
+            {e.thread.snoozed?.until ? sayTime(new Date(e.thread.snoozed.until)) : "On reply"}
           </T>
-          <T style={styles.grow}>{e.workstream.title}</T>
+          <T style={styles.grow}>{e.thread.title}</T>
         </Pressable>
       ))}
     </ScrollView>

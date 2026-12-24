@@ -71,7 +71,7 @@ describe("needs-you throttle", () => {
     ask("Two")
     ask("Three")
     await push.settled()
-    expect(bodies()).toEqual(["A workstream needs you"])
+    expect(bodies()).toEqual(["A thread needs you"])
     push.close()
     push = start()
     later(29)
@@ -81,7 +81,7 @@ describe("needs-you throttle", () => {
     later(1)
     push.tick()
     await push.settled()
-    expect(bodies()[1]).toBe("2 workstreams need you")
+    expect(bodies()[1]).toBe("2 threads need you")
   })
 
   test("waits until the app has not been used for 5 minutes", async () => {
@@ -98,7 +98,7 @@ describe("needs-you throttle", () => {
     later(1)
     push.tick()
     await push.settled()
-    expect(bodies()).toEqual(["A workstream needs you"])
+    expect(bodies()).toEqual(["A thread needs you"])
   })
 
   test("discarding quiet-time news does not discard what comes after quiet", async () => {
@@ -112,6 +112,6 @@ describe("needs-you throttle", () => {
     later(2)
     ask("After")
     await push.settled()
-    expect(bodies()).toEqual(["A workstream needs you"])
+    expect(bodies()).toEqual(["A thread needs you"])
   })
 })

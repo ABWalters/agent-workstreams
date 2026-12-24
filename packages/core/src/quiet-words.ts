@@ -1,5 +1,5 @@
 // How the quiet rules are put into words, the same in the app and the web.
-import type { QuietRules, QuietWindow, Settings } from "@status-hub/contract"
+import type { QuietRules, QuietWindow, Settings } from "@threadwrangler/contract"
 import { quietState, wallAt } from "./quiet.ts"
 
 export const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -114,7 +114,7 @@ export function pauseTimes(now: Date): { label: string; at: Date }[] {
 
 // The message of the one push sent when quiet ends; null when nothing is left to say.
 export function summaryText(needs: number, finished: number): string | null {
-  const count = (n: number) => `${n} workstream${n === 1 ? "" : "s"}`
+  const count = (n: number) => `${n} thread${n === 1 ? "" : "s"}`
   if (needs > 0 && finished > 0) {
     return `${count(needs)} need${needs === 1 ? "s" : ""} you, ${finished} finished`
   }

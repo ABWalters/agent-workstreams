@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
-import type { SentSend } from "@status-hub/contract"
+import type { SentSend } from "@threadwrangler/contract"
 import type { JSX } from "solid-js"
 import { installDom } from "../testing/dom.ts"
 
@@ -33,7 +33,7 @@ function mount(view: () => JSX.Element) {
 }
 
 describe("the next prompt", () => {
-  test("names the next workstream, its count and first question as a clear action", () => {
+  test("names the next thread, its count and first question as a clear action", () => {
     mount(() => (
       <NextPrompt
         next={{ id: "billing", title: "Billing", needs: 2, question: "Which plan?" }}
@@ -41,7 +41,7 @@ describe("the next prompt", () => {
       />
     ))
     const action = container.querySelector<HTMLAnchorElement>("a")
-    expect(action?.getAttribute("href")).toBe("/w/billing")
+    expect(action?.getAttribute("href")).toBe("/thread/billing")
     expect(container.textContent).toContain("Next: Billing")
     expect(container.textContent).toContain("Which plan?")
     expect(container.textContent).not.toContain("All clear")
@@ -54,7 +54,7 @@ describe("the next prompt", () => {
     expect(home?.textContent).toContain("Back to Home")
   })
 
-  test("shows nothing when another workstream is clear but this page still has open items", () => {
+  test("shows nothing when another thread is clear but this page still has open items", () => {
     mount(() => <NextPrompt next={null} pageClear={false} />)
     expect(container.textContent?.trim()).toBe("")
   })
@@ -83,6 +83,6 @@ describe("the next prompt", () => {
         onEdit={() => {}}
       />
     ))
-    expect(container.querySelector('a[href^="/w/"]')).toBeNull()
+    expect(container.querySelector('a[href^="/thread/"]')).toBeNull()
   })
 })

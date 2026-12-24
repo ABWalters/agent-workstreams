@@ -1,12 +1,12 @@
-// The comments at one place: a count that opens them, then the threads, the pending comments and a
+// The comments at one place: a count that opens them, then the comments, the pending comments and a
 // way to add one more.
-import { partKey } from "@status-hub/contract"
+import { partKey } from "@threadwrangler/contract"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
+import { CommentEntry, PendingComment } from "./CommentEntry.tsx"
 import { usePage } from "./context.ts"
 import { useNotes } from "./notes-context.ts"
-import { PendingComment, ThreadCard } from "./Thread.tsx"
 import { type } from "./text.ts"
 
 // `at` is the piece's key, or null for the block itself; `anchor` is what a new comment there gets.
@@ -15,14 +15,14 @@ export function Notes({ at, anchor }: { at: string | null; anchor?: string }) {
   const { page, snapshot } = usePage()
   if (!notes) return null
   const { block, layout, readOnly } = notes
-  const threads = layout.threadsAt(at)
+  const comments = layout.commentsAt(at)
   const fresh = layout.freshAt(at)
-  const total = threads.length + fresh.length
+  const total = comments.length + fresh.length
   if (total === 0) return null
-  const waiting = fresh.length + threads.flatMap(layout.repliesTo).length
+  const waiting = fresh.length + comments.flatMap(layout.repliesTo).length
   const here = snapshot.drafts.compose ?? snapshot.open
   const open = here?.block === block.id && layout.placeOf(here) === at
-  const quiet = waiting === 0 && threads.every((t) => t.status === "resolved")
+  const quiet = waiting === 0 && comments.every((t) => t.status === "resolved")
   const lead = [...notes.parts.values()].find((p) => partKey(p.anchor) === at && at)?.lead
   const editing = snapshot.drafts.compose?.editing
   return (
@@ -42,14 +42,14 @@ export function Notes({ at, anchor }: { at: string | null; anchor?: string }) {
       </Pressable>
       {open && (
         <View style={styles.discussion}>
-          {[...threads]
+          {[...comments]
             .sort((a, b) => Number(a.status === "resolved") - Number(b.status === "resolved"))
-            .map((thread) => (
-              <ThreadCard
-                key={thread.id}
+            .map((comment) => (
+              <CommentEntry
+                key={comment.id}
                 block={block}
-                thread={thread}
-                replies={layout.repliesTo(thread).filter((c) => c.id !== editing)}
+                comment={comment}
+                replies={layout.repliesTo(comment).filter((c) => c.id !== editing)}
                 readOnly={readOnly}
               />
             ))}

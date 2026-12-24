@@ -1,9 +1,9 @@
-// A "start a workstream" request as Home shows it, and what the user can do with it.
-import type { RequestView } from "@status-hub/contract"
+// A "start a thread" request as Home shows it, and what the user can do with it.
+import type { RequestView } from "@threadwrangler/contract"
 import type { Notices } from "./notices.ts"
 import type { TransportPort } from "./transport.ts"
 
-// After this long with no workstream the card says the session may be busy.
+// After this long with no thread the card says the session may be busy.
 export const STILL_WAITING_MS = 15 * 60 * 1000
 
 export function requestModel(r: RequestView, now: number) {
@@ -20,12 +20,12 @@ export function requestModel(r: RequestView, now: number) {
         ]
       : stale
         ? ["Still waiting.", `${r.toTitle} may be busy.`]
-        : ["Sent.", `Waiting for ${r.toTitle} to start the workstream.`]
+        : ["Sent.", `Waiting for ${r.toTitle} to start the thread.`]
   return { gone, stale, fact, context }
 }
 
 // Whether Home draws a request's card. A message that went through ("Sent") draws nothing: the
-// snackbar confirms it, and the workstream takes the card's place once the agent creates it. A
+// snackbar confirms it, and the thread takes the card's place once the agent creates it. A
 // message that failed, or has waited too long, stays visible so the user can act on it.
 export function showsRequestCard(r: RequestView, now: number): boolean {
   if (r.unsent || r.state === "undelivered") return true
