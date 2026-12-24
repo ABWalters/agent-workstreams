@@ -144,7 +144,14 @@ export function Message({ block }: { block: BlockView }) {
             {...field}
           />
           <View style={card.actions}>
-            <Button quiet label="Cancel" onPress={() => setRejecting(false)} />
+            <Button
+              quiet
+              label="Cancel"
+              onPress={() => {
+                page.setTyping(false)
+                setRejecting(false)
+              }}
+            />
             <Button
               label={note.trim() ? "Reject with note" : "Reject"}
               onPress={() => decide("reject", { note })}
