@@ -113,6 +113,8 @@ function Body({ block, ask, question }: { block: BlockView; ask: AskSpec; questi
         )
       })}
       <Pressable
+        // With the field open, a screen reader reaches the field itself.
+        accessible={!other}
         accessibilityRole={role}
         accessibilityState={{ checked: other, disabled: view.locked }}
         disabled={view.locked || other}
