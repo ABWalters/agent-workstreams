@@ -33,6 +33,7 @@ import {
   type Stopped,
   storedAnswerKey,
   type Thread,
+  type ThreadAnswer,
   type ThreadStatus,
   type TreeNode,
   type Turn,
@@ -746,6 +747,57 @@ export class Hub {
     this.changed(id)
   }
 
+  // The agent answers inside one comment thread.
+  replyToThread(id: string, thread: string, text: string): ThreadAnswer {
+    const page = this.page(id)
+    const words = text.trim()
+    if (!words) throw new HubError("a reply needs text")
+    limited(lengthProblem("reply", words, THREAD_REPLY_CHARS, "Keep it short.", true))
+    const block = this.threadBlock(page, thread)
+    const at = this.stamp()
+    const reply: ThreadAnswer = {
+      type: "thread-reply",
+      id: eventId(at),
+      at: at.toISOString(),
+      block,
+      thread,
+      text: words,
+    }
+    const woke = this.shelf.replied(page)
+    if (woke) this.store.writePage(page)
+    this.store.appendEvent(id, reply)
+    this.wroteAgent(id)
+    this.changed(id, undefined, undefined, true, false, woke)
+    return reply
+  }
+
+  // The user resolves or reopens one thread. Nothing is sent: the agent sees it when it reads.
+  setThreadResolved(id: string, thread: string, resolved: boolean): Resolution {
+    const page = this.page(id)
+    const block = this.threadBlock(page, thread)
+    const at = this.stamp()
+    const resolution: Resolution = {
+      type: "resolve",
+      id: eventId(at),
+      at: at.toISOString(),
+      block,
+      thread,
+      ...(resolved ? {} : { reopen: true }),
+      by: "user",
+    }
+    this.store.appendEvent(id, resolution)
+    this.changed(id)
+    return resolution
+  }
+
+  // The block a thread is on.
+  private threadBlock(page: Page, thread: string): string {
+    const events = liveEvents(page.blocks, this.store.readEvents(page.id))
+    const ref = page.blocks.find((b) => threadsOf(b, events).some((t) => t.id === thread))
+    if (!ref) throw notFound(`comment thread "${thread}" in ${page.id}`)
+    return ref.id
+  }
+
   // Marks the comment threads on one block (or every block) resolved. Comments made later stay open.
   resolveComments(id: string, block?: string): Resolution {
     const page = this.page(id)
@@ -913,7 +965,7 @@ export class Hub {
     const events = liveEvents(page.blocks, this.store.readEvents(id))
     const checked = checkBatch(
       rawItems,
-      (block) => this.shapeOf(id, block),
+      (block) => this.shapeOf(page, block, events),
       answerKeys(events),
       leftKeys(events),
     )
@@ -1074,7 +1126,7 @@ export class Hub {
       page.updatedAt,
       ...this.store
         .readEvents(id)
-        .filter((e) => e.type === "notification" || e.type === "state" || e.type === "resolve")
+        .filter((e) => isAgentWrite(e))
         .map((e) => e.at),
     ].map((at) => Date.parse(at))
     for (const batch of this.store.readBatches(id)) {
@@ -1352,7 +1404,9 @@ export class Hub {
     // A block removed and added again is a new instance: earlier approvals are not its own.
     const ref = this.page(r.workstream).blocks.find((block) => block.id === r.block)
     if (!ref || r.at < (ref.since ?? "")) return false
-    const interactive = this.shapeOf(r.workstream, ref.id)?.interactive
+    const interactive = describeBlock(ref.id, this.readBlock(r.workstream, ref.id), {
+      internal: true,
+    }).interactive
     return interactive?.type === "message" && covers(r, messageFingerprint(interactive))
   }
 
@@ -1555,12 +1609,7 @@ export class Hub {
 
   // The agent's newest write to a page: a block, a state change, a note or a resolution.
   private lastAgentWrite(page: Page, events: HubEvent[]): string {
-    return [
-      page.updatedAt,
-      ...events
-        .filter((e) => e.type === "notification" || e.type === "state" || e.type === "resolve")
-        .map((e) => e.at),
-    ]
+    return [page.updatedAt, ...events.filter((e) => isAgentWrite(e)).map((e) => e.at)]
       .sort()
       .at(-1) as string
   }
@@ -1868,11 +1917,13 @@ export class Hub {
   }
 
   // The block's interactive part and steps; undefined when the page has no such block.
-  private shapeOf(id: string, block: string): BlockShape | undefined {
-    const mdx = this.store.readBlock(id, block)
+  private shapeOf(page: Page, block: string, events: HubEvent[]): BlockShape | undefined {
+    const mdx = this.store.readBlock(page.id, block)
     if (mdx === undefined) return undefined
     const { interactive, steps } = describeBlock(block, mdx, { internal: true })
-    return { interactive, steps }
+    const ref = page.blocks.find((b) => b.id === block)
+    const threads = new Set(ref ? threadsOf(ref, events).map((t) => t.id) : [])
+    return { interactive, steps, threads }
   }
 
   private blockView(page: Page, ref: BlockRef, events: HubEvent[]): BlockView {
@@ -1991,6 +2042,14 @@ type Prepared = {
   warnings: string[]
 }
 
+// What an agent writes besides blocks; the user's own resolve is not one of them.
+function isAgentWrite(e: HubEvent): boolean {
+  if (e.type === "resolve") return e.by !== "user"
+  return e.type === "notification" || e.type === "state" || e.type === "thread-reply"
+}
+
+const THREAD_REPLY_CHARS = 2000
+
 // Throws the limit's message as a 400 when there is one.
 function limited(problem: string | null): void {
   if (problem) throw new HubError(problem)
@@ -2042,6 +2101,7 @@ function responseOf(workstream: string, batch: string, at: Date, item: CheckedIt
       ...images,
       quote: item.quote,
       ...(item.anchor ? { anchor: item.anchor } : {}),
+      ...(item.thread ? { thread: item.thread } : {}),
     }
   return {
     ...base,

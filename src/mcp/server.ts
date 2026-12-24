@@ -245,6 +245,24 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   )
 
   server.registerTool(
+    "reply_to_comment",
+    {
+      description:
+        "Answer the user inside one comment thread, where they will read it under the block. `thread` is the id of the thread's first comment: the `id` of the comment in get_responses, or its `thread` when the comment is itself a reply. Then resolve_comments once it is addressed.",
+      inputSchema: z.object({
+        workstream: Id,
+        thread: z.string().describe("The id of the thread's first comment."),
+        text: z.string().describe("Plain text, up to 2000 characters."),
+      }),
+    },
+    async ({ workstream, thread, text }, ctx) => {
+      lease(ctx, workstream)
+      hub.replyToThread(workstream, thread, text)
+      return textResult(`Replied in ${thread} in ${workstream}.${hint(workstream)}`)
+    },
+  )
+
+  server.registerTool(
     "resolve_comments",
     {
       description:

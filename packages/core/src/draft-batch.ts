@@ -88,6 +88,7 @@ export function batchItems(s: Stored): BatchItem[] {
       block: c.block,
       ...(c.quote ? { quote: c.quote } : {}),
       ...(c.anchor ? { anchor: c.anchor } : {}),
+      ...(c.thread ? { thread: c.thread } : {}),
       ...(c.text ? { text: c.text } : {}),
       ...(c.images?.length ? { images: c.images } : {}),
     })

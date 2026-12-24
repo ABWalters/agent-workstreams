@@ -12,6 +12,8 @@ import {
   type Response,
   storedAnswerKey,
   type Thread,
+  type ThreadAnswer,
+  type ThreadMessage,
   type ThreadStatus,
   type TreeNode,
 } from "@status-hub/contract"
@@ -114,27 +116,52 @@ export function instanceComments(ref: BlockRef, events: HubEvent[]): Response[] 
   )
 }
 
-// A thread is resolved once a resolve covers it; otherwise outdated when its block changed after it.
+// A thread is its first comment and what was said after it. It is resolved while the newest resolve
+// that covers it stands: a reopen, or a reply of the user's after it, opens it again. Otherwise it
+// is outdated when its block changed after everything said in it.
 export function threadsOf(ref: BlockRef, events: HubEvent[]): Thread[] {
   const resolves = events.filter(
     (e): e is Resolution => e.type === "resolve" && (e.block === null || e.block === ref.id),
   )
-  return instanceComments(ref, events).map((c) => {
-    const status: ThreadStatus = resolves.some((r) => r.id > c.id)
-      ? "resolved"
-      : ref.changed && c.at < ref.changed
-        ? "outdated"
-        : "current"
-    return {
-      id: c.id,
-      at: c.at,
-      text: c.text ?? "",
-      ...(c.images?.length ? { images: c.images } : {}),
-      ...(c.quote ? { quote: c.quote } : {}),
-      ...(c.anchor ? { anchor: c.anchor } : {}),
-      status,
-    }
-  })
+  const comments = instanceComments(ref, events)
+  const answers = events.filter(
+    (e): e is ThreadAnswer => e.type === "thread-reply" && e.block === ref.id,
+  )
+  return comments
+    .filter((c) => !c.thread)
+    .map((c) => {
+      const replies: ThreadMessage[] = [
+        ...comments.filter((r) => r.thread === c.id).map((r) => messageOf(r, "user")),
+        ...answers.filter((r) => r.thread === c.id).map((r) => messageOf(r, "agent")),
+      ].sort((a, b) => a.id.localeCompare(b.id))
+      const said = replies.filter((r) => r.by === "user").at(-1)?.id ?? c.id
+      const resolve = resolves.filter((r) => r.id > c.id && (!r.thread || r.thread === c.id)).at(-1)
+      const resolved = resolve !== undefined && !resolve.reopen && resolve.id > said
+      const last = replies.at(-1)?.at ?? c.at
+      const status: ThreadStatus = resolved
+        ? "resolved"
+        : ref.changed && last < ref.changed
+          ? "outdated"
+          : "current"
+      return {
+        id: c.id,
+        at: c.at,
+        text: c.text ?? "",
+        ...(c.images?.length ? { images: c.images } : {}),
+        ...(c.quote ? { quote: c.quote } : {}),
+        ...(c.anchor ? { anchor: c.anchor } : {}),
+        ...(replies.length ? { replies } : {}),
+        status,
+      }
+    })
+}
+
+function messageOf(
+  from: { id: string; at: string; text?: string; images?: string[] },
+  by: ThreadMessage["by"],
+): ThreadMessage {
+  const images = from.images?.length ? { images: from.images } : {}
+  return { id: from.id, at: from.at, by, text: from.text ?? "", ...images }
 }
 
 // Progress notes, newest first. Events are appended in order, so reversing keeps time order.
