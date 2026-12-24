@@ -22,7 +22,6 @@ export function PageBody({ snapshot, onPlace }: Props) {
   const [open, setOpen] = useState(false)
   const newest = sends.at(-1)?.id
   // A new send folds the page again; a jump opens it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new send
   useEffect(() => setOpen(false), [newest])
   useEffect(() => {
     if (jump) setOpen(true)

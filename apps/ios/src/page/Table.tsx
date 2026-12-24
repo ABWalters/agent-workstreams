@@ -28,10 +28,8 @@ export function Table({ node }: { node: TreeNode }) {
     <ScrollView horizontal showsHorizontalScrollIndicator style={styles.table}>
       <View>
         {rows.map((row, r) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is what it is
           <View key={r} style={styles.row}>
             {(row.children ?? []).map((cell, c) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a cell's place is what it is
               <View key={c} style={[styles.cell, { width: widths[c] ?? MIN }]}>
                 <T
                   selectable
