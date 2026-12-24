@@ -62,6 +62,13 @@ export function createEvents(
     inputSchema: Arguments,
     payloadSchema: Payload,
     check: async (ctx, args, cursor) => {
+      // A hub may drop a listener that went quiet. The SDK still holds the subscription and does
+      // not call onSubscribe again, so asking again puts the listener back.
+      if (!hub.listenerIds(args.workstream).includes(ctx.subscriptionId)) {
+        await asEventsError(() =>
+          hub.listen(ctx.subscriptionId, args.workstream, args.session ?? ""),
+        )
+      }
       const read = await asEventsError(() =>
         hub.answersAfter(args.workstream, args.session ?? "", cursor, {
           maxEvents: ctx.maxEvents,

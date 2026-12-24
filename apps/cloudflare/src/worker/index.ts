@@ -1,6 +1,5 @@
 // Wiring only: builds the adapters from the environment and picks one per path.
 import { waitUntil } from "cloudflare:workers"
-import type { HubPort } from "@status-hub/rules"
 import { type Auth, createAuth, isOwnerEmail } from "../auth/auth.ts"
 import { cloudflareSender } from "../auth/cloudflare-sender.ts"
 import { devSender } from "../auth/dev-sender.ts"
@@ -46,7 +45,8 @@ const ROUTES_SERVED: [RegExp, string[], number][] = [
   [/^\/api\/auth\//, ["GET", "POST"], 16 * 1024],
   [/^\/\.well-known\//, ["GET"], 0],
   [/^\/mcp$/, ["GET", "POST", "DELETE"], 1024 * 1024],
-  [/^\/api\//, ["GET", "POST"], 64 * 1024],
+  [/^\/api\//, ["GET", "POST", "DELETE"], 64 * 1024],
+  [/^\/events$/, ["GET"], 0],
   // The viewer's pages, and its files (public code; the hashed ones may be cached).
   [/^\/(login|consent|w\/[a-z0-9-]{1,48})?$/, ["GET"], 0],
   [/^\/(assets|icons)\//, ["GET"], 0],
@@ -86,6 +86,12 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path.startsWith("/api/auth/") || path.startsWith("/.well-known/")) {
     return serveAuth(auth, request, sendGuard(env, stub))
   }
+  // A request the Worker has checked, handed to the Durable Object.
+  const toHub = (checked: Request, principal: string) => {
+    const forwarded = new Request(checked)
+    forwarded.headers.set(PRINCIPAL_HEADER, principal)
+    return stub.fetch(forwarded)
+  }
   if (path === "/mcp") {
     // A browser page on another origin cannot drive MCP.
     const origin = request.headers.get("origin")
@@ -93,20 +99,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     return withAgent(auth, env, async (authorized, principal, endsAt) => {
       const forwarded = new Request(authorized)
       forwarded.headers.delete("authorization")
-      forwarded.headers.set(PRINCIPAL_HEADER, principal)
-      return endStreamAt(await stub.fetch(forwarded), endsAt)
+      return endStreamAt(await toHub(forwarded, principal), endsAt)
     })(request)
   }
+  if (path === "/events") {
+    if (!(await sessionOwner(auth, env, request))) return new Response("Sign in", { status: 401 })
+    const forwarded = new Request(request)
+    forwarded.headers.delete("cookie")
+    return toHub(forwarded, "owner")
+  }
   if (path.startsWith("/api/")) {
-    const hub: HubPort = {
-      list: async () => stub.list(),
-      home: async () => stub.home() as never,
-      // The block tree is plain JSON; the RPC types cannot follow its recursion.
-      view: async (workstream) => stub.view(workstream) as never,
-      create: async (body, owner) => stub.create(body, owner),
-      reply: async (workstream, body) => stub.reply(workstream, body),
-    }
     const owner = (incoming: Request) => sessionOwner(auth, env, incoming)
+    const hub = (checked: Request) => toHub(checked, "owner")
     return createApi({ hub, owner, origin: env.PUBLIC_ORIGIN }).fetch(request)
   }
   if (path === "/login") {

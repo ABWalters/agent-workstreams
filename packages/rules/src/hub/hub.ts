@@ -1311,6 +1311,32 @@ export class Hub<D extends DeskPort = DeskPort> {
     return page.owner
   }
 
+  // When the next hold or snooze ends, for a runtime whose timers can be lost (an alarm).
+  nextDue(): number | undefined {
+    const due = this.store.listIds().flatMap((id) => {
+      const page = this.store.readPage(id)
+      const shelf = page.archived?.tell ?? page.snoozed?.until
+      const held = this.store.readBatches(id).filter((b) => b.state === "held" && !b.nudge)
+      return [
+        ...(shelf ? [Date.parse(shelf)] : []),
+        ...held.map((b) => Date.parse(b.holdUntil) + this.graceMs),
+      ]
+    })
+    return due.length ? Math.min(...due) : undefined
+  }
+
+  // Does what is due: ends holds and snoozes. Safe to run any number of times.
+  async runDue(): Promise<void> {
+    this.shelf.start()
+    const cutoff = this.holdCutoff()
+    for (const id of this.store.listIds()) {
+      for (const batch of this.store.readBatches(id)) {
+        if (batch.nudge || batch.state !== "held" || batch.holdUntil > cutoff) continue
+        await this.send(id, batch.id)
+      }
+    }
+  }
+
   // Sends an undelivered batch again, now. Its items stay on the page. A batch already sent is
   // left as it is, so a repeated retry gets the same result.
   retry(batchId: string): void {

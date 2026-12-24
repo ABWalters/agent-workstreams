@@ -17,7 +17,7 @@ mode gives it storage, a waker and a transport.
 ## Phase 1: answer and follow along (stacked PRs on #35)
 
 - [x] 1. Move the hub rules to `packages/rules` behind `HubStore`. No behaviour change.
-- [ ] 2. Run that hub on the Durable Object: answers, comments, hold and undo, retry, read marks,
+- [x] 2. Run that hub on the Durable Object: answers, comments, hold and undo, retry, read marks,
       snooze, archive and nudge through a shared viewer API; live updates on `/events`.
 - [ ] 3. Every agent tool through the shared MCP server, and the `answers` event over it.
 

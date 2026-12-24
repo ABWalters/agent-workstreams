@@ -14,7 +14,7 @@ export const MAX_HTML_BYTES = 1024 * 1024
 export const ASSET_NAME = /^[a-f0-9]{12}\.(png|jpe?g|gif|webp|svg|html|diff)$/
 
 // Keeps checked bytes and answers with their asset name.
-export type Save = (bytes: Buffer, ext: string) => string
+export type Save = (bytes: Buffer, ext: string, name: string) => string
 
 // A picture uploaded through put_asset: base64 bytes and the file name, which gives the type. The
 // name is never used as a path, so only its extension matters.
@@ -41,7 +41,7 @@ export function storeUpload(save: Save, name: string, base64: string): string {
 export function storeHtml(save: Save, body: string): string {
   const bytes = Buffer.from(body, "utf8")
   if (bytes.length > MAX_HTML_BYTES) throw new HubError("Html is over 1 MB")
-  return save(bytes, ".html")
+  return save(bytes, ".html", assetName(bytes, ".html"))
 }
 
 // Checks the bytes against an image type and stores them. An SVG is stored canonical.
@@ -50,7 +50,8 @@ export function storeImage(save: Save, label: string, bytes: Buffer, ext: string
     if (!matchesType(ext, bytes)) throw new HubError(`"${label}" is not a real SVG file`)
     const canonical = canonicalSvg(bytes.toString("utf8"))
     if ("problem" in canonical) throw new HubError(`image "${label}": ${canonical.problem}`)
-    return save(Buffer.from(canonical.svg, "utf8"), ext)
+    const svg = Buffer.from(canonical.svg, "utf8")
+    return save(svg, ext, assetName(svg, ext))
   }
   return checkedStore(save, label, bytes, ext)
 }
@@ -59,7 +60,7 @@ export function checkedStore(save: Save, label: string, bytes: Buffer, ext: stri
   if (!matchesType(ext, bytes)) {
     throw new HubError(`"${label}" is not a real ${ext.slice(1).toUpperCase()} file`)
   }
-  return save(bytes, ext)
+  return save(bytes, ext, assetName(bytes, ext))
 }
 
 // Does the content look like the type its extension names? Raster types are checked by their

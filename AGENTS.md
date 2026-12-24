@@ -33,10 +33,10 @@ make an import pass: move the code, or add a port in `packages/rules/src/ports.t
 2. `packages/rules/src/hub/hub.ts`: add the rule (`undoBatch`: only while held). A new way to
    store something goes in `hub/ports.ts` first.
 3. `apps/cloudflare/src/storage/sqlite-store.ts`: only if a port changed.
-4. `packages/rules/src/ports.ts` `HubPort`, `worker/hub-object.ts` and `worker/index.ts`: expose it
-   across the Durable Object, returning a `Result`.
-5. `apps/cloudflare/src/http/app.ts`: parse, call the port, reply with `send<"…">`, so the
-   contract types the response.
+4. `packages/rules/src/api.ts`: for a route both modes serve, parse, call the hub and type the
+   reply with `satisfies HubApi["…"]["response"]`, so the contract checks it.
+5. A route only one mode has stays in its adapter: `src/http/app.ts`, or
+   `apps/cloudflare/src/worker/serve-api.ts` behind the guard in `src/http/app.ts`.
 6. `apps/cloudflare/test/`: drive it through `exports.default.fetch` as the owner, and as nobody.
 
 Clients call it with `hubClient` from the contract.
