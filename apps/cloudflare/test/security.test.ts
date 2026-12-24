@@ -153,3 +153,16 @@ test("an event stream ends when its token does", async () => {
   })
   expect(await endStreamAt(open, Date.now() + 50).text()).toBe("")
 })
+
+test("anonymous requests get no page and no data from the viewer's routes", async () => {
+  for (const path of ["/", "/w/anything"]) {
+    const page = await browser()(path)
+    expect([page.status, page.headers.get("location")]).toEqual([302, `${ORIGIN}/login`])
+    expect(page.headers.get("x-content-type-options")).toBe("nosniff")
+  }
+  for (const path of ["/api/home", "/api/workstreams", "/api/workstreams/anything"]) {
+    const data = await browser()(path)
+    expect(data.status).toBe(401)
+    expect(data.headers.get("cache-control")).toBe("no-store")
+  }
+})

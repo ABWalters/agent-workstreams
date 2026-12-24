@@ -39,6 +39,10 @@ export class HubObject extends DurableObject<Env> {
     return this.run(() => this.hub.list())
   }
 
+  home() {
+    return this.run(() => this.pages.home())
+  }
+
   view(workstream: string) {
     return this.run(() => this.pages.view(workstream))
   }

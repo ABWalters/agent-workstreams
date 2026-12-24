@@ -1,8 +1,9 @@
 // The HTTP API both ends agree on: the paths, what each takes and returns, and a small typed
 // client. Types only plus string building, so this stays free of dependencies.
-import type { BatchItem, Workstream, WorkstreamView } from "./types.ts"
+import type { BatchItem, HomeResponse, Workstream, WorkstreamView } from "./types.ts"
 
 export const ROUTES = {
+  home: "/api/home",
   workstreams: "/api/workstreams",
   workstream: "/api/workstreams/:id",
   batches: "/api/w/:workstream/batches",
@@ -14,6 +15,7 @@ export type BatchReceipt = { batch: string; holdUntil: string }
 export type ErrorBody = { error: string }
 
 export type HubApi = {
+  "GET /api/home": { params: never; body: never; response: HomeResponse }
   "GET /api/workstreams/:id": { params: { id: string }; body: never; response: WorkstreamView }
   "GET /api/workstreams": { params: never; body: never; response: Workstream[] }
   "POST /api/workstreams": { params: never; body: CreateWorkstreamBody; response: Workstream }

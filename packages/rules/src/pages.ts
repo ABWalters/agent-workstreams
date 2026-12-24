@@ -1,17 +1,50 @@
 // A workstream's page over a storage port: agents write blocks, the owner reads the view. The
 // block rules are @status-hub/pages; this decides what a whole write does to a page.
-import type { Turn, Workstream, WorkstreamView } from "@status-hub/contract"
+import type {
+  Batch,
+  HomeResponse,
+  Interactive,
+  SentSend,
+  Turn,
+  Workstream,
+  WorkstreamView,
+} from "@status-hub/contract"
 import { pageProblem, pageSize } from "@status-hub/pages/limits"
 import { BlockError } from "@status-hub/pages/mdx"
 import { turnOf } from "@status-hub/pages/turn"
 import { blockView, pendingOf } from "@status-hub/pages/view"
 import { checkBlock, nextRef, WriteRefused } from "@status-hub/pages/write"
 import { HubError, notFound } from "./errors.ts"
-import type { PageStore, StoredBlock } from "./ports.ts"
+import type { AnswerStore, PageStore, StoredBlock } from "./ports.ts"
+
+const questionOf = (i: Interactive): string =>
+  i.type === "ask" ? i.question : i.type === "action" ? i.label : (i.asks[0]?.question ?? i.title)
+
+// What the viewer's Sent card shows. Here a send is acknowledged once the agent has read it. There
+// is no Undo yet, so a held send is shown as sent.
+function sendsOf(batches: Batch[]): SentSend[] {
+  const live = batches.filter((b) => b.state !== "undone").sort((a, b) => a.seq - b.seq)
+  const newestRead = live.filter((b) => b.pickedAt).at(-1)
+  return live
+    .filter((b) => !b.pickedAt || b.id === newestRead?.id)
+    .map((b) => ({
+      id: b.id,
+      at: b.at,
+      state: b.state === "held" ? "sent" : b.state,
+      holdUntil: null,
+      sentAt: b.sentAt ?? null,
+      ackedAt: b.pickedAt ?? null,
+      noListener: b.state === "undelivered",
+      items: b.responses,
+    }))
+}
 
 export type PagesService = ReturnType<typeof createPagesService>
 
-export function createPagesService(store: PageStore, now: () => Date = () => new Date()) {
+export function createPagesService(
+  store: PageStore & Pick<AnswerStore, "workstreams">,
+  now: () => Date = () => new Date(),
+) {
   const get = (id: string): Workstream => {
     const found = store.workstream(id)
     if (!found) throw notFound(`workstream "${id}"`)
@@ -82,6 +115,27 @@ export function createPagesService(store: PageStore, now: () => Date = () => new
       return prepared.map(({ id: block, kind }) => ({ id: block, kind }))
     },
 
+    // Home's payload. What this hub does not keep yet is empty.
+    home(): HomeResponse {
+      const home = store.workstreams().map((workstream) => {
+        const { turn, blocks } = this.view(workstream.id)
+        const open = blocks.filter((b) => pendingOf(b.id, b.interactive, new Set()) > 0)
+        const first = open[0]?.interactive
+        return {
+          workstream,
+          turn,
+          needsYou: open.reduce((n, b) => n + pendingOf(b.id, b.interactive, new Set()), 0),
+          latestNote: null,
+          question: first ? questionOf(first) : null,
+          changes: { opened: false, fresh: 0, updated: 0 },
+          sent: null,
+          stale: null,
+          nudge: null,
+        }
+      })
+      return { home, away: [], sessions: [], requests: [] }
+    },
+
     view(id: string): WorkstreamView {
       const workstream = get(id)
       const batches = store.batches(id)
@@ -102,7 +156,7 @@ export function createPagesService(store: PageStore, now: () => Date = () => new
         changes: { opened: false, entries: [] },
         archives: [],
         undelivered: batches.filter((b) => b.state === "undelivered").map((b) => b.id),
-        sends: [],
+        sends: sendsOf(batches),
         holder: null,
         stale: null,
         stopped: null,

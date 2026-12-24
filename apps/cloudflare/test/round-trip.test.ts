@@ -1,7 +1,7 @@
 // The whole path for real: email code, a Claude Code client sign-in, then the "you answered" event.
 // Its own file, because the client's open poll would keep the object from being evicted.
 import { expect, test } from "vitest"
-import { agentToken, mcpClient, post } from "./support.ts"
+import { agentToken, browser, mcpClient, post } from "./support.ts"
 
 const reply = (text: string) => ({ items: [{ kind: "reply" as const, text }] })
 
@@ -20,8 +20,18 @@ test("a signed-in agent hears that the owner answered, then reads the answer", {
     arguments: { workstream: "billing" },
     delivery: "poll",
   })
+  // The owner gets the shared viewer; anyone else is sent to sign in.
+  const viewer = await owner("/w/billing")
+  expect(await viewer.text()).toContain('<div id="app">')
+  expect(viewer.headers.get("content-security-policy")).toContain("script-src 'self'")
+  expect((await browser()("/w/billing")).status).toBe(302)
+  const listed = (await (await owner("/api/home")).json()) as { home: { workstream: object }[] }
+  expect(listed.home).toMatchObject([{ workstream: { id: "billing" } }])
   const sent = await owner("/api/w/billing/batches", post(reply("ship it")))
   expect(sent.status).toBe(201)
+  // The viewer's Sent card has something to show at once.
+  const view = (await (await owner("/api/workstreams/billing")).json()) as { sends: object[] }
+  expect(view.sends).toMatchObject([{ items: [{ text: "ship it" }], holdUntil: null }])
 
   const event = await subscription[Symbol.asyncIterator]().next()
   expect(event.value?.data).toEqual({ workstream: "billing", batch: 1, count: 1 })

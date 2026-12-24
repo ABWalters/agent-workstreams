@@ -9,9 +9,10 @@ import { type SendGuard, serveAuth } from "../auth/surface.ts"
 import { passedTurnstile, TURNSTILE_ACTION, TURNSTILE_HEADER } from "../auth/turnstile.ts"
 import { createApi } from "../http/app.ts"
 import { capBody, endStreamAt, secured } from "../http/limits.ts"
-import { consentPage, loginPage, replyPage } from "../ui/pages.ts"
+import { consentPage, loginPage } from "../ui/pages.ts"
 import type { Env } from "./env.ts"
 import { type HubObject, PRINCIPAL_HEADER } from "./hub-object.ts"
+import { isFile, isPage, viewerPage } from "./viewer.ts"
 
 export { HubObject } from "./hub-object.ts"
 
@@ -46,13 +47,16 @@ const ROUTES_SERVED: [RegExp, string[], number][] = [
   [/^\/\.well-known\//, ["GET"], 0],
   [/^\/mcp$/, ["GET", "POST", "DELETE"], 1024 * 1024],
   [/^\/api\//, ["GET", "POST"], 64 * 1024],
-  [/^\/(login|consent|w\/[a-z0-9-]{1,48})$/, ["GET"], 0],
+  // The viewer's pages, and its files (public code; the hashed ones may be cached).
+  [/^\/(login|consent|w\/[a-z0-9-]{1,48})?$/, ["GET"], 0],
+  [/^\/(assets|icons)\//, ["GET"], 0],
+  [/^\/(manifest\.webmanifest|sw\.js|offline\.html)$/, ["GET"], 0],
 ]
 
 export default {
   async fetch(request, env): Promise<Response> {
     const path = new URL(request.url).pathname
-    const cacheable = path.startsWith("/.well-known/") || path === "/api/auth/jwks"
+    const cacheable = /^\/(\.well-known|assets|icons)\//.test(path) || path === "/api/auth/jwks"
     return secured(await admit(request, env, path), cacheable)
   },
 } satisfies ExportedHandler<Env>
@@ -96,6 +100,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path.startsWith("/api/")) {
     const hub: HubPort = {
       list: async () => stub.list(),
+      home: async () => stub.home() as never,
       // The block tree is plain JSON; the RPC types cannot follow its recursion.
       view: async (workstream) => stub.view(workstream) as never,
       create: async (body, owner) => stub.create(body, owner),
@@ -109,9 +114,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     return loginPage({ siteKey, action: TURNSTILE_ACTION, header: TURNSTILE_HEADER })
   }
   if (path === "/consent") return consentPage(url.searchParams)
-  const workstream = /^\/w\/([a-z0-9-]{1,48})$/.exec(path)?.[1]
-  if (workstream) {
-    if (await sessionOwner(auth, env, request)) return replyPage(workstream)
+  if (isFile(path)) return env.ASSETS.fetch(request)
+  if (isPage(path)) {
+    if (await sessionOwner(auth, env, request)) return viewerPage(env.ASSETS, env.PUBLIC_ORIGIN)
     return Response.redirect(`${env.PUBLIC_ORIGIN}/login`, 302)
   }
   return new Response("Not found", { status: 404 })

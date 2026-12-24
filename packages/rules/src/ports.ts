@@ -3,6 +3,7 @@ import type {
   BatchReceipt,
   BlockRef,
   CreateWorkstreamBody,
+  HomeResponse,
   ReplyBatchBody,
   Workstream,
   WorkstreamView,
@@ -39,6 +40,7 @@ export type Result<T> =
 // What an HTTP adapter calls. Asynchronous, because the hub may live in another isolate.
 export type HubPort = {
   view(workstream: string): Promise<Result<WorkstreamView>>
+  home(): Promise<Result<HomeResponse>>
   list(): Promise<Result<Workstream[]>>
   create(body: CreateWorkstreamBody, owner: string | null): Promise<Result<Workstream>>
   reply(workstream: string, body: ReplyBatchBody): Promise<Result<BatchReceipt>>

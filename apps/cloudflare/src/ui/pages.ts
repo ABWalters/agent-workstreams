@@ -1,6 +1,5 @@
-// The hosted mode's three small pages: sign in, approve an agent, and reply. No build step and no
-// framework yet; the full viewer is not ported.
-import { ROUTES } from "@status-hub/contract"
+// The hosted mode's two sign-in pages: enter the code, and approve an agent. Everything after
+// that is the shared viewer (worker/viewer.ts).
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
@@ -73,16 +72,3 @@ export function consentPage(query: URLSearchParams): Response {
 })`,
   )
 }
-
-export const replyPage = (workstream: string) =>
-  page(
-    "Reply",
-    `<p>Workstream <code>${escapeHtml(workstream)}</code></p>
-<form id="reply"><textarea name="text" rows="4" required></textarea><br><button>Send</button></form>`,
-    `onSubmit("reply", async (form) => {
-  await post(${JSON.stringify(ROUTES.batches)}.replace(":workstream", location.pathname.split("/").at(-1)), {
-    items: [{ kind: "reply", text: form.get("text") }],
-  })
-  note("Sent.")
-})`,
-  )
