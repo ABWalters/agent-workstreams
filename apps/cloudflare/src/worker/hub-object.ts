@@ -7,6 +7,7 @@ import { createHubMcp } from "../mcp/server.ts"
 import { sendBudget } from "../storage/send-budget.ts"
 import { sqliteListeners, sqliteStore } from "../storage/sqlite-store.ts"
 import type { Env } from "./env.ts"
+import { prompts, readCard } from "./mcp-files.ts"
 import { serveApi } from "./serve-api.ts"
 import { changeStream } from "./stream.ts"
 
@@ -40,6 +41,9 @@ export class HubObject extends DurableObject<Env> {
   )
   private readonly sends = sendBudget(this.ctx.storage.sql)
   private readonly mcp = createHubMcp(this.hub, {
+    prompts,
+    card: readCard,
+    readAsset: (ref) => this.store.readAsset(ref),
     pageUrl: (id) => `${this.env.PUBLIC_ORIGIN}/w/${id}`,
     heard: (workstream, session) => this.listeners.heard(workstream, session),
   })

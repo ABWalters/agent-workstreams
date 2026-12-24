@@ -211,10 +211,12 @@ export function sqliteListeners(sql: SqlStorage) {
     book,
     heard(workstream: string, session: string) {
       sql.exec(
-        "UPDATE listeners SET seen_at = ? WHERE workstream = ? AND session = ?",
+        // A stream asks every second; do not write a row that often.
+        "UPDATE listeners SET seen_at = ? WHERE workstream = ? AND session = ? AND seen_at < ?",
         Date.now(),
         workstream,
         session,
+        Date.now() - LISTENER_TTL_MS / 6,
       )
     },
     lapsed: () =>

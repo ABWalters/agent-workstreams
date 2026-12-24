@@ -1,17 +1,21 @@
 // The put_asset tool: uploads one picture to a workstream, for an agent that cannot give the hub a
 // file path (the hub may run on another machine). The reply names the stored asset for <Image asset=>.
-import { readFileSync } from "node:fs"
-import { extname } from "node:path"
 import type { McpServer } from "@modelcontextprotocol/server"
+import type { Hub } from "@status-hub/rules"
 import { HubError } from "@status-hub/rules"
 import { z } from "zod"
-import type { Hub } from "../hub/hub.ts"
 import { textResult } from "./card.ts"
 
 // The session-lease hook from server.ts: a call that names a workstream renews the caller's lease.
 type Lease = (ctx: { mcpReq: { _meta?: Record<string, unknown> } }, workstream: string) => void
 
-export function registerAssetTool(server: McpServer, hub: Hub, lease: Lease): void {
+export function registerAssetTool(
+  server: McpServer,
+  hub: Hub,
+  lease: Lease,
+  // The bytes of an asset, by what hub.assetPath answers with.
+  readAsset: (ref: string) => Uint8Array | undefined,
+): void {
   server.registerTool(
     "put_asset",
     {
@@ -53,13 +57,15 @@ export function registerAssetTool(server: McpServer, hub: Hub, lease: Lease): vo
       if ((workstream === undefined) === (request === undefined)) {
         return { ...textResult("Pass either workstream or request, not both."), isError: true }
       }
-      const path = workstream ? hub.assetPath(workstream, asset) : hub.desk.uploadPath(asset)
-      if (!path) return { ...textResult(`No picture "${asset}" there.`), isError: true }
-      const mimeType = MIME[extname(path).toLowerCase()] ?? "application/octet-stream"
+      const path = workstream ? hub.assetPath(workstream, asset) : hub.desk.uploadPath?.(asset)
+      const bytes = path ? readAsset(path) : undefined
+      if (!path || !bytes) return { ...textResult(`No picture "${asset}" there.`), isError: true }
+      const mimeType =
+        MIME[path.slice(path.lastIndexOf(".")).toLowerCase()] ?? "application/octet-stream"
       return {
         content: [
           { type: "text" as const, text: `${asset} (${mimeType})` },
-          { type: "image" as const, data: readFileSync(path).toString("base64"), mimeType },
+          { type: "image" as const, data: Buffer.from(bytes).toString("base64"), mimeType },
         ],
       }
     },

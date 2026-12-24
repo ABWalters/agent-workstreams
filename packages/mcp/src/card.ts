@@ -2,10 +2,9 @@
 // has finished, and links to its page. There is nothing to answer in chat. Hosts choose views from
 // the tool declaration, so every call of a tool that carries it gets the view; the result says what
 // to show in `_meta`, which the model never sees, and without it the view is zero height.
-import { readFileSync } from "node:fs"
 import type { Workstream } from "@status-hub/contract"
-import { type Mix, mixFor } from "@status-hub/core"
-import type { Hub } from "../hub/hub.ts"
+import type { Hub } from "@status-hub/rules"
+import { type Mix, mixFor } from "@status-hub/rules"
 
 export const CARD_URI = "ui://status-hub/card"
 export const CARD_MIME = "text/html;profile=mcp-app"
@@ -29,20 +28,9 @@ export type ChatCard = Card &
     | { kind: "finished"; summary: string; createdAt: string; finishedAt: string }
   )
 
-// The view must be one self-contained document, so its two typefaces travel inside it.
-const FONTS = {
-  __SERIF__: "newsreader-latin-opsz-normal",
-  __SANS__: "hanken-grotesk-latin-wght-normal",
-}
-
-export const readCardView = () =>
-  Object.entries(FONTS).reduce(
-    (html, [slot, file]) => {
-      const font = new URL(`../../design/fonts/${file}.woff2`, import.meta.url)
-      return html.replace(slot, readFileSync(font).toString("base64"))
-    },
-    readFileSync(new URL("./card.html", import.meta.url), "utf8"),
-  )
+// The view must be one self-contained document, so its two typefaces (base64) travel inside it.
+export const cardView = (html: string, serif: string, sans: string): string =>
+  html.replace("__SERIF__", serif).replace("__SANS__", sans)
 
 export function finishedCard(workstream: Workstream, url: string): ChatCard {
   const { id, title, summary, createdAt, updatedAt } = workstream

@@ -6,10 +6,9 @@ import { McpServer } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
 import { STATES } from "@status-hub/contract"
-import { LIMITS } from "@status-hub/pages/limits"
-import { HubError } from "@status-hub/rules"
+import type { Hub } from "@status-hub/rules"
+import { HubError, LIMITS } from "@status-hub/rules"
 import { z } from "zod"
-import type { Hub } from "../hub/hub.ts"
 import { registerAssetTool } from "./asset-tool.ts"
 import {
   CARD_MIME,
@@ -17,7 +16,6 @@ import {
   CARD_URI,
   cardResult,
   finishedCard,
-  readCardView,
   textResult,
   watchNeeds,
 } from "./card.ts"
@@ -27,6 +25,7 @@ import { listenHint } from "./listen.ts"
 import { registerPanelTool } from "./panel-tool.ts"
 import { registerHubPrompts } from "./prompts.ts"
 import { remindOnReplies } from "./remind.ts"
+import type { SkillText } from "./skill-text.ts"
 
 export const SESSION_META = "ai.opencode/sessionID"
 
@@ -39,6 +38,11 @@ export type McpOptions = {
   panelUrl?: (session: string) => string
   // The `answers` event layer, shared by every server this process makes (see events.ts).
   events?: EventsExtension
+  // The hub's skills, as prompts.
+  prompts: SkillText[]
+  // The chat card view (see cardView).
+  card: () => string
+  readAsset: (ref: string) => Uint8Array | undefined
 }
 
 const Id = z.string().describe("Workstream id, for example billing-service.")
@@ -55,26 +59,29 @@ const PEEK =
   "With peek: true the call only reads: it does not renew your lease, so it does not take answers from the agent working on the workstream. Use it to look at a workstream you do not own."
 const Peek = z.boolean().optional().describe("Read without renewing the lease.")
 
+const PANEL_HINT = "Asked to show them beside the chat: open panel_url in the side panel."
+
 export const INSTRUCTIONS = `Threadwrangler: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a workstream.
 
 Answers arrive as an "answers" event: subscribe when you open a workstream (help topic "listening"), read with get_responses. Images: get_asset. Nudges: help "nudges".
 
-Write GFM for a new reader, linking references: help "markdown". Be brief: help "limits". Asked to show them beside the chat: open panel_url in the side panel.
+Write GFM for a new reader, linking references: help "markdown". Be brief: help "limits".
 
 Skills: "workstreams" (skill://workstreams/SKILL.md) and "workstream-cleanup" (skill://workstream-cleanup/SKILL.md); without MCP skills, use the prompts of the same names. Syntax and MDX rules: help.
 
 ${ROUTING}`
 
-export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
+export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   const pageUrl = options.pageUrl ?? ((id: string) => `/w/${encodeURIComponent(id)}`)
   const server = new McpServer(
     { name: "status-hub", version: "0.1.0" },
     {
-      instructions: INSTRUCTIONS,
+      // Only a hub with a side panel tells agents about it.
+      instructions: options.panelUrl ? `${INSTRUCTIONS}\n\n${PANEL_HINT}` : INSTRUCTIONS,
       extensions: [options.skills, options.events].filter((e) => e !== undefined),
     },
   )
-  registerHubPrompts(server)
+  registerHubPrompts(server, options.prompts)
   remindOnReplies(server, hub, sessionOf)
 
   // Every call that names a workstream renews the calling session's lease on it. A call with no
@@ -105,7 +112,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
       _meta: { ui: { prefersBorder: false } },
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: CARD_MIME, text: readCardView() }],
+      contents: [{ uri: uri.href, mimeType: CARD_MIME, text: options.card() }],
     }),
   )
 
@@ -128,7 +135,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
   )
 
   registerCleanupTools(server, hub)
-  registerPanelTool(server, hub, options.panelUrl)
+  if (options.panelUrl) registerPanelTool(server, hub, options.panelUrl)
 
   server.registerTool(
     "create_workstream",
@@ -366,7 +373,7 @@ export function createMcpServer(hub: Hub, options: McpOptions = {}): McpServer {
     },
   )
 
-  registerAssetTool(server, hub, lease)
+  registerAssetTool(server, hub, lease, options.readAsset)
 
   return server
 }

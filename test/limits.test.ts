@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
+import { topicFor } from "@status-hub/mcp"
 import { LIMITS, markdownWarning } from "@status-hub/pages/limits"
 import { describeBlock } from "@status-hub/pages/mdx"
-import { topicFor } from "../src/mcp/help.ts"
 import { Store } from "../src/store/store.ts"
 import { tempHub } from "./support.ts"
 

@@ -4,10 +4,9 @@ import { createServer, type Server } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
+import { findTopic, INSTRUCTIONS, renderTopic, TOPICS, topicFor } from "@status-hub/mcp"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
-import { findTopic, renderTopic, TOPICS, topicFor } from "../src/mcp/help.ts"
-import { INSTRUCTIONS } from "../src/mcp/server.ts"
 import { tempHub } from "./support.ts"
 
 // The examples in help are the MDX the agent copies. Each one must pass the same validator a

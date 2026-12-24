@@ -45,7 +45,7 @@ export const LAYERS: Record<string, Layer> = {
   ui: { dir: `${WORKER}/ui`, layers: ["contract"], packages: null },
   worker: {
     dir: `${WORKER}/worker`,
-    layers: ["contract", "rules", "storage", "http", "mcp", "webhook", "auth", "ui"],
+    layers: ["contract", "rules", "shared-mcp", "storage", "http", "mcp", "webhook", "auth", "ui"],
     packages: RUNTIME,
   },
 }
@@ -69,6 +69,8 @@ export function checkImports(path: string, source: string): string[] {
   const layer = LAYERS[name] as Layer
   const problems: string[] = []
   for (const [, spec = ""] of source.matchAll(IMPORT)) {
+    // Text and font files are content, not code.
+    if (/\.(md|html|woff2)$/.test(spec)) continue
     let target: string | undefined
     if (spec.startsWith(".")) {
       target = layerOf(new URL(spec, `file:///${path}`).pathname.slice(1)) ?? "outside"

@@ -2,9 +2,7 @@
 // and copyable MDX examples. Every example is checked by the real block validator in a test, so a
 // rule change that breaks an example fails the build. The length limits come from mdx/limits.ts.
 
-import { LIMITS } from "@status-hub/pages/limits"
-import { MESSAGE_LIMITS } from "@status-hub/pages/message-text"
-import { OUTDATED_REVISIONS } from "@status-hub/rules"
+import { LIMITS, MESSAGE_LIMITS, OUTDATED_REVISIONS } from "@status-hub/rules"
 
 import { LISTEN_STEPS } from "./listen.ts"
 

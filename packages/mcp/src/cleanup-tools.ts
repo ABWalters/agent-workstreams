@@ -2,9 +2,9 @@
 // them renews a lease: a cleanup session must not take answers from the agent working on a stream.
 // Archive is reversible; delete is permanent and guarded twice (see Hub.deleteWorkstream).
 import type { McpServer } from "@modelcontextprotocol/server"
+import type { Hub } from "@status-hub/rules"
 import { LIST_STATES } from "@status-hub/rules"
 import { z } from "zod"
-import type { Hub } from "../hub/hub.ts"
 import { textResult } from "./card.ts"
 
 const Id = z.string().describe("Workstream id, for example billing-service.")

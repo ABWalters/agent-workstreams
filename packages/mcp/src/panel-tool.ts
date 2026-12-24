@@ -1,14 +1,14 @@
 // panel_url: the address of the side panel for the calling session.
 import type { McpServer } from "@modelcontextprotocol/server"
+import type { Hub } from "@status-hub/rules"
 import { z } from "zod"
-import type { Hub } from "../hub/hub.ts"
 import { textResult } from "./card.ts"
 import { sessionOf } from "./server.ts"
 
 export function registerPanelTool(
   server: McpServer,
   hub: Hub,
-  panelUrl = (session: string) => `/panel?to=${encodeURIComponent(session)}`,
+  panelUrl: (session: string) => string,
 ) {
   server.registerTool(
     "panel_url",
