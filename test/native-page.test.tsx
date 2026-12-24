@@ -14,6 +14,7 @@ import { installDom } from "../testing/dom.ts"
 let dom: ReturnType<typeof installDom>
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
+let forgetDrafts: typeof import("../src/ui/drafts.ts").forgetDrafts
 let forgetSends: typeof import("../src/ui/sends.ts").forgetSends
 let dispose: (() => void) | undefined
 const realFetch = globalThis.fetch
@@ -21,6 +22,9 @@ const realFetch = globalThis.fetch
 beforeAll(async () => {
   dom = installDom("http://hub.test/w/ws")
   Page = (await import("../src/ui/Page.tsx")).Page
+  forgetDrafts = (await import("../src/ui/drafts.ts")).forgetDrafts
+  // Other test files share the registry and may hold a store for the same workstream.
+  forgetDrafts()
   forgetSends = (await import("../src/ui/sends.ts")).forgetSends
   render = (await import("solid-js/web")).render
 })
@@ -31,6 +35,7 @@ afterEach(() => {
   window.workstreamsNative = undefined
   document.body.innerHTML = ""
   forgetSends()
+  forgetDrafts()
   localStorage.clear()
 })
 
