@@ -1,6 +1,6 @@
 // Pure rules for an Asks group shown one question at a time: step states, which question comes
 // next, where the selection goes when questions are removed or reordered, and what a key means.
-// No DOM and no signals here, so the rules are tested on their own (test/ask-stack.test.ts).
+// No DOM and no signals here, so the rules are tested on their own (test/ask-stack.test.ts in the repo root).
 
 // A question is open, drafted on this page, or sent (the server has its answer).
 export type StepState = "open" | "drafted" | "sent"

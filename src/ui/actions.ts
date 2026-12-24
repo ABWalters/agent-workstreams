@@ -2,31 +2,9 @@
 // the composer's Send); a read-only view shows the record. `question` names one Ask of an Asks
 // group; a single Ask leaves it out.
 import { type BlockView, fingerprintOf } from "@status-hub/contract"
-import type { MessageDraft } from "@status-hub/core"
+import { type MessageDraft, settledAnswer } from "@status-hub/core"
 import { uploadsBlocked } from "./attachments.ts"
 import { type Drafts, sendableCount, sendLabel } from "./drafts.ts"
-
-// The server's record of an answer: a single Ask, or one question of an Asks group.
-export function settledAnswer(
-  block: BlockView,
-  question?: string,
-): { chosen: string[]; text?: string; skipped?: boolean } | null {
-  if (question === undefined) {
-    return block.answered
-      ? { chosen: block.chosen, text: block.text, skipped: block.skipped }
-      : null
-  }
-  const state = block.questions?.find((q) => q.id === question)
-  return state?.answered ? { chosen: state.chosen, text: state.text, skipped: state.skipped } : null
-}
-
-// Blocks still waiting on you: one per Ask or ActionRequired, one per unanswered question of a group.
-export function pendingCount(block: BlockView): number {
-  if (!block.interactive) return 0
-  if (block.interactive.type === "asks")
-    return block.questions?.filter((q) => !q.answered).length ?? 0
-  return block.answered ? 0 : 1
-}
 
 // Block state as the page shows it: the server's record first, then the drafts.
 export function pageActions(drafts: Drafts): Actions {

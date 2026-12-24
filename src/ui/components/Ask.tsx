@@ -6,10 +6,10 @@
 
 import type { AskSpec, BlockView, Interactive } from "@status-hub/contract"
 import { fingerprintOf } from "@status-hub/contract"
+import { askKeyIntent, type KeyZone, stepLabel } from "@status-hub/core"
 import { createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js"
 import type { Actions } from "../actions.ts"
 import { ASK_SELECT, type Changed, createAskSelection } from "../ask-selection.ts"
-import { askKeyIntent, type KeyZone, stepLabel } from "../ask-stack.ts"
 import { AskSteps, panelId, type Step, tabId } from "./AskSteps.tsx"
 import { Composer } from "./Composer.tsx"
 import { Button, Card, Icon } from "./ui.tsx"

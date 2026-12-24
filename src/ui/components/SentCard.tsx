@@ -5,9 +5,17 @@
 
 import type { BlockView, SentSend } from "@status-hub/contract"
 import { pendingSends } from "@status-hub/contract"
-import { agentWords, clock, items } from "@status-hub/core"
+import {
+  agentWords,
+  clock,
+  items,
+  keptLine,
+  type SentLine,
+  sentDay,
+  sentLines,
+} from "@status-hub/core"
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { keptLine, markHeld, type SentLine, sentDay, sentLines } from "../sent.ts"
+import { markHeld } from "../sent.ts"
 import { Pictures } from "./Pictures.tsx"
 import { SentGlyph, SentWord } from "./SentGlyph.tsx"
 import { Button, Card, Icon } from "./ui.tsx"

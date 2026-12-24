@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { wordDiff } from "../src/ui/diff.ts"
+import { wordDiff } from "@status-hub/core"
 import { createSeen, readSeen, unseenBlocks } from "../src/ui/seen.ts"
 
 function memoryStorage(): Storage {

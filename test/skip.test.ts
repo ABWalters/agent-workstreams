@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test"
 import type { BatchItem } from "@status-hub/contract"
-import { attentionItems, batchItems, createDraftStore } from "@status-hub/core"
-import { sentLines } from "../src/ui/sent.ts"
+import { attentionItems, batchItems, createDraftStore, sentLines } from "@status-hub/core"
 import { submitSeen, tempHub } from "./support.ts"
 
 const ask = (attrs: string) =>

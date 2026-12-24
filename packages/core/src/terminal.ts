@@ -1,6 +1,8 @@
 // Reads a shell block line by line: which lines start a command (they get a prompt), which carry
 // one on, which are comments or output, and what Copy should put on the clipboard.
 
+import { type Tok, tokText } from "@status-hub/contract"
+
 export type ShellKind = "cmd" | "cont" | "comment" | "blank" | "out"
 // `skip` is how many characters of the line are a typed prompt, which the frame draws itself.
 export type ShellLine = { kind: ShellKind; skip: number }
@@ -95,4 +97,19 @@ export function readShell(lang: string, lines: string[]): { lines: ShellLine[]; 
     return { kind, skip }
   })
   return { lines: out, copy: copy.join("\n").trim() }
+}
+
+export const lineText = (toks: Tok[]) => toks.map(tokText).join("")
+
+// A line's tokens without its first `skip` characters (a typed prompt).
+export function withoutPrompt(toks: Tok[], skip: number): Tok[] {
+  let left = skip
+  return toks.flatMap((t): Tok[] => {
+    const text = tokText(t)
+    const cut = Math.min(left, text.length)
+    left -= cut
+    if (cut === 0) return [t]
+    if (cut === text.length) return []
+    return [typeof t === "string" ? text.slice(cut) : [t[0], text.slice(cut)]]
+  })
 }

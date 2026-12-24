@@ -13,10 +13,13 @@ import {
   commentPlace,
   composerModel,
   createQueuePlace,
+  foldSegments,
   initialSessions,
   keepRows,
+  mentioned,
   nextPending,
   nextWorkstream,
+  pendingCount,
   readsFor,
   STALE_RECHECK_MS,
   shortcutFor,
@@ -41,8 +44,7 @@ import {
   Show,
   useContext,
 } from "solid-js"
-import { mentioned } from "../shared/file-mentions.ts"
-import { pageActions, pendingCount } from "./actions.ts"
+import { pageActions } from "./actions.ts"
 import {
   BatchRejected,
   getHome,
@@ -95,7 +97,7 @@ import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
 import { createPageSender } from "./sends.ts"
-import { foldSegments, REVEAL } from "./sent.ts"
+import { REVEAL } from "./sent.ts"
 import "./components/message.css"
 import "./components/work.css"
 import "./shelf.css"

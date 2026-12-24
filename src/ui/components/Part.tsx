@@ -2,15 +2,15 @@
 // gutter beside it, the ring while it is picked on touch, and its comments right under it.
 
 import type { TreeNode } from "@status-hub/contract"
+import type { BlockPart } from "@status-hub/core"
 import type { JSX } from "solid-js"
 import { Dynamic } from "solid-js/web"
-import type { Part } from "../../shared/parts.ts"
 
 export type PartSlots = {
-  map: Map<TreeNode, Part>
-  targeted: (part: Part) => boolean
+  map: Map<TreeNode, BlockPart>
+  targeted: (part: BlockPart) => boolean
   // The "+" and the comments on this piece.
-  tools: (part: Part) => JSX.Element
+  tools: (part: BlockPart) => JSX.Element
 }
 
 // Indented pieces (list items, quoted and collapsed content) still put their "+" in the block's
@@ -24,7 +24,7 @@ function measure(e: Event & { currentTarget: HTMLElement }) {
 }
 
 export function PartShell(props: {
-  part: Part
+  part: BlockPart
   slots: PartSlots
   as?: "li"
   class?: string

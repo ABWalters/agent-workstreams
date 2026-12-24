@@ -13,11 +13,11 @@ import type {
   FileKind,
   HubEvent,
 } from "@status-hub/contract"
+import { anchorLines } from "@status-hub/core"
 import { codeTree, markdownTree, titleOf } from "@status-hub/pages/file"
 import { threadsOf } from "@status-hub/pages/view"
 import type { FilePort } from "@status-hub/rules"
 import { HubError, MAX_FILES, notFound } from "@status-hub/rules"
-import { anchorLines } from "../shared/anchor-lines.ts"
 import { type Store, writeAtomic } from "../store/store.ts"
 import { type FileRead, readRepoFile } from "./file-read.ts"
 import { isCheckout, type Repo, repoOf, splitCheckout } from "./worktree.ts"

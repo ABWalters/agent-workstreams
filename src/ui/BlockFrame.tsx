@@ -4,8 +4,16 @@
 
 import type { BlockView } from "@status-hub/contract"
 import { partKey, partWord } from "@status-hub/contract"
+import {
+  type BlockPart,
+  changedSince,
+  holds,
+  partsOf,
+  type Section,
+  sectionsOf,
+  treeDiff,
+} from "@status-hub/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { type Part, partsOf } from "../shared/parts.ts"
 import type { Actions } from "./actions.ts"
 import { createBlockComments } from "./block-comments.tsx"
 import type { Mark } from "./changes.ts"
@@ -16,10 +24,8 @@ import { Icon } from "./components/ui.tsx"
 import type { Drafts } from "./drafts.ts"
 import { foldsFor } from "./folds.ts"
 import { Blocks } from "./render/Tree.tsx"
-import { changedSince, holds, type Section, sectionsOf } from "./sections.ts"
 import { REVEAL } from "./sent.ts"
 import type { PageUi } from "./target.ts"
-import { treeDiff } from "./tree-diff.ts"
 
 type Selected = {
   quote: string
@@ -135,7 +141,7 @@ export function BlockFrame(props: {
     })
   })
 
-  const tools = (part: Part) => (
+  const tools = (part: BlockPart) => (
     <>
       <Show when={!props.coarse && !props.readOnly}>
         <span aria-hidden="true" class="part-bridge" />

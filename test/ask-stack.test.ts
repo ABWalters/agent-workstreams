@@ -7,7 +7,7 @@ import {
   type StepState,
   stepLabel,
   stepState,
-} from "../src/ui/ask-stack.ts"
+} from "@status-hub/core"
 
 // A group's states, by question id. Anything not named is open.
 const states =
