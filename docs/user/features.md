@@ -60,7 +60,8 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
 ## Home
 
 Home lists your threads and shows which ones need you. You can start a new thread there by
-sending a message to a known agent session. On a wide screen the list stays beside the open page,
+sending a message to a known agent session. On a wide screen the list stays beside the open page
+(an iPad in landscape; in portrait it is one column, like a phone),
 with keyboard shortcuts (`J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open
 the next).
 

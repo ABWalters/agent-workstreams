@@ -1,4 +1,7 @@
 import { useWindowDimensions } from "react-native"
-import { WIDE } from "../ui/theme.ts"
+import { isWideLayout } from "../logic/layout.ts"
 
-export const useWide = () => useWindowDimensions().width >= WIDE
+export const useWide = () => {
+  const { width, height } = useWindowDimensions()
+  return isWideLayout(width, height)
+}
