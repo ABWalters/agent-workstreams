@@ -2,6 +2,7 @@
 import { expect, test } from "bun:test"
 import type { BlockView, PageResponse, ReadRequest } from "@status-hub/contract"
 import {
+  comparedParts,
   createPage,
   createReply,
   foldId,
@@ -9,6 +10,7 @@ import {
   sectionState,
   sectionsOf,
   type TransportPort,
+  treeDiff,
 } from "@status-hub/core"
 
 const text = (value: string) => [{ type: "text", value }]
@@ -91,4 +93,14 @@ test("a closed section is remembered, and stays open while a comment is written 
   expect(sectionState(section, from).closed).toBe(true)
   expect(sectionState(section, { ...from, writing: paragraph?.anchor }).closed).toBe(false)
   stop()
+})
+
+test("with changes shown, a piece keeps the anchor it has on the block as it is", () => {
+  const paragraph = (value: string) => ({ type: "paragraph", children: text(value) })
+  const before = { type: "root", children: [paragraph("Old and gone."), paragraph("It stays.")] }
+  const now = { type: "root", children: [paragraph("It stays."), paragraph("And one more.")] }
+  const shown = treeDiff(before, now)?.tree
+  if (!shown) throw new Error("no diff")
+  const anchors = (parts: ReturnType<typeof partsOf>) => [...parts.values()].map((p) => p.anchor)
+  expect(anchors(comparedParts(shown, now))).toEqual(anchors(partsOf(now)))
 })

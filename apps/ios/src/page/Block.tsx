@@ -3,6 +3,7 @@ import { attrOf, type BlockView, pageNode, type TreeNode } from "@status-hub/con
 import {
   blockNotes,
   commentedAnchors,
+  comparedParts,
   foldId,
   partsOf,
   type Section,
@@ -69,7 +70,10 @@ export const Block = memo(function Block({ block, error, shownTree, old }: Props
   const { page, snapshot } = usePage()
   const { comments, compose } = snapshot.drafts
   const shown = shownTree ?? block.tree
-  const parts = useMemo(() => partsOf(shown), [shown])
+  const parts = useMemo(
+    () => (shownTree ? comparedParts(shownTree, block.tree) : partsOf(block.tree)),
+    [shownTree, block.tree],
+  )
   const pending = comments.filter((c) => c.block === block.id)
   // A marked-up copy of the tree has no sections of its own to fold.
   const plain = old || !!shownTree

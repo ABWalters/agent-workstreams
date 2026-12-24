@@ -65,16 +65,24 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
 
   // A jump follows its block while the page still moves (folds open above it), until a drag.
   const scroll = useRef<ScrollViewInstance>(null)
-  const places = useRef(new Map<string, number>())
+  // A place is measured from the page's top, or from the block it sits in.
+  const places = useRef(new Map<string, { y: number; parent?: string }>())
+  const position = useCallback((id: string): number | undefined => {
+    const place = places.current.get(id)
+    if (!place || place.parent === undefined) return place?.y
+    const parent = places.current.get(place.parent)
+    return parent && parent.y + place.y
+  }, [])
   const wanted = useRef<string | null>(null)
   const go = useCallback(() => {
-    const y = wanted.current === null ? undefined : places.current.get(wanted.current)
+    const y = wanted.current === null ? undefined : position(wanted.current)
     if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 8), animated: true })
-  }, [])
+  }, [position])
   const onPlace = useCallback(
-    (block: string, y: number) => {
-      places.current.set(block, y)
-      if (block === wanted.current) go()
+    (id: string, y: number, parent?: string) => {
+      places.current.set(id, { y, ...(parent === undefined ? {} : { parent }) })
+      const at = wanted.current
+      if (at !== null && (id === at || id === places.current.get(at)?.parent)) go()
     },
     [go],
   )
@@ -143,10 +151,8 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
   const next = () => {
     const at = snapshot.changes.unread
       .flatMap((m) => {
-        // A removed block's place is its line's, which follows the block it came after.
-        const block = m.kind === "removed" ? (m.after ?? "") : m.id
-        const y = places.current.get(block)
-        return y === undefined ? [] : [{ id: m.kind === "removed" ? block : m.id, y }]
+        const y = position(m.id)
+        return y === undefined ? [] : [{ id: m.id, y }]
       })
       .sort((a, b) => a.y - b.y)
     const target = at.find((c) => c.y > offset.current + 110) ?? at[0]

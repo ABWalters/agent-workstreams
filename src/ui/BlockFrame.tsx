@@ -6,6 +6,7 @@ import type { BlockView } from "@status-hub/contract"
 import { partKey, partWord } from "@status-hub/contract"
 import {
   type BlockPart,
+  comparedParts,
   foldId,
   partsOf,
   type Section,
@@ -76,7 +77,10 @@ export function BlockFrame(props: {
     return d && !d.heavy ? d.tree : null
   }
   const apart = () => (inline() ? undefined : before())
-  const parts = createMemo(() => partsOf(inline() ?? props.block.tree))
+  const parts = createMemo(() => {
+    const marked = inline()
+    return marked ? comparedParts(marked, props.block.tree) : partsOf(props.block.tree)
+  })
   const layer = createBlockComments(props, { content: () => content, root: () => root, parts })
   const { commented, shown, place, pending, stale, notes } = layer
   const sections = createMemo(() => sectionsOf(props.block.tree, props.block))

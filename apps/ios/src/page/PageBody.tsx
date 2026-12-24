@@ -16,7 +16,7 @@ import { WorkHead } from "./Work.tsx"
 type Props = {
   snapshot: PageSnapshot
   // Where a block starts, for a jump to it.
-  onPlace: (block: string, y: number) => void
+  onPlace: (id: string, y: number, parent?: string) => void
   onArchive: (id: string) => void
 }
 
@@ -54,7 +54,16 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
     const marks = finished
       ? []
       : removed.filter((m) => (m.after && known.has(m.after) ? m.after : null) === after)
-    return marks.length > 0 ? <RemovedLine marks={marks} /> : null
+    if (marks.length === 0) return null
+    return (
+      <View
+        onLayout={(e) => {
+          for (const m of marks) onPlace(m.id, e.nativeEvent.layout.y, after ?? "")
+        }}
+      >
+        <RemovedLine marks={marks} />
+      </View>
+    )
   }
   const last = view.archives.at(-1)
   const earlier = last && (
