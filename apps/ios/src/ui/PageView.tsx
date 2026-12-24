@@ -183,6 +183,8 @@ export function PageView({ path, title, onHome, onPage }: Props) {
       onHttpError={() => fail()}
       onContentProcessDidTerminate={() => view.current?.reload()}
       contentInsetAdjustmentBehavior="never"
+      // iOS form bar (previous/next/done) over the keyboard: the page draws its own composer.
+      hideKeyboardAccessoryView
       mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
       allowsInlineMediaPlayback
       allowsLinkPreview={false}
