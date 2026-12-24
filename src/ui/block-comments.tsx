@@ -264,7 +264,7 @@ export function createBlockComments(
   const repliesTo = (t: Thread) => layout().repliesTo(t)
 
   const popover = () => {
-    const key = () => place(shown()?.anchor)
+    const key = () => layout().placeOf((open() ? compose() : shown()) ?? {})
     const here = () => at(key())
     const threads = createMemo(() =>
       [...here().threads()].sort(

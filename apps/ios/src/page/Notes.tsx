@@ -21,7 +21,7 @@ export function Notes({ at, anchor }: { at: string | null; anchor?: string }) {
   if (total === 0) return null
   const waiting = fresh.length + threads.flatMap(layout.repliesTo).length
   const here = snapshot.drafts.compose ?? snapshot.open
-  const open = here?.block === block.id && layout.place(here.anchor) === at
+  const open = here?.block === block.id && layout.placeOf(here) === at
   const quiet = waiting === 0 && threads.every((t) => t.status === "resolved")
   const lead = [...notes.parts.values()].find((p) => partKey(p.anchor) === at && at)?.lead
   const editing = snapshot.drafts.compose?.editing

@@ -29,8 +29,8 @@ export function Nodes({ nodes, draw }: { nodes: TreeNode[]; draw: Draw }) {
   return runs.map((run, i) => {
     const first = run[0] as TreeNode
     if (!isInline(first)) {
-      // biome-ignore lint/suspicious/noArrayIndexKey: the tree is fixed for each version
       return (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the tree is fixed for each version
         <Part key={i} node={first}>
           <Node node={first} draw={draw} />
         </Part>

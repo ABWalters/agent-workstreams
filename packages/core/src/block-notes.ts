@@ -24,7 +24,16 @@ export function blockNotes(
     pending.filter(
       (c) => (!c.thread || !known.has(c.thread)) && place(c.anchor, stale(c.at)) === key,
     )
+  // Where the box or the open discussion shows: a reply with its thread and a rewrite with its
+  // comment, which may be under the block although their piece is still there.
+  const placeOf = (at: { anchor?: string; thread?: string; editing?: string }) => {
+    const thread = block.threads.find((t) => t.id === at.thread)
+    if (thread) return place(thread.anchor, thread.status === "outdated")
+    const comment = pending.find((c) => c.id === at.editing)
+    return comment ? place(comment.anchor, stale(comment.at)) : place(at.anchor)
+  }
   return {
+    placeOf,
     stale,
     place,
     threadsAt,

@@ -1,7 +1,7 @@
 // Commenting on a page a client draws itself, through the composer's comment box.
 import { expect, test } from "bun:test"
 import type { BlockView, PageResponse } from "@status-hub/contract"
-import { createPage, createReply, partsOf, type TransportPort } from "@status-hub/core"
+import { blockNotes, createPage, createReply, partsOf, type TransportPort } from "@status-hub/core"
 
 const paragraph = (value: string) => ({
   type: "paragraph",
@@ -77,4 +77,11 @@ test("typed words are not thrown away by a tap elsewhere, and Cancel closes the 
   reply.card.cancel()
   expect(reply.card.getSnapshot().box).toBeNull()
   expect(page.getSnapshot().drafts.compose).toBeNull()
+})
+
+test("a reply to an outdated thread stays under the block, where the thread shows", () => {
+  const thread = { id: "t", at: "", text: "", anchor: FIRST?.anchor, status: "outdated" as const }
+  const notes = blockNotes({ changed: null, threads: [thread] }, [], partsOf(BLOCK.tree).values())
+  expect(notes.placeOf({ anchor: thread.anchor, thread: "t" })).toBeNull()
+  expect(notes.placeOf({ anchor: thread.anchor })).toBe("paragraph:1")
 })

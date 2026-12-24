@@ -75,8 +75,8 @@ function File({ file, n, start }: { file: DiffFileView; n: number; start: boolea
                 <View key={hunk.header}>
                   {file.hunks.length > 1 && <Text style={styles.hunk}>{hunk.header}</Text>}
                   {hunk.rows.map((row, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: a hunk's rows keep their order
                     <Row
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a hunk's rows keep their order
                       key={i}
                       row={row}
                       parts={marks.get(row)}

@@ -29,7 +29,9 @@ export function Target(props: { anchor?: string; lead?: string; children: ReactN
   const compose = snapshot.drafts.compose
   const at = compose ?? snapshot.open
   const chosen =
-    at?.block === notes.block.id && partKey(at.anchor) === partKey(props.anchor) && !!at
+    !!at &&
+    at.block === notes.block.id &&
+    notes.layout.placeOf(at) === notes.layout.place(props.anchor)
   return (
     <Pressable
       // A screen reader reads what is inside, not one button around it.
