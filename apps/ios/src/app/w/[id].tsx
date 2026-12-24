@@ -11,9 +11,9 @@ import { Snack } from "../../dashboard/Snack.tsx"
 import { useLeave } from "../../dashboard/useLeave.ts"
 import { useWide } from "../../dashboard/useWide.ts"
 import { useHub, useStore } from "../../ui/hub.tsx"
-import { PageView } from "../../ui/PageView.tsx"
 import { color } from "../../ui/theme.ts"
 import { useQueue } from "../../ui/useQueue.ts"
+import { WorkstreamPage } from "../../ui/WorkstreamPage.tsx"
 
 const home = () => router.dismissTo("/")
 
@@ -75,9 +75,9 @@ export default function Page() {
         )}
       </Stack.Toolbar>
       <Snack sends={false} />
-      <PageView
+      <WorkstreamPage
         key={loads}
-        path={`/w/${id}`}
+        id={id}
         onReading={setReading}
         title={workstream?.title}
         onHome={home}

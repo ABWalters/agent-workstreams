@@ -30,6 +30,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const hub = useHub()
   const state = useStore(hub.settings)
   const home = useStore(hub.home)
+  const native = useStore(hub.nativePage)
   const { device, set, askMic } = useDevice(hub.origin, (text) => hub.notices.notify({ text }))
   const [screen, setScreen] = useState<Screen>("main")
   const [now, setNow] = useState(() => Date.now())
@@ -127,6 +128,14 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
           askMic={() => void askMic()}
         />
       )}
+      <Section title="Pages">
+        <SwitchRow
+          label="Native page"
+          note="Draws a workstream without a web view. Still being built: some parts open the web version."
+          on={native}
+          onChange={hub.setNativePage}
+        />
+      </Section>
       <Section title="Hub">
         <Row
           label={hub.origin.replace(/^https:\/\//, "")}

@@ -70,6 +70,14 @@ the next).
 - **Tidy up** archives finished workstreams, nudges quiet agents and archives ones that stay
   silent. It never touches anything waiting on you. Change or turn off each rule in Settings.
 
+## Native page in the iOS app (trial)
+
+Settings → **Native page** makes the app draw a workstream itself instead of showing the web page.
+It is off until you turn it on. It draws text, lists, tables and questions, with Send and Undo. Code,
+diagrams, pictures and cards show **Open web version**, which shows the web page for that visit.
+Comments and change marks are only on the web page for now. Answers you draft in one of the two
+pages do not show in the other, so send them where you made them.
+
 ## Notifications
 
 Push notifications go only to the [iOS app](../../apps/ios/README.md), and are off until you turn

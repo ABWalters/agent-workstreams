@@ -25,6 +25,7 @@ export const font = {
   sans: "HankenGrotesk_400Regular",
   medium: "HankenGrotesk_500Medium",
   bold: "HankenGrotesk_600SemiBold",
+  italic: "HankenGrotesk_400Regular_Italic",
 }
 
 export const shadow = Platform.select({

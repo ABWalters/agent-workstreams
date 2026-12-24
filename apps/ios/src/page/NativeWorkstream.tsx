@@ -1,0 +1,121 @@
+// A workstream's page drawn by the app, over the core's page controller, with the same composer,
+// Send and Undo as under the web page.
+import { createPage, dropNoticeText, nextWorkstream } from "@status-hub/core"
+import * as Linking from "expo-linking"
+import * as WebBrowser from "expo-web-browser"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native"
+import { useKeyboardState } from "react-native-keyboard-controller"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
+import { pageBottom } from "../logic/composer-layout.ts"
+import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
+import { useHub, useStore } from "../ui/hub.tsx"
+import { PageLoader } from "../ui/PageLoader.tsx"
+import { Page } from "./context.ts"
+import { follow } from "./links.ts"
+import { PageBody } from "./PageBody.tsx"
+
+type Props = {
+  id: string
+  title?: string
+  onHome: () => void
+  onPage: (id: string) => void
+  onWeb: () => void
+}
+
+export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
+  const hub = useHub()
+  const reply = hub.reply(id)
+  const page = useMemo(
+    () =>
+      createPage({
+        workstream: id,
+        ports: hub.ports,
+        reply: hub.reply(id),
+        onDropped: (count) => hub.notices.notify({ text: dropNoticeText(count) }),
+      }),
+    [hub, id],
+  )
+  useEffect(() => page.start(), [page])
+  const snapshot = useStore(page)
+  const opening = useStore(page.opening)
+  const { all, picked } = useStore(hub.home)
+  useEffect(() => page.setNext(nextWorkstream(all, picked, id)), [page, all, picked, id])
+  const shown = useStore(reply).page
+  const box = useCommentBox(reply)
+  const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0))
+  const insets = useSafeAreaInsets()
+  const [height, setHeight] = useState(0)
+  const [covered, setCovered] = useState(true)
+  const uncover = useCallback(() => setCovered(false), [])
+  const pill = useSendPill(id)
+
+  // A jump waits for the block's place, which a first layout may not have given yet.
+  const scroll = useRef<ScrollViewInstance>(null)
+  const places = useRef(new Map<string, number>())
+  const onPlace = useCallback((block: string, y: number) => places.current.set(block, y), [])
+  const { jump } = snapshot
+  useEffect(() => {
+    const y = jump && places.current.get(jump.block)
+    if (typeof y === "number") scroll.current?.scrollTo({ y: Math.max(0, y - 8), animated: true })
+  }, [jump])
+
+  const link = (url: string) => {
+    const target = follow(url, hub.origin, id, snapshot.view?.files ?? [])
+    if (target.to === "web") onWeb()
+    else if (target.to === "home") onHome()
+    else if (target.to === "page") onPage(target.id)
+    else if (target.to === "outside") {
+      const open = target.url.startsWith("mailto:") ? Linking.openURL : WebBrowser.openBrowserAsync
+      open(target.url).catch(() => {})
+    }
+  }
+  // A field of the page has the keyboard: the composer is away and the list makes room itself.
+  const typing = !!shown?.hidden && !box
+  const open = !!box || (!!shown && !shown.hidden)
+  const bottom = pageBottom({ composer: open ? height : null, keyboard, safe: insets.bottom })
+  return (
+    <Page.Provider value={{ page, snapshot, link, web: onWeb }}>
+      <View style={styles.page}>
+        <View style={[styles.page, { marginBottom: typing ? 0 : bottom }]}>
+          <ScrollView
+            ref={scroll}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            automaticallyAdjustKeyboardInsets={typing}
+            refreshControl={
+              <RefreshControl refreshing={false} onRefresh={() => void page.refresh()} />
+            }
+          >
+            <PageBody snapshot={snapshot} onPlace={onPlace} />
+          </ScrollView>
+          {covered && (
+            <PageLoader
+              id={id}
+              title={title}
+              opening={opening}
+              onRetry={page.retryOpening}
+              onChange={() => void hub.change()}
+              onGone={uncover}
+            />
+          )}
+        </View>
+        <ComposerDock
+          reply={reply}
+          shown={shown}
+          snack={pill && <SendSnack pill={pill} here={id} />}
+          onHeight={setHeight}
+          onHome={onHome}
+          onPage={onPage}
+        />
+      </View>
+    </Page.Provider>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1 },
+  content: { padding: 16, paddingBottom: 40, maxWidth: 720, width: "100%", alignSelf: "center" },
+})

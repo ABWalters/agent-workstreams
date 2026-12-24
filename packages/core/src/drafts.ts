@@ -288,6 +288,13 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
   }
 }
 
+// The words of the one-time notice for what dropOrphans and dropStale took.
+export function dropNoticeText(count: number): string {
+  return count === 1
+    ? "1 draft was removed: its block or question changed or was removed."
+    : `${count} drafts were removed: their blocks or questions changed or were removed.`
+}
+
 export type DraftStore = ReturnType<typeof createDraftStore>
 
 function isEmpty(s: Stored): boolean {

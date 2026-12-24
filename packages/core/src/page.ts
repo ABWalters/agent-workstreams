@@ -1,0 +1,234 @@
+// One workstream's page, for a client that draws it itself: it reads the page, keeps it current,
+// holds the drafts of its questions and speaks to the reply composer, which sends them. A view
+// renders `getSnapshot()` and calls the commands.
+import {
+  type BlockView,
+  fingerprintOf,
+  type PageCommand,
+  type PageResponse,
+  type SentSend,
+} from "@status-hub/contract"
+import { attentionItems, undeliveredBlocks } from "./attention.ts"
+import { countsOf } from "./draft-batch.ts"
+import type { Stored } from "./draft-shapes.ts"
+import { coalesce, connectLive } from "./live.ts"
+import type { NextWorkstream } from "./next.ts"
+import { createOpening } from "./opening.ts"
+import { withAnswered, withOutgoing } from "./outgoing.ts"
+import { answerDrafts } from "./page-commands.ts"
+import { pageState } from "./page-state.ts"
+import type { Ports } from "./ports.ts"
+import type { Reply } from "./reply.ts"
+import { keepRows } from "./rows.ts"
+import { createStore } from "./store.ts"
+
+// The question the user asked to be taken to; `n` rises with each ask.
+export type Jump = { block: string; question?: string; n: number }
+
+export type PageSnapshot = {
+  // Null until the first read.
+  view: PageResponse | null
+  // The page's blocks, with what is on its way counted as answered.
+  blocks: BlockView[]
+  sends: SentSend[]
+  // What is drafted here. The same object while only the reply's words change.
+  drafts: Stored
+  // What the hub refused of the last send: by block, and what names no block.
+  problems: { blocks: Record<string, string>; general: string[] }
+  jump: Jump | null
+}
+
+const NO_PROBLEMS = { blocks: {}, general: [] }
+const PAGE_DRAFTS = ["answers", "done", "left", "comments"] as const
+
+export function createPage(options: {
+  workstream: string
+  ports: Pick<Ports, "transport" | "network" | "focus">
+  reply: Reply
+  // Drafts were dropped because what they were on has changed or gone.
+  onDropped?: (count: number) => void
+  frame?: (cb: () => void) => unknown
+}) {
+  const { workstream, reply, ports } = options
+  const { drafts } = reply
+  const opening = createOpening()
+  let view: PageResponse | null = null
+  let next: NextWorkstream | null = null
+  let typing = false
+  let rejected: Extract<PageCommand, { type: "rejected" }> | null = null
+  let jump: Jump | null = null
+  let reads = 0
+  let said = ""
+  let started = false
+
+  const derive = (): PageSnapshot => {
+    const sends = withOutgoing(view?.sends ?? [], reply.sender.getSnapshot())
+    const blocks = withAnswered(view?.blocks ?? [], sends)
+    const shown = new Set(blocks.map((b) => b.id))
+    const problems = { blocks: {} as Record<string, string>, general: [] as string[] }
+    for (const e of rejected?.errors ?? []) {
+      const block = rejected?.items[e.index]?.block
+      if (block && shown.has(block)) problems.blocks[block] ??= e.error
+      else problems.general.push(e.error)
+    }
+    return {
+      view,
+      blocks,
+      sends,
+      drafts: drafts.getSnapshot(),
+      problems: rejected ? problems : NO_PROBLEMS,
+      jump,
+    }
+  }
+  const store = createStore<PageSnapshot>(derive())
+
+  const attention = () => {
+    const { blocks, drafts: held } = store.getSnapshot()
+    if (!view || view.workstream.state === "finished") return []
+    const undelivered = undeliveredBlocks(view.undelivered, view.events)
+    return attentionItems({ blocks, drafts: held, undelivered })
+  }
+  const asked = () =>
+    attention().filter((i) => i.kind === "question" || i.kind === "action" || i.kind === "message")
+
+  // Tells the composer what the page holds, when that has changed.
+  const tell = () => {
+    if (!started || !view) return
+    const { sends } = store.getSnapshot()
+    const payload = pageState({
+      counts: countsOf(drafts.getSnapshot()),
+      sends,
+      finished: view.workstream.state === "finished",
+      open: asked().length,
+      clear: attention().length === 0,
+      next,
+      hidden: typing,
+      uploading: false,
+    })
+    const text = JSON.stringify(payload)
+    if (text === said) return
+    said = text
+    reply.receive({ v: 1, id: "page", type: "page.state", payload })
+  }
+  const render = () => {
+    store.set(derive())
+    tell()
+  }
+
+  async function read() {
+    const n = ++reads
+    try {
+      const fresh = await ports.transport.getWorkstream(workstream)
+      if (n !== reads) return
+      // A re-read keeps each unchanged block's object, so its view stays as it is.
+      view = { ...fresh, blocks: keepRows(view?.blocks, fresh.blocks, (b) => b.id) }
+      const live = [...fresh.blocks, ...(fresh.files ?? [])].map((b) => b.id)
+      const dropped = drafts.dropOrphans(live) + drafts.dropStale(fresh.blocks)
+      if (dropped > 0) options.onDropped?.(dropped)
+      render()
+      opening.arrived()
+      if (!fresh.changes.opened) {
+        void ports.transport.postReads(workstream, { action: "open" })
+      }
+    } catch {
+      // A failed first read is the loader's to show; a failed re-read keeps the page as it is.
+      if (n === reads && !view) opening.fail()
+    }
+  }
+
+  // The composer asks for the page's drafts and tells it what was sent, as it does a web page.
+  const hear = (command: PageCommand) => {
+    if (command.type === "answer") {
+      const first = asked()[0]
+      if (!first) return
+      jump = { block: first.block, question: first.question, n: (jump?.n ?? 0) + 1 }
+      render()
+    } else if (command.type === "sent") {
+      render()
+      void read()
+    } else if (command.type === "rejected") {
+      rejected = command.errors.length > 0 ? command : null
+      render()
+    } else {
+      const result = answerDrafts(command, drafts, null)
+      if (result) reply.receive({ v: 1, id: "page", type: "page.result", payload: result })
+    }
+  }
+
+  const fingerprint = (block: BlockView, question?: string) => fingerprintOf(block, question)
+
+  return {
+    workstream,
+    getSnapshot: store.getSnapshot,
+    subscribe: store.subscribe,
+    opening,
+    // Reads the page and keeps it current. Returns the stop.
+    start() {
+      started = true
+      said = ""
+      opening.begin()
+      reply.attachPage(hear, () => {})
+      let held = drafts.getSnapshot()
+      const offDrafts = drafts.subscribe(() => {
+        const now = drafts.getSnapshot()
+        const changed = PAGE_DRAFTS.some((k) => now[k] !== held[k])
+        held = now
+        if (changed) render()
+      })
+      const offSender = reply.sender.subscribe(render)
+      const reread = coalesce(() => void read(), options.frame)
+      const disconnect = connectLive(
+        {
+          change: (change) => {
+            if (change.workstream === workstream) reread()
+          },
+          resync: reread,
+        },
+        ports,
+      )
+      render()
+      void read()
+      return () => {
+        started = false
+        reads++
+        offDrafts()
+        offSender()
+        disconnect()
+        opening.dispose()
+        reply.detachPage()
+      }
+    },
+    refresh: () => read(),
+    retryOpening() {
+      opening.retry()
+      void read()
+    },
+    // Home's next workstream that needs you, which the composer offers.
+    setNext(value: NextWorkstream | null) {
+      next = value
+      tell()
+    },
+    // A field of the page has the keyboard: the composer steps aside.
+    setTyping(on: boolean) {
+      typing = on
+      tell()
+    },
+    pick(block: BlockView, option: string, multi: boolean, question?: string) {
+      drafts.pick(block.id, option, multi, question, fingerprint(block, question))
+    },
+    other(block: BlockView, question?: string) {
+      drafts.chooseOther(block.id, question, fingerprint(block, question))
+    },
+    setText(block: BlockView, text: string, question?: string) {
+      drafts.setAnswerText(block.id, text, question, fingerprint(block, question))
+    },
+    skip(block: BlockView, question?: string) {
+      drafts.toggleSkip(block.id, question, fingerprint(block, question))
+    },
+    // Takes a held send back, or posts an undelivered one again.
+    undo: (send: string) => reply.undo(send),
+    retry: () => reply.redeliver(),
+  }
+}
+
+export type PageController = ReturnType<typeof createPage>

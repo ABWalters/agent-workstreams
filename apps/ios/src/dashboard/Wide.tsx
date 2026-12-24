@@ -5,10 +5,10 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
-import { PageView } from "../ui/PageView.tsx"
 import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
 import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
 import { useQueue } from "../ui/useQueue.ts"
+import { WorkstreamPage } from "../ui/WorkstreamPage.tsx"
 import { pageMenu } from "./actions.ts"
 import { BottomBar } from "./BottomBar.tsx"
 import { Headline } from "./Headline.tsx"
@@ -128,9 +128,9 @@ export function Wide() {
                 />
               )}
             </View>
-            <PageView
+            <WorkstreamPage
               key={`${open} ${loads}`}
-              path={`/w/${open}`}
+              id={open}
               title={workstream?.title}
               onHome={() => select(null)}
               onPage={select}
