@@ -60,6 +60,8 @@ The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudfla
 ## Work
 
 - Install with `pnpm install --frozen-lockfile`. `mise.toml` pins node, pnpm and bun.
+- Debugging hub behaviour (a status, a nudge, a wake, an agent's tool call): run
+  `pnpm threadwrangler explain <thread>` first ([how](docs/debugging.md)).
 - A user-visible change updates [`docs/user/`](docs/user/features.md) in the same PR.
 - `pnpm lint` includes the design guard (`scripts/lint-design.ts`); keep to `DESIGN.md`.
 - `design/` holds mockups with illustrative content. Sample data there must not name real

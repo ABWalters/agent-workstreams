@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createServer, type Server } from "node:http"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
+import type { ToolCall } from "../packages/mcp/src/tool-log.ts"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
 import { tempHub } from "./support.ts"
@@ -16,6 +17,7 @@ let cleanup: () => void
 let fixture: ReturnType<typeof tempHub>
 let client: Client
 let base: string
+const logged: ToolCall[] = []
 
 beforeAll(async () => {
   fixture = tempHub()
@@ -26,6 +28,7 @@ beforeAll(async () => {
       viewerDir: "/nonexistent",
       allowed: allowedHosts("127.0.0.1"),
       publicUrl: "http://127.0.0.1",
+      toolLog: (entry) => logged.push(entry),
     }),
   )
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done))
@@ -60,6 +63,17 @@ describe("threadwrangler over MCP", () => {
     })
     expect(bad.isError).toBe(true)
     expect(text(bad)).toContain('block "progress" line 3')
+
+    await call("get_page", { thread: "path-choice" })
+    expect(logged.map((c) => [c.tool, c.thread, c.ok])).toEqual([
+      ["create_thread", "path-choice", true],
+      ["put_block", "path-choice", true],
+      ["put_block", "path-choice", false],
+      ["get_page", "path-choice", true],
+    ])
+    expect(logged.every((c) => c.session === SESSION)).toBe(true)
+    expect(JSON.stringify(logged)).not.toContain("Which path")
+    expect(JSON.stringify(logged)).not.toContain("import x")
 
     const submitted = await fetch(`${base}/api/threads/path-choice/batches`, {
       method: "POST",

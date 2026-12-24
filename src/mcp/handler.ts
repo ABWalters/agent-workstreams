@@ -4,13 +4,18 @@
 import { toNodeHandler } from "@modelcontextprotocol/node"
 import { createMcpHandler } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
-import { createMcpServer } from "@threadwrangler/mcp"
+import { createMcpServer, type ToolCall } from "@threadwrangler/mcp"
 import type { Hub } from "../hub/hub.ts"
 import { registerFileTool } from "./file-tool.ts"
 import { readAsset, readCardView } from "./files.ts"
 import { hubSkills, skillTexts } from "./skills.ts"
 
-export function mcpHandler(hub: Hub, publicUrl: string, events?: EventsExtension) {
+export function mcpHandler(
+  hub: Hub,
+  publicUrl: string,
+  events?: EventsExtension,
+  log?: (call: ToolCall) => void,
+) {
   const skills = hubSkills()
   const prompts = skillTexts()
   return toNodeHandler(
@@ -22,6 +27,7 @@ export function mcpHandler(hub: Hub, publicUrl: string, events?: EventsExtension
         },
         skills: await skills,
         events,
+        log,
         prompts,
         card: readCardView,
         readAsset,
