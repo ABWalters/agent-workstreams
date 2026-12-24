@@ -5,6 +5,7 @@ import type {
   ArchiveSummary,
   ArchiveView,
   BlockView,
+  FileEntry,
   HubEvent,
   Notification,
   NudgeView,
@@ -33,6 +34,7 @@ export type View = {
   stopped: Stopped | null
   nudges: NudgeView[]
   session: PageSession | null
+  files?: FileEntry[]
 }
 
 export function getArchive(workstream: string, archive: string): Promise<ArchiveView> {

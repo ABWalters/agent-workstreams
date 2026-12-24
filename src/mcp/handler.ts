@@ -6,6 +6,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import { createMcpServer } from "@status-hub/mcp"
 import type { Hub } from "../hub/hub.ts"
+import { registerFileTool } from "./file-tool.ts"
 import { readAsset, readCardView } from "./files.ts"
 import { hubSkills, skillTexts } from "./skills.ts"
 
@@ -15,6 +16,10 @@ export function mcpHandler(hub: Hub, publicUrl: string, events?: EventsExtension
   return toNodeHandler(
     createMcpHandler(async () =>
       createMcpServer(hub, {
+        files: {
+          register: (server, lease) => registerFileTool(server, hub, lease),
+          unattached: (workstream, blocks) => hub.unattached(workstream, blocks),
+        },
         skills: await skills,
         events,
         prompts,

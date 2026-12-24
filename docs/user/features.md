@@ -31,6 +31,18 @@ agent changes an approved message, you have to approve it again.
 
 Removed or replaced blocks move to **Earlier version** on the page, with their comments.
 
+## Attached files
+
+An agent can attach a file from its repo, such as a plan, a decision or a finding. The page shows
+it as a small row, or as a link inside a sentence. Files the text does not mention are under
+**Other files**.
+
+- Tap a file to read it full screen. Close it and you are back where you were.
+- Comment on Markdown as on the page. Code, pictures and PDF are read only.
+- A changed file is marked **Updated** and shows what changed. It does not notify you.
+- If the agent's worktree is removed, you see the file from the main checkout, with a note.
+- If the file is deleted or grows past 1 MB, you still see the last copy.
+
 ## Replying and commenting
 
 - Answers, ticks, message decisions, comments and your free reply are held as drafts. **Send**

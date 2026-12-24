@@ -42,7 +42,7 @@ Answers go back to the agent's OpenCode session.
   stateless fallback, served by the SDK's `createMcpHandler`). Tools: `help`, `list_workstreams`,
   `create_workstream`, `get_page`, `put_block`, `put_blocks` (atomic, with `reset`), `put_asset`
   (uploads a picture as base64), `remove_block`, `move_block`, `reply_to_comment`, `resolve_comments`, `notify`,
-  `set_state`, `finish_workstream`, `get_responses`, `panel_url`, and the cleanup tools `rename_workstream`,
+  `set_state`, `finish_workstream`, `get_responses`, `attach_file` (see Attached files), `panel_url`, and the cleanup tools `rename_workstream`,
   `archive_workstream`, `unarchive_workstream`, `delete_workstream` (see Skills). `help` holds the
   rules and copyable MDX examples (topics: `workflow`, `blocks`, `markdown`, `asking`, `responses`,
   `images`, `svg`, `diagrams`). The server's instructions are a pointer to the skills and `help`.
@@ -71,6 +71,30 @@ Answers go back to the agent's OpenCode session.
   writes go to a temp file and are renamed into place. A torn `events.jsonl` line, a workstream whose
   `page.json` cannot be read, or a corrupt batch file is logged and skipped; the rest still lists
   and starts.
+
+## Attached files
+
+`attach_file({workstream, path, kind?, remove?})` puts a file from the owning session's repo on a
+workstream. The page shows a row where the text writes the path (a link inside a sentence), and
+lists the rest under "Other files". A tap opens a full-screen reader; Markdown takes comments, other
+types are read only. A comment reaches the agent with `file` and `lines`. A changed file marks its
+row only. It never notifies you or marks the workstream unread.
+
+- The repo is the git repository holding the owning session's folder, as OpenCode reports it. A
+  relative path is read in that checkout; an absolute one may be in any worktree registered with
+  the same repository. It is listed by its path inside the checkout.
+- When a file's worktree is removed, the hub reads the same path in the main checkout and says so.
+  If it is not there, the last copy stays, marked deleted.
+- Allowed: Markdown, text, code, PNG, JPEG, GIF, WebP and PDF, up to 1 MB each, 30 per workstream.
+- Refused: paths outside the repo (links are resolved first), dotfiles and dot folders, files git
+  ignores, `node_modules`, names or content that look like secrets, and hard-linked files. The
+  rules are checked again on every read.
+- The hub keeps the last copy it read, under the data root, so a deleted file, a removed worktree
+  or a finished workstream still reads.
+- **Risk:** the hub has no sign-in. Anyone who can reach it can read attached files. Through
+  `/mcp`, with the id of a known session, they can also attach and read any file of that
+  session's repo that these rules allow. The secret checks catch common cases, not all.
+- The hosted hub does not take files yet.
 
 ## Skills and cleanup tools
 

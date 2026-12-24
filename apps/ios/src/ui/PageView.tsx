@@ -25,7 +25,14 @@ import { CommentCard } from "../composer/CommentCard.tsx"
 import { NativeComposer } from "../composer/NativeComposer.tsx"
 import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
-import { filterScript, hideChrome, type Move, move, shellLoader } from "../logic/chrome.ts"
+import {
+  filterScript,
+  hideChrome,
+  isReading,
+  type Move,
+  move,
+  shellLoader,
+} from "../logic/chrome.ts"
 import { pageBottom } from "../logic/composer-layout.ts"
 import { canOpenOutside, decide, isHubPage } from "../logic/links.ts"
 import { perform } from "../native/actions.ts"
@@ -73,9 +80,11 @@ type Props = {
   title?: string
   onHome: () => void
   onPage: (id: string) => void
+  // The page's file reader opened or closed.
+  onReading?: (reading: boolean) => void
 }
 
-export function PageView({ path, title, onHome, onPage }: Props) {
+export function PageView({ path, title, onHome, onPage, onReading }: Props) {
   const hub = useHub()
   const { origin, change } = hub
   const view = useRef<WebView<object>>(null)
@@ -144,6 +153,8 @@ export function PageView({ path, title, onHome, onPage }: Props) {
   const pill = useSendPill(here)
   const snack = pill && <SendSnack pill={pill} here={here} />
   const id = idOf(address)
+  const reading = isReading(address)
+  useEffect(() => onReading?.(reading), [reading, onReading])
   const go = (next: Move) => {
     if (next.to === "home") onHome()
     if (next.to === "page") onPage(next.id)
@@ -173,6 +184,7 @@ export function PageView({ path, title, onHome, onPage }: Props) {
         filterScript(hub.ports.storage.get(FILTER_KEY)) + hideChrome + shellLoader
       }
       onNavigationStateChange={(state) => setAddress(state.url)}
+      allowsBackForwardNavigationGestures={reading}
       onLoadStart={() => {
         connected.current?.detachPage()
         connected.current = null
@@ -225,7 +237,8 @@ export function PageView({ path, title, onHome, onPage }: Props) {
   const bottom = pageBottom({ composer: open ? height : null, keyboard, safe: insets.bottom })
   return (
     <View style={styles.page}>
-      <View style={[styles.page, { marginBottom: bottom }]}>
+      {/* Without the app's bar the reader has to start below the status bar. */}
+      <View style={[styles.page, { marginBottom: bottom, paddingTop: reading ? insets.top : 0 }]}>
         {page}
         {covered && (
           <PageLoader

@@ -3,7 +3,7 @@
 
 import type { BlockView, TreeNode } from "@status-hub/contract"
 import { partKey } from "@status-hub/contract"
-import type { Part } from "./parts.ts"
+import type { Part } from "../shared/parts.ts"
 
 export type Section = {
   // Stable while the heading keeps its level and wording: a renamed heading opens again.

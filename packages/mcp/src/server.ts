@@ -7,7 +7,7 @@ import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
 import { STATES } from "@status-hub/contract"
 import type { Hub } from "@status-hub/rules"
-import { HubError, LIMITS } from "@status-hub/rules"
+import { agentResponse, HubError, LIMITS } from "@status-hub/rules"
 import { z } from "zod"
 import { registerAssetTool } from "./asset-tool.ts"
 import {
@@ -43,7 +43,18 @@ export type McpOptions = {
   // The chat card view (see cardView).
   card: () => string
   readAsset: (ref: string) => Uint8Array | undefined
+  // Only a hub that can read the session's disk takes files.
+  files?: {
+    register(server: McpServer, lease: Lease): void
+    // Warnings for paths the blocks write that are not attached.
+    unattached(workstream: string, blocks: string[]): Promise<string[]>
+  }
 }
+
+export type Lease = (
+  ctx: { mcpReq: { _meta?: Record<string, unknown> } },
+  workstream: string,
+) => void
 
 const Id = z.string().describe("Workstream id, for example billing-service.")
 const Block = z.string().describe("Stable block id, for example progress or decision-c1.")
@@ -135,6 +146,9 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   )
 
   registerCleanupTools(server, hub)
+  options.files?.register(server, lease)
+  const loose = async (workstream: string, blocks: string[]) =>
+    (await options.files?.unattached(workstream, blocks)) ?? []
   if (options.panelUrl) registerPanelTool(server, hub, options.panelUrl)
 
   server.registerTool(
@@ -200,7 +214,8 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       const saved = interactive
         ? `Block ${id} (${kind}) saved in ${workstream}. Give the user this page to answer: ${link}`
         : `Block ${id} (${kind}) saved in ${workstream}.`
-      return cardResult(card, saved + warningText(warnings) + hint(workstream))
+      const unread = await loose(workstream, [mdx])
+      return cardResult(card, saved + warningText([...warnings, ...unread]) + hint(workstream))
     },
   )
 
@@ -230,9 +245,11 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       const ids = saved.map((b) => b.id).join(", ")
       const archived = reset ? " The previous blocks are in Earlier version." : ""
       const warnings = saved.flatMap((b) => b.warnings)
+      const paths = blocks.map((b) => b.mdx)
+      const all = [...warnings, ...(await loose(workstream, paths))]
       return cardResult(
         card,
-        `Saved ${saved.length} blocks in ${workstream}: ${ids}.${archived} Page: ${link}${warningText(warnings)}${hint(workstream)}`,
+        `Saved ${saved.length} blocks in ${workstream}: ${ids}.${archived} Page: ${link}${warningText(all)}${hint(workstream)}`,
       )
     },
   )
@@ -277,13 +294,14 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       inputSchema: z.object({
         workstream: Id,
         block: Block.optional().describe("Only this block's threads; omit for the whole page."),
+        file: z.string().optional().describe("Only the threads on this attached file's path."),
       }),
     },
-    async ({ workstream, block }, ctx) => {
+    async ({ workstream, block, file }, ctx) => {
       lease(ctx, workstream)
-      hub.resolveComments(workstream, block)
+      hub.resolveComments(workstream, block, file)
       return textResult(
-        `Resolved comments on ${block ?? "every block"} in ${workstream}.${hint(workstream)}`,
+        `Resolved comments on ${file ?? block ?? "every block"} in ${workstream}.${hint(workstream)}`,
       )
     },
   )
@@ -367,9 +385,9 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
     },
     async ({ workstream, since, peek }, ctx) => {
       if (!peek) lease(ctx, workstream)
-      return textResult(
-        JSON.stringify(hub.responses({ workstream, since, pickup: !peek }), null, 2),
-      )
+      const read = hub.responses({ workstream, since, pickup: !peek })
+      const responses = read.responses.map(agentResponse)
+      return textResult(JSON.stringify({ ...read, responses }, null, 2))
     },
   )
 

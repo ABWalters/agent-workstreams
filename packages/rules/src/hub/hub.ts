@@ -18,6 +18,7 @@ import {
   type HubEvent,
   type Interactive,
   isBatchId,
+  isFileId,
   type Notification,
   type NudgeView,
   needsYou,
@@ -83,6 +84,7 @@ import { outdatedHint } from "./outdated.ts"
 import type {
   DeskDeps,
   DeskPort,
+  FilePort,
   HubStore,
   Listener,
   ListenerBook,
@@ -145,6 +147,7 @@ export type HubOptions = {
   chosen?: () => Partial<Settings>
   // How long after the user archives the agent is told (default TELL_MS).
   tellMs?: number
+  files?: FilePort
 }
 
 // What tidying reads when a setting is not chosen.
@@ -209,8 +212,10 @@ export class Hub<D extends DeskPort = DeskPort> {
   // Archiving and nudging by itself.
   readonly tidy: Tidy
 
+  protected readonly files: FilePort | undefined
+
   constructor(
-    private readonly store: HubStore,
+    protected readonly store: HubStore,
     private readonly wake: Waker,
     desk: (deps: DeskDeps) => D,
     options: HubOptions = {},
@@ -223,6 +228,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.wakeFallback = options.wakeFallback ?? true
     this.baseStaleMs = (options.staleMinutes ?? STALE_MINUTES) * 60_000
     this.nudgeCooldownMs = (options.nudgeCooldownMinutes ?? NUDGE_COOLDOWN_MINUTES) * 60_000
+    this.files = options.files
     this.now = options.now ?? (() => new Date())
     this.roots = options.roots ?? (async (session) => session)
     this.sessionInfo = options.sessionInfo ?? (async () => undefined)
@@ -436,7 +442,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  private async sessionInfoOf(session: string): Promise<SessionInfo | undefined> {
+  protected async sessionInfoOf(session: string): Promise<SessionInfo | undefined> {
     try {
       return await this.sessionInfo(session)
     } catch {
@@ -512,6 +518,8 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   finish(id: string, summary?: string): Workstream {
+    // The last copy, while the repo is likely still there.
+    this.refreshFiles(this.page(id))
     if (summary !== undefined) summaryLimit(summary)
     const page = this.page(id)
     const working = page.blocks.filter((b) => b.kind === "WorkInProgress").map((b) => b.id)
@@ -773,18 +781,32 @@ export class Hub<D extends DeskPort = DeskPort> {
 
   private threadOn(page: Page, thread: string) {
     const events = this.store.readEvents(page.id)
-    return { workstream: page.id, blocks: page.blocks, events, thread }
+    return { workstream: page.id, blocks: this.placesOf(page), events, thread }
+  }
+
+  // Everything a comment can be on: the page's blocks and its files.
+  protected placesOf(page: Page): BlockRef[] {
+    return [...page.blocks, ...(this.files?.refs(page.id) ?? [])]
+  }
+
+  protected refreshFiles(page: Page): void {
+    // A finished workstream keeps the copies it ended with.
+    if (page.state !== "finished") this.files?.refresh(page.id)
   }
 
   // Marks the comment threads on one block (or every block) resolved. Comments made later stay open.
-  resolveComments(id: string, block?: string): Resolution {
+  resolveComments(id: string, target?: string, file?: string): Resolution {
     const page = this.page(id)
-    if (block !== undefined && !page.blocks.some((b) => b.id === block)) {
+    const places = this.placesOf(page)
+    const attached = file && this.files?.list(id).find((f) => f.path === file)
+    if (file !== undefined && !attached) throw notFound(`attached file "${file}" in ${id}`)
+    const block = attached ? attached.id : target
+    if (block !== undefined && !places.some((b) => b.id === block)) {
       throw notFound(`block "${block}" in ${id}`)
     }
     // Resolving an open comment thread is the agent's reply to it.
-    const events = liveEvents(page.blocks, this.store.readEvents(id))
-    const closes = page.blocks
+    const events = liveEvents(places, this.store.readEvents(id))
+    const closes = places
       .filter((b) => block === undefined || b.id === block)
       .some((b) => threadsOf(b, events).some((t) => t.status !== "resolved"))
     const woke = closes && this.shelf.replied(page)
@@ -820,7 +842,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       const id = entry.workstream.id
       const page = this.page(id)
       const events = this.store.readEvents(id)
-      const live = liveEvents(page.blocks, events)
+      const live = liveEvents(this.placesOf(page), events)
       const waiting = needsYou(entry)
       const item = inventoryOf({
         workstream: entry.workstream,
@@ -940,12 +962,16 @@ export class Hub<D extends DeskPort = DeskPort> {
       if (known) return this.repeatBatch(known, id, rawItems)
     }
     const page = this.page(id)
-    const events = liveEvents(page.blocks, this.store.readEvents(id))
+    const events = liveEvents(this.placesOf(page), this.store.readEvents(id))
     const checked = checkBatch(
       rawItems,
       (block) => this.shapeOf(page, block, events),
       answerKeys(events),
       leftKeys(events),
+      (file, anchor) => {
+        if (!this.files) throw new Error("no such file")
+        return this.files.commentTarget(id, file, anchor)
+      },
     )
     this.requireImages(id, checked)
     const at = this.stamp()
@@ -1362,7 +1388,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   private answeredKeys(page: Page): Set<string> {
-    return answerKeys(liveEvents(page.blocks, this.store.readEvents(page.id)))
+    return answerKeys(liveEvents(this.placesOf(page), this.store.readEvents(page.id)))
   }
 
   // The responses the agent may read: a batch still in its hold is not visible, so an undo cannot
@@ -1455,7 +1481,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       if (!blocks.has(block)) continue
       const page = this.page(id)
       const ref = page.blocks.find((b) => b.id === block) as BlockRef
-      const events = liveEvents(page.blocks, this.store.readEvents(id))
+      const events = liveEvents(this.placesOf(page), this.store.readEvents(id))
       const responses = events.filter((e): e is Response => e.type === "response")
       const source = this.readBlock(id, block)
       const { interactive } = describeBlock(block, source, { internal: true })
@@ -1544,7 +1570,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const stored = this.store.readEvents(id)
     const quiet = this.stoppedFor(page, stored)
     const stale =
-      this.staleFor(page, stored, this.turnFor(page, liveEvents(page.blocks, stored))) ??
+      this.staleFor(page, stored, this.turnFor(page, liveEvents(this.placesOf(page), stored))) ??
       (quiet
         ? {
             since: quiet.at,
@@ -1583,7 +1609,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const page = this.page(id)
     const events = this.store.readEvents(id)
     const batches = this.store.readBatches(id)
-    const turn = this.turnFor(page, liveEvents(page.blocks, events))
+    const turn = this.turnFor(page, liveEvents(this.placesOf(page), events))
     const kind = displayStatus(page.state, turn).kind
     const failedSend = batches.some((b) => !b.nudge && b.state === "undelivered")
     return {
@@ -1662,7 +1688,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const page = this.page(id)
     const stored = this.store.readEvents(id)
     // Only what still belongs to the page: responses and drafts on a removed block are archived.
-    const events = liveEvents(page.blocks, stored)
+    const events = liveEvents(this.placesOf(page), stored)
     return {
       workstream: toWorkstream(page),
       turn: this.turnFor(page, events),
@@ -1680,11 +1706,13 @@ export class Hub<D extends DeskPort = DeskPort> {
       stale: this.staleFor(page, stored, this.turnFor(page, events)),
       stopped: this.stoppedFor(page, stored),
       nudges: this.nudgesFor(id),
+      files: this.files?.list(id),
     }
   }
 
   // The view plus the owning session, which takes a question to OpenCode (cached).
   async pageView(id: string): Promise<PageResponse> {
+    this.refreshFiles(this.page(id))
     const view = this.view(id)
     const { owner } = view.workstream
     return { ...view, session: owner ? ((await this.desk.session?.(owner)) ?? null) : null }
@@ -1718,7 +1746,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     return asset
   }
 
-  private page(id: string): Page {
+  protected page(id: string): Page {
     if (!isWorkstreamId(id) || !this.store.has(id)) throw notFound(`workstream "${id}"`)
     return this.store.readPage(id)
   }
@@ -1770,7 +1798,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   // `blocks` names the blocks that were added or changed; the viewer marks them.
-  private changed(
+  protected changed(
     id: string,
     batch?: Change["batch"],
     blocks?: string[],
@@ -1918,6 +1946,12 @@ export class Hub<D extends DeskPort = DeskPort> {
 
   // The block's interactive part and steps; undefined when the page has no such block.
   private shapeOf(page: Page, block: string, events: HubEvent[]): BlockShape | undefined {
+    if (isFileId(block)) {
+      const ref = this.files?.refs(page.id).find((f) => f.id === block)
+      if (!ref) return undefined
+      const threads = new Set(threadsOf(ref, events).map((t) => t.id))
+      return { interactive: null, steps: [], threads }
+    }
     const mdx = this.store.readBlock(page.id, block)
     if (mdx === undefined) return undefined
     const { interactive, steps } = describeBlock(block, mdx, { internal: true })
@@ -1927,11 +1961,16 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 
   private blockView(page: Page, ref: BlockRef, events: HubEvent[]): BlockView {
-    return blockView(ref, this.readBlock(page.id, ref.id), liveEvents(page.blocks, events), events)
+    return blockView(
+      ref,
+      this.readBlock(page.id, ref.id),
+      liveEvents(this.placesOf(page), events),
+      events,
+    )
   }
 
   private turnFor(page: Page, events: HubEvent[]): Turn {
-    const answered = answerKeys(liveEvents(page.blocks, events))
+    const answered = answerKeys(liveEvents(this.placesOf(page), events))
     const pending = page.blocks.filter((b) => {
       const interactive = describeBlock(b.id, this.readBlock(page.id, b.id), {
         internal: true,
@@ -2095,6 +2134,7 @@ function responseOf(workstream: string, batch: string, at: Date, item: CheckedIt
     return {
       ...base,
       block: item.block,
+      ...(item.file ? { file: item.file, ...(item.lines ? { lines: item.lines } : {}) } : {}),
       text: item.text,
       ...images,
       quote: item.quote,
@@ -2141,4 +2181,11 @@ function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string 
     `Read the page with get_page("${page.id}"); earlier replies come from get_responses (batch ${batchId}).`,
   ]
   return lines.join("\n")
+}
+
+// A comment on a file as the agent reads it: the file and lines in place of the block.
+export function agentResponse<T extends Response | HubEvent>(event: T): T {
+  if (event.type !== "response" || !event.file) return event
+  const { block: _block, ...rest } = event
+  return rest as T
 }

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
 import type { BlockView, Thread, TreeNode } from "@status-hub/contract"
 import { anchorLabel, validAnchor } from "@status-hub/contract"
-import { partsOf } from "../src/ui/parts.ts"
+import { partsOf } from "../src/shared/parts.ts"
 import { installDom } from "../testing/dom.ts"
 
 // Comment targets: each piece of a long block takes its own comment.

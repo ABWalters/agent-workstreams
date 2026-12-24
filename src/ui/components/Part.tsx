@@ -4,7 +4,7 @@
 import type { TreeNode } from "@status-hub/contract"
 import type { JSX } from "solid-js"
 import { Dynamic } from "solid-js/web"
-import type { Part } from "../parts.ts"
+import type { Part } from "../../shared/parts.ts"
 
 export type PartSlots = {
   map: Map<TreeNode, Part>

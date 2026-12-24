@@ -1,6 +1,7 @@
 import type { BatchItem, BlockView, SentSend } from "@status-hub/contract"
 import {
   displayStatus,
+  isFileId,
   newBatchId,
   pendingSends,
   replied,
@@ -40,6 +41,7 @@ import {
   Show,
   useContext,
 } from "solid-js"
+import { mentioned } from "../shared/file-mentions.ts"
 import { pageActions, pendingCount } from "./actions.ts"
 import {
   BatchRejected,
@@ -76,6 +78,10 @@ import { PageContext } from "./desk/PageContext.tsx"
 import { goTo } from "./desk/route.ts"
 import { sendAndNext } from "./desk/sendNext.ts"
 import { dismissDropNotice, draftsFor, dropNotice, dropNoticeText, type Stored } from "./drafts.ts"
+import { createFileAddress } from "./files/address.ts"
+import { FileRows, FilesContext } from "./files/FileRows.tsx"
+import { Reader } from "./files/Reader.tsx"
+import { ReaderFoot } from "./files/ReaderFoot.tsx"
 import { finishedAt } from "./finished.ts"
 import { coalesce, connectLive } from "./live.ts"
 import { createPageOpening } from "./loader/opening.ts"
@@ -134,6 +140,15 @@ export function Page(props: { id: string }) {
   onMount(() => enterPage(opened))
   onCleanup(() => leavePage(opened))
   const drafts = draftsFor(props.id)
+  const address = createFileAddress()
+  const attached = () => view()?.files ?? []
+  const files = { look: () => ({ files: attached(), base: "" }), open: address.open }
+  // Files the text never names are listed at the end of the page.
+  const otherFiles = createMemo(() => {
+    const named = new Set<string>()
+    for (const block of view()?.blocks ?? []) mentioned(block.tree, files.look(), named)
+    return attached().filter((f) => !named.has(f.id))
+  })
   const [stage, setStage] = createSignal<HTMLDivElement>()
   createEffect(() => {
     const { phase } = opening.state()
@@ -268,6 +283,11 @@ export function Page(props: { id: string }) {
     const comment = nextPending(drafts.state().comments, lastPending)
     if (!comment || drafts.state().compose) return
     lastPending = comment.id
+    if (isFileId(comment.block)) {
+      address.open(comment.block)
+      ui.setOpen(commentPlace(comment, view()?.blocks ?? []))
+      return
+    }
     document.dispatchEvent(new window.CustomEvent(REVEAL, { detail: comment.block }))
     ui.setOpen(commentPlace(comment, view()?.blocks ?? []))
     document.getElementById(`block-${comment.block}`)?.scrollIntoView?.({ block: "start" })
@@ -326,7 +346,7 @@ export function Page(props: { id: string }) {
     // Shift+N (or ]) goes to the next workstream that needs you.
     const key = (e: KeyboardEvent) => {
       const target = next()
-      if (shortcutFor(e) !== "workstream" || !target) return
+      if (shortcutFor(e) !== "workstream" || !target || address.file()) return
       e.preventDefault()
       goTo(pageHref(target.id))
     }
@@ -379,7 +399,7 @@ export function Page(props: { id: string }) {
   createEffect(
     on(view, (v) => {
       if (!v) return
-      drafts.dropOrphans(v.blocks.map((b) => b.id))
+      drafts.dropOrphans([...v.blocks, ...(v.files ?? [])].map((b) => b.id))
       drafts.dropStale(v.blocks)
     }),
   )
@@ -608,70 +628,78 @@ export function Page(props: { id: string }) {
                   <Show when={!finished() && v().archives.at(-1)}>
                     {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
                   </Show>
-                  <div class="mt-8 flex flex-col gap-8">
-                    <Show when={!finished() && pendingPhase()}>
-                      {(p) => (
-                        <SentCard
-                          sends={sends()}
-                          blocks={v().blocks}
-                          phase={p()}
-                          busy={retrying()}
-                          onRetry={() => (shell() ? tell("sent.retry") : void retry())}
-                          onEdit={(send) =>
-                            shell() ? tell("sent.undo", { send }) : void undo(send)
-                          }
+                  <FilesContext.Provider value={files}>
+                    <div class="mt-8 flex flex-col gap-8">
+                      <Show when={!finished() && pendingPhase()}>
+                        {(p) => (
+                          <SentCard
+                            sends={sends()}
+                            blocks={v().blocks}
+                            phase={p()}
+                            busy={retrying()}
+                            onRetry={() => (shell() ? tell("sent.retry") : void retry())}
+                            onEdit={(send) =>
+                              shell() ? tell("sent.undo", { send }) : void undo(send)
+                            }
+                          />
+                        )}
+                      </Show>
+                      <Show when={!finished() && phase() === "receipt" && receipt()}>
+                        {(send) => <SentReceipt send={send()} />}
+                      </Show>
+                      <Show when={finished()}>
+                        <FinishedCard
+                          id={props.id}
+                          summary={v().workstream.summary}
+                          createdAt={v().workstream.createdAt}
+                          at={finishedAt(v().workstream, v().events)}
                         />
-                      )}
+                      </Show>
+                      {removedLine(null)}
+                      {/* By position: a re-read makes new runs, and the blocks must stay. */}
+                      <Index each={segments()}>
+                        {(run) => (
+                          <Show
+                            when={run().fold && foldable()}
+                            fallback={<For each={run().blocks}>{(block) => frame(block)}</For>}
+                          >
+                            <div class="flex flex-col">
+                              <FoldRow
+                                open={open()}
+                                count={run().blocks.length}
+                                label={
+                                  !finished() && pendingPhase()
+                                    ? "the page as you sent it"
+                                    : "the page"
+                                }
+                                when={finished() ? undefined : foldWhen()}
+                                onToggle={() => setOpen(!open())}
+                              />
+                              <FoldBody open={open()}>
+                                <div class="flex flex-col gap-8">
+                                  <For each={run().blocks}>{(block) => frame(block)}</For>
+                                  <Show when={finished() && v().archives.at(-1)}>
+                                    {(archive) => (
+                                      <EarlierVersion id={props.id} archive={archive()} />
+                                    )}
+                                  </Show>
+                                </div>
+                              </FoldBody>
+                            </div>
+                          </Show>
+                        )}
+                      </Index>
+                      <Show when={finished() && segments().length === 0 && v().archives.at(-1)}>
+                        {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
+                      </Show>
+                    </div>
+                    <Show when={otherFiles().length > 0}>
+                      <section class="mt-8">
+                        <h2 class="text-ui font-semibold text-foreground">Other files</h2>
+                        <FileRows files={otherFiles()} />
+                      </section>
                     </Show>
-                    <Show when={!finished() && phase() === "receipt" && receipt()}>
-                      {(send) => <SentReceipt send={send()} />}
-                    </Show>
-                    <Show when={finished()}>
-                      <FinishedCard
-                        id={props.id}
-                        summary={v().workstream.summary}
-                        createdAt={v().workstream.createdAt}
-                        at={finishedAt(v().workstream, v().events)}
-                      />
-                    </Show>
-                    {removedLine(null)}
-                    {/* By position: a re-read makes new runs, and the blocks must stay. */}
-                    <Index each={segments()}>
-                      {(run) => (
-                        <Show
-                          when={run().fold && foldable()}
-                          fallback={<For each={run().blocks}>{(block) => frame(block)}</For>}
-                        >
-                          <div class="flex flex-col">
-                            <FoldRow
-                              open={open()}
-                              count={run().blocks.length}
-                              label={
-                                !finished() && pendingPhase()
-                                  ? "the page as you sent it"
-                                  : "the page"
-                              }
-                              when={finished() ? undefined : foldWhen()}
-                              onToggle={() => setOpen(!open())}
-                            />
-                            <FoldBody open={open()}>
-                              <div class="flex flex-col gap-8">
-                                <For each={run().blocks}>{(block) => frame(block)}</For>
-                                <Show when={finished() && v().archives.at(-1)}>
-                                  {(archive) => (
-                                    <EarlierVersion id={props.id} archive={archive()} />
-                                  )}
-                                </Show>
-                              </div>
-                            </FoldBody>
-                          </div>
-                        </Show>
-                      )}
-                    </Index>
-                    <Show when={finished() && segments().length === 0 && v().archives.at(-1)}>
-                      {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
-                    </Show>
-                  </div>
+                  </FilesContext.Provider>
                   {/* With the shell's comment box open, the dock's fade would cover the piece. */}
                   <div
                     class="dock mt-6 pt-10 pb-5"
@@ -743,7 +771,7 @@ export function Page(props: { id: string }) {
                       </Show>
                     </div>
                     <Snackbar
-                      anchor={() => composerBox}
+                      anchor={() => (address.file() ? undefined : composerBox)}
                       here={props.id}
                       sends={!shell()}
                       onUndone={undone}
@@ -753,6 +781,37 @@ export function Page(props: { id: string }) {
               </div>
               <Show when={shellBox()}>
                 <NativeComments drafts={drafts} ui={ui} />
+              </Show>
+              <Show when={address.file()}>
+                {(file) => (
+                  <FilesContext.Provider value={files}>
+                    <Reader
+                      workstream={props.id}
+                      file={file()}
+                      files={attached()}
+                      stamp={fetched()}
+                      actions={actions}
+                      drafts={drafts}
+                      ui={ui}
+                      coarse={coarse()}
+                      shellBox={shellBox()}
+                      finished={finished()}
+                      onClose={address.close}
+                      onRead={() => void refetch()}
+                      foot={
+                        <Show when={!shell() && !finished()}>
+                          <ReaderFoot
+                            drafts={drafts}
+                            sending={sending()}
+                            error={sender.state().error}
+                            onPending={showPending}
+                            onSend={() => void send()}
+                          />
+                        </Show>
+                      }
+                    />
+                  </FilesContext.Provider>
+                )}
               </Show>
               <Show when={inDesk}>
                 <PageContext

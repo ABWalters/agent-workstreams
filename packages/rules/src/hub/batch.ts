@@ -8,6 +8,7 @@ import {
   type Interactive,
   imageList,
   imagesNote,
+  isFileId,
   MESSAGE_DECISIONS,
   type MessageSpec,
   type StepSpec,
@@ -29,6 +30,8 @@ export type BlockShape = {
   threads?: ReadonlySet<string>
 }
 export type BlockLookup = (block: string) => BlockShape | undefined
+// Where a comment on an attached file lands. Throws when the file takes none.
+export type FileLookup = (file: string, anchor?: string) => { file: string; lines?: string }
 
 // `fingerprint` is set on an answer, done or message: the version it was made on.
 export type CheckedItem = BatchItem & {
@@ -37,6 +40,8 @@ export type CheckedItem = BatchItem & {
   message?: MessageSpec
   approved?: string
   edited?: boolean
+  file?: string
+  lines?: string
 }
 
 // `answered` holds the answer keys already stored on the page (see answerKey); `left` holds the
@@ -46,6 +51,7 @@ export function checkBatch(
   lookup: BlockLookup,
   answered: ReadonlySet<string>,
   left: ReadonlySet<string> = new Set(),
+  files?: FileLookup,
 ): CheckedItem[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     throw new BatchError([{ index: -1, error: "items must be a non-empty array" }])
@@ -56,7 +62,7 @@ export function checkBatch(
   const checked: CheckedItem[] = []
   raw.forEach((item, index) => {
     try {
-      const value = checkItem(item, lookup, seen, leftSeen)
+      const value = checkItem(item, lookup, seen, leftSeen, files)
       if (value.kind === "answer")
         seen.add(storedAnswerKey(value.block, value.question, value.fingerprint ?? ""))
       if (value.kind === "done")
@@ -79,6 +85,7 @@ function checkItem(
   lookup: BlockLookup,
   seen: ReadonlySet<string>,
   left: ReadonlySet<string>,
+  files?: FileLookup,
 ): CheckedItem {
   const item = record(raw)
   const text = optionalText(item.text)
@@ -103,7 +110,12 @@ function checkItem(
       }
       const quoted = quote ? ` quoting "${quote}"` : ""
       const where = anchor ? ` at ${anchorLabel(anchor)}` : ""
+      const on = files && isFileId(block) ? files(block, anchor) : undefined
+      const place = on
+        ? `file "${on.file}"${on.lines ? ` lines ${on.lines}` : ""}`
+        : `block "${block}"`
       return {
+        ...on,
         kind: "comment",
         block,
         quote,
@@ -112,8 +124,8 @@ function checkItem(
         ...withImages,
         ...(thread ? { thread } : {}),
         line: thread
-          ? `Reply in thread ${thread} on block "${block}": ${text ?? "(image)"}${note}`
-          : `Comment on block "${block}"${where}${quoted}: ${text ?? "(image)"}${note}`,
+          ? `Reply in thread ${thread} on ${place}: ${text ?? "(image)"}${note}`
+          : `Comment on ${place}${where}${quoted}: ${text ?? "(image)"}${note}`,
       }
     }
     case "done": {

@@ -4,6 +4,7 @@
 export * from "./anchor.ts"
 export * from "./batch-id.ts"
 export * from "./bridge.ts"
+export * from "./files.ts"
 export * from "./http.ts"
 export * from "./ids.ts"
 export * from "./images.ts"
