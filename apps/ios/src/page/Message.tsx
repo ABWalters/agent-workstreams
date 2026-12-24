@@ -125,9 +125,11 @@ export function Message({ block }: { block: BlockView }) {
             <Button
               label={view.theirs ? "Done" : "Approve with edits"}
               disabled={!!view.problem}
-              onPress={() =>
-                view.theirs ? (page.setTyping(false), setEditing(false)) : decide("approve")
-              }
+              onPress={() => {
+                if (!view.theirs) return decide("approve")
+                page.setTyping(false)
+                setEditing(false)
+              }}
             />
           </View>
         </>

@@ -6,6 +6,7 @@ import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { Inline } from "./Inline.tsx"
 import { type Draw, Nodes } from "./Node.tsx"
+import { Part } from "./Part.tsx"
 import { type } from "./text.ts"
 
 export function List({ node, draw }: { node: Extract<PageNode, { type: "list" }>; draw: Draw }) {
@@ -17,24 +18,26 @@ export function List({ node, draw }: { node: Extract<PageNode, { type: "list" }>
         const children = item.children as TreeNode[]
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: a list keeps its order
-          <View key={i} style={styles.item}>
-            {task ? (
-              <View
-                accessible
-                accessibilityLabel={item.checked ? "Done" : "Not done"}
-                style={[styles.check, item.checked && styles.checked]}
-              >
-                {item.checked ? <Icon name="checkmark" size={11} tint={color.onPrimary} /> : null}
+          <Part key={i} node={child as TreeNode}>
+            <View style={styles.item}>
+              {task ? (
+                <View
+                  accessible
+                  accessibilityLabel={item.checked ? "Done" : "Not done"}
+                  style={[styles.check, item.checked && styles.checked]}
+                >
+                  {item.checked ? <Icon name="checkmark" size={11} tint={color.onPrimary} /> : null}
+                </View>
+              ) : (
+                <T style={[type.body, type.muted, styles.marker]}>
+                  {node.ordered ? `${(node.start ?? 1) + i}.` : "•"}
+                </T>
+              )}
+              <View style={styles.grow}>
+                <Nodes nodes={item.spread ? children : children.flatMap(unwrap)} draw={draw} />
               </View>
-            ) : (
-              <T style={[type.body, type.muted, styles.marker]}>
-                {node.ordered ? `${(node.start ?? 1) + i}.` : "•"}
-              </T>
-            )}
-            <View style={styles.grow}>
-              <Nodes nodes={item.spread ? children : children.flatMap(unwrap)} draw={draw} />
             </View>
-          </View>
+          </Part>
         )
       })}
     </View>

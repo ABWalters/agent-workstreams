@@ -9,6 +9,7 @@ import { CodeBlock } from "./Code.tsx"
 import { Asset, Component } from "./Component.tsx"
 import { DiffBlock } from "./Diff.tsx"
 import { Inline, isInline } from "./Inline.tsx"
+import { Part } from "./Part.tsx"
 import { Diagram } from "./Picture.tsx"
 import { Alert, Details, List } from "./Prose.tsx"
 import { Table } from "./Table.tsx"
@@ -28,8 +29,12 @@ export function Nodes({ nodes, draw }: { nodes: TreeNode[]; draw: Draw }) {
   return runs.map((run, i) => {
     const first = run[0] as TreeNode
     if (!isInline(first)) {
-      // biome-ignore lint/suspicious/noArrayIndexKey: the tree is fixed for each version
-      return <Node key={i} node={first} draw={draw} />
+      return (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the tree is fixed for each version
+        <Part key={i} node={first}>
+          <Node node={first} draw={draw} />
+        </Part>
+      )
     }
     if (run.every((n) => n.type === "text" && !String(n.value).trim())) return null
     // biome-ignore lint/suspicious/noArrayIndexKey: as above

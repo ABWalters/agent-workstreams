@@ -1,11 +1,21 @@
 // A fenced code block: numbered lines that scroll sideways, long blocks folded to their first
 // lines. A shell block is a terminal: prompts in place of numbers, and Share takes the commands.
-import type { PageNode, Tok } from "@status-hub/contract"
+import { codeAnchor, type PageNode, type Tok } from "@status-hub/contract"
 import { isShell, lineText, readShell, withoutPrompt } from "@status-hub/core"
-import { type ReactNode, useState } from "react"
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native"
+import { type ReactNode, useRef, useState } from "react"
+import {
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+  type ViewInstance,
+} from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
+import { usePage } from "./context.ts"
+import { useNotes } from "./notes-context.ts"
 import { mono, type } from "./text.ts"
 
 const FOLD_OVER = 400
@@ -75,12 +85,40 @@ export function Frame(props: {
   )
 }
 
+// A line's number: a tap comments on that line.
+export function LineNumber(props: {
+  anchor: string
+  text: string
+  label: string
+  children: ReactNode
+}) {
+  const notes = useNotes()
+  const { page, reveal } = usePage()
+  const ref = useRef<ViewInstance>(null)
+  return (
+    <Pressable
+      ref={ref}
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      disabled={!notes || notes.readOnly}
+      hitSlop={{ left: 12, top: 3, bottom: 3 }}
+      onPress={() => {
+        if (ref.current) reveal(ref.current)
+        if (notes) page.comments.start(notes.block, props.text.slice(0, 500), props.anchor)
+      }}
+    >
+      <Text style={styles.gutter}>{props.children}</Text>
+    </Pressable>
+  )
+}
+
 export function CodeBlock({ node }: { node: Extract<PageNode, { type: "codeBlock" }> }) {
   const [all, setAll] = useState(node.lines.length <= FOLD_OVER)
   const shown = all ? node.lines : node.lines.slice(0, FOLD_SHOWS)
   const shell = isShell(node.lang) ? readShell(node.lang, node.lines.map(lineText)) : undefined
   const theme = shell ? TERMINAL : LIGHT
   const hl = new Set(node.hl)
+  const notes = useNotes()
   return (
     <Frame
       title={node.title ?? (node.lang || "text")}
@@ -96,8 +134,21 @@ export function CodeBlock({ node }: { node: Extract<PageNode, { type: "codeBlock
             const gutter = line ? (line.kind === "cmd" ? "$" : " ") : String(no)
             const quiet = line?.kind === "out" || line?.kind === "comment"
             return (
-              <View key={no} style={[styles.row, hl.has(no) && styles.marked]}>
-                <Text style={[styles.gutter, { color: theme.dim }]}>{gutter}</Text>
+              <View
+                key={no}
+                style={[
+                  styles.row,
+                  hl.has(no) && styles.marked,
+                  notes?.commented.has(codeAnchor(node.n, no)) && styles.commented,
+                ]}
+              >
+                <LineNumber
+                  anchor={codeAnchor(node.n, no)}
+                  text={lineText(toks)}
+                  label={`Comment on line ${no}`}
+                >
+                  {gutter}
+                </LineNumber>
                 <Text selectable style={[styles.code, { color: quiet ? theme.dim : theme.ink }]}>
                   <Toks toks={line ? withoutPrompt(toks, line.skip) : toks} theme={theme} />
                 </Text>
@@ -129,8 +180,10 @@ export const styles = StyleSheet.create({
     fontFamily: mono,
     fontSize: 12,
     lineHeight: 20,
+    color: color.mutedForeground,
   },
   code: { fontFamily: mono, fontSize: 13, lineHeight: 20, paddingRight: 14 },
   comment: { fontStyle: "italic" },
+  commented: { borderLeftWidth: 3, borderLeftColor: color.agent },
   more: { minHeight: 36, alignItems: "center", justifyContent: "center" },
 })
