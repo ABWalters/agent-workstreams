@@ -1,9 +1,8 @@
 // The collapsible sections of a block: each heading owns the siblings after it, up to the next
 // heading of the same or a higher level. A section never leaves its block. Pure over the stored tree.
 
-import type { BlockView, TreeNode } from "@status-hub/contract"
-import { partKey } from "@status-hub/contract"
-import type { Part } from "../shared/parts.ts"
+import { type BlockView, partKey, type TreeNode } from "@status-hub/contract"
+import type { BlockPart } from "./parts.ts"
 
 export type Section = {
   // Stable while the heading keeps its level and wording: a renamed heading opens again.
@@ -113,7 +112,7 @@ export function changedSince(section: Section, closed: string[]): number {
 }
 
 // Whether a comment's anchor sits on something inside the section.
-export function holds(section: Section, parts: Map<TreeNode, Part>) {
+export function holds(section: Section, parts: Map<TreeNode, BlockPart>) {
   const keys = new Set<string>()
   for (const node of section.body) {
     walk(node, (n) => {

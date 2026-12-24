@@ -2,9 +2,9 @@
 // are handled; anything else renders its children, so an unknown node can never run.
 
 import type { BlockView, TreeNode } from "@status-hub/contract"
+import { deadLink, fileOf, type Piece, rowsOf, type sectionsOf, staysOpen } from "@status-hub/core"
 import type { DiffFileView, Tok } from "@status-hub/pages/code-model"
 import { For, type JSX, Match, Show, Switch } from "solid-js"
-import { deadLink, fileOf, rowsOf } from "../../shared/file-mentions.ts"
 import type { Actions } from "../actions.ts"
 import { ActionRequired } from "../components/ActionRequired.tsx"
 import { AskBlock, AskStack } from "../components/Ask.tsx"
@@ -24,7 +24,6 @@ import { Steps } from "../components/Steps.tsx"
 import { authoredDisplay, Icon, Status } from "../components/ui.tsx"
 import { WorkRow } from "../components/WorkInProgress.tsx"
 import { FileLink, FileRows, FileText, useFiles } from "../files/FileRows.tsx"
-import { type Piece, type sectionsOf, staysOpen } from "../sections.ts"
 
 export type Ctx = {
   workstream: string

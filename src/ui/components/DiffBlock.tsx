@@ -2,6 +2,7 @@
 // the same line-number comment buttons as code. Paired removed and added lines get word marks.
 
 import { diffAnchor } from "@status-hub/contract"
+import { type DiffRun, lineText, wordDiff } from "@status-hub/core"
 import {
   type DiffFileView,
   type DiffRowView,
@@ -9,8 +10,7 @@ import {
   patchText,
 } from "@status-hub/pages/code-model"
 import { createMemo, createResource, createSignal, For, Show } from "solid-js"
-import { type Part, wordDiff } from "../diff.ts"
-import { type LineComments, lineText, Toks } from "./CodeBlock.tsx"
+import { type LineComments, Toks } from "./CodeBlock.tsx"
 import { CodeScroll, CodeShell, ToolButton } from "./CodeShell.tsx"
 import { Icon } from "./ui.tsx"
 
@@ -27,8 +27,8 @@ const TAGS: Record<string, string> = {
 const rowCount = (f: DiffFileView) => f.hunks.reduce((n, h) => n + h.rows.length, 0)
 
 // Word marks for the i-th removed line against the i-th added line of one change run.
-function marks(rows: DiffRowView[]): Map<DiffRowView, Part[]> {
-  const out = new Map<DiffRowView, Part[]>()
+function marks(rows: DiffRowView[]): Map<DiffRowView, DiffRun[]> {
+  const out = new Map<DiffRowView, DiffRun[]>()
   for (let i = 0; i < rows.length; ) {
     const dels: DiffRowView[] = []
     const adds: DiffRowView[] = []
@@ -123,7 +123,7 @@ function FileView(props: { n: number; file: DiffFileView; open: boolean; lc?: Li
   )
 }
 
-function Row(props: { row: DiffRowView; parts?: Part[]; anchor: string; lc?: LineComments }) {
+function Row(props: { row: DiffRowView; parts?: DiffRun[]; anchor: string; lc?: LineComments }) {
   const r = () => props.row
   const no = () => (r().k === "d" ? r().o : r().n)
   const sign = () => (r().k === "a" ? "+" : r().k === "d" ? "−" : " ")

@@ -2,10 +2,9 @@
 // code fence, diff, quote, callout, collapsible section, diagram, picture and card. Pure over the
 // stored tree. A block with one piece has none: the block itself is the target.
 
-import type { TreeNode } from "@status-hub/contract"
-import { type PartKind, partAnchor } from "@status-hub/contract"
+import { type PartKind, partAnchor, type Tok, type TreeNode, tokText } from "@status-hub/contract"
 
-export type Part = {
+export type BlockPart = {
   // The anchor a comment on this piece carries, with the heading it sits under.
   anchor: string
   kind: PartKind
@@ -42,8 +41,8 @@ const clean = (text: string) => text.replace(/\s+/g, " ").trim()
 function leadOf(node: TreeNode, kind: PartKind): string {
   let text: string
   if (kind === "code") {
-    const lines = (node.lines as { t?: string }[][] | undefined) ?? []
-    text = lines.map((line) => line.map((tok) => tok.t ?? "").join("")).join(" ")
+    const lines = (node.lines as Tok[][] | undefined) ?? []
+    text = lines.map((line) => line.map(tokText).join("")).join(" ")
   } else if (kind === "item") {
     // A nested list has items of its own.
     text = textOf({ ...node, children: node.children?.filter((c) => c.type !== "list") })
@@ -56,8 +55,8 @@ function leadOf(node: TreeNode, kind: PartKind): string {
   return out.length > LEAD_MAX ? `${out.slice(0, LEAD_MAX - 1)}…` : out
 }
 
-export function partsOf(tree: TreeNode): Map<TreeNode, Part> {
-  const parts = new Map<TreeNode, Part>()
+export function partsOf(tree: TreeNode): Map<TreeNode, BlockPart> {
+  const parts = new Map<TreeNode, BlockPart>()
   const counts: Partial<Record<PartKind, number>> = {}
   let heading = ""
 

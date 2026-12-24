@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import type { BatchItem } from "@status-hub/contract"
+import { sentLines } from "@status-hub/core"
 import { REMINDER_CHARS, reminderText, UNUPDATED_MINUTES } from "@status-hub/rules"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
-import { sentLines } from "../src/ui/sent.ts"
 import { submitSeen, tempHub } from "./support.ts"
 
 const OPTIONS = `<Option id="a">Keep it</Option>\n  <Option id="b">Drop it</Option>`

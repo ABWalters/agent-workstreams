@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import type { BlockView, SentSend } from "@status-hub/contract"
 import { sentPhase, sentSummary } from "@status-hub/contract"
-import { agentWords, sentLine } from "@status-hub/core"
-import { foldSegments, keptLine, markHeld, sentDay, sentLines, takeStamp } from "../src/ui/sent.ts"
+import { agentWords, foldSegments, keptLine, sentDay, sentLine, sentLines } from "@status-hub/core"
+import { markHeld, takeStamp } from "../src/ui/sent.ts"
 
 const MIN = 60_000
 const at = Date.parse("2026-12-21T20:00:00Z")

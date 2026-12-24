@@ -1,8 +1,9 @@
 // The step strip of an Asks group: a numbered circle per question.
 // It is a tablist with one tab stop; the arrow keys are handled by AskStack. A step says its state in
 // words (aria-label) and by its mark, so colour is never the only cue.
+
+import type { StepState } from "@status-hub/core"
 import { createEffect, For, on } from "solid-js"
-import type { StepState } from "../ask-stack.ts"
 import { Icon } from "./ui.tsx"
 
 export type Step = {

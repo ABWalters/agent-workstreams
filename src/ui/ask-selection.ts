@@ -2,8 +2,9 @@
 // index, so a question that changes on screen stays put. It also remembers each question's wording
 // and version, so a changed question gets a mark, and it saves the place in sessionStorage so a
 // live re-render or a reload keeps it.
+
+import { nextOpen, openingSelection, reselect, type StepState, stepState } from "@status-hub/core"
 import { createEffect, createMemo, createSignal, untrack } from "solid-js"
-import { nextOpen, openingSelection, reselect, type StepState, stepState } from "./ask-stack.ts"
 
 // A changed question: its wording before the change, and whether the user had a pick on it then.
 export type Changed = { was: string; hadDraft: boolean }

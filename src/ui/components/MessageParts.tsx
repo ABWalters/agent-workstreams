@@ -1,9 +1,9 @@
 // The pieces of a Message card: the recipient and subject lines, the text with its changes
 // marked, and the in-place editor.
 import type { MessageContent } from "@status-hub/contract"
+import { wordDiff } from "@status-hub/core"
 import { recipient } from "@status-hub/pages/message-text"
 import { For, Show } from "solid-js"
-import { wordDiff } from "../diff.ts"
 
 export function Changes(props: { before: string; after: string }) {
   return (

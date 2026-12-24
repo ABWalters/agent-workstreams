@@ -3,9 +3,8 @@
 
 import type { BlockView, Thread, TreeNode } from "@status-hub/contract"
 import { partKey, partWord } from "@status-hub/contract"
-import { commentTap, type Place, typedIn } from "@status-hub/core"
+import { type BlockPart, commentTap, type Place, typedIn } from "@status-hub/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import type { Part } from "../shared/parts.ts"
 import { resolveThread } from "./api.ts"
 import { CommentPopover } from "./components/CommentPopover.tsx"
 import { ComposeBox, PendingComment, type ThreadActs, ThreadCard } from "./components/Comments.tsx"
@@ -42,7 +41,7 @@ export function createBlockComments(
   frame: {
     content: () => HTMLDivElement
     root: () => HTMLDivElement
-    parts: () => Map<TreeNode, Part>
+    parts: () => Map<TreeNode, BlockPart>
   },
 ) {
   const { parts } = frame

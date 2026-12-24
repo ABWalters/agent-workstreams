@@ -1,11 +1,11 @@
 // A word diff between two texts: the longest common subsequence of their words and spaces, then the
 // runs of same, added and removed text. Small inputs only; a very large pair is shown as a whole
 // replacement rather than an O(n*m) table.
-export type Part = { kind: "same" | "add" | "del"; text: string }
+export type DiffRun = { kind: "same" | "add" | "del"; text: string }
 
 const MAX_CELLS = 4_000_000
 
-export function wordDiff(before: string, after: string): Part[] {
+export function wordDiff(before: string, after: string): DiffRun[] {
   const a = before.split(/(\s+)/).filter((t) => t !== "")
   const b = after.split(/(\s+)/).filter((t) => t !== "")
   if (a.length * b.length > MAX_CELLS) {
@@ -24,7 +24,7 @@ export function wordDiff(before: string, after: string): Part[] {
         a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!)
     }
   }
-  const parts: Part[] = []
+  const parts: DiffRun[] = []
   let i = 0
   let j = 0
   while (i < a.length && j < b.length) {
@@ -46,8 +46,8 @@ export function wordDiff(before: string, after: string): Part[] {
 }
 
 // Joins neighbouring parts of one kind, so the view draws one span per run.
-function merge(parts: Part[]): Part[] {
-  const out: Part[] = []
+function merge(parts: DiffRun[]): DiffRun[] {
+  const out: DiffRun[] = []
   for (const part of parts) {
     const last = out.at(-1)
     if (last && last.kind === part.kind) last.text += part.text
