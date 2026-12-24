@@ -1,6 +1,7 @@
 // The reply composer of a shell that shows the hub's page: it owns the text, its pictures and the
 // sender, and asks the page for the rest. The view only draws it.
 import type { BridgeRequest, PageCommand, PageState } from "@status-hub/contract"
+import { createCommentCard } from "./comment-card.ts"
 import { debounced } from "./debounced.ts"
 import { insertAt } from "./dictation.ts"
 import { replyPart } from "./draft-batch.ts"
@@ -11,9 +12,7 @@ import { createSender, localSide } from "./sender.ts"
 import { createStore } from "./store.ts"
 import type { TransportPort } from "./transport.ts"
 import type { Tray } from "./tray.ts"
-
-// A picture on its way to the hub. `uri` shows it until the hub has it.
-export type Upload = { key: number; uri: string; base64: string; failed: boolean }
+import { createUploads, type Upload } from "./uploads.ts"
 
 export type ReplyState = {
   // Null until the page speaks: an older hub's page keeps its own composer.
@@ -99,28 +98,15 @@ export function createReply(options: {
     drafts.setReply(text)
   }
 
-  let next = 0
-  const patch = (key: number, change: Partial<Upload>) =>
-    set({ uploads: state().uploads.map((u) => (u.key === key ? { ...u, ...change } : u)) })
-  const forget = (key: number) => set({ uploads: state().uploads.filter((u) => u.key !== key) })
-  async function upload(key: number) {
-    const item = state().uploads.find((u) => u.key === key)
-    if (!item) return
-    patch(key, { failed: false })
-    set({ problem: null })
-    try {
-      const name = await transport.uploadAsset(workstream, "photo.jpg", item.base64)
-      // Removed while it uploaded.
-      if (!state().uploads.some((u) => u.key === key)) return
-      forget(key)
-      const images = drafts.getSnapshot().replyImages
-      if (!images.includes(name)) drafts.setReplyImages([...images, name])
-    } catch (error) {
-      if (!state().uploads.some((u) => u.key === key)) return
-      patch(key, { failed: true })
-      set({ problem: (error as Error).message })
-    }
-  }
+  const uploads = createUploads({
+    workstream,
+    transport,
+    get: state,
+    set,
+    images: () => drafts.getSnapshot().replyImages,
+    setImages: (names) => drafts.setReplyImages(names),
+  })
+  const card = createCommentCard({ workstream, transport, tell: (command) => remote.tell(command) })
 
   const undo = async (send: string) => {
     await sender.undo(send)
@@ -139,21 +125,8 @@ export function createReply(options: {
     drafts,
     sender,
     type,
-    addPicture(picture: { uri: string; base64: string }) {
-      const have = drafts.getSnapshot().replyImages.length + state().uploads.length
-      if (have >= 4) return set({ problem: "You can attach up to 4 images." })
-      const key = ++next
-      set({ uploads: [...state().uploads, { key, ...picture, failed: false }] })
-      void upload(key)
-    },
-    retryUpload: (key: number) => void upload(key),
-    dropUpload(key: number) {
-      forget(key)
-      set({ problem: null })
-    },
-    removeImage(name: string) {
-      drafts.setReplyImages(drafts.getSnapshot().replyImages.filter((n) => n !== name))
-    },
+    ...uploads,
+    card,
     // Puts dictated text at the caret; returns where the caret goes.
     insert(words: string, at: { start: number; end: number } | null) {
       const before = drafts.getSnapshot().reply
@@ -183,6 +156,7 @@ export function createReply(options: {
     },
     detachPage() {
       remote.detach()
+      card.open(null)
       set({ page: null })
     },
     receive(request: BridgeRequest) {
@@ -195,6 +169,7 @@ export function createReply(options: {
           void sender.flush()
         }
       } else if (request.type === "page.result") remote.answer(request.payload)
+      else if (request.type === "comment.box") card.open(request.payload.box)
       else if (request.type === "reply.quote") {
         const reply = drafts.getSnapshot().reply
         const gap = reply && !reply.endsWith(" ") ? " " : ""

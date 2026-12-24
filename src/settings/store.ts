@@ -2,7 +2,7 @@
 // stored, so what the server was started with stays the fallback for the rest.
 import { join } from "node:path"
 import type { Settings } from "@status-hub/contract"
-import { quietState } from "@status-hub/core"
+import { quietState, TIDY_DEFAULTS } from "@status-hub/core"
 import { HubError } from "@status-hub/rules"
 import { readJsonFile, writeJsonFile } from "./file.ts"
 import { check } from "./validate.ts"
@@ -40,9 +40,10 @@ export class SettingsStore {
       skipUntil: null,
       zoneMode: "auto",
       after: "summary",
+      ...TIDY_DEFAULTS,
       ...this.defaults,
       ...rest,
-      notify: { needs: true, finished: false, ...notify },
+      notify: { needs: false, finished: false, ...notify },
     }
   }
 

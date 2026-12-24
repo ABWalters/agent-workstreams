@@ -1,10 +1,10 @@
-// Notifications on this device: its permission, whether the user turned them off here, and its
-// Expo push token. iOS is asked only when the user turns them on.
+// Notifications on this device: its permission, whether the user turned them on here, and its
+// Expo push token. Off until the user turns them on; only then is iOS asked.
 import Constants from "expo-constants"
 import * as Notifications from "expo-notifications"
 import Storage from "expo-sqlite/kv-store"
 
-const OFF = "push-off"
+const ON = "push-on"
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -23,7 +23,7 @@ export async function permission(): Promise<Permission> {
   return current.canAskAgain ? "undetermined" : "denied"
 }
 
-export const turnedOff = () => Storage.getItemSync(OFF) === "1"
+export const turnedOff = () => Storage.getItemSync(ON) !== "1"
 
 async function token(): Promise<string> {
   const projectId = Constants.expoConfig?.extra?.eas?.projectId
@@ -50,7 +50,7 @@ async function tell(origin: string, method: "POST" | "DELETE", value: string): P
 
 // Best effort, on connecting to a hub: it must not depend on a page being opened.
 export async function register(origin: string): Promise<void> {
-  // An "off" the hub missed is told again.
+  // An "off" the hub missed, or a registration from when on was the default, is withdrawn.
   if (turnedOff()) {
     await unregister(origin)
     return
@@ -64,14 +64,14 @@ export async function register(origin: string): Promise<void> {
 
 // The user's "on": asks iOS the first time. Throws why it did not work.
 export async function turnOn(origin: string): Promise<void> {
-  Storage.setItemSync(OFF, "0")
+  Storage.setItemSync(ON, "1")
   if ((await permission()) === "undetermined") await Notifications.requestPermissionsAsync()
   if ((await permission()) === "granted") await tell(origin, "POST", await token())
 }
 
 // The user's "off", remembered so connecting does not register again.
 export async function turnOff(origin: string): Promise<void> {
-  Storage.setItemSync(OFF, "1")
+  Storage.setItemSync(ON, "0")
   if (!(await unregister(origin))) {
     throw new Error("Off here. The hub did not answer, so it is told when you next open the app.")
   }

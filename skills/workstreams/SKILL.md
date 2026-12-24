@@ -1,7 +1,7 @@
 ---
 
 name: workstreams
-description: "Use a status hub workstream to discuss open topics and work in flight with the user: when to open one, how to ask well, how to read answers and keep the page current. Use when work will outlive one message, when you need a decision the user can answer later, or when the user mentions a workstream."
+description: "Use a Threadwrangler workstream to discuss open topics and work in flight with the user: when to open one, how to ask well, how to read answers and keep the page current. Use when work will outlive one message, when you need a decision the user can answer later, or when the user mentions a workstream."
 ---
 
 # Workstreams
@@ -31,7 +31,9 @@ for a question the chat can settle now.
 
 ## Writing the page
 
-The page shows the current state, not its history. Write it for someone who has not seen the chat.
+- Show work that takes more than a few minutes as `WorkInProgress` (`help` topic `work`), and
+  replace it with the result in the same block. Never leave one running after you stop.
+  The page shows the current state, not its history. Write it for someone who has not seen the chat.
 
 - Give each block a stable id (`progress`, `decision-retries`) and replace it in place. Do not
   append a new block for each update.
@@ -78,10 +80,9 @@ page URL in chat. A missing "Needs you" item is a bug.
 
 The page is read on a phone. Keep every part short.
 
-- A question is one line. A decision is one line. A note is a sentence.
+- A question or decision is one line. A note is a sentence. Do not recap earlier rounds.
 - When the user settles a question, replace its `Ask` with a one-line `Decision` (set
   `actedOn=`) and delete the debate.
-- Do not recap earlier rounds. The page shows where things stand now.
 - A page has a size limit (live blocks and total prose). Make room by removing or settling blocks.
 - When a write result names blocks unchanged for several revisions, check each and remove what no
   longer matters to the current discussion.
@@ -97,8 +98,8 @@ The page is read on a phone. Keep every part short.
 - Give options that differ in a way the user cares about. Do not pad with a "Something else"
   option: every Ask already takes a typed answer.
 - Use `ActionRequired` when the user must do something outside the page and tick it done.
-- Put the context the user needs in the same block, above the Ask. Do not make them open
-  another page to understand the question.
+- Draft any email or chat message as a `Message` (`help` topic `messages`).
+- Put the context above the Ask in the same block, so nothing else needs opening.
 - After you post a question, tell the user the page URL in your chat message. Then continue
   independent work. Do not wait on the answer.
 
@@ -128,7 +129,7 @@ event says a batch of answers is ready. Then:
    under a new block id only if you still need it, else proceed and say what you assumed. When you
    read a clear answer (a listed option, a skip or a done tick, with no typed text or comment), the hub turns that question into a `Decision`: set `actedOn=` once you have
    acted. Other answers stay for you to replace or remove.
-4. Call `resolve_comments` for the block once you have addressed it.
+4. Answer comments with `reply_to_comment`, then `resolve_comments` for the block once addressed.
 
 If the event has `kind: "nudge"`, the user is asking where an idle workstream stands. There are no
 answers to read. Do exactly one: `finish_workstream` if the work is done; an `ActionRequired` block

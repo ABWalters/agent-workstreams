@@ -1,9 +1,10 @@
 // A workstream's mark, in the same colours as on the web (the core picks the mix from the id).
 import { mixFor, type Tint } from "@status-hub/core"
 import { View } from "react-native"
+import { color } from "./theme.ts"
 
 // theme.css's --orb-* tokens.
-const HEX: Record<Tint, string> = {
+export const TINT_HEX: Record<Tint, string> = {
   cobalt: "#4352cf",
   indigo: "#262c8a",
   sky: "#5db3f2",
@@ -14,7 +15,14 @@ const HEX: Record<Tint, string> = {
   ink: "#1f2330",
 }
 
-export function Orb({ id, size = 32 }: { id: string; size?: number }) {
+type Props = {
+  id: string
+  size?: number
+  // Greyed: what it stands for did not open.
+  dead?: boolean
+}
+
+export function Orb({ id, size = 32, dead }: Props) {
   const mix = mixFor(id)
   return (
     <View
@@ -22,11 +30,14 @@ export function Orb({ id, size = 32 }: { id: string; size?: number }) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: HEX[mix.core],
-        experimental_backgroundImage: [
-          `radial-gradient(circle at 26% 28%, ${HEX[mix.sweep]} 0%, transparent 60%)`,
-          `radial-gradient(circle at 78% 72%, ${HEX[mix.glint]} 0%, transparent 50%)`,
-        ].join(", "),
+        backgroundColor: dead ? color.neutral : TINT_HEX[mix.core],
+        opacity: dead ? 0.68 : 1,
+        experimental_backgroundImage: dead
+          ? undefined
+          : [
+              `radial-gradient(circle at 26% 28%, ${TINT_HEX[mix.sweep]} 0%, transparent 60%)`,
+              `radial-gradient(circle at 78% 72%, ${TINT_HEX[mix.glint]} 0%, transparent 50%)`,
+            ].join(", "),
       }}
     />
   )

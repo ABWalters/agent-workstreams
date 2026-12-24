@@ -5,7 +5,7 @@ import { answerKey, type BlockView, type HubEvent, type TreeNode } from "@status
 import { written } from "./draft-batch.ts"
 import type { Stored } from "./draft-shapes.ts"
 
-export type AttentionKind = "question" | "action" | "draft" | "outdated" | "undelivered"
+export type AttentionKind = "question" | "action" | "message" | "draft" | "outdated" | "undelivered"
 
 // `question` names the question of an Asks group that the item is about.
 export type AttentionItem = {
@@ -55,6 +55,13 @@ export function attentionItems(input: AttentionInput): AttentionItem[] {
     ) {
       add("action", interactive.label)
     }
+    if (
+      interactive?.type === "message" &&
+      !block.answered &&
+      !input.drafts.messages[block.id]?.decision
+    ) {
+      add("message", blockName(block))
+    }
     if (hasAnyDraft(input.drafts, block.id)) add("draft", "Draft not sent")
     if (block.threads.some((t) => t.status === "outdated")) {
       add("outdated", "Comment on an earlier version")
@@ -82,6 +89,7 @@ function hasAnyDraft(drafts: Stored, block: string): boolean {
   const answered = Object.entries(drafts.answers).some(
     ([key, draft]) => (key === block || key.startsWith(`${block}/`)) && written(draft),
   )
+  if (drafts.messages[block]?.decision) return true
   return answered || drafts.done.includes(block) || drafts.comments.some((c) => c.block === block)
 }
 
@@ -91,6 +99,9 @@ export function blockName(block: BlockView): string {
   if (i?.type === "ask") return i.question
   if (i?.type === "asks") return i.title
   if (i?.type === "action") return i.label
+  if (i?.type === "message") {
+    return i.channel === "email" ? (i.subject ?? "Email") : `Message to ${i.to}`
+  }
   return findHeading(block.tree) ?? block.kind
 }
 

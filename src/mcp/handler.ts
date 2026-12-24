@@ -21,6 +21,7 @@ export function mcpHandler(hub: Hub, publicUrl: string, events?: EventsExtension
         card: readCardView,
         readAsset,
         pageUrl: (id) => `${publicUrl}/w/${encodeURIComponent(id)}`,
+        panelUrl: (session) => `${publicUrl}/panel?to=${encodeURIComponent(session)}`,
       }),
     ),
   )

@@ -36,6 +36,7 @@ test("an agent works a page through, and a nudge reaches its subscription", {
     "put_blocks",
     "remove_block",
     "rename_workstream",
+    "reply_to_comment",
     "resolve_comments",
     "set_state",
     "unarchive_workstream",

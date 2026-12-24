@@ -39,6 +39,7 @@ export function createDrafts(workstream: string, storage: Storage | null = defau
     state,
     answerFor: (block: string, question?: string) => state().answers[answerKey(block, question)],
     isDone: (block: string) => state().done.includes(block),
+    messageFor: (block: string) => state().messages[block],
     isLeft: (block: string, step: string) => state().left.includes(`${block}/${step}`),
     commentsFor: (block: string) => state().comments.filter((c) => c.block === block),
     counts: (): Counts => countsOf(state()),

@@ -6,12 +6,22 @@ import type {
   BlockRef,
   Holder,
   HubEvent,
+  PageSession,
   RequestView,
+  SessionStatus,
   Workstream,
 } from "@status-hub/contract"
 
 // `revision` counts the writes that changed the page's blocks.
-export type Page = Workstream & { blocks: BlockRef[]; holder?: Holder | null; revision?: number }
+export type Page = Workstream & {
+  // When the user ended a snooze by hand. The quiet spell restarts then (tidy.ts); no notice.
+  snoozeEnded?: string
+  blocks: BlockRef[]
+  holder?: Holder | null
+  revision?: number
+  // The user brought it back by hand: tidying leaves it until the agent writes.
+  kept?: boolean
+}
 
 export type Snapshot = { version: number; mdx: string; at: string }
 
@@ -46,6 +56,8 @@ export type HubStore = {
   readEvents(id: string): HubEvent[]
   readBatches(id: string): Batch[]
   writeBatch(batch: Batch): void
+  // When tidying first ran; `now` the first time.
+  tidyStartedAt(now: number): number
   loadReads(id: string): ReadRecord | null
   saveReads(id: string, record: ReadRecord): void
   // Where a stored asset is (a path or a key), for whoever serves it.
@@ -60,6 +72,8 @@ export type HubStore = {
 export type WakeResult = { delivered: boolean; reason?: string }
 export type Waker = (sessionID: string, text: string) => Promise<WakeResult>
 
+export type Probe = { title: string; directory: string; status: SessionStatus }
+export type SessionProbe = (session: string) => Promise<Probe>
 export type RootOf = (session: string) => Promise<string>
 export type SessionInfo = { title: string; directory: string }
 export type SessionInfoOf = (session: string) => Promise<SessionInfo | undefined>
@@ -83,6 +97,8 @@ export type DeskPort = {
   flushHeld(): Promise<void>
   // A picture sent with a request, where the desk keeps them.
   uploadPath?(name: string): string | undefined
+  // The session a page's answers go to, as the page header names it.
+  session?(owner: string): Promise<PageSession>
 }
 
 export type RequestChange = { id: string; state: string; workstream?: string }

@@ -36,7 +36,10 @@ export type BarState = {
   extra: "send" | "answer" | null
 }
 
-export const staged = (c: Counts) => c.answers + c.done + c.left + c.comments + (c.reply ? 1 : 0)
+export const staged = (c: Counts) =>
+  c.answers + decisions(c) + c.done + c.left + c.comments + (c.reply ? 1 : 0)
+
+const decisions = (c: Counts) => c.approvals + c.rejections + c.skips + c.marked
 
 export function barState(i: BarInput): BarState {
   const total = staged(i.counts)
@@ -71,6 +74,10 @@ export function sendTip(c: Counts): string {
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`
   const parts = [
     ...(c.answers ? [n(c.answers, "answer", "answers")] : []),
+    ...(c.approvals ? [n(c.approvals, "approval", "approvals")] : []),
+    ...(c.rejections ? [n(c.rejections, "rejection", "rejections")] : []),
+    ...(c.skips ? [n(c.skips, "skip", "skips")] : []),
+    ...(c.marked ? [`${c.marked} marked sent`] : []),
     ...(c.done ? [`${c.done} marked done`] : []),
     ...(c.left ? [`${c.left} left out`] : []),
     ...(c.comments ? [n(c.comments, "comment", "comments")] : []),

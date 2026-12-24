@@ -25,6 +25,7 @@ import {
   storeUpload,
 } from "@status-hub/rules"
 import { importAsset, saveTo } from "../hub/assets.ts"
+import { readJsonFile, writeJsonFile } from "../settings/file.ts"
 import { writeAtomic } from "./atomic.ts"
 import { loadReads, saveReads } from "./reads.ts"
 
@@ -209,6 +210,14 @@ export class Store implements HubStore {
 
   importAsset(id: string, file: string): string {
     return importAsset(this.assetDir(id), file)
+  }
+
+  tidyStartedAt(now: number): number {
+    const path = join(this.root, "tidy.json")
+    const kept = readJsonFile<{ startedAt: number }>(path).startedAt
+    if (typeof kept === "number") return kept
+    writeJsonFile(path, { startedAt: now })
+    return now
   }
 
   loadReads(id: string): ReadRecord | null {

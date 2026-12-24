@@ -1,6 +1,7 @@
 /* The one hand-owned token file (DESIGN.md). Components use only the names below, so no raw colours
    or arbitrary Tailwind values appear anywhere else. `scripts/lint-design.ts` enforces that.
-   Light theme only. Values come from design/tokens.css. */
+   Light, but for the side panel, which follows the
+   system (it sits inside an app that may be dark). Light values come from design/tokens.css. */
 @import "tailwindcss";
 
 @font-face {
@@ -78,10 +79,68 @@
   --tone-caution-bar: oklch(0.55 0.16 27);
 
   /* Overlay: the dark toast. */
+  /* The terminal frame of shell blocks: dark in the light product. */
+  --terminal: oklch(0.22 0.008 70);
+  --terminal-bar: oklch(0.27 0.008 70);
+  --terminal-hover: oklch(0.34 0.008 70);
+  --terminal-foreground: oklch(0.94 0.004 85);
+  --terminal-muted: oklch(0.72 0.01 70);
+  --terminal-prompt: oklch(0.78 0.1 155);
+  --terminal-keyword: oklch(0.8 0.09 272);
+  --terminal-string: oklch(0.82 0.08 155);
+  --terminal-number: oklch(0.8 0.1 55);
   --overlay: oklch(0.2 0.006 70);
   --scrim: oklch(0.2 0.01 70 / 0.18);
   --overlay-foreground: oklch(0.97 0.004 85);
   --overlay-muted: oklch(0.34 0.006 70);
+
+  /* The undrawn line of the page loader. */
+  --loader-track: #e0e0e4;
+}
+
+/* The side panel in a dark system. */
+@media (prefers-color-scheme: dark) {
+  html.panel {
+    color-scheme: dark;
+    --background: oklch(0.185 0.004 286);
+    --card: oklch(0.222 0.004 286);
+    --card-foreground: oklch(0.95 0.004 286);
+    --foreground: oklch(0.95 0.004 286);
+    --muted: oklch(0.275 0.004 286);
+    --muted-foreground: oklch(0.73 0.004 286);
+    --border: oklch(0.315 0.004 286);
+    --border-strong: oklch(0.42 0.004 286);
+    --primary: oklch(0.95 0.004 286);
+    --primary-foreground: oklch(0.2 0.004 286);
+    --secondary: oklch(0.222 0.004 286);
+    --secondary-foreground: oklch(0.95 0.004 286);
+    --accent: oklch(0.275 0.004 286);
+    --accent-foreground: oklch(0.95 0.004 286);
+    --ring: oklch(0.7 0.16 272);
+    --destructive: oklch(0.74 0.14 27);
+    --agent: oklch(0.56 0.19 272);
+    --agent-soft: oklch(0.3 0.06 272);
+    --agent-ink: oklch(0.81 0.095 272);
+    --state-waiting: oklch(0.7 0.16 272);
+    --state-blocked: oklch(0.74 0.14 27);
+    --tone-neutral: oklch(0.275 0.004 286);
+    --tone-attention: oklch(0.3 0.06 272);
+    --tone-attention-bar: oklch(0.7 0.16 272);
+    --tone-done: oklch(0.29 0.03 160);
+    --tone-warn: oklch(0.3 0.04 85);
+    --tone-caution: oklch(0.3 0.05 27);
+    --tone-caution-bar: oklch(0.74 0.14 27);
+    --overlay: oklch(0.34 0.006 286);
+    --overlay-muted: oklch(0.44 0.006 286);
+    --scrim: oklch(0 0 0 / 0.5);
+    --loader-track: oklch(0.36 0.004 286);
+  }
+  /* What an author drew assumes a white page. */
+  html.panel iframe[sandbox],
+  html.panel img[src^="data:image/svg"] {
+    background: #ffffff;
+    color-scheme: light;
+  }
 }
 
 @theme inline {
@@ -818,8 +877,23 @@ body {
 html {
   -webkit-text-size-adjust: 100%;
 }
-.top-bar {
+.top-bar,
+.page-bar {
   padding-top: env(safe-area-inset-top);
+}
+.page-bar > div {
+  max-width: var(--column-prose);
+  margin-inline: auto;
+}
+/* Below 760 px the column reaches the fixed Activity dot: the bar keeps that corner free. */
+.page-bar-dot {
+  width: 2.25rem;
+  flex: none;
+}
+@media (min-width: 760px) {
+  .page-bar-dot {
+    display: none;
+  }
 }
 .top-bar,
 .page-grid,
@@ -844,7 +918,7 @@ html {
   padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
 }
 /* The keyboard covers the page's end: room below, so its last question can scroll above it. */
-.page-single > .page-column {
+.page-single:not(.top-bar) > .page-column {
   padding-bottom: var(--kb, 0px);
 }
 
@@ -937,12 +1011,21 @@ html {
   }
 }
 
-/* Touch commenting: the action bar and the sheets sit on the visual viewport, so the keyboard
-   (`--kb`, set by keyboardInset) lifts them. A selected block is ringed in the agent's cobalt. */
-.action-bar {
-  left: max(0.625rem, env(safe-area-inset-left));
-  right: max(0.625rem, env(safe-area-inset-right));
-  bottom: calc(max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem)) + var(--kb, 0px));
+/* Sheets sit on the visual viewport, so the keyboard
+   (`--kb`, set by keyboardInset) lifts them. A commented block is ringed in the agent's cobalt. */
+.comment-scroll {
+  max-height: min(24rem, 55dvh);
+}
+.comment-arrow {
+  position: absolute;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  margin-left: -6px;
+  transform: rotate(45deg);
+  background: var(--card);
+  border-top: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border-strong);
 }
 .sheet {
   max-height: calc(100dvh - var(--kb, 0px) - 3rem);

@@ -2,6 +2,7 @@
 // flag and the option ids and labels are hashed, so editing any of them reopens the question.
 import { createHash } from "node:crypto"
 import type { AskSpec, Interactive } from "@status-hub/contract"
+import { messageFingerprint } from "./message.ts"
 
 function hash(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16)
@@ -31,6 +32,7 @@ export function currentFingerprint(
     const ask = interactive.asks.find((a) => a.id === question)
     return ask ? askFingerprint(ask) : undefined
   }
+  if (interactive.type === "message") return messageFingerprint(interactive)
   if (interactive.type === "action") return actionFingerprint(interactive.label, interactive.body)
   return question === undefined ? askFingerprint(interactive) : undefined
 }

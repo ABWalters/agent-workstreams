@@ -2,6 +2,7 @@
 import type {
   BatchItem,
   HomeResponse,
+  KnownSession,
   ReadRequest,
   SessionsResponse,
   SettingsPatch,
@@ -93,11 +94,23 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
     saveVoiceKey: (key: string) => settings("/api/settings/voice-key", "PUT", { key }),
     removeVoiceKey: () => settings("/api/settings/voice-key", "DELETE"),
     testVoiceKey: () => settings("/api/settings/voice-key/test", "POST"),
+    // Someone is using this client, so the hub holds "needs you" notifications. Best effort.
+    reportActive: async (): Promise<void> => {
+      await call("/api/active", "POST", {}).catch(() => {})
+    },
     testPush: async (token: string): Promise<void> => {
       await call("/api/push/test", "POST", { token })
     },
     getSessions: async () =>
       (await (await call("/api/sessions", "GET")).json()) as SessionsResponse,
+    // One session by id (a subagent's id answers with its main chat), or null when the hub does
+    // not know it.
+    getSession: async (id: string): Promise<KnownSession | null> => {
+      const res = await fetch(`${base}/api/sessions/${part(id)}`)
+      if (res.status === 404) return null
+      if (!res.ok) throw await refused(res)
+      return (await res.json()) as KnownSession
+    },
     // A lost call only leaves the mark where it was.
     // False when the hub did not take it, so the change is still unread there.
     postReads: (workstream: string, request: ReadRequest): Promise<boolean> =>
@@ -112,6 +125,12 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
       })
       if (res.status !== 204) throw await refused(res)
     },
+    // True when leaving the page archived it. A lost call leaves it for the next visit.
+    leave: (workstream: string): Promise<boolean> =>
+      send(`/api/workstreams/${part(workstream)}/leave`, "POST", {}).then(
+        async (res) => res.ok && ((await res.json()) as { archived?: boolean }).archived === true,
+        () => false,
+      ),
     // Resolves with the hub's answer, whatever it is; rejects only when none came.
     nudge: async (workstream: string, id: string) => {
       const res = await send(`/api/w/${part(workstream)}/nudges`, "POST", { id })

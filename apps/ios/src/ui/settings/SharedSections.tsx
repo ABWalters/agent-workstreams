@@ -1,6 +1,15 @@
 // Voice to text and the agents' timings: kept by the hub, the same on every device.
 import type { SettingsPatch, SettingsResponse } from "@status-hub/contract"
-import { NUDGE_CHOICES, sayLanguages, UNDO_CHOICES } from "@status-hub/core"
+import {
+  NUDGE_CHOICES,
+  sayLanguages,
+  sayTidyDays,
+  sayTidyHours,
+  TIDY_NUDGE_CHOICES,
+  TIDY_SILENT_CHOICES,
+  TIDY_UNREAD_CHOICES,
+  UNDO_CHOICES,
+} from "@status-hub/core"
 import { Alert, Linking } from "react-native"
 import { choose } from "./choose.ts"
 import { Row, Section } from "./pieces.tsx"
@@ -37,6 +46,18 @@ export function SharedSections(props: {
       "Offer a nudge after",
       NUDGE_CHOICES.map((m) => [`${m} minutes`, () => void save({ nudgeMinutes: m })]),
     )
+  const pick =
+    (
+      key: "tidyUnreadDays" | "tidyNudgeHours" | "tidySilentDays",
+      title: string,
+      list: number[],
+      say: (n: number) => string,
+    ) =>
+    () =>
+      choose(
+        title,
+        list.map((n) => [say(n), () => void save({ [key]: n })]),
+      )
   const undo = () =>
     choose(
       "Undo a send for",
@@ -73,6 +94,31 @@ export function SharedSections(props: {
             : {
                 onPress: device.mic === "denied" ? () => void Linking.openSettings() : props.askMic,
               })}
+        />
+      </Section>
+      <Section title="Tidy up" off={props.off}>
+        <Row
+          label="Archive finished ones I have read"
+          note="When you leave the page"
+          value={settings.tidyRead ? "On" : "Off"}
+          onPress={() => void save({ tidyRead: !settings.tidyRead })}
+        />
+        <Row
+          label="Archive unread finished ones after"
+          value={sayTidyDays(settings.tidyUnreadDays)}
+          onPress={pick("tidyUnreadDays", "Archive after", TIDY_UNREAD_CHOICES, sayTidyDays)}
+        />
+        <Row
+          label="Nudge a quiet agent after"
+          note="At most twice, never while quiet"
+          value={sayTidyHours(settings.tidyNudgeHours)}
+          onPress={pick("tidyNudgeHours", "Nudge after", TIDY_NUDGE_CHOICES, sayTidyHours)}
+        />
+        <Row
+          label="Archive a silent one after"
+          note="Since the last nudge, or a gone session"
+          value={sayTidyDays(settings.tidySilentDays)}
+          onPress={pick("tidySilentDays", "Archive after", TIDY_SILENT_CHOICES, sayTidyDays)}
         />
       </Section>
       <Section title="Agents" off={props.off}>

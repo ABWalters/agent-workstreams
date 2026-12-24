@@ -23,6 +23,7 @@ import {
 import { registerCleanupTools } from "./cleanup-tools.ts"
 import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
 import { listenHint } from "./listen.ts"
+import { registerPanelTool } from "./panel-tool.ts"
 import { registerHubPrompts } from "./prompts.ts"
 import { remindOnReplies } from "./remind.ts"
 import type { SkillText } from "./skill-text.ts"
@@ -34,6 +35,8 @@ export type McpOptions = {
   skills?: SkillsExtension
   // The page address for a workstream, as people open it. Tool results carry it.
   pageUrl?: (workstream: string) => string
+  // The side panel's address for one session.
+  panelUrl?: (session: string) => string
   // The `answers` event layer, shared by every server this process makes (see events.ts).
   events?: EventsExtension
   // The hub's skills, as prompts.
@@ -57,11 +60,13 @@ const PEEK =
   "With peek: true the call only reads: it does not renew your lease, so it does not take answers from the agent working on the workstream. Use it to look at a workstream you do not own."
 const Peek = z.boolean().optional().describe("Read without renewing the lease.")
 
-export const INSTRUCTIONS = `Workstreams: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a workstream first.
+const PANEL_HINT = "Asked to show them beside the chat: open panel_url in the side panel."
 
-Answers arrive as an "answers" event: subscribe when you open a workstream (help topic "listening"), then read them with get_responses. Images in replies: get_asset. Nudges: help "nudges".
+export const INSTRUCTIONS = `Threadwrangler: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a workstream.
 
-Write GitHub-flavoured Markdown, linking every reference, for a reader new to the work: help topic "markdown". Be brief, prune: topic "limits".
+Answers arrive as an "answers" event: subscribe when you open a workstream (help topic "listening"), read with get_responses. Images: get_asset. Nudges: help "nudges".
+
+Write GFM for a new reader, linking references: help "markdown". Be brief: help "limits".
 
 Skills: "workstreams" (skill://workstreams/SKILL.md) and "workstream-cleanup" (skill://workstream-cleanup/SKILL.md); without MCP skills, use the prompts of the same names. Syntax and MDX rules: help.
 
@@ -72,7 +77,8 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   const server = new McpServer(
     { name: "status-hub", version: "0.1.0" },
     {
-      instructions: INSTRUCTIONS,
+      // Only a hub with a side panel tells agents about it.
+      instructions: options.panelUrl ? `${INSTRUCTIONS}\n\n${PANEL_HINT}` : INSTRUCTIONS,
       extensions: [options.skills, options.events].filter((e) => e !== undefined),
     },
   )
@@ -103,7 +109,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
     CARD_URI,
     {
       mimeType: CARD_MIME,
-      description: "Workstreams chat card",
+      description: "Threadwrangler chat card",
       _meta: { ui: { prefersBorder: false } },
     },
     async (uri) => ({
@@ -114,7 +120,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "help",
     {
-      description: `How to use Workstreams: the workflow, MDX blocks, asking the user, responses, images and diagrams, each with copyable examples. Call with a topic, or none to list them. Topics: ${topicNames()}.`,
+      description: `How to use Threadwrangler: the workflow, MDX blocks, asking the user, responses, images and diagrams, each with copyable examples. Call with a topic, or none to list them. Topics: ${topicNames()}.`,
       inputSchema: z.object({
         topic: z.string().optional().describe("A topic name from the description."),
       }),
@@ -130,6 +136,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   )
 
   registerCleanupTools(server, hub)
+  if (options.panelUrl) registerPanelTool(server, hub, options.panelUrl)
 
   server.registerTool(
     "create_workstream",
@@ -180,7 +187,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
     "put_block",
     {
       description:
-        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Steps, Decision, Decisions, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
+        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Message (an email or chat message to approve: help topic "messages"), Steps, Decision, Decisions, WorkInProgress, Status, Image, Html, and svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
       inputSchema: z.object({ workstream: Id, id: Block, mdx: z.string(), after: After }),
       _meta: CARD_UI,
     },
@@ -242,6 +249,24 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       lease(ctx, workstream)
       hub.removeBlock(workstream, id)
       return textResult(`Block ${id} removed from ${workstream}.${hint(workstream)}`)
+    },
+  )
+
+  server.registerTool(
+    "reply_to_comment",
+    {
+      description:
+        "Answer the user inside one comment thread, where they will read it under the block. `thread` is the id of the thread's first comment: the `id` of the comment in get_responses, or its `thread` when the comment is itself a reply. Then resolve_comments once it is addressed.",
+      inputSchema: z.object({
+        workstream: Id,
+        thread: z.string().describe("The id of the thread's first comment."),
+        text: z.string().describe("Plain text, up to 2000 characters."),
+      }),
+    },
+    async ({ workstream, thread, text }, ctx) => {
+      lease(ctx, workstream)
+      hub.replyToThread(workstream, thread, text)
+      return textResult(`Replied in ${thread} in ${workstream}.${hint(workstream)}`)
     },
   )
 
@@ -334,7 +359,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "get_responses",
     {
-      description: `Read the user's answers, done clicks and comments, oldest first. Pass since = the last cursor to get only new ones; call help with topic "responses" for the fields. ${ROUTING} ${PEEK}`,
+      description: `Read the user's answers, done clicks, message approvals and comments, oldest first. Pass since = the last cursor to get only new ones; call help with topic "responses" for the fields. ${ROUTING} ${PEEK}`,
       inputSchema: z.object({
         workstream: z.string().optional().describe("Limit to one workstream."),
         since: z.string().optional().describe("Cursor from a previous call."),

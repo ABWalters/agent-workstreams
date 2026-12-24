@@ -16,7 +16,7 @@ export const LAYERS: Record<string, Layer> = {
   },
   rules: {
     dir: "packages/rules/src",
-    layers: ["contract", "pages"],
+    layers: ["contract", "pages", "core"],
     // Both exist on bun and on Workers.
     packages: /^node:(crypto|path)$/,
   },

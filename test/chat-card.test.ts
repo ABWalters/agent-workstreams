@@ -69,6 +69,7 @@ describe("which calls show a card", () => {
       first: "Which?",
       kinds: ["q"],
       newBlocks: 0,
+      messages: 0,
       url: `${URL_BASE}/w/ship`,
     })
     expect(await cardOf("put_block", { ...at, id: "q", mdx: ask("Which?") })).toBeUndefined()
@@ -142,6 +143,7 @@ const waiting = {
   kind: "waiting",
   questions: 2,
   actions: 1,
+  messages: 0,
   first: "Which?",
   kinds: ["q", "q", "t"],
   newBlocks: 4,

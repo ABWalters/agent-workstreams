@@ -2,23 +2,20 @@
 // an <img> data URL, so it is never parsed into the page and cannot run script. The hub has already
 // made the SVG canonical (mdx/svg.ts).
 import { svgDataUrl } from "../../shared/links.ts"
+import { Zoomable } from "./Zoomable.tsx"
 
 export function Image(props: { src?: string; svg?: string; alt?: string }) {
   if (props.svg) {
     return (
       <figure class="my-3 overflow-auto rounded-md border border-border bg-card p-3">
-        <img class="max-w-full" src={svgDataUrl(props.svg)} alt={props.alt ?? ""} />
+        <Zoomable src={svgDataUrl(props.svg)} alt={props.alt} />
       </figure>
     )
   }
   return (
     <figure class="my-3">
       {props.src ? (
-        <img
-          class="max-w-full rounded-md border border-border"
-          src={props.src}
-          alt={props.alt ?? ""}
-        />
+        <Zoomable class="rounded-md border border-border" src={props.src} alt={props.alt} />
       ) : (
         <p class="text-small text-muted-foreground">
           Image: {props.alt ?? "open the page to see it"}

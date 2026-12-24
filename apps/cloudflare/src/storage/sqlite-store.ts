@@ -27,6 +27,7 @@ const SCHEMA = [
   // A row holds at most 2 MB, so a larger file is split.
   `CREATE TABLE IF NOT EXISTS asset_parts (workstream TEXT NOT NULL, name TEXT NOT NULL,
     part INTEGER NOT NULL, bytes BLOB NOT NULL, PRIMARY KEY (workstream, name, part))`,
+  "CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value INTEGER NOT NULL)",
   `CREATE TABLE IF NOT EXISTS listeners (id TEXT PRIMARY KEY, workstream TEXT NOT NULL,
     session TEXT NOT NULL, seen_at INTEGER NOT NULL)`,
 ]
@@ -138,6 +139,12 @@ export function sqliteStore(
       rows<Batch>("SELECT json FROM hub_batches WHERE workstream = ? ORDER BY id", workstream),
     writeBatch: (batch) => {
       put("hub_batches", batch.workstream, batch.id, "json", JSON.stringify(batch))
+    },
+    tidyStartedAt(now) {
+      sql.exec("INSERT OR IGNORE INTO settings (name, value) VALUES ('tidyStartedAt', ?)", now)
+      return sql
+        .exec<{ value: number }>("SELECT value FROM settings WHERE name = 'tidyStartedAt'")
+        .one().value
     },
     loadReads: (id) =>
       rows<ReadRecord>("SELECT json FROM reads WHERE workstream = ?", id)[0] ?? null,
