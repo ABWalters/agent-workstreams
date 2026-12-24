@@ -53,6 +53,7 @@ the next).
 
 - **Snooze** hides a workstream for 3 hours, until tomorrow or next week, until a time you pick,
   or until the agent replies. A new question brings it back.
+  When you end a snooze yourself, Tidy up waits a full quiet period before it nudges.
 - **Archive** hides it until you restore it or the agent writes to it again.
 - **Tidy up** archives finished workstreams, nudges quiet agents and archives ones that stay
   silent. It never touches anything waiting on you. Change or turn off each rule in Settings.
