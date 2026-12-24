@@ -16,6 +16,8 @@ export const color = {
   destructive: "#b8332c",
   done: "#6f9a80",
   neutral: "#aaa59e",
+  active: "#649a7c",
+  agentSoft: "#e8ecfc",
 }
 
 // The names expo-font loads in the root layout.

@@ -92,3 +92,17 @@ test("Answer points at the first open question", async () => {
   expect(page.getSnapshot().jump).toMatchObject({ block: "q", n: 1 })
   stop()
 })
+
+test("a step left out, a ticked action and a decided message are counted for the composer", async () => {
+  const { reply, page } = setup()
+  const stop = page.start()
+  await settle()
+  page.toggleDone(BLOCK)
+  page.toggleLeave(BLOCK, "s1")
+  page.setMessage(BLOCK, { decision: "approve" })
+  expect(reply.getSnapshot().page?.counts).toMatchObject({ done: 1, left: 1, approvals: 1 })
+  page.toggleDone(BLOCK)
+  page.setMessage(BLOCK, null)
+  expect(reply.getSnapshot().page?.counts).toMatchObject({ done: 0, approvals: 0 })
+  stop()
+})

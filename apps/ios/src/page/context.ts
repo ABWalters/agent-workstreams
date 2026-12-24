@@ -7,6 +7,8 @@ export type PageContext = {
   snapshot: PageSnapshot
   // Follows a link of the page.
   link: (url: string) => void
+  // The address of a picture or page the hub stored for this workstream.
+  asset: (name: string) => string
   // Opens the hub's web page, which draws everything.
   web: () => void
 }

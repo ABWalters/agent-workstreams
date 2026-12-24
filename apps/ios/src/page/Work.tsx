@@ -1,0 +1,75 @@
+// Work in progress: what the agent is doing now, one row per block with the time so far. It never
+// asks for anything.
+import { type BlockView, elapsedWords, expectWords, type Stopped } from "@status-hub/contract"
+import { clock } from "@status-hub/core"
+import { type ReactNode, useEffect, useState } from "react"
+import { ActivityIndicator, StyleSheet, View } from "react-native"
+import { T } from "../ui/kit.tsx"
+import { color } from "../ui/theme.ts"
+import { card } from "./card.ts"
+import { usePage } from "./context.ts"
+import { type } from "./text.ts"
+
+export function WorkRow(props: { block: BlockView; title: string; children: ReactNode }) {
+  const { snapshot } = usePage()
+  const stopped = snapshot.view?.stopped
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(tick)
+  }, [])
+  const work = props.block.work
+  return (
+    <View style={styles.row}>
+      {stopped ? null : <ActivityIndicator size="small" color={color.agent} />}
+      <View style={card.grow}>
+        <T style={type.strong}>{props.title}</T>
+        <View>{props.children}</View>
+      </View>
+      {work && (
+        <View style={styles.time}>
+          <T style={type.small}>
+            {stopped ? clock(work.started) : elapsedWords(work.started, now)}
+          </T>
+          <T style={[type.caption, type.muted]}>
+            {stopped ? "started" : work.expect ? expectWords(work.expect) : ""}
+          </T>
+        </View>
+      )}
+    </View>
+  )
+}
+
+// Over the first of neighbouring rows.
+export function WorkHead({ count, stopped }: { count: number; stopped: Stopped | null }) {
+  if (!stopped) {
+    return (
+      <View style={styles.head}>
+        <T style={[card.headText, card.grow]}>In progress{count > 1 ? ` · ${count}` : ""}</T>
+        <T style={[type.caption, type.muted]}>Nothing for you to do</T>
+      </View>
+    )
+  }
+  return (
+    <View style={card.box}>
+      <T style={type.strong}>May have stopped</T>
+      <T style={[type.small, type.muted]}>
+        {stopped.why === "ended"
+          ? "The session has ended."
+          : `No word from the agent since ${clock(stopped.at)}.`}
+      </T>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  head: { flexDirection: "row", paddingBottom: 6 },
+  row: {
+    flexDirection: "row",
+    gap: 12,
+    paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: color.border,
+  },
+  time: { alignItems: "flex-end" },
+})
