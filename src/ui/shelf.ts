@@ -52,3 +52,37 @@ export function shelfKey(e: KeyboardEvent): "snooze" | "archive" | null {
 }
 
 export type { ShelfAction }
+
+// The page this tab shows, kept across loads: a phone browser and the panel change pages by
+// loading a new document, which runs no cleanup.
+const SHOWN = "status-hub:shown"
+const showing = (id: string) => location.pathname.endsWith(`/w/${id}`)
+
+export function enterPage(id: string): void {
+  try {
+    sessionStorage.setItem(SHOWN, id)
+  } catch {}
+}
+
+// The page went away. Skipped when it is only drawn again in another layout.
+export function leavePage(id: string): void {
+  queueMicrotask(() => {
+    if (!showing(id)) leave(id)
+  })
+}
+
+// After a load (or a return from the back-forward cache): leaves the page shown before. A reload
+// shows the same one, so it leaves nothing.
+export function leaveEarlier(): void {
+  try {
+    const id = sessionStorage.getItem(SHOWN)
+    if (id && !showing(id)) leave(id)
+  } catch {}
+}
+
+function leave(id: string): void {
+  try {
+    if (sessionStorage.getItem(SHOWN) === id) sessionStorage.removeItem(SHOWN)
+  } catch {}
+  void shelfActions.leave(id, () => {})
+}

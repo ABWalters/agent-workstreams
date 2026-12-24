@@ -30,7 +30,10 @@ const HOME_REF = "home"
 type News = "needs" | "finished" | "replied"
 // What waits to be told, and the throttle: all in held.json.
 type Held = Record<News, string[]> & NeedsThrottle & { wasQuiet: boolean }
-type Rules = Omit<Settings, "nudgeMinutes" | "undoSeconds" | "languages" | "model" | "zoneMode">
+type Rules = Pick<
+  Settings,
+  "quietDays" | "windows" | "zone" | "pauseUntil" | "skipUntil" | "after" | "notify"
+>
 
 const NEVER_QUIET: Rules = {
   quietDays: [],

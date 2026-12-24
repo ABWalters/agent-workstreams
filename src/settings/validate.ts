@@ -63,6 +63,10 @@ const fields: Record<keyof SettingsPatch, (value: unknown, now: number) => unkno
   skip: (v) => bool(v, "skip"),
   nudgeMinutes: (v) => int(v, 5, 1440, "nudgeMinutes"),
   undoSeconds: (v) => int(v, 3, 60, "undoSeconds"),
+  tidyRead: (v) => bool(v, "tidyRead"),
+  tidyUnreadDays: (v) => int(v, 0, 90, "tidyUnreadDays"),
+  tidyNudgeHours: (v) => int(v, 0, 168, "tidyNudgeHours"),
+  tidySilentDays: (v) => int(v, 0, 30, "tidySilentDays"),
   languages: (v) =>
     Array.isArray(v) && v.length <= 10 && v.every((l) => /^[a-z]{2,3}$/.test(String(l)))
       ? [...new Set(v)]

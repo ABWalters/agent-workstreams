@@ -1,6 +1,15 @@
 // Voice to text and the agents' timings. The key is typed here once and never shown.
 import type { SettingsResponse } from "@status-hub/contract"
-import { LANGUAGES, NUDGE_CHOICES, UNDO_CHOICES } from "@status-hub/core"
+import {
+  LANGUAGES,
+  NUDGE_CHOICES,
+  sayTidyDays,
+  sayTidyHours,
+  TIDY_NUDGE_CHOICES,
+  TIDY_SILENT_CHOICES,
+  TIDY_UNREAD_CHOICES,
+  UNDO_CHOICES,
+} from "@status-hub/core"
 import { createSignal, For, Show } from "solid-js"
 import { Button } from "../components/ui.tsx"
 import { settings } from "../platform.ts"
@@ -107,6 +116,27 @@ export function Voice(props: { data: SettingsResponse; off: boolean }) {
       </For>
     </select>
   )
+  const pick = (
+    label: string,
+    key: "tidyUnreadDays" | "tidyNudgeHours" | "tidySilentDays",
+    list: number[],
+    say: (n: number) => string,
+  ) => (
+    <select
+      class={control}
+      aria-label={label}
+      value={String(value()[key])}
+      onChange={(e) => void settings.save({ [key]: Number(e.currentTarget.value) })}
+    >
+      <For each={[...new Set([...list, value()[key]])].sort((a, b) => a - b)}>
+        {(n) => (
+          <option value={String(n)} selected={n === value()[key]}>
+            {say(n)}
+          </option>
+        )}
+      </For>
+    </select>
+  )
   return (
     <>
       <Section title="Voice" note="to text" off={props.off}>
@@ -144,6 +174,29 @@ export function Voice(props: { data: SettingsResponse; off: boolean }) {
               void settings.save({ model })
             }}
           />
+        </Row>
+      </Section>
+      <Section title="Tidy up" off={props.off}>
+        <Row label="Archive finished ones I have read" note="When you leave the page">
+          <Toggle
+            label="Archive finished ones I have read"
+            on={value().tidyRead}
+            change={(tidyRead) => void settings.save({ tidyRead })}
+          />
+        </Row>
+        <Row label="Archive unread finished ones after">
+          {pick(
+            "Archive unread finished ones after",
+            "tidyUnreadDays",
+            TIDY_UNREAD_CHOICES,
+            sayTidyDays,
+          )}
+        </Row>
+        <Row label="Nudge a quiet agent after" note="At most twice, never while quiet">
+          {pick("Nudge a quiet agent after", "tidyNudgeHours", TIDY_NUDGE_CHOICES, sayTidyHours)}
+        </Row>
+        <Row label="Archive a silent one after" note="Since the last nudge, or a gone session">
+          {pick("Archive a silent one after", "tidySilentDays", TIDY_SILENT_CHOICES, sayTidyDays)}
         </Row>
       </Section>
       <Section title="Agents" off={props.off}>

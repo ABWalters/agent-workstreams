@@ -12,7 +12,7 @@ const MAX_DELAY = 2 ** 31 - 1
 
 export const SHELF_ACTIONS = ["snooze", "archive", "end", "restore", "undo"] as const
 
-type Before = Pick<Page, "snoozed" | "archived" | "back">
+type Before = Pick<Page, "snoozed" | "archived" | "back" | "kept">
 
 export type ShelfDeps = {
   store: Store
@@ -58,7 +58,7 @@ export class Shelf {
       this.undo(page)
       return
     }
-    const before: Before = { snoozed: page.snoozed, archived: page.archived, back: page.back }
+    const before = beforeOf(page)
     if (action === "snooze") this.snooze(page, until)
     else if (action === "archive") this.archive(page)
     else if (action === "end") {
@@ -67,15 +67,28 @@ export class Shelf {
     } else if (action === "restore") {
       if (!page.archived) throw new HubError(`${id} is not archived`, 409)
       page.archived = undefined
+      page.kept = true
     } else throw new HubError(`action must be one of ${SHELF_ACTIONS.join(", ")}`)
     this.before.set(id, before)
     this.save(page)
   }
 
-  // The agent wrote to the page: an archived workstream comes back. Changes `page`; the caller
-  // writes it. True when it was archived.
+  // Tidying put it away: silently, and the agent is not told. `undoable` when the user's own act
+  // caused it; its Undo also keeps it from being tidied again until the agent writes.
+  autoArchive(id: string, reason: string, undoable: boolean): void {
+    const page = this.deps.store.readPage(id)
+    if (undoable) this.before.set(id, { ...beforeOf(page), kept: true })
+    page.archived = { at: this.deps.now().toISOString(), reason, by: "hub" }
+    page.back = undefined
+    this.save(page)
+  }
+
+  // The agent wrote to the page: an archived workstream comes back, and one the user kept may be
+  // tidied again. Changes `page`; the caller writes it. True when something changed.
   agentWrote(page: Page): boolean {
-    if (!page.archived) return false
+    const kept = page.kept === true
+    page.kept = undefined
+    if (!page.archived) return kept
     page.archived = undefined
     page.back = { at: this.deps.now().toISOString(), from: "archive", why: "agent" }
     this.before.delete(page.id)
@@ -190,6 +203,13 @@ export class Shelf {
     }
   }
 }
+
+const beforeOf = ({ snoozed, archived, back, kept }: Page): Before => ({
+  snoozed,
+  archived,
+  back,
+  kept,
+})
 
 // The message asks for silence: any reply written on the page would bring the workstream back.
 export function archivedNotice(page: Pick<Page, "id" | "title">, open: number): string {

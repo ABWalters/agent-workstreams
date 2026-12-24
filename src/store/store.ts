@@ -28,7 +28,13 @@ import type {
 } from "@status-hub/contract"
 
 // `revision` counts the writes that changed the page's blocks.
-export type Page = Workstream & { blocks: BlockRef[]; holder?: Holder | null; revision?: number }
+export type Page = Workstream & {
+  blocks: BlockRef[]
+  holder?: Holder | null
+  revision?: number
+  // The user brought it back by hand: tidying leaves it until the agent writes.
+  kept?: boolean
+}
 
 // Writes `data` to a temp file beside `path`, then renames it over `path`.
 export function writeAtomic(path: string, data: string | Buffer): void {
