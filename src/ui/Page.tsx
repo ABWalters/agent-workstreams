@@ -2,6 +2,7 @@ import type { BatchItem, BlockView, SentSend } from "@status-hub/contract"
 import { displayStatus, newBatchId } from "@status-hub/contract"
 import {
   attentionItems,
+  commentPlace,
   composerModel,
   createQueuePlace,
   initialSessions,
@@ -256,7 +257,7 @@ export function Page(props: { id: string }) {
     if (!comment || drafts.state().compose) return
     lastPending = comment.id
     document.dispatchEvent(new window.CustomEvent(REVEAL, { detail: comment.block }))
-    ui.setOpen({ block: comment.block, anchor: comment.anchor })
+    ui.setOpen(commentPlace(comment, view()?.blocks ?? []))
     document.getElementById(`block-${comment.block}`)?.scrollIntoView?.({ block: "start" })
   }
   // A closed comment box lets go of its quote's highlight.

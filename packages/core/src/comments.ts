@@ -42,3 +42,23 @@ export function nextPending<T extends { id: string }>(list: T[], last: string | 
   const at = list.findIndex((c) => c.id === last)
   return list[(at + 1) % list.length] ?? null
 }
+
+// Where a pending comment shows now: a reply with its thread, and a comment on a piece of a block
+// that changed after it was written under the whole block.
+export function commentPlace(
+  comment: { block: string; anchor?: string; thread?: string; at: string },
+  blocks: {
+    id: string
+    changed: string | null
+    threads: { id: string; anchor?: string; status: string }[]
+  }[],
+): Place {
+  const block = blocks.find((b) => b.id === comment.block)
+  const thread = block?.threads.find((t) => t.id === comment.thread)
+  if (thread) {
+    const anchor = thread.status === "outdated" ? undefined : thread.anchor
+    return { block: comment.block, anchor }
+  }
+  const stale = !!block?.changed && comment.at < block.changed
+  return { block: comment.block, anchor: stale ? undefined : comment.anchor }
+}

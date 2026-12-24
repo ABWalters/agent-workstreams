@@ -2,7 +2,7 @@
 // comments, and the popover over them. What a tap does is the core's (comments.ts).
 
 import type { BlockView, Thread, TreeNode } from "@status-hub/contract"
-import { commentTap, type Place } from "@status-hub/core"
+import { commentTap, type Place, typedIn } from "@status-hub/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { partKey, partWord } from "../shared/anchor.ts"
 import { resolveThread } from "./api.ts"
@@ -167,6 +167,16 @@ export function createBlockComments(
     if (compose()) props.drafts.cancelCompose()
     props.ui.setOpen(null)
   }
+  // A tap elsewhere never throws typed text or pictures away: only Cancel does.
+  const leave = () => {
+    if (!typedIn(compose())) dismiss()
+  }
+  // Opens the box on a new comment, unless another one holds something.
+  const begin = (quote?: string, anchor?: string) => {
+    if (typedIn(compose())) return
+    props.ui.setOpen(null)
+    props.drafts.startCompose(props.block.id, quote, anchor)
+  }
 
   // A tap on the block's prose comments on it (a touch device only). Links, buttons, inputs, Ask
   // options and frames keep their own tap; a drag or a long press is a scroll or a selection. It
@@ -284,7 +294,7 @@ export function createBlockComments(
       return quoted() ?? props.ui.quoteRange() ?? piece ?? frame.content()
     }
     return (
-      <CommentPopover label="Comments" target={target} root={frame.root} onClose={dismiss}>
+      <CommentPopover label="Comments" target={target} root={frame.root} onClose={leave}>
         <For each={threads()}>
           {(t) => (
             <ThreadCard
@@ -347,6 +357,7 @@ export function createBlockComments(
             class={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-pill border px-2 text-caption font-semibold ${waiting() ? "border-dashed border-border-strong bg-muted text-foreground" : "border-border bg-card text-muted-foreground"}`}
             onClick={() => {
               const next = { block: props.block.id, anchor: anchor() }
+              if (typedIn(compose())) return
               const same = shown() && place(shown()?.anchor) === key
               dismiss()
               if (!same) props.ui.setOpen(next)
@@ -402,6 +413,7 @@ export function createBlockComments(
     notes,
     discussion,
     selectionMenu,
+    begin,
     onMouseUp,
     onPointerDown,
     onPointerUp,

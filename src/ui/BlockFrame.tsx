@@ -140,10 +140,7 @@ export function BlockFrame(props: {
         <button
           type="button"
           aria-label={`Comment on this ${partWord(part.kind)}`}
-          onClick={() => {
-            props.ui.setOpen(null)
-            props.drafts.startCompose(props.block.id, part.lead, part.anchor)
-          }}
+          onClick={() => layer.begin(part.lead, part.anchor)}
           class="part-add flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-float"
         >
           <Icon name="plus" class="size-3.5" />
@@ -179,10 +176,7 @@ export function BlockFrame(props: {
         <button
           type="button"
           aria-label="Comment on this block"
-          onClick={() => {
-            props.ui.setOpen(null)
-            props.drafts.startCompose(props.block.id)
-          }}
+          onClick={() => layer.begin()}
           class="gutter absolute top-0 hidden size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-float group-focus-within/block:flex group-hover/block:flex"
         >
           <Icon name="plus" class="size-3.5" />
@@ -239,10 +233,7 @@ export function BlockFrame(props: {
                 ? undefined
                 : {
                     commented,
-                    comment: (anchor, quote) => {
-                      props.ui.setOpen(null)
-                      props.drafts.startCompose(props.block.id, quote, anchor)
-                    },
+                    comment: (anchor, quote) => layer.begin(quote, anchor),
                   },
             }}
           />

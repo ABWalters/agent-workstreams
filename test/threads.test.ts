@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { createDraftStore } from "@status-hub/core"
+import { commentPlace, createDraftStore } from "@status-hub/core"
 import { tempHub } from "./support.ts"
 
 let t: ReturnType<typeof tempHub>
@@ -76,4 +76,18 @@ describe("an archived block", () => {
     expect(kept).toHaveLength(1)
     expect(kept[0]?.replies?.map((r) => r.text)).toEqual(["UTC.", "Thanks."])
   })
+})
+
+test("a pending comment on a changed block shows under the block, a reply with its thread", () => {
+  const blocks = [
+    {
+      id: "plan",
+      changed: "2026-01-02",
+      threads: [{ id: "t1", anchor: "part:item:1", status: "current" }],
+    },
+  ]
+  const draft = { block: "plan", anchor: "part:item:2", at: "2026-01-01" }
+  expect(commentPlace(draft, blocks)).toEqual({ block: "plan", anchor: undefined })
+  expect(commentPlace({ ...draft, thread: "t1" }, blocks).anchor).toBe("part:item:1")
+  expect(commentPlace({ ...draft, at: "2026-01-03" }, blocks).anchor).toBe("part:item:2")
 })

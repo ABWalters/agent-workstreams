@@ -381,6 +381,11 @@ describe("commenting on touch", () => {
     press(doc().querySelector("#block-two .block-body p") as Element)
     await tick()
     expect(popover()?.querySelector("textarea")?.value).toBe("Check this")
+    // Nor does a tap on the page's background, or Escape.
+    fire(doc().body, pointer("pointerdown", 5, 5))
+    fire(doc().body, new dom.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+    await tick()
+    expect(popover()?.querySelector("textarea")?.value).toBe("Check this")
     byText("[data-popover] button", "Add comment")?.click()
     await tick()
     expect(popover()).toBeNull()
