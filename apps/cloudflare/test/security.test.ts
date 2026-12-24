@@ -165,4 +165,17 @@ test("anonymous requests get no page and no data from the viewer's routes", asyn
     expect(data.status).toBe(401)
     expect(data.headers.get("cache-control")).toBe("no-store")
   }
+  const writes = [
+    "/api/w/anything/batches",
+    "/api/w/anything/nudges",
+    "/api/w/anything/assets",
+    "/api/batches/anything/retry",
+    "/api/workstreams/anything/reads",
+    "/api/workstreams/anything/shelf",
+  ]
+  for (const path of writes) expect((await browser()(path, post({}))).status).toBe(401)
+  const gone = { method: "DELETE", headers: { "content-type": "application/json" } }
+  expect((await browser()("/api/batches/anything", gone)).status).toBe(401)
+  expect((await browser()("/api/workstreams/anything/assets/0123456789ab.png")).status).toBe(401)
+  expect((await browser()("/events")).status).toBe(401)
 })

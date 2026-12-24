@@ -1,6 +1,7 @@
 // The hub's rules that every deployment mode shares. No runtime APIs (no Bun, Node or Workers):
 // storage comes in through ports.ts.
 export * from "./answers.ts"
+export * from "./api.ts"
 export * from "./errors.ts"
 export * from "./hub/assets.ts"
 export * from "./hub/batch.ts"
@@ -16,7 +17,4 @@ export * from "./hub/settle.ts"
 export * from "./hub/shelf.ts"
 export * from "./hub/stale.ts"
 export * from "./hub/upkeep.ts"
-export * from "./pages.ts"
-export * from "./ports.ts"
 export * from "./routing.ts"
-export * from "./service.ts"

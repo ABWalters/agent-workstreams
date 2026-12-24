@@ -33,18 +33,6 @@ test("an agent writes a page and the owner reads its view; a bad block changes n
   })
   expect(refused.isError).toBe(true)
 
-  // A finished Decision has nowhere to go yet, so it is refused rather than dropped.
-  const settled = await call("put_blocks", {
-    workstream: "page",
-    blocks: [
-      {
-        id: "intro",
-        mdx: '<Decision question="Font?" by="you" at="2026-12-21T14:40" actedOn="https://example.com/1">A</Decision>',
-      },
-    ],
-  })
-  expect(settled.content[0]?.text).toContain("settled Decision")
-
   const page = JSON.parse((await call("get_page", { workstream: "page" })).content[0]?.text ?? "")
   expect(page.blocks.map((b: { id: string }) => b.id)).toEqual(["intro", "ship", "flow"])
   expect(page.blocks[0].mdx).toContain("All green.")
@@ -60,8 +48,5 @@ test("an agent writes a page and the owner reads its view; a bad block changes n
   expect((await browser()("/api/workstreams/page")).status).toBe(401)
   expect((await owner("/api/workstreams/nothing")).status).toBe(404)
 
-  await call("put_blocks", { workstream: "page", blocks: [{ id: "ship", mdx: "" }] })
-  const after = JSON.parse((await call("get_page", { workstream: "page" })).content[0]?.text ?? "")
-  expect(after.blocks.map((b: { id: string }) => b.id)).toEqual(["intro", "flow"])
   await client.close()
 })

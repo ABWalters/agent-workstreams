@@ -23,8 +23,7 @@ const MAX_DIFF_BYTES = 1024 * 1024
 
 export const saveTo =
   (dir: string): Save =>
-  (bytes, ext) => {
-    const name = assetName(bytes, ext)
+  (bytes, _ext, name) => {
     mkdirSync(dir, { recursive: true })
     writeAtomic(join(dir, name), bytes)
     return name
@@ -67,7 +66,7 @@ function storeDiff(dir: string, file: string, bytes: Buffer): string {
     }
     throw error
   }
-  return saveTo(dir)(bytes, ".diff")
+  return saveTo(dir)(bytes, ".diff", assetName(bytes, ".diff"))
 }
 
 // The folders `file=` may read from. Resolved once, so a symlinked home still matches.

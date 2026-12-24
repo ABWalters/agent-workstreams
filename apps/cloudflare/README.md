@@ -1,9 +1,9 @@
 # Hosted mode (Cloudflare Workers)
 
-A partial hosted version of the hub. It does one round trip: an agent signs
-in, creates a workstream and subscribes to `answers`; you reply; the agent is told and reads it.
-You read them in the same viewer as the local hub; answering on the page, live updates, push and
-dictation are only in the local server
+The hosted version of the hub. It runs the same rules as the local one
+(`packages/rules`), so you answer, comment, undo, snooze and follow a page live the same way. An
+agent is told through the `answers` event and reads with `get_responses`. Start a workstream,
+dictation, settings and push are only in the local server
 ([plan](../../docs/plans/2026-12-23-hosted-parity.md)).
 
 ## What is here
@@ -14,14 +14,15 @@ dictation are only in the local server
   `get_responses` and the `answers` event (poll or
   stream). OAuth protected, with protected resource metadata and client ID metadata documents for
   the clients in `src/auth/clients.ts`. Dynamic client registration is off.
-- `/` and `/w/<id>`: the shared viewer, built into Worker assets. It takes a written reply only.
-  `GET /api/home`, `GET`, `POST /api/workstreams`, `GET /api/workstreams/<id>` (the
-  page as the viewer reads it), `POST /api/w/<id>/batches`.
-- One Durable Object with SQLite. A reply is held 5 s, then an alarm routes it to one subscriber.
+- `/` and `/w/<id>`: the shared viewer, built into Worker assets, with its API under `/api/`
+  (the shared routes in `packages/rules/src/api.ts`) and its live stream on `/events`.
+- One Durable Object with SQLite. A send is held 5 s, so it can be undone, then routed to one
+  subscriber. A subscription not heard from for a minute has ended. An alarm ends holds and
+  snoozes.
 
 Production sends the codes with Cloudflare Email Sending (`src/auth/cloudflare-sender.ts`), from the
-`EMAIL_FROM` address. Not done: webhook delivery, undo.
-A polling or streaming agent keeps the Durable Object in memory, which is billed time.
+`EMAIL_FROM` address. Not done: webhook delivery.
+A polling or streaming agent, or an open viewer, keeps the Durable Object in memory, which is billed time.
 
 ## Security
 

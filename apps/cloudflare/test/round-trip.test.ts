@@ -31,7 +31,7 @@ test("a signed-in agent hears that the owner answered, then reads the answer", {
   expect(sent.status).toBe(201)
   // The viewer's Sent card has something to show at once.
   const view = (await (await owner("/api/workstreams/billing")).json()) as { sends: object[] }
-  expect(view.sends).toMatchObject([{ items: [{ text: "ship it" }], holdUntil: null }])
+  expect(view.sends).toMatchObject([{ items: [{ text: "ship it" }], state: "held" }])
 
   const event = await subscription[Symbol.asyncIterator]().next()
   expect(event.value?.data).toEqual({ workstream: "billing", batch: 1, count: 1 })

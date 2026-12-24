@@ -5,7 +5,14 @@ import { createReadStream, existsSync, readFileSync, statSync } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join, normalize } from "node:path"
 import { createEvents, type Timing } from "@status-hub/mcp"
-import { BatchError, HubError, isWorkstreamId, parseReadRequest } from "@status-hub/rules"
+import {
+  BatchError,
+  HubError,
+  hubRoute,
+  isWorkstreamId,
+  UPLOAD_LIMIT,
+  upload,
+} from "@status-hub/rules"
 import type { Hub } from "../hub/hub.ts"
 import { mcpHandler } from "../mcp/handler.ts"
 import type { Push } from "../push/push.ts"
@@ -45,17 +52,6 @@ const TYPES: Record<string, string> = {
 }
 
 // A 5 MB picture is about 6.7 MB as base64.
-const UPLOAD_LIMIT = 8 * 1024 * 1024
-
-function upload(body: Record<string, unknown>): { name: string; base64: string } {
-  if (typeof body.name !== "string" || typeof body.base64 !== "string") {
-    throw new HubError("send name and base64")
-  }
-  return { name: body.name, base64: body.base64 }
-}
-
-const READS_LIMIT = 64 * 1024
-
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
 
 export function createHandler({
@@ -139,9 +135,6 @@ function changes(req: IncomingMessage, res: ServerResponse, hub: Hub) {
 
 async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL, voice: Voice) {
   const parts = url.pathname.split("/").slice(2).map(decodeURIComponent)
-  if (req.method === "GET" && parts[0] === "home" && parts.length === 1) {
-    return json(res, 200, await hub.home())
-  }
   if (parts[0] === "sessions" && parts.length === 1) {
     if (req.method !== "GET") return json(res, 405, { error: "use GET" })
     return json(res, 200, await hub.desk.sessions())
@@ -173,14 +166,6 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     if (req.method !== "POST") return json(res, 405, { error: "use POST" })
     return json(res, 200, await voice.handle(await readJson(req, MAX_BODY_BYTES)))
   }
-  // A picture the user attaches: to a workstream (reply, comment, answer) or, with no workstream
-  // yet, to a new request. Both store the checked bytes and answer with the asset name.
-  if (parts[0] === "w" && parts[1] && parts[2] === "assets" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    if (!isWorkstreamId(parts[1])) throw new HubError(`"${parts[1]}" is not a workstream id`)
-    const { name, base64 } = upload(await readJson(req, UPLOAD_LIMIT))
-    return json(res, 201, { asset: hub.attachAsset(parts[1], name, base64) })
-  }
   if (parts[0] === "uploads") {
     if (req.method === "GET" && parts[1] && parts.length === 2) {
       return asset(res, hub.desk.uploadPath(parts[1]))
@@ -191,70 +176,16 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     }
     return json(res, 405, { error: "use POST, or GET on an upload" })
   }
-  // Submit a batch of responses for one workstream; undo a held batch by id.
-  if (parts[0] === "w" && parts[1] && parts[2] === "batches" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    if (!isWorkstreamId(parts[1])) throw new HubError(`"${parts[1]}" is not a workstream id`)
-    const body = await readJson(req)
-    const clientId = body.id === undefined ? undefined : String(body.id)
-    const batch = hub.submitBatch(parts[1], body.items, clientId)
-    const holdMs = hub.holdLeft(batch.holdUntil)
-    return json(res, 201, { batch: batch.id, holdUntil: batch.holdUntil, holdMs })
-  }
-  // The user asks the agent of an idle workstream for an update. 200 with the outcome, or 409
-  // (not idle, finished) or 429 (nudged within the cooldown).
-  if (parts[0] === "w" && parts[1] && parts[2] === "nudges" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    if (!isWorkstreamId(parts[1])) throw new HubError(`"${parts[1]}" is not a workstream id`)
-    const body = await readJson(req)
-    const clientId = body.id === undefined ? undefined : String(body.id)
-    return json(res, 200, await hub.nudge(parts[1], clientId))
-  }
-  if (parts[0] === "batches" && parts[1] && parts[2] === "retry" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    hub.retry(parts[1])
-    res.writeHead(202)
-    res.end()
-    return
-  }
-  if (parts[0] === "batches" && parts[1] && parts.length === 2) {
-    if (req.method !== "DELETE") return json(res, 405, { error: "use DELETE" })
-    hub.undoBatch(parts[1])
-    res.writeHead(204)
-    res.end()
-    return
-  }
-  if (parts[0] !== "workstreams" || !parts[1] || !isWorkstreamId(parts[1])) {
-    return json(res, 404, { error: "no such route" })
-  }
-  const id = parts[1]
-  // What the user has read, shared by every device.
-  if (parts[2] === "reads" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    const request = parseReadRequest(await readJson(req, READS_LIMIT))
-    if (!request) return json(res, 400, { error: "send action open, all, read or unread" })
-    hub.markRead(id, request)
-    res.writeHead(204)
-    res.end()
-    return
-  }
-  // The user's Snooze, Archive, End snooze, Restore and Undo.
-  if (parts[2] === "shelf" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    const { action, until } = await readJson(req, 1024)
-    hub.shelf.act(id, String(action), until)
-    res.writeHead(204)
-    res.end()
-    return
-  }
-  if (req.method === "GET" && parts.length === 2) return json(res, 200, hub.view(id))
-  if (req.method === "GET" && parts[2] === "archive" && parts[3] && parts.length === 4) {
-    return json(res, 200, hub.archiveView(id, parts[3]))
-  }
-  if (req.method === "GET" && parts[2] === "assets" && parts[3]) {
-    return asset(res, hub.assetPath(id, parts[3]))
-  }
-  return json(res, 404, { error: "no such route" })
+  const reply = await hubRoute(hub, {
+    method: req.method ?? "GET",
+    parts,
+    read: (limit) => readJson(req, limit),
+  })
+  if (!reply) return json(res, 404, { error: "no such route" })
+  if ("asset" in reply) return asset(res, reply.asset)
+  if (reply.body !== undefined) return json(res, reply.status, reply.body)
+  res.writeHead(reply.status)
+  res.end()
 }
 
 // Images and SVG are served with a CSP that forbids scripts and loads, so an SVG opened directly
