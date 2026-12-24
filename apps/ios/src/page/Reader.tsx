@@ -37,12 +37,11 @@ export function Reader({ open, top, scroll, onScroll, bring }: Props) {
   const file = open.detail?.file ?? files.find((f) => f.id === open.id)
   const [list, setList] = useState(false)
   const path = file?.path ?? ""
-  // Links inside a file are written from its own folder, and its pictures are not stored.
+  // Links inside a file are written from its own folder.
   const context: PageContext = {
     ...outer,
     bring,
     look: lookupIn(files, path),
-    asset: () => "",
     link: (url) => outer.link(url, path),
   }
   return (
@@ -124,14 +123,17 @@ function About({ file }: { file: FileEntry }) {
 }
 
 function Body({ detail }: { detail: FileDetail }) {
-  const { page, origin } = usePage()
+  const { page, snapshot, origin } = usePage()
   const { file, block } = detail
   const raw = `${origin}/api/threads/${encodeURIComponent(page.thread)}/files/${encodeURIComponent(file.id)}/raw?v=${file.version}`
   if (block) {
+    // Why the hub refused a comment on this file.
+    const error = snapshot.problems.blocks[file.id]
     return (
       <View style={styles.block}>
         <MarkedBlock
           block={block}
+          {...(error ? { error } : {})}
           mark={fileMark(detail) ?? null}
           readOnly={file.format !== "markdown" || file.state === "deleted"}
         />
