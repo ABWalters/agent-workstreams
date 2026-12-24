@@ -10,7 +10,7 @@ import {
 } from "@status-hub/contract"
 import { attentionItems, undeliveredBlocks } from "./attention.ts"
 import { countsOf } from "./draft-batch.ts"
-import type { Stored } from "./draft-shapes.ts"
+import type { MessageDraft, Stored } from "./draft-shapes.ts"
 import { coalesce, connectLive } from "./live.ts"
 import type { NextWorkstream } from "./next.ts"
 import { createOpening } from "./opening.ts"
@@ -39,7 +39,7 @@ export type PageSnapshot = {
 }
 
 const NO_PROBLEMS = { blocks: {}, general: [] }
-const PAGE_DRAFTS = ["answers", "done", "left", "comments"] as const
+const PAGE_DRAFTS = ["answers", "done", "left", "messages", "comments"] as const
 
 export function createPage(options: {
   workstream: string
@@ -224,6 +224,16 @@ export function createPage(options: {
     },
     skip(block: BlockView, question?: string) {
       drafts.toggleSkip(block.id, question, fingerprint(block, question))
+    },
+    toggleDone(block: BlockView) {
+      drafts.setDone(block.id, !drafts.getSnapshot().done.includes(block.id), fingerprint(block))
+    },
+    toggleLeave(block: BlockView, step: string) {
+      drafts.toggleLeave(block.id, step)
+    },
+    // Sets or clears the decision drafted on a <Message>.
+    setMessage(block: BlockView, draft: MessageDraft | null) {
+      drafts.setMessage(block.id, draft, fingerprint(block))
     },
     // Takes a held send back, or posts an undelivered one again.
     undo: (send: string) => reply.undo(send),

@@ -10,6 +10,7 @@ import { Block } from "./Block.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
 import { type } from "./text.ts"
 import { OpenWeb } from "./Unbuilt.tsx"
+import { WorkHead } from "./Work.tsx"
 
 type Props = {
   snapshot: PageSnapshot
@@ -44,13 +45,22 @@ export function PageBody({ snapshot, onPlace }: Props) {
     (b) => !finished && (pendingCount(b) > 0 || !!b.work),
   )
   const otherFiles = view.files ?? []
+  // Neighbouring work rows are one list, with its head over the first.
+  const running = (i: number) => {
+    let n = 0
+    while (blocks[i + n]?.work) n++
+    return blocks[i]?.work && !blocks[i - 1]?.work ? n : 0
+  }
   const draw = (list: typeof blocks) =>
     list.map((block) => (
       <View
         key={block.id}
-        style={styles.block}
+        style={block.work && blocks[blocks.indexOf(block) - 1]?.work ? null : styles.block}
         onLayout={(e) => onPlace(block.id, e.nativeEvent.layout.y)}
       >
+        {running(blocks.indexOf(block)) > 0 && (
+          <WorkHead count={running(blocks.indexOf(block))} stopped={view.stopped} />
+        )}
         <Block
           block={block}
           {...(problems.blocks[block.id] ? { error: problems.blocks[block.id] } : {})}

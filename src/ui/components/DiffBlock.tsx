@@ -2,7 +2,7 @@
 // the same line-number comment buttons as code. Paired removed and added lines get word marks.
 
 import { diffAnchor } from "@status-hub/contract"
-import { type DiffRun, lineText, wordDiff } from "@status-hub/core"
+import { type DiffRun, diffMarks, diffStartsOpen, lineText } from "@status-hub/core"
 import {
   type DiffFileView,
   type DiffRowView,
@@ -14,46 +14,11 @@ import { type LineComments, Toks } from "./CodeBlock.tsx"
 import { CodeScroll, CodeShell, ToolButton } from "./CodeShell.tsx"
 import { Icon } from "./ui.tsx"
 
-const FOLD_ROWS = 400
-const LOCKS =
-  /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock)$/
 const TAGS: Record<string, string> = {
   added: "added",
   deleted: "deleted",
   renamed: "renamed",
   binary: "binary",
-}
-
-const rowCount = (f: DiffFileView) => f.hunks.reduce((n, h) => n + h.rows.length, 0)
-
-// Word marks for the i-th removed line against the i-th added line of one change run.
-function marks(rows: DiffRowView[]): Map<DiffRowView, DiffRun[]> {
-  const out = new Map<DiffRowView, DiffRun[]>()
-  for (let i = 0; i < rows.length; ) {
-    const dels: DiffRowView[] = []
-    const adds: DiffRowView[] = []
-    while (rows[i]?.k === "d") dels.push(rows[i++] as DiffRowView)
-    while (rows[i]?.k === "a") adds.push(rows[i++] as DiffRowView)
-    if (dels.length === 0 && adds.length === 0) i++
-    for (let j = 0; j < Math.min(dels.length, adds.length); j++) {
-      const d = dels[j] as DiffRowView
-      const a = adds[j] as DiffRowView
-      const parts = wordDiff(lineText(d.x), lineText(a.x))
-      const same = parts.filter((p) => p.kind === "same").reduce((n, p) => n + p.text.length, 0)
-      const total = parts.reduce((n, p) => n + p.text.length, 0)
-      if (total > 0 && same / total >= 0.4) {
-        out.set(
-          d,
-          parts.filter((p) => p.kind !== "add"),
-        )
-        out.set(
-          a,
-          parts.filter((p) => p.kind !== "del"),
-        )
-      }
-    }
-  }
-  return out
 }
 
 function FileView(props: { n: number; file: DiffFileView; open: boolean; lc?: LineComments }) {
@@ -89,7 +54,7 @@ function FileView(props: { n: number; file: DiffFileView; open: boolean; lc?: Li
         <CodeScroll>
           <For each={f().hunks}>
             {(h, k) => {
-              const rows = createMemo(() => marks(h.rows))
+              const rows = createMemo(() => diffMarks(h.rows))
               return (
                 <>
                   <Show when={f().hunks.length > 1}>
@@ -172,14 +137,6 @@ function Row(props: { row: DiffRowView; parts?: DiffRun[]; anchor: string; lc?: 
   )
 }
 
-function startsOpen(f: DiffFileView, fold: string[], n: number, lc?: LineComments): boolean {
-  const key = diffAnchor(n, f.path)
-  const commented = [...(lc?.commented() ?? [])].some((a) => a === key || a.startsWith(`${key}:`))
-  if (commented) return true
-  if (rowCount(f) > FOLD_ROWS || LOCKS.test(f.path)) return false
-  return !fold.some((p) => f.path.startsWith(p))
-}
-
 export function DiffBlock(props: {
   n: number
   title?: string
@@ -214,7 +171,9 @@ export function DiffBlock(props: {
                 n={props.n}
                 file={f}
                 open={
-                  mode === "auto" ? startsOpen(f, props.fold, props.n, props.lc) : mode === "open"
+                  mode === "auto"
+                    ? diffStartsOpen(f, props.fold, props.n, props.lc?.commented())
+                    : mode === "open"
                 }
                 lc={props.lc}
               />

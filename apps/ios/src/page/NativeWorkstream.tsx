@@ -1,6 +1,6 @@
 // A workstream's page drawn by the app, over the core's page controller, with the same composer,
 // Send and Undo as under the web page.
-import { createPage, dropNoticeText, nextWorkstream } from "@status-hub/core"
+import { assetsUrl, createPage, dropNoticeText, nextWorkstream } from "@status-hub/core"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -82,12 +82,16 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
       open(target.url).catch(() => {})
     }
   }
+  const asset = useCallback(
+    (name: string) => `${assetsUrl(hub.origin, id)}/${encodeURIComponent(name)}`,
+    [hub, id],
+  )
   // A field of the page has the keyboard: the composer is away and the list makes room itself.
   const typing = !!shown?.hidden && !box
   const open = !!box || (!!shown && !shown.hidden)
   const bottom = pageBottom({ composer: open ? height : null, keyboard, safe: insets.bottom })
   return (
-    <Page.Provider value={{ page, snapshot, link, web: onWeb }}>
+    <Page.Provider value={{ page, snapshot, link, asset, web: onWeb }}>
       <View style={styles.page}>
         <View style={[styles.page, { marginBottom: typing ? 0 : bottom }]}>
           <ScrollView

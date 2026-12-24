@@ -4,25 +4,15 @@
 // is superseded, actedOn is acted on, neither is still with the agent.
 
 import type { TreeNode } from "@status-hub/contract"
+import {
+  type DecisionProps,
+  type DecisionState,
+  decisionState,
+  decisionsOf,
+} from "@status-hub/core"
 import { For, type JSX, Show } from "solid-js"
 import { safeHref } from "../../shared/links.ts"
 import { Icon } from "./ui.tsx"
-
-export type DecisionState = "agent" | "acted" | "superseded"
-
-export type DecisionProps = {
-  question: string
-  by: string
-  at: string
-  reason?: string
-  actedOn?: string
-  supersededBy?: string
-}
-
-export function decisionState(d: DecisionProps): DecisionState {
-  if (d.supersededBy) return "superseded"
-  return d.actedOn ? "acted" : "agent"
-}
 
 export function Decision(props: DecisionProps & { children?: JSX.Element }) {
   const state = () => decisionState(props)
@@ -115,12 +105,7 @@ function Chip(props: { d: DecisionProps; state: DecisionState }) {
 
 // The compact list: one row per Decision, with its state glyph and a one-line question.
 export function Decisions(props: { node: TreeNode }) {
-  // Consecutive Decision lines parse inside a paragraph, so look one level in.
-  const items = () =>
-    (props.node.children ?? [])
-      .flatMap((c) => (c.type === "paragraph" ? (c.children ?? []) : [c]))
-      .filter((c) => c.name === "Decision")
-      .map(toProps)
+  const items = () => decisionsOf(props.node)
   return (
     <section class="rounded-lg border border-border bg-card px-4 py-3 shadow-card">
       <p class="mb-2 flex items-center gap-2 text-small font-semibold text-foreground">
@@ -166,25 +151,6 @@ const GLYPH_WORD: Record<DecisionState, string> = {
   agent: "With agent",
   acted: "Acted on",
   superseded: "Superseded",
-}
-
-// Tree attributes and the answer text of one Decision node, for the compact list.
-function toProps(node: TreeNode): DecisionProps & { answer: string } {
-  const attr = (name: string) => node.attributes?.find((a) => a.name === name)?.value ?? undefined
-  return {
-    question: attr("question") ?? "",
-    by: attr("by") ?? "",
-    at: attr("at") ?? "",
-    reason: attr("reason") ?? undefined,
-    actedOn: attr("actedOn") ?? undefined,
-    supersededBy: attr("supersededBy") ?? undefined,
-    answer: textOf(node),
-  }
-}
-
-export function textOf(node: TreeNode): string {
-  if (node.type === "text") return String(node.value ?? "")
-  return (node.children ?? []).map(textOf).join("")
 }
 
 function clockOf(iso: string): string {

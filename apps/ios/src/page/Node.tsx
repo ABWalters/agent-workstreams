@@ -1,15 +1,18 @@
-// The Markdown blocks of a block's tree: prose, lists, quotes, alerts, tables and footnotes. What is
-// not drawn yet shows a card that opens the web page.
+// The nodes of a block's tree: prose, lists, quotes, alerts, tables, footnotes, code, diffs and
+// pictures.
 import { pageNode, type TreeNode } from "@status-hub/contract"
 import type { ReactNode } from "react"
 import { StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
+import { CodeBlock } from "./Code.tsx"
+import { Asset, Component } from "./Component.tsx"
+import { DiffBlock } from "./Diff.tsx"
 import { Inline, isInline } from "./Inline.tsx"
+import { Diagram } from "./Picture.tsx"
 import { Alert, Details, List } from "./Prose.tsx"
 import { Table } from "./Table.tsx"
 import { type } from "./text.ts"
-import { OpenWeb, unbuiltName } from "./Unbuilt.tsx"
 
 // Draws the components that belong to the block itself (its Ask); the rest is Markdown.
 export type Draw = (node: TreeNode) => ReactNode
@@ -93,13 +96,17 @@ function Node({ node, draw }: { node: TreeNode; draw: Draw }): ReactNode {
       if (n.name === "details") return <Details node={node} draw={draw} />
       if (n.name === "summary") return null
       if (n.name === "Notification") return inner
-      return draw(node) ?? <OpenWeb {...unbuiltName(node)} />
+      return draw(node) ?? <Component node={node} draw={draw} />
     case "codeBlock":
+      return <CodeBlock node={n} />
     case "code":
+      return <Line nodes={[{ type: "inlineCode", value: n.value }]} />
     case "diffBlock":
+      return <DiffBlock node={n} />
     case "mermaid":
+      return <Diagram node={n} />
     case "image":
-      return <OpenWeb {...unbuiltName(node)} />
+      return <Asset name={n.asset} alt={n.alt ?? undefined} />
     default:
       return inner
   }

@@ -30,7 +30,7 @@ Each step is one PR, stacked on the one before.
 - [x] 2. First native page: the controller; prose, lists and tables; Ask and Asks; Send and Undo;
       a plain `ScrollView`; "Native page" in Settings, off by default. A block not drawn yet shows
       "Open web version". Runs in Expo Go with no new native dependency.
-- [ ] 3. Cards, pictures, diagrams (the hub's SVG, CSS variables flattened, `react-native-svg`),
+- [x] 3. Code, diffs, cards, pictures, diagrams (the hub's SVG, CSS variables flattened, `react-native-svg`),
       SVG, and `Html` in a small locked-down web view.
 - [ ] 4. Comments, threads and comments on a code line.
 - [ ] 5. Change marks.

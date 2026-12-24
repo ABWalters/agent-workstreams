@@ -1,0 +1,57 @@
+// The components that need nothing from their block: pictures, previews, decisions and status. A
+// name the app does not know draws what is inside it, as the web page does.
+import { attrOf, displayStatus, type TreeNode, type WorkstreamState } from "@status-hub/contract"
+import { decisionOf } from "@status-hub/core"
+import { View } from "react-native"
+import { Pill } from "../ui/kit.tsx"
+import { usePage } from "./context.ts"
+import { Decision, Decisions } from "./Decision.tsx"
+import { Html } from "./Html.tsx"
+import { type Draw, Nodes } from "./Node.tsx"
+import { Picture } from "./Picture.tsx"
+import { OpenWeb } from "./Unbuilt.tsx"
+
+export function Asset({ name, svg, alt }: { name?: string; svg?: string; alt?: string }) {
+  const { asset } = usePage()
+  return (
+    <Picture
+      {...(name ? { uri: asset(name) } : {})}
+      {...(svg ? { svg } : {})}
+      {...(alt ? { alt } : {})}
+    />
+  )
+}
+
+export function Component({ node, draw }: { node: TreeNode; draw: Draw }) {
+  const { asset } = usePage()
+  const attr = (name: string) => attrOf(node, name)
+  const inner = <Nodes nodes={node.children ?? []} draw={draw} />
+  switch (node.name) {
+    case "Image":
+      return <Asset name={attr("file") ?? attr("asset")} svg={attr("svg")} alt={attr("alt")} />
+    case "Html": {
+      const file = attr("file")
+      return <Html uri={file && asset(file)} height={attr("height")} alt={attr("alt")} />
+    }
+    case "Diff":
+      // A diff kept as a file is parsed by the web page.
+      return <OpenWeb what="Diff" about={attr("title")} />
+    case "Decision":
+      return <Decision d={decisionOf(node)}>{inner}</Decision>
+    case "Decisions":
+      return <Decisions node={node} />
+    case "Status": {
+      const state = (attr("state") ?? "active") as WorkstreamState
+      return (
+        <View style={{ alignSelf: "flex-start" }}>
+          <Pill text={displayStatus(state, { turn: "you", since: null }).label} />
+        </View>
+      )
+    }
+    case "Finished":
+      // The page's own card says it.
+      return null
+    default:
+      return inner
+  }
+}
