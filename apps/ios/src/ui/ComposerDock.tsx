@@ -1,11 +1,12 @@
 // The reply composer under a workstream's page, or the comment box the page asks for, with the send's
 // snackbar over it. The web view's page and the native one both sit on it.
+
+import type { PageState } from "@status-hub/contract"
 import { assetsUrl, type CommentCardState, createStore, type Reply } from "@status-hub/core"
 import type { ReactNode } from "react"
 import { StyleSheet, View } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import type { PageState } from "@status-hub/contract"
 import { CommentCard } from "../composer/CommentCard.tsx"
 import { NativeComposer } from "../composer/NativeComposer.tsx"
 import { useHub, useStore } from "./hub.tsx"
