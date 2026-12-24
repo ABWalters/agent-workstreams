@@ -41,5 +41,3 @@ export const shadow = Platform.select({
 })
 
 export const SIDE_WIDTH = 350
-// From here up, the list sits beside the page. A narrow Split View stays one column.
-export const WIDE = 700
