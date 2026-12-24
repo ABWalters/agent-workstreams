@@ -2,8 +2,9 @@
 // of ours: Expo Go has no native part for it, so there it is React Native's text, which only copies
 // the whole run.
 //
-// Everything written inside must use `useTextSpan()` for its nested text: inside the native view a
-// bare string or a React Native <Text> is not text.
+// Strings written directly inside are wrapped by the library. A component inside must draw its own
+// words with `useTextSpan()`: what it returns as a bare string or a React Native <Text> is not text
+// to the native view.
 import Constants, { ExecutionEnvironment } from "expo-constants"
 import {
   type ComponentType,
