@@ -194,6 +194,10 @@ export function createPage(options: {
     comments: own,
     changes,
     folds,
+    // Adds words of the page to the reply.
+    quote(words: string) {
+      reply.receive({ v: 1, id: "page", type: "reply.quote", payload: { quote: words } })
+    },
     // Takes the view to a block, opening what hides it.
     show(block: string) {
       jump = { block, n: (jump?.n ?? 0) + 1 }

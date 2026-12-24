@@ -4,10 +4,11 @@ import { partKey, partWord, type TreeNode } from "@status-hub/contract"
 import { type ReactNode, useRef } from "react"
 import { Pressable, StyleSheet, View, type ViewInstance } from "react-native"
 import { T } from "../ui/kit.tsx"
+import { selection } from "../ui/selection.ts"
 import { color } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 import { Notes } from "./Notes.tsx"
-import { useNotes } from "./notes-context.ts"
+import { PieceAnchor, useNotes } from "./notes-context.ts"
 
 export function Part({ node, children }: { node: TreeNode; children: ReactNode }) {
   const notes = useNotes()
@@ -16,7 +17,7 @@ export function Part({ node, children }: { node: TreeNode; children: ReactNode }
   return (
     <View>
       <Target anchor={part.anchor} lead={part.lead}>
-        {children}
+        <PieceAnchor.Provider value={part.anchor}>{children}</PieceAnchor.Provider>
       </Target>
       <SpokenComment anchor={part.anchor} lead={part.lead} word={partWord(part.kind)} />
       <Notes at={partKey(part.anchor)} anchor={part.anchor} />
@@ -41,10 +42,15 @@ export function SpokenComment(props: { anchor?: string; lead?: string; word: str
   )
 }
 
+// How far apart a link's press and the tap around it can be.
+const LINK_MS = 80
+
 export function Target(props: { anchor?: string; lead?: string; children: ReactNode }) {
   const notes = useNotes()
   const { page, snapshot, reveal } = usePage()
   const ref = useRef<ViewInstance>(null)
+  // Words were selected when the finger came down: that tap only lets go of them.
+  const selecting = useRef(false)
   if (!notes || notes.readOnly) return props.children
   const compose = snapshot.drafts.compose
   const at = compose ?? snapshot.open
@@ -56,9 +62,20 @@ export function Target(props: { anchor?: string; lead?: string; children: ReactN
     <Pressable
       // A screen reader reads what is inside, not one button around it.
       accessible={false}
+      onPressIn={() => {
+        selecting.current = selection.active
+      }}
+      // A hold selects words; lifting the finger is then not a tap.
+      onLongPress={() => {}}
       onPress={() => {
-        if (ref.current) reveal(ref.current)
-        page.comments.tap(notes.block, props.anchor, props.lead)
+        if (selecting.current) return
+        const at = Date.now()
+        // A link in the words is pressed natively, about now.
+        setTimeout(() => {
+          if (selection.linkAt >= at - LINK_MS) return
+          if (ref.current) reveal(ref.current)
+          page.comments.tap(notes.block, props.anchor, props.lead)
+        }, LINK_MS)
       }}
     >
       <View ref={ref} collapsable={false} style={chosen && styles.chosen}>

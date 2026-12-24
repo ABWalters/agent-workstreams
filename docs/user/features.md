@@ -77,8 +77,8 @@ It is off until you turn it on. It draws a page's text, code, diffs, diagrams, p
 and cards, with Send and Undo. Attached files, and a diff kept as a file, show **Open web version**,
 which shows the web page for that visit. Tap a paragraph, list item, card or a code line's number to
 comment on it. With VoiceOver, each piece has its own comment button. Sections close, changes are
-marked and can be read back, and earlier versions of the page open in the app. Commenting on
-selected words is only on the web page for now.
+marked and can be read back, and earlier versions of the page open in the app. In your own build,
+select words in a paragraph to **Comment** on them or **Quote in reply**. Expo Go cannot do this.
 
 ## Notifications
 

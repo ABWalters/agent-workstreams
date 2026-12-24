@@ -1,9 +1,9 @@
 // A table with columns as wide as their longest cell, within limits. A wide one scrolls sideways.
 import type { Align, TreeNode } from "@status-hub/contract"
 import { ScrollView, StyleSheet, View } from "react-native"
-import { T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { Inline } from "./Inline.tsx"
+import { PageText } from "./PageText.tsx"
 import { type } from "./text.ts"
 
 const MIN = 64
@@ -33,12 +33,11 @@ export function Table({ node }: { node: TreeNode }) {
             {(row.children ?? []).map((cell, c) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a cell's place is what it is
               <View key={c} style={[styles.cell, { width: widths[c] ?? MIN }]}>
-                <T
-                  selectable
+                <PageText
                   style={[type.small, r === 0 && type.bold, { textAlign: align[c] ?? "left" }]}
                 >
                   <Inline nodes={cell.children ?? []} />
-                </T>
+                </PageText>
               </View>
             ))}
           </View>

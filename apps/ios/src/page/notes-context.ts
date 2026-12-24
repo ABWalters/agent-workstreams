@@ -24,3 +24,6 @@ export type Folding = {
 export const Comments = createContext<BlockNotes | null>(null)
 
 export const useNotes = () => useContext(Comments)
+
+// The anchor of the piece some words are in, when the block has pieces.
+export const PieceAnchor = createContext<string | undefined>(undefined)

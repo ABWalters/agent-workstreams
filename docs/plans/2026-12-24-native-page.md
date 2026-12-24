@@ -34,7 +34,7 @@ Each step is one PR, stacked on the one before.
       SVG, and `Html` in a small locked-down web view.
 - [x] 4. Comments, threads and comments on a code line.
 - [x] 5. Change marks, closed sections, earlier versions, and commenting with VoiceOver.
-- [ ] 6. Comment on a selection: a patched `@bsky.app/react-native-uitextview` behind a
+- [x] 6. Comment on a selection: a patched `@bsky.app/react-native-uitextview` behind a
       `SelectableText` component, and `expo-clipboard`. Needs a new TestFlight build.
 - [ ] 7. The files reader.
 - [ ] 8. The native page is the default.

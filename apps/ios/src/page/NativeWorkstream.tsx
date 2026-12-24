@@ -114,7 +114,7 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
   const frame = useRef<ViewInstance>(null)
   const tapped = useRef<ViewInstance | null>(null)
   const offset = useRef(0)
-  const reveal = useCallback((target: ViewInstance) => {
+  const reveal = useCallback((target: ViewInstance | null) => {
     tapped.current = target
   }, [])
   const boxKey = box?.key

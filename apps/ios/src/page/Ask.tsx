@@ -9,6 +9,7 @@ import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { styles } from "./ask-styles.ts"
 import { usePage } from "./context.ts"
+import { PageText } from "./PageText.tsx"
 import { type } from "./text.ts"
 
 type Single = Extract<Interactive, { type: "ask" }>
@@ -89,9 +90,9 @@ export function AskBody({
   const role = ask.multi ? "checkbox" : "radio"
   return (
     <View>
-      <T selectable style={[type.lede, styles.question]}>
-        {ask.question}
-      </T>
+      <View style={styles.question}>
+        <PageText style={type.lede}>{ask.question}</PageText>
+      </View>
       {ask.options.map((option) => {
         const on = view.choice.includes(option.id)
         return (

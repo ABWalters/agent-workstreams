@@ -31,6 +31,8 @@ the hub's address.
 
 What differs from your own build:
 
+- On the native page, selecting words offers no **Comment** or **Quote in reply**: Expo Go lacks the
+  native part ([patched](patches) `react-native-uitextview`).
 - `workstreams://w/<id>` links do not open: the scheme belongs to your own build.
 - The icon, name and permission prompts are Expo Go's.
 - Push notices would arrive as Expo Go's and need `EAS_PROJECT_ID`. Not tried. Without the id,
@@ -166,6 +168,15 @@ The runtime version is a fingerprint of the native code, so an update never land
 does not fit; a native change needs `build` and `submit` again. Until the new build is installed,
 the old one gets **no** updates at all, JavaScript ones included. Changes to the web app need
 neither: they ship with the hub.
+
+## Compile check
+
+A simulator build compiles the native code without Apple credentials or a submission. It counts
+against your EAS build allowance:
+
+```bash
+tools/eas/node_modules/.bin/eas build --platform ios --profile simulator
+```
 
 ## Development build
 

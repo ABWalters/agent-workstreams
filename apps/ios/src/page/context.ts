@@ -13,7 +13,7 @@ export type PageContext = {
   // Opens the hub's web page, which draws everything.
   web: () => void
   // What the comment box should stay above.
-  reveal: (target: ViewInstance) => void
+  reveal: (target: ViewInstance | null) => void
   // Whether a screen reader is on: each piece then gets a button to comment on it.
   screenReader: boolean
   // What is on screen under a change mark, to tell when it has been read. Returns the undo.

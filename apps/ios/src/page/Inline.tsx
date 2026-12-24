@@ -1,7 +1,9 @@
 // The running text of a paragraph, heading or cell: nested text, so it wraps as one.
 import { pageNode, type TreeNode } from "@status-hub/contract"
 import type { ReactNode } from "react"
-import { StyleSheet, Text } from "react-native"
+import { StyleSheet } from "react-native"
+import { useTextSpan } from "../ui/SelectableText.tsx"
+import { selection } from "../ui/selection.ts"
 import { usePage } from "./context.ts"
 import { type } from "./text.ts"
 
@@ -35,14 +37,15 @@ export function Inline({ nodes }: { nodes: TreeNode[] }): ReactNode {
 
 function Span({ node }: { node: TreeNode }): ReactNode {
   const { link } = usePage()
+  const Text = useTextSpan()
   const n = pageNode(node)
   const inner = <Inline nodes={node.children ?? []} />
   if (!n) return inner
   switch (n.type) {
     case "text":
-      return n.value
+      return <Text>{n.value}</Text>
     case "break":
-      return "\n"
+      return <Text>{"\n"}</Text>
     case "inlineCode":
       return <Text style={type.code}>{n.value}</Text>
     case "strong":
@@ -57,7 +60,14 @@ function Span({ node }: { node: TreeNode }): ReactNode {
       return <Text style={styles.added}>{inner}</Text>
     case "link":
       return (
-        <Text accessibilityRole="link" style={type.link} onPress={() => link(n.url)}>
+        <Text
+          accessibilityRole="link"
+          style={type.link}
+          onPress={() => {
+            selection.linkAt = Date.now()
+            link(n.url)
+          }}
+        >
           {inner}
         </Text>
       )
@@ -65,7 +75,7 @@ function Span({ node }: { node: TreeNode }): ReactNode {
       return <Text style={[type.caption, type.muted]}> [{n.n}]</Text>
     case "mdxJsxTextElement":
     case "mdxJsxFlowElement":
-      if (n.name === "br") return "\n"
+      if (n.name === "br") return <Text>{"\n"}</Text>
       return n.name === "kbd" ? <Text style={type.code}>{inner}</Text> : inner
     default:
       return inner
