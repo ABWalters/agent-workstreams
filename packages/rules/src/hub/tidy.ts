@@ -132,13 +132,16 @@ export class Tidy {
 const left = (page: Page) => Boolean(page.archived || page.snoozed || page.kept)
 
 // The quiet spell began at the agent's last write, the oldest send it has not answered after that,
-// or when the workstream came back to Home, whichever is latest.
+// or when the workstream came back to Home (from a snooze or archive, or the user ended a snooze
+// by hand), whichever is latest.
 function sinceOf({ page, batches, lastAgentWrite }: TidyPage): number {
   const unanswered = batches
     .filter((b) => !b.nudge && b.state === "sent" && !b.ackedAt)
     .map((b) => b.sentAt ?? b.at)
     .sort()[0]
   return Math.max(
-    ...[lastAgentWrite, unanswered, page.back?.at].map((t) => (t ? Date.parse(t) : 0)),
+    ...[lastAgentWrite, unanswered, page.back?.at, page.snoozeEnded].map((t) =>
+      t ? Date.parse(t) : 0,
+    ),
   )
 }
