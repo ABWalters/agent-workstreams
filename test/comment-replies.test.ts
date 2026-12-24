@@ -11,44 +11,44 @@ beforeEach(() => {
 })
 afterEach(() => t.cleanup())
 
-const threads = () => t.hub.view(ws).blocks[0]?.threads ?? []
-const comment = (text: string, thread?: string) =>
-  t.hub.submitBatch(ws, [{ kind: "comment", block: "plan", text, ...(thread ? { thread } : {}) }])
+const comments = () => t.hub.view(ws).blocks[0]?.comments ?? []
+const comment = (text: string, replyTo?: string) =>
+  t.hub.submitBatch(ws, [{ kind: "comment", block: "plan", text, ...(replyTo ? { replyTo } : {}) }])
 
-describe("comment threads", () => {
-  test("the agent answers inside a thread and the user replies to it", () => {
+describe("comments", () => {
+  test("the agent answers inside a comment and the user replies to it", () => {
     comment("Which time zone?")
-    const [first] = threads()
-    t.hub.replyToThread(ws, first?.id ?? "", "UTC.")
+    const [first] = comments()
+    t.hub.replyToComment(ws, first?.id ?? "", "UTC.")
     const batch = comment("Make it local.", first?.id)
-    expect(batch.prompt).toContain(`Reply in thread ${first?.id} on block "plan": Make it local.`)
-    expect(threads()).toHaveLength(1)
-    expect(threads()[0]?.replies?.map((r) => [r.by, r.text])).toEqual([
+    expect(batch.prompt).toContain(`Reply to comment ${first?.id} on block "plan": Make it local.`)
+    expect(comments()).toHaveLength(1)
+    expect(comments()[0]?.replies?.map((r) => [r.by, r.text])).toEqual([
       ["agent", "UTC."],
       ["user", "Make it local."],
     ])
   })
 
-  test("a reply must name a thread on its block", () => {
+  test("a reply must name a comment on its block", () => {
     expect(() => comment("Hello", "nope")).toThrow()
-    expect(() => t.hub.replyToThread(ws, "nope", "Hi")).toThrow()
+    expect(() => t.hub.replyToComment(ws, "nope", "Hi")).toThrow()
   })
 
-  test("the user resolves and reopens a thread, and a new reply of theirs opens it", () => {
+  test("the user resolves and reopens a comment, and a new reply of theirs opens it", () => {
     comment("Which time zone?")
-    const id = threads()[0]?.id ?? ""
-    t.hub.setThreadResolved(ws, id, true)
-    expect(threads()[0]?.status).toBe("resolved")
-    t.hub.setThreadResolved(ws, id, false)
-    expect(threads()[0]?.status).toBe("current")
-    t.hub.setThreadResolved(ws, id, true)
-    t.hub.replyToThread(ws, id, "Done.")
-    expect(threads()[0]?.status).toBe("resolved")
+    const id = comments()[0]?.id ?? ""
+    t.hub.setCommentResolved(ws, id, true)
+    expect(comments()[0]?.status).toBe("resolved")
+    t.hub.setCommentResolved(ws, id, false)
+    expect(comments()[0]?.status).toBe("current")
+    t.hub.setCommentResolved(ws, id, true)
+    t.hub.replyToComment(ws, id, "Done.")
+    expect(comments()[0]?.status).toBe("resolved")
     comment("Not quite.", id)
-    expect(threads()[0]?.status).toBe("current")
+    expect(comments()[0]?.status).toBe("current")
   })
 
-  test("a pending reply keeps its thread through edit and send", () => {
+  test("a pending reply keeps its comment through edit and send", () => {
     const kept = new Map<string, string>()
     const drafts = createDraftStore("w", {
       get: (k) => kept.get(k) ?? null,
@@ -60,15 +60,15 @@ describe("comment threads", () => {
     drafts.startEdit(drafts.getSnapshot().comments[0]?.id ?? "")
     drafts.setComposeText("Yes, please")
     drafts.addComment()
-    expect(drafts.take().comments?.[0]).toMatchObject({ thread: "t1", text: "Yes, please" })
+    expect(drafts.take().comments?.[0]).toMatchObject({ replyTo: "t1", text: "Yes, please" })
   })
 })
 
 describe("an archived block", () => {
-  test("keeps each thread whole", () => {
+  test("keeps each comment whole", () => {
     comment("Which time zone?")
-    const id = threads()[0]?.id ?? ""
-    t.hub.replyToThread(ws, id, "UTC.")
+    const id = comments()[0]?.id ?? ""
+    t.hub.replyToComment(ws, id, "UTC.")
     comment("Thanks.", id)
     t.hub.removeBlock(ws, "plan")
     const [archive] = t.hub.view(ws).archives
@@ -78,16 +78,16 @@ describe("an archived block", () => {
   })
 })
 
-test("a pending comment on a changed block shows under the block, a reply with its thread", () => {
+test("a pending comment on a changed block shows under the block, a reply with its comment", () => {
   const blocks = [
     {
       id: "plan",
       changed: "2026-01-02",
-      threads: [{ id: "t1", anchor: "part:item:1", status: "current" }],
+      comments: [{ id: "t1", anchor: "part:item:1", status: "current" }],
     },
   ]
   const draft = { block: "plan", anchor: "part:item:2", at: "2026-01-01" }
   expect(commentPlace(draft, blocks)).toEqual({ block: "plan", anchor: undefined })
-  expect(commentPlace({ ...draft, thread: "t1" }, blocks).anchor).toBe("part:item:1")
+  expect(commentPlace({ ...draft, replyTo: "t1" }, blocks).anchor).toBe("part:item:1")
   expect(commentPlace({ ...draft, at: "2026-01-03" }, blocks).anchor).toBe("part:item:2")
 })

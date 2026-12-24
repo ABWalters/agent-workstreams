@@ -1,4 +1,4 @@
-// What a block's drawn nodes need to take comments: its pieces, and its threads and pending ones.
+// What a block's drawn nodes need to take comments: its pieces, and its comments and pending ones.
 import type { BlockView, TreeNode } from "@status-hub/contract"
 import type { BlockPart, blockNotes, Section, SectionState } from "@status-hub/core"
 import { createContext, useContext } from "react"

@@ -210,7 +210,7 @@ function viewOf(id: string, last: Snapshot): BlockView {
     answered: false,
     chosen: [],
     changed: null,
-    threads: [],
+    comments: [],
     version: last.version,
     createdAt: at,
     updatedAt: at,

@@ -121,7 +121,7 @@ Cleanup tools (none of them renews a lease, so a cleanup session does not take a
 agent working on a workstream):
 
 - `list_workstreams` returns `ageDays`, `waitingOnUser`, `waitingSince`, `waitingDays`,
-  `lastUserActivityAt`, `openThreads`, `needsYou`, `owner`, `holder` and `leaseActive`. Filters:
+  `lastUserActivityAt`, `openComments`, `needsYou`, `owner`, `holder` and `leaseActive`. Filters:
   `state` (`active`, `waiting`, `blocked`, `finished`, `archived`), `olderThanDays`,
   `waitingOnUser`. Archived workstreams show only with `state: "archived"`.
 - `get_page` and `get_responses` take `peek: true`: read only, no lease renewal.
@@ -139,7 +139,7 @@ not stale and send no push; both are listed under the cards.
 - **Snooze** lasts 3 hours, until tomorrow or next Monday at 09:00, until a picked time, or until
   the agent replies. A new question from the agent ends it and sends the usual push.
 - **Until the agent replies** has no time. Agents have no separate reply tool, so a reply is
-  `resolve_comments` closing an open thread, or, once the agent was given something you sent,
+  `resolve_comments` closing an open comment, or, once the agent was given something you sent,
   `set_state` waiting or blocked, or `finish_workstream`. It pushes too. Notes and block edits do
   not end it.
 - **Archive** lasts until Restore, or until the agent writes anything to the workstream. The agent's
@@ -341,15 +341,15 @@ A page shows its current blocks. `put_blocks` with `reset` archives the current 
 replaces them in one call; an invalid block rejects the whole call. `remove_block` archives too.
 Archives keep the blocks and their comments and are read only, under "Earlier version" on the page.
 
-Comments follow their block. Changing a block's content marks its threads **outdated**;
+Comments follow their block. Changing a block's content marks its comments **outdated**;
 `resolve_comments` marks them **resolved**. Both collapse under the block. The agent answers inside a
-thread with `reply_to_comment`, you reply there (the reply goes with Send), and you can resolve or
-reopen a thread yourself (`POST /api/workstreams/<id>/threads/<thread>` with `{"resolved": true}`),
+comment with `reply_to_comment`, you reply there (the reply goes with Send), and you can resolve or
+reopen a comment yourself (`POST /api/workstreams/<id>/comments/<comment>` with `{"resolved": true}`),
 which wakes nobody. An unsent draft on a
 changed block is kept and flagged as stale.
 
 **Old comments and answers show only while their block is still on the page.** To retire a
-discussion, remove or replace the block. Threads, answers and drafts on a block that was removed or
+discussion, remove or replace the block. Comments, answers and drafts on a block that was removed or
 archived (by `remove_block` or a `put_blocks` reset) leave the live page: they are in the archive
 only, and the pending count and Home counts ignore them. An unsent draft on a removed block is
 dropped, with a one-time notice.
@@ -491,7 +491,7 @@ an asset, served as `text/plain`; the viewer parses it on screen.
 Clicking a line number comments on that line. The comment carries an `anchor` (`code:<n>:<line>`,
 `diff:<n>:<path>:<line>` with `-<old line>` for a removed line, `...:@<k>` for a hunk, no suffix
 for a file; `<n>` is the fence's place in the block) and the line text as `quote`. `anchor` is on
-the stored response (`get_responses`), the thread, and the Sent card line. A bad anchor rejects the
+the stored response (`get_responses`), the comment, and the Sent card line. A bad anchor rejects the
 batch. See `src/shared/anchor.ts` and the `code` help topic.
 
 A comment on one piece of a longer block (a heading, paragraph, list item, table and so on) carries

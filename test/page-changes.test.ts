@@ -27,7 +27,7 @@ const BLOCK = {
   answered: false,
   chosen: [],
   changed: null,
-  threads: [],
+  comments: [],
 } as unknown as BlockView
 
 async function setup() {

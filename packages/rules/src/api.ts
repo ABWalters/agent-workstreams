@@ -71,13 +71,13 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
     hub.markRead(id, read)
     return { status: 204 }
   }
-  // The user resolves or reopens one comment thread.
-  if (action === "threads" && extra && length === 4) {
+  // The user resolves or reopens one comment.
+  if (action === "comments" && extra && length === 4) {
     const wrong = method(request, "POST")
     if (wrong) return wrong
     const { resolved } = await request.read(1024)
     if (typeof resolved !== "boolean") throw new HubError('"resolved" must be true or false')
-    return { status: 200, body: hub.setThreadResolved(id, extra, resolved) }
+    return { status: 200, body: hub.setCommentResolved(id, extra, resolved) }
   }
   // The user left a page: a finished one they have read is archived.
   if (action === "leave" && length === 3) {

@@ -24,7 +24,7 @@ function clockHub(leaseMs = 60_000) {
 }
 
 describe("the inventory the cleanup skill reads", () => {
-  test("reports ages, waiting time, open threads and the lease", async () => {
+  test("reports ages, waiting time, open comments and the lease", async () => {
     const { hub, advance } = clockHub()
     hub.create({ title: "Old", id: "old", owner: "root" })
     hub.putBlock("old", "q", ask)
@@ -42,7 +42,7 @@ describe("the inventory the cleanup skill reads", () => {
       waitingOnUser: true,
       waitingDays: 10,
       needsYou: 2,
-      openThreads: 1,
+      openComments: 1,
       leaseActive: false,
     })
     expect(old?.lastUserActivityAt).not.toBeNull()

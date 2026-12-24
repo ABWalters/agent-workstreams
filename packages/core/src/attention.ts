@@ -63,7 +63,7 @@ export function attentionItems(input: AttentionInput): AttentionItem[] {
       add("message", blockName(block))
     }
     if (hasAnyDraft(input.drafts, block.id)) add("draft", "Draft not sent")
-    if (block.threads.some((t) => t.status === "outdated")) {
+    if (block.comments.some((t) => t.status === "outdated")) {
       add("outdated", "Comment on an earlier version")
     }
     if (undelivered.has(block.id)) add("undelivered", "Not delivered · kept here")

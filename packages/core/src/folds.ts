@@ -53,7 +53,7 @@ export function sectionState(
   from: {
     // The hashes it was closed with, or nothing when it is open.
     stored: string[] | undefined
-    block: Pick<BlockView, "threads">
+    block: Pick<BlockView, "comments">
     pending: CommentDraft[]
     parts: Map<TreeNode, BlockPart>
     // Where a comment is being written: its section stays open.
@@ -64,7 +64,7 @@ export function sectionState(
   const inside = holds(section, from.parts)
   return {
     closed: !!stored && !inside(from.writing),
-    comments: from.block.threads.filter((t) => inside(t.anchor)).length,
+    comments: from.block.comments.filter((t) => inside(t.anchor)).length,
     pending: from.pending.filter((c) => inside(c.anchor)).length,
     updated: stored ? changedSince(section, stored) : 0,
   }

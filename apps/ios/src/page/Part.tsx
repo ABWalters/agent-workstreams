@@ -1,4 +1,4 @@
-// A piece of a block that takes comments of its own: a tap comments on it, and its threads sit under
+// A piece of a block that takes comments of its own: a tap comments on it, and its comments sit under
 // it. What has its own tap (a link, a button, a field, a picture) keeps it.
 import { partKey, partWord, type TreeNode } from "@status-hub/contract"
 import { type ReactNode, useRef } from "react"

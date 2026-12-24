@@ -15,7 +15,7 @@ import type {
 } from "@status-hub/contract"
 import { anchorLines } from "@status-hub/core"
 import { codeTree, markdownTree, titleOf } from "@status-hub/pages/file"
-import { threadsOf } from "@status-hub/pages/view"
+import { commentsOf } from "@status-hub/pages/view"
 import type { FilePort } from "@status-hub/rules"
 import { HubError, MAX_FILES, notFound } from "@status-hub/rules"
 import { type Store, writeAtomic } from "../store/store.ts"
@@ -169,7 +169,7 @@ export class Files implements FilePort {
     const ref = refOf(record)
     // A comment goes out of date when its words go, not on any edit of the file.
     const flat = squash(source)
-    const threads = threadsOf(ref, events).map((t) =>
+    const comments = commentsOf(ref, events).map((t) =>
       t.status !== "resolved" && t.quote && !flat.includes(squash(t.quote))
         ? { ...t, status: "outdated" as const }
         : t,
@@ -185,7 +185,7 @@ export class Files implements FilePort {
       version: record.version,
       createdAt: ref.createdAt,
       updatedAt: ref.updatedAt,
-      threads,
+      comments,
     }
   }
 

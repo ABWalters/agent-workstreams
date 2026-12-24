@@ -5,9 +5,9 @@ import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
+import { CommentEntry } from "./CommentEntry.tsx"
 import { usePage } from "./context.ts"
 import { OldBlock } from "./Old.tsx"
-import { ThreadCard } from "./Thread.tsx"
 import { type } from "./text.ts"
 
 const REASON: Record<ArchiveReason, string> = {
@@ -43,10 +43,10 @@ export function ArchiveBody({ id, onBack }: { id: string; onBack: () => void }) 
               {comments.length > 0 && (
                 <View style={styles.comments}>
                   {comments.map((c) => (
-                    <ThreadCard
+                    <CommentEntry
                       key={c.id}
                       block={block}
-                      thread={{ ...c, status: "current" }}
+                      comment={{ ...c, status: "current" }}
                       replies={[]}
                       readOnly
                     />

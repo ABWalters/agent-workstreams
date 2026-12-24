@@ -23,11 +23,11 @@ import { BatchError } from "../errors.ts"
 export const MAX_TEXT = 4000
 
 // What the page holds for one block: its interactive part and its <Steps> lines.
-// `threads` holds the ids of the comment threads on the block.
+// `comments` holds the ids of the comments on the block.
 export type BlockShape = {
   interactive: Interactive | null
   steps: StepSpec[]
-  threads?: ReadonlySet<string>
+  comments?: ReadonlySet<string>
 }
 export type BlockLookup = (block: string) => BlockShape | undefined
 // Where a comment on an attached file lands. Throws when the file takes none.
@@ -104,9 +104,9 @@ function checkItem(
       const quote = optionalText(item.quote)
       const anchor = optionalText(item.anchor)
       if (anchor && !validAnchor(anchor)) throw new Error(`"${anchor}" is not a comment anchor`)
-      const thread = optionalText(item.thread)
-      if (thread && !lookup(block)?.threads?.has(thread)) {
-        throw new Error(`block "${block}" has no comment thread "${thread}"`)
+      const replyTo = optionalText(item.replyTo)
+      if (replyTo && !lookup(block)?.comments?.has(replyTo)) {
+        throw new Error(`block "${block}" has no comment "${replyTo}"`)
       }
       const quoted = quote ? ` quoting "${quote}"` : ""
       const where = anchor ? ` at ${anchorLabel(anchor)}` : ""
@@ -122,9 +122,9 @@ function checkItem(
         ...(anchor ? { anchor } : {}),
         text,
         ...withImages,
-        ...(thread ? { thread } : {}),
-        line: thread
-          ? `Reply in thread ${thread} on ${place}: ${text ?? "(image)"}${note}`
+        ...(replyTo ? { replyTo } : {}),
+        line: replyTo
+          ? `Reply to comment ${replyTo} on ${place}: ${text ?? "(image)"}${note}`
           : `Comment on ${place}${where}${quoted}: ${text ?? "(image)"}${note}`,
       }
     }

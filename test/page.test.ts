@@ -22,7 +22,7 @@ const BLOCK: BlockView = {
   version: 1,
   createdAt: "2026-12-01T00:00:00Z",
   updatedAt: "2026-12-01T00:00:00Z",
-  threads: [],
+  comments: [],
 }
 
 const VIEW = {

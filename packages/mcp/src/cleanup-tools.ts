@@ -14,7 +14,7 @@ export function registerCleanupTools(server: McpServer, hub: Hub): void {
     "list_workstreams",
     {
       description:
-        'List workstreams (not archived ones, unless state is "archived") with what cleanup needs: ageDays, waitingOnUser, waitingSince and waitingDays, lastUserActivityAt, openThreads, needsYou, owner, holder and leaseActive (an agent called the hub about it within the lease). Filter with state, olderThanDays or waitingOnUser. Call the workstream-cleanup skill for how to use it.',
+        'List workstreams (not archived ones, unless state is "archived") with what cleanup needs: ageDays, waitingOnUser, waitingSince and waitingDays, lastUserActivityAt, openComments, needsYou, owner, holder and leaseActive (an agent called the hub about it within the lease). Filter with state, olderThanDays or waitingOnUser. Call the workstream-cleanup skill for how to use it.',
       inputSchema: z.object({
         state: z
           .enum(LIST_STATES)

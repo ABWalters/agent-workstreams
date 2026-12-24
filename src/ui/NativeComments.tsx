@@ -46,7 +46,7 @@ export function NativeComments(props: { drafts: Drafts; ui: PageUi }) {
     return c ? commentKey(c) : null
   })
   const shownAt = () => target(compose() ?? { block: "" }, props.ui.quoteRange())
-  // Just above the box, which is just under the web view. A thread's popover goes there instead.
+  // Just above the box, which is just under the web view. A comment's popover goes there instead.
   const reveal = () => {
     if (!compose()) return
     const at = document.querySelector("[data-popover]") ?? shownAt()
@@ -69,7 +69,7 @@ export function NativeComments(props: { drafts: Drafts; ui: PageUi }) {
     // A whole piece's words are already highlighted: only chosen words are quoted in the box.
     const pointed = shownAt()
     const lead = pointed && "getAttribute" in pointed ? pointed.getAttribute("data-lead") : null
-    const quote = c.thread || c.quote === lead ? undefined : c.quote
+    const quote = c.replyTo || c.quote === lead ? undefined : c.quote
     const words = composeWords({ ...c, quote }, kindOf(c.anchor))
     const rect = pointed?.getBoundingClientRect()
     const mid = rect ? (rect.left + rect.width / 2) / (window.innerWidth || 1) : 0.5

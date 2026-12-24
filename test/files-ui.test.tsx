@@ -54,7 +54,7 @@ const block = (id: string, tree: TreeNode) => ({
   version: 1,
   createdAt: at,
   updatedAt: at,
-  threads: [],
+  comments: [],
 })
 const page = "Read it:\n\ndocs/plan.md\n\nAs `docs/test.md` shows, not docs/other.md."
 const view = {

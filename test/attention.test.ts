@@ -27,7 +27,7 @@ function block(id: string, interactive: Interactive | null, extra: Partial<Block
     answered: false,
     chosen: [],
     changed: null,
-    threads: [],
+    comments: [],
     version: 1,
     createdAt: "2026-12-21T10:00:00Z",
     updatedAt: "2026-12-21T10:00:00Z",
@@ -120,9 +120,9 @@ describe("attentionItems", () => {
     expect(items.map((i) => `${i.block}:${i.kind}`)).toEqual(["second:question", "third:action"])
   })
 
-  test("flags outdated comment threads and undelivered blocks", () => {
+  test("flags outdated comments and undelivered blocks", () => {
     const b = block("b", null, {
-      threads: [{ id: "t", at: "x", text: "old", status: "outdated" }],
+      comments: [{ id: "t", at: "x", text: "old", status: "outdated" }],
     } as Partial<BlockView>)
     const items = attentionItems({
       blocks: [b],

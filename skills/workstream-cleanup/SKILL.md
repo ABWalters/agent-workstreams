@@ -13,7 +13,7 @@ its answers away and you never delete on your own judgment.
 ## 1. Read, without side effects
 
 - `list_workstreams` returns each workstream with `ageDays`, `waitingOnUser`, `waitingDays`,
-  `lastUserActivityAt`, `openThreads`, `needsYou`, `owner`, `holder` and `leaseActive`.
+  `lastUserActivityAt`, `openComments`, `needsYou`, `owner`, `holder` and `leaseActive`.
   Narrow it with `state`, `olderThanDays` or `waitingOnUser`.
 - To look at a page or its responses, pass `peek: true` to `get_page` or `get_responses`.
   A plain read renews your lease on the workstream, which takes answer routing away from the
@@ -27,7 +27,7 @@ Skip any workstream with `leaseActive: true`: an agent is working on it. Note it
 | Kind                | Test                                                                             | Usual action                                          |
 | ------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Finished but open   | The work is done (page or summary says so) and state is not `finished`           | `finish_workstream` with an outcome line              |
-| Unresolved comments | `openThreads` above 0 on a page you can see is addressed                         | `resolve_comments`                                    |
+| Unresolved comments | `openComments` above 0 on a page you can see is addressed                        | `resolve_comments`                                    |
 | Stale               | `ageDays` 14 or more, nothing owed to the user, no open Ask                      | ask: finish or archive                                |
 | Abandoned           | Stale, and the lease has been dead for days and the owner has no recent activity | ask: archive                                          |
 | Duplicate           | Same topic or title as another; the other is newer or fuller                     | `rename_workstream` one, or ask to archive it         |

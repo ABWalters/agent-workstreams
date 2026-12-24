@@ -71,7 +71,7 @@ test("an answer can be undone while held; sent again, the agent reads it", async
   expect((await go("/api/w/ask/batches", post(answer))).status).toBe(201)
   const sent = await view()
   expect(sent.blocks[0]).toMatchObject({ answered: true, chosen: ["yes"] })
-  expect(sent.blocks[0]?.threads).toHaveLength(1)
+  expect(sent.blocks[0]?.comments).toHaveLength(1)
   await pastTheHold()
   const read = await inHub((hub) => hub.responses({ workstream: "ask" }))
   expect(read.responses.map((r) => r.kind)).toEqual(["answer", "comment"])

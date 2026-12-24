@@ -203,7 +203,7 @@ export function Page(props: { id: string }) {
   const changes = createChanges(
     props.id,
     () => view()?.changes,
-    // A list, a thread or the phone's comment sheet hides the page.
+    // A list, a comment or the phone's comment sheet hides the page.
     () => listOpen() || (coarse() && (!!ui.open() || !!drafts.state().compose)),
   )
   // Removed blocks share a line after the block they followed; null is the top of the page.

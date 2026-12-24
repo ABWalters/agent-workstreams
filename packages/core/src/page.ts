@@ -205,8 +205,8 @@ export function createPage(options: {
     },
     // An earlier version of the page, read only.
     archive: (id: string) => ports.transport.getArchive(workstream, id),
-    resolve(thread: string, resolved: boolean) {
-      return ports.transport.resolveThread(workstream, thread, resolved).then(() => read())
+    resolve(comment: string, resolved: boolean) {
+      return ports.transport.resolveComment(workstream, comment, resolved).then(() => read())
     },
     // Reads the page and keeps it current. Returns the stop.
     start() {

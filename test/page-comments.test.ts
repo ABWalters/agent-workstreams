@@ -14,7 +14,7 @@ const BLOCK = {
   answered: false,
   chosen: [],
   changed: null,
-  threads: [],
+  comments: [],
 } as unknown as BlockView
 
 const [FIRST] = [...partsOf(BLOCK.tree).values()]
@@ -79,11 +79,11 @@ test("typed words are not thrown away by a tap elsewhere, and Cancel closes the 
   expect(page.getSnapshot().drafts.compose).toBeNull()
 })
 
-test("a reply to an outdated thread stays under the block, where the thread shows", () => {
-  const thread = { id: "t", at: "", text: "", anchor: FIRST?.anchor, status: "outdated" as const }
-  const notes = blockNotes({ changed: null, threads: [thread] }, [], partsOf(BLOCK.tree).values())
-  expect(notes.placeOf({ anchor: thread.anchor, thread: "t" })).toBeNull()
-  expect(notes.placeOf({ anchor: thread.anchor })).toBe("paragraph:1")
+test("a reply to an outdated comment stays under the block, where the comment shows", () => {
+  const comment = { id: "t", at: "", text: "", anchor: FIRST?.anchor, status: "outdated" as const }
+  const notes = blockNotes({ changed: null, comments: [comment] }, [], partsOf(BLOCK.tree).values())
+  expect(notes.placeOf({ anchor: comment.anchor, replyTo: "t" })).toBeNull()
+  expect(notes.placeOf({ anchor: comment.anchor })).toBe("paragraph:1")
 })
 
 test("words picked on the page are quoted in the reply", async () => {

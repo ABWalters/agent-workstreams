@@ -144,7 +144,7 @@ describe("a shell that owns the composer", () => {
     const { draftsFor } = await import("../src/ui/drafts.ts")
     const words = { type: "paragraph", children: [{ type: "text", value: "Water the beds." }] }
     const block = { id: "plan", kind: "Text", tree: { type: "root", children: [words] } }
-    const rest = { interactive: null, answered: false, chosen: [], changed: null, threads: [] }
+    const rest = { interactive: null, answered: false, chosen: [], changed: null, comments: [] }
     const was = { blocks: view.blocks, state: view.workstream.state }
     view.blocks = [{ ...block, ...rest, version: 1, createdAt: at, updatedAt: at }] as never[]
     view.workstream.state = "finished"
@@ -212,7 +212,7 @@ test("a reply leads on to the next workstream while it is held", async () => {
     interactive: { type: "ask", question: "Which bed?", options: [{ id: "a", label: "North" }] },
     answered: false,
     chosen: [],
-    threads: [],
+    comments: [],
     changed: null,
     version: 1,
     createdAt: at,

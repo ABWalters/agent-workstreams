@@ -188,7 +188,7 @@ describe("anchors", () => {
     expect(anchorLabel("code:2:5")).toBe("code 2 line 5")
   })
 
-  test("a comment keeps its anchor through the batch, the thread and get_responses", async () => {
+  test("a comment keeps its anchor through the batch, the comment and get_responses", async () => {
     const f = tempHub()
     try {
       f.hub.create({ title: "Anchors", owner: null })
@@ -199,7 +199,7 @@ describe("anchors", () => {
       await f.hub.flushHeld()
       const sent = f.hub.responses({ workstream: "anchors" }).responses[0]
       expect(sent?.anchor).toBe("code:1:1")
-      expect(f.hub.view("anchors").blocks[0]?.threads[0]?.anchor).toBe("code:1:1")
+      expect(f.hub.view("anchors").blocks[0]?.comments[0]?.anchor).toBe("code:1:1")
       expect(() =>
         f.hub.submitBatch("anchors", [
           { kind: "comment", block: "code", anchor: "nope", text: "x" },

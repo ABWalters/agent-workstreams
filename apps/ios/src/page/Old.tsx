@@ -15,7 +15,7 @@ export function OldBlock({ block, headless }: { block: BlockView; headless?: boo
       id: `${block.id}:before`,
       tree: cut ? { ...block.tree, children: rest } : block.tree,
       answered: true,
-      threads: [],
+      comments: [],
       changed: null,
     }
   }, [block, headless])

@@ -47,7 +47,7 @@ const ask = (id: string, question: string) => ({
   answered: false,
   chosen: [] as string[],
   changed: null,
-  threads: [],
+  comments: [],
   version: 1,
   createdAt: NOW,
   updatedAt: NOW,

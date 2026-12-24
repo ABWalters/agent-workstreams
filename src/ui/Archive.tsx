@@ -4,7 +4,7 @@
 import { createResource, For, Show } from "solid-js"
 import type { Actions } from "./actions.ts"
 import { getArchive } from "./api.ts"
-import { ThreadCard } from "./components/Comments.tsx"
+import { CommentEntry } from "./components/Comments.tsx"
 import { clock } from "./components/Updates.tsx"
 import { Icon } from "./components/ui.tsx"
 import { pageHref } from "./panel.ts"
@@ -73,7 +73,7 @@ export function ArchivePage(props: { id: string; archive: string }) {
                         <div class="mt-3">
                           <div class="divide-y divide-border rounded-md border border-border bg-card">
                             <For each={entry.comments}>
-                              {(c) => <ThreadCard thread={{ ...c, status: "current" }} />}
+                              {(c) => <CommentEntry comment={{ ...c, status: "current" }} />}
                             </For>
                           </div>
                         </div>

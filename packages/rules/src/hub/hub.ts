@@ -11,6 +11,9 @@ import {
   type Batch,
   type BlockRef,
   type BlockView,
+  type Comment,
+  type CommentAnswer,
+  type CommentStatus,
   displayStatus,
   type GroupedAsk,
   type HomeEntry,
@@ -33,9 +36,6 @@ import {
   type Stopped,
   sentSummary,
   storedAnswerKey,
-  type Thread,
-  type ThreadAnswer,
-  type ThreadStatus,
   type TreeNode,
   type Turn,
   type Workstream,
@@ -59,6 +59,7 @@ import {
   answerKeyNow,
   answerKeys,
   blockView,
+  commentsOf,
   expectOf,
   isAnswer,
   leftKeys,
@@ -66,14 +67,13 @@ import {
   matchingAnswers,
   notesOf,
   pendingOf,
-  threadsOf,
 } from "@status-hub/pages/view"
 import { expectMinutes } from "@status-hub/pages/work"
 import { type CheckedBlock, checkBlock, nextRef, WriteRefused } from "@status-hub/pages/write"
 import { type AnswersRead, readAnswers } from "../answers.ts"
+import { archivedComments, commentAnswer, commentResolution } from "../comment-rules.ts"
 import { BatchError, HubError, notFound } from "../errors.ts"
 import { chooseListener } from "../routing.ts"
-import { archivedThreads, threadAnswer, threadResolution } from "../threads.ts"
 import { ASSET_NAME } from "./assets.ts"
 import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
 import { inlineHtml } from "./html.ts"
@@ -754,12 +754,12 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.changed(id)
   }
 
-  // The agent answers inside one comment thread.
-  replyToThread(id: string, thread: string, text: string): ThreadAnswer {
+  // The agent answers inside one comment.
+  replyToComment(id: string, comment: string, text: string): CommentAnswer {
     const page = this.page(id)
     const at = this.stamp()
     const stamp = { id: eventId(at), at: at.toISOString() }
-    const reply = threadAnswer(this.threadOn(page, thread), text, stamp)
+    const reply = commentAnswer(this.commentOn(page, comment), text, stamp)
     const woke = this.shelf.replied(page)
     if (woke) this.store.writePage(page)
     this.store.appendEvent(id, reply)
@@ -768,20 +768,20 @@ export class Hub<D extends DeskPort = DeskPort> {
     return reply
   }
 
-  // The user resolves or reopens one thread. Nothing is sent: the agent sees it when it reads.
-  setThreadResolved(id: string, thread: string, resolved: boolean): Resolution {
+  // The user resolves or reopens one comment. Nothing is sent: the agent sees it when it reads.
+  setCommentResolved(id: string, comment: string, resolved: boolean): Resolution {
     const page = this.page(id)
     const at = this.stamp()
     const stamp = { id: eventId(at), at: at.toISOString() }
-    const resolution = threadResolution(this.threadOn(page, thread), resolved, stamp)
+    const resolution = commentResolution(this.commentOn(page, comment), resolved, stamp)
     this.store.appendEvent(id, resolution)
     this.changed(id)
     return resolution
   }
 
-  private threadOn(page: Page, thread: string) {
+  private commentOn(page: Page, comment: string) {
     const events = this.store.readEvents(page.id)
-    return { workstream: page.id, blocks: this.placesOf(page), events, thread }
+    return { workstream: page.id, blocks: this.placesOf(page), events, comment }
   }
 
   // Everything a comment can be on: the page's blocks and its files.
@@ -794,7 +794,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (page.state !== "finished") this.files?.refresh(page.id)
   }
 
-  // Marks the comment threads on one block (or every block) resolved. Comments made later stay open.
+  // Marks the comments on one block (or every block) resolved. Comments made later stay open.
   resolveComments(id: string, target?: string, file?: string): Resolution {
     const page = this.page(id)
     const places = this.placesOf(page)
@@ -804,11 +804,11 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (block !== undefined && !places.some((b) => b.id === block)) {
       throw notFound(`block "${block}" in ${id}`)
     }
-    // Resolving an open comment thread is the agent's reply to it.
+    // Resolving an open comment is the agent's reply to it.
     const events = liveEvents(places, this.store.readEvents(id))
     const closes = places
       .filter((b) => block === undefined || b.id === block)
-      .some((b) => threadsOf(b, events).some((t) => t.status !== "resolved"))
+      .some((b) => commentsOf(b, events).some((t) => t.status !== "resolved"))
     const woke = closes && this.shelf.replied(page)
     if (woke) this.store.writePage(page)
     const at = this.stamp()
@@ -850,7 +850,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         waiting,
         needsYou: entry.needsYou,
         events,
-        threads: page.blocks.flatMap((ref) => threadsOf(ref, live)),
+        comments: page.blocks.flatMap((ref) => commentsOf(ref, live)),
         holder: page.holder ?? null,
         now,
       })
@@ -945,7 +945,7 @@ export class Hub<D extends DeskPort = DeskPort> {
           answered: false,
           chosen: [],
           changed: null,
-          threads: [],
+          comments: [],
         }
         return { block, comments: b.comments }
       }),
@@ -1490,7 +1490,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         interactive,
         answers: matchingAnswers(responses.filter(isAnswer), block, interactive),
         responses,
-        openComments: threadsOf(ref, events).some((t) => t.status !== "resolved"),
+        openComments: commentsOf(ref, events).some((t) => t.status !== "resolved"),
       })
       // A response still in its Undo window leaves the question open.
       const pending = responses.some((r) => r.block === block && held.has(r.batch))
@@ -1873,7 +1873,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  // Puts a prepared block at its place. Same content keeps the block's threads; new content marks
+  // Puts a prepared block at its place. Same content keeps the block's comments; new content marks
   // it changed, so its earlier comments show as outdated. A block put on the page again is a new
   // instance: its responses start from now.
   // Returns true when the block is new or its content changed (the viewer marks it).
@@ -1920,7 +1920,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         id: ref.id,
         kind: ref.kind,
         mdx: this.readBlock(page.id, ref.id),
-        comments: archivedThreads(ref, events),
+        comments: archivedComments(ref, events),
       })),
     }
     this.store.writeArchive(page.id, archive)
@@ -1949,15 +1949,15 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (isFileId(block)) {
       const ref = this.files?.refs(page.id).find((f) => f.id === block)
       if (!ref) return undefined
-      const threads = new Set(threadsOf(ref, events).map((t) => t.id))
-      return { interactive: null, steps: [], threads }
+      const comments = new Set(commentsOf(ref, events).map((t) => t.id))
+      return { interactive: null, steps: [], comments }
     }
     const mdx = this.store.readBlock(page.id, block)
     if (mdx === undefined) return undefined
     const { interactive, steps } = describeBlock(block, mdx, { internal: true })
     const ref = page.blocks.find((b) => b.id === block)
-    const threads = new Set(ref ? threadsOf(ref, events).map((t) => t.id) : [])
-    return { interactive, steps, threads }
+    const comments = new Set(ref ? commentsOf(ref, events).map((t) => t.id) : [])
+    return { interactive, steps, comments }
   }
 
   private blockView(page: Page, ref: BlockRef, events: HubEvent[]): BlockView {
@@ -2084,7 +2084,7 @@ type Prepared = {
 // What an agent writes besides blocks; the user's own resolve is not one of them.
 function isAgentWrite(e: HubEvent): boolean {
   if (e.type === "resolve") return e.by !== "user"
-  return e.type === "notification" || e.type === "state" || e.type === "thread-reply"
+  return e.type === "notification" || e.type === "state" || e.type === "comment-reply"
 }
 
 // Throws the limit's message as a 400 when there is one.
@@ -2139,7 +2139,7 @@ function responseOf(workstream: string, batch: string, at: Date, item: CheckedIt
       ...images,
       quote: item.quote,
       ...(item.anchor ? { anchor: item.anchor } : {}),
-      ...(item.thread ? { thread: item.thread } : {}),
+      ...(item.replyTo ? { replyTo: item.replyTo } : {}),
     }
   return {
     ...base,

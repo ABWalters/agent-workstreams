@@ -55,7 +55,7 @@ const block = (id: string, text: string) => ({
   answered: false,
   chosen: [],
   changed: null,
-  threads: [],
+  comments: [],
   version: 1,
   createdAt: "2026-12-21T10:00:00Z",
   updatedAt: "2026-12-21T10:00:00Z",

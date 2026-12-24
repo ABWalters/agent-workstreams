@@ -122,9 +122,9 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
       if (!res.ok) throw new Error(`archive: ${res.status}`)
       return (await res.json()) as ArchiveView
     },
-    // Resolves or reopens one comment thread. Nothing is sent to the agent.
-    async resolveThread(workstream: string, thread: string, resolved: boolean) {
-      const path = `/api/workstreams/${part(workstream)}/threads/${part(thread)}`
+    // Resolves or reopens one comment. Nothing is sent to the agent.
+    async resolveComment(workstream: string, comment: string, resolved: boolean) {
+      const path = `/api/workstreams/${part(workstream)}/comments/${part(comment)}`
       const res = await send(path, "POST", { resolved })
       if (!res.ok) throw new Error(`resolve: ${res.status}`)
     },

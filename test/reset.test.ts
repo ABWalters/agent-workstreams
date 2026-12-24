@@ -73,36 +73,36 @@ describe("put_blocks and reset", () => {
   })
 })
 
-describe("comment threads follow the block", () => {
-  test("changing a block's content marks its threads outdated", () => {
+describe("comments follow the block", () => {
+  test("changing a block's content marks its comments outdated", () => {
     const hub = fixture("threads-a")
     hub.putBlock("threads-a", "progress", "Working.")
     submitSeen(hub, "threads-a", [{ kind: "comment", block: "progress", text: "Why?" }])
-    expect(hub.block("threads-a", "progress").threads.map((t) => t.status)).toEqual(["current"])
+    expect(hub.block("threads-a", "progress").comments.map((t) => t.status)).toEqual(["current"])
 
     hub.putBlock("threads-a", "progress", "Done now.")
 
-    expect(hub.block("threads-a", "progress").threads.map((t) => t.status)).toEqual(["outdated"])
+    expect(hub.block("threads-a", "progress").comments.map((t) => t.status)).toEqual(["outdated"])
   })
 
-  test("re-putting the same content keeps the threads current", () => {
+  test("re-putting the same content keeps the comments current", () => {
     const hub = fixture("threads-b")
     hub.putBlock("threads-b", "progress", "Working.")
     submitSeen(hub, "threads-b", [{ kind: "comment", block: "progress", text: "Why?" }])
 
     hub.putBlock("threads-b", "progress", "Working.")
 
-    expect(hub.block("threads-b", "progress").threads.map((t) => t.status)).toEqual(["current"])
+    expect(hub.block("threads-b", "progress").comments.map((t) => t.status)).toEqual(["current"])
   })
 
-  test("resolve_comments collapses a block's threads as resolved", () => {
+  test("resolve_comments collapses a block's comments as resolved", () => {
     const hub = fixture("threads-c")
     hub.putBlock("threads-c", "progress", "Working.")
     submitSeen(hub, "threads-c", [{ kind: "comment", block: "progress", text: "Why?" }])
 
     hub.resolveComments("threads-c", "progress")
 
-    expect(hub.block("threads-c", "progress").threads.map((t) => t.status)).toEqual(["resolved"])
+    expect(hub.block("threads-c", "progress").comments.map((t) => t.status)).toEqual(["resolved"])
   })
 
   test("removing a block archives its comments with it", () => {

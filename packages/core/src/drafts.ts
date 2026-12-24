@@ -127,8 +127,8 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
     },
 
     // The comment box under a block. Add comment moves the text into the pending list.
-    startCompose(block: string, quote?: string, anchor?: string, thread?: string) {
-      commit({ ...state(), compose: { block, quote, anchor, thread, text: "" } })
+    startCompose(block: string, quote?: string, anchor?: string, replyTo?: string) {
+      commit({ ...state(), compose: { block, quote, anchor, replyTo, text: "" } })
     },
     // Opens the box on a pending comment, to rewrite it (the phone's Edit).
     startEdit(id: string) {
@@ -140,7 +140,7 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
             block: c.block,
             quote: c.quote,
             anchor: c.anchor,
-            thread: c.thread,
+            replyTo: c.replyTo,
             text: c.text,
             images: c.images,
             editing: id,
@@ -175,7 +175,7 @@ export function createDraftStore(workstream: string, storage: StoragePort) {
         block: compose.block,
         quote: compose.quote,
         anchor: compose.anchor,
-        ...(compose.thread ? { thread: compose.thread } : {}),
+        ...(compose.replyTo ? { replyTo: compose.replyTo } : {}),
         text: compose.text.trim(),
         ...(compose.images?.length ? { images: compose.images } : {}),
         at: new Date().toISOString(),

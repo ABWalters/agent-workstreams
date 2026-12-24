@@ -1,7 +1,7 @@
 // A block's discussion: the comment box, the pending comments held as drafts (dashed), and the sent
-// threads with their replies. The popover shows these; an archive shows the threads alone.
+// comments with their replies. The popover shows these; an archive shows the comments alone.
 
-import type { Thread, ThreadMessage } from "@status-hub/contract"
+import type { Comment, CommentMessage } from "@status-hub/contract"
 import { anchorLabel } from "@status-hub/contract"
 import { composeWords } from "@status-hub/core"
 import { createSignal, For, type JSX, Show } from "solid-js"
@@ -34,7 +34,7 @@ function Context(props: { anchor?: string; quote?: string }) {
 export function ComposeBox(props: {
   quote?: string
   anchor?: string
-  thread?: string
+  replyTo?: string
   editing?: boolean
   // The kind of piece being commented on, for the words.
   kind?: string
@@ -49,7 +49,7 @@ export function ComposeBox(props: {
 }) {
   const words = () =>
     composeWords(
-      { quote: props.quote, thread: props.thread, editing: props.editing ? "yes" : undefined },
+      { quote: props.quote, replyTo: props.replyTo, editing: props.editing ? "yes" : undefined },
       props.kind,
     )
   return (
@@ -165,23 +165,23 @@ export function PendingComment(props: {
   )
 }
 
-// What can be done with a thread; absent on a read-only page or an archive.
-export type ThreadActs = {
-  reply: (thread: Thread) => void
-  resolve: (thread: Thread, resolved: boolean) => void
+// What can be done with a comment; absent on a read-only page or an archive.
+export type CommentActs = {
+  reply: (comment: Comment) => void
+  resolve: (comment: Comment, resolved: boolean) => void
 }
 
-export function ThreadCard(props: {
-  thread: Thread
+export function CommentEntry(props: {
+  comment: Comment
   scope?: string
-  acts?: ThreadActs
+  acts?: CommentActs
   // Replies of the user's not yet sent, and the box for one being written.
   children?: JSX.Element
 }) {
-  const resolved = () => props.thread.status === "resolved"
+  const resolved = () => props.comment.status === "resolved"
   const [unfolded, setUnfolded] = createSignal(false)
   const closed = () => resolved() && !unfolded()
-  const message = (m: ThreadMessage) => (
+  const message = (m: CommentMessage) => (
     <div class="border-t border-border">
       <Message
         who={m.by === "agent" ? "Agent" : "You"}
@@ -193,7 +193,7 @@ export function ThreadCard(props: {
     </div>
   )
   return (
-    <div data-thread={props.thread.id} data-status={props.thread.status}>
+    <div data-comment={props.comment.id} data-status={props.comment.status}>
       <Show
         when={!closed()}
         fallback={
@@ -204,24 +204,24 @@ export function ThreadCard(props: {
             onClick={() => setUnfolded(true)}
           >
             <span class="font-semibold text-foreground">Resolved</span>
-            <span class="min-w-0 flex-1 truncate">{props.thread.text}</span>
+            <span class="min-w-0 flex-1 truncate">{props.comment.text}</span>
           </button>
         }
       >
         <Message
           who="You"
-          time={clock(props.thread.at)}
-          text={props.thread.text}
-          images={props.thread.images}
+          time={clock(props.comment.at)}
+          text={props.comment.text}
+          images={props.comment.images}
           scope={props.scope}
         >
-          <Context anchor={props.thread.anchor} quote={props.thread.quote} />
+          <Context anchor={props.comment.anchor} quote={props.comment.quote} />
         </Message>
-        <For each={props.thread.replies}>{message}</For>
+        <For each={props.comment.replies}>{message}</For>
         {props.children}
         <div class="flex items-center gap-1 px-1 pb-1">
           <span class="min-w-0 flex-1 px-2 text-caption text-muted-foreground">
-            {props.thread.status === "outdated"
+            {props.comment.status === "outdated"
               ? "Outdated: the block changed"
               : resolved()
                 ? "Resolved"
@@ -233,11 +233,11 @@ export function ThreadCard(props: {
                 <button
                   type="button"
                   class={PILL}
-                  onClick={() => acts().resolve(props.thread, !resolved())}
+                  onClick={() => acts().resolve(props.comment, !resolved())}
                 >
                   {resolved() ? "Reopen" : "Resolve"}
                 </button>
-                <button type="button" class={PILL} onClick={() => acts().reply(props.thread)}>
+                <button type="button" class={PILL} onClick={() => acts().reply(props.comment)}>
                   Reply
                 </button>
               </>

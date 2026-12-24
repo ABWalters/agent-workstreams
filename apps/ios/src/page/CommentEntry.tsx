@@ -1,5 +1,5 @@
-// One thread, with Reply and Resolve, and a comment not yet sent, with Edit and Remove.
-import { anchorLabel, type BlockView, type Thread } from "@status-hub/contract"
+// One comment, with Reply and Resolve, and a comment not yet sent, with Edit and Remove.
+import { anchorLabel, type BlockView, type Comment } from "@status-hub/contract"
 import { type CommentDraft, clock } from "@status-hub/core"
 import { useState } from "react"
 import { Image, Pressable, StyleSheet, View } from "react-native"
@@ -61,8 +61,8 @@ export function PendingComment({ comment, stale }: { comment: CommentDraft; stal
         who="You"
         text={comment.text}
         images={comment.images}
-        quote={comment.thread ? undefined : comment.quote}
-        anchor={comment.thread ? undefined : comment.anchor}
+        quote={comment.replyTo ? undefined : comment.quote}
+        anchor={comment.replyTo ? undefined : comment.anchor}
       />
       {stale && (
         <T style={[type.caption, styles.stale]}>
@@ -77,19 +77,19 @@ export function PendingComment({ comment, stale }: { comment: CommentDraft; stal
   )
 }
 
-export function ThreadCard(props: {
+export function CommentEntry(props: {
   block: BlockView
-  thread: Thread
+  comment: Comment
   replies: CommentDraft[]
   readOnly: boolean
 }) {
-  const { thread } = props
+  const { comment } = props
   const { page } = usePage()
   const { notices } = useHub()
-  const resolved = thread.status === "resolved"
+  const resolved = comment.status === "resolved"
   const [unfolded, setUnfolded] = useState(false)
   const resolve = (on: boolean) =>
-    page.resolve(thread.id, on).then(
+    page.resolve(comment.id, on).then(
       () => {
         if (on) {
           notices.notify({
@@ -111,22 +111,22 @@ export function ThreadCard(props: {
       >
         <T style={[type.small, type.bold]}>Resolved</T>
         <T numberOfLines={1} style={[type.small, type.muted, styles.grow]}>
-          {thread.text}
+          {comment.text}
         </T>
       </Pressable>
     )
   }
   return (
-    <View style={styles.thread}>
+    <View style={styles.comment}>
       <Words
         who="You"
-        at={thread.at}
-        text={thread.text}
-        images={thread.images}
-        quote={thread.quote}
-        anchor={thread.anchor}
+        at={comment.at}
+        text={comment.text}
+        images={comment.images}
+        quote={comment.quote}
+        anchor={comment.anchor}
       />
-      {(thread.replies ?? []).map((m) => (
+      {(comment.replies ?? []).map((m) => (
         <Words
           key={m.id}
           who={m.by === "agent" ? "Agent" : "You"}
@@ -140,7 +140,7 @@ export function ThreadCard(props: {
       ))}
       <View style={styles.actions}>
         <T style={[type.caption, type.muted, styles.grow]}>
-          {thread.status === "outdated"
+          {comment.status === "outdated"
             ? "Outdated: the block changed"
             : resolved
               ? "Resolved"
@@ -149,7 +149,7 @@ export function ThreadCard(props: {
         {!props.readOnly && (
           <>
             <Action label={resolved ? "Reopen" : "Resolve"} onPress={() => resolve(!resolved)} />
-            <Action label="Reply" onPress={() => page.comments.reply(props.block, thread)} />
+            <Action label="Reply" onPress={() => page.comments.reply(props.block, comment)} />
           </>
         )}
       </View>
@@ -158,7 +158,7 @@ export function ThreadCard(props: {
 }
 
 const styles = StyleSheet.create({
-  thread: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
+  comment: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
   pending: { borderStyle: "dashed", borderTopWidth: 1, borderTopColor: color.borderStrong },
   message: { paddingHorizontal: 12, paddingVertical: 8, gap: 3 },
   agent: { color: color.agentInk },

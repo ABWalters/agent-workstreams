@@ -220,7 +220,7 @@ quote, callout, collapsible section, diagram, picture or card. A block of one pi
 4. Pending comments ride in the reply composer: a "N pending" chip, which steps through them, and
    one ember Send ("Send 2 comments", or "Send reply + 2 comments" once you type). One Send is one wake.
 5. A piece with comments shows a small count (dashed while something is pending, a tick once
-   resolved). The count opens the popover: each thread with the agent's replies, **Resolve** and
+   resolved). The count opens the popover: each comment with the agent's replies, **Resolve** and
    **Reply**, then **New comment**. A reply is pending and goes with Send; Resolve is immediate,
    offers Undo and wakes nobody.
 
@@ -231,7 +231,7 @@ keyboard; with comments the popover shows them first. A tap elsewhere closes onl
 Ask options, links and buttons keep their own tap. Selecting text offers **Comment** and **Quote in
 reply** below the selection. While the box is open the reply bar is away.
 
-In the iOS app the page keeps the taps, highlights and threads, and the app draws the box: a card on
+In the iOS app the page keeps the taps, highlights and comments, and the app draws the box: a card on
 the keyboard with an arrow to the piece, which the page scrolls just above it. **Comment**, **Quote
 in reply** and **Copy** are in the selection menu.
 
@@ -241,7 +241,7 @@ in reply** and **Copy** are in the selection menu.
   "Updated" badge. Rows next to each other join. Inside a sentence it is a link with a dot. Never a
   preview. Files the text never names sit under "Other files" at the end of the page.
 - The reader covers everything, with a close cross, the title and the files button. Markdown renders
-  as a page block, so change marks, comments and threads are the page's own.
+  as a page block, so change marks, comments and comments are the page's own.
 - "Send" shows in the reader only once a comment waits.
 
 ## Session filter (Home)
@@ -276,7 +276,7 @@ in reply** and **Copy** are in the selection menu.
   remove target on its corner. One still uploading, or failed (offline), shows "Uploading…" or
   **Retry** and keeps the primary action off until it is retried or removed. Errors (not a
   picture, over 30 MB picked, a fifth image) show under the thumbnails in `--destructive`. Sent
-  cards, the thread and the request card show 56 px thumbnails that open the full picture. The
+  cards, the comment and the request card show 56 px thumbnails that open the full picture. The
   composer adds no motion, so reduced motion needs nothing extra; Home's card and sheets sit on
   the visual viewport and lift above the keyboard (`--kb`).
 - **One bottom bar, one primary action**. The page ends

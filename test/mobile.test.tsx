@@ -41,7 +41,7 @@ afterAll(() => dom.restore())
 
 const realFetch = globalThis.fetch
 const NOW = "2026-12-21T10:00:00Z"
-const text = (id: string, heading: string, body: string, threads: unknown[] = []) => ({
+const text = (id: string, heading: string, body: string, comments: unknown[] = []) => ({
   id,
   kind: "Text",
   tree: {
@@ -65,7 +65,7 @@ const text = (id: string, heading: string, body: string, threads: unknown[] = []
   answered: false,
   chosen: [] as string[],
   changed: null,
-  threads,
+  comments,
   version: 1,
   createdAt: NOW,
   updatedAt: NOW,
@@ -78,7 +78,7 @@ const ask = (answered: boolean) => ({
   answered,
   chosen: answered ? ["a"] : [],
   changed: null,
-  threads: [],
+  comments: [],
   version: 1,
   createdAt: NOW,
   updatedAt: NOW,

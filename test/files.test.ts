@@ -183,13 +183,13 @@ test("a comment on a file reaches the agent with the path and lines", async () =
   expect(response).toMatchObject({ file: PLAN, lines: "7", text: "Nightly?" })
   expect(response).not.toHaveProperty("block")
 
-  const thread = () => hub.file("maps", id).block?.threads[0]
-  expect(thread()?.status).toBe("current")
-  hub.replyToThread("maps", response?.id as string, "Yes")
+  const comment = () => hub.file("maps", id).block?.comments[0]
+  expect(comment()?.status).toBe("current")
+  hub.replyToComment("maps", response?.id as string, "Yes")
   put(PLAN, "# Offline packs\n\nNothing about building.\n")
-  expect(thread()).toMatchObject({ status: "outdated", replies: [{ text: "Yes" }] })
+  expect(comment()).toMatchObject({ status: "outdated", replies: [{ text: "Yes" }] })
   hub.resolveComments("maps", undefined, PLAN)
-  expect(thread()?.status).toBe("resolved")
+  expect(comment()?.status).toBe("resolved")
 })
 
 test("a file that is read only takes no comment", async () => {

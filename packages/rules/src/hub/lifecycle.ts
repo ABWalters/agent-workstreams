@@ -1,7 +1,7 @@
 // Housekeeping facts about a workstream, for the cleanup skill: ages, how long the user has been
-// owed an answer, open comment threads and whether an agent is working on it now. Pure functions
+// owed an answer, open comments and whether an agent is working on it now. Pure functions
 // over what the hub already derives; the Hub methods that call them live in hub.ts.
-import type { Holder, HubEvent, Thread, Turn, Workstream } from "@status-hub/contract"
+import type { Comment, Holder, HubEvent, Turn, Workstream } from "@status-hub/contract"
 
 const DAY_MS = 86_400_000
 
@@ -30,8 +30,8 @@ export type Inventory = {
   waitingDays: number | null
   // The user's latest answer, tick or comment; null when they never wrote anything.
   lastUserActivityAt: string | null
-  // Comment threads that are not resolved.
-  openThreads: number
+  // Comments that are not resolved.
+  openComments: number
   // Unanswered Asks and ActionRequired items.
   needsYou: number
   owner: string | null
@@ -47,7 +47,7 @@ export type Facts = {
   waiting: boolean
   needsYou: number
   events: HubEvent[]
-  threads: Thread[]
+  comments: Comment[]
   holder: Holder | null
   now: Date
 }
@@ -68,7 +68,7 @@ export function inventoryOf(f: Facts): Inventory {
     waitingSince,
     waitingDays: waitingSince ? daysSince(waitingSince, f.now) : null,
     lastUserActivityAt: responses.sort().at(-1) ?? null,
-    openThreads: f.threads.filter((t) => t.status !== "resolved").length,
+    openComments: f.comments.filter((t) => t.status !== "resolved").length,
     needsYou: f.needsYou,
     owner: w.owner,
     holder: f.holder,

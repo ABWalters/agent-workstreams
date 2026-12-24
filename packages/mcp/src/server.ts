@@ -272,17 +272,17 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
     "reply_to_comment",
     {
       description:
-        "Answer the user inside one comment thread, where they will read it under the block. `thread` is the id of the thread's first comment: the `id` of the comment in get_responses, or its `thread` when the comment is itself a reply. Then resolve_comments once it is addressed.",
+        "Answer the user inside one comment, where they will read it under the block. `comment` is the id of the comment's first message: the `id` of the comment in get_responses, or its `replyTo` when that is set. Then resolve_comments once it is addressed.",
       inputSchema: z.object({
         workstream: Id,
-        thread: z.string().describe("The id of the thread's first comment."),
+        comment: z.string().describe("The id of the comment's first message."),
         text: z.string().describe("Plain text, up to 2000 characters."),
       }),
     },
-    async ({ workstream, thread, text }, ctx) => {
+    async ({ workstream, comment, text }, ctx) => {
       lease(ctx, workstream)
-      hub.replyToThread(workstream, thread, text)
-      return textResult(`Replied in ${thread} in ${workstream}.${hint(workstream)}`)
+      hub.replyToComment(workstream, comment, text)
+      return textResult(`Replied in ${comment} in ${workstream}.${hint(workstream)}`)
     },
   )
 
@@ -290,11 +290,11 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
     "resolve_comments",
     {
       description:
-        "Resolve the comment threads you have addressed: on one block, or on the whole page when block is omitted. Call it after you have replaced or removed the block the comment was about.",
+        "Resolve the comments you have addressed: on one block, or on the whole page when block is omitted. Call it after you have replaced or removed the block the comment was about.",
       inputSchema: z.object({
         workstream: Id,
-        block: Block.optional().describe("Only this block's threads; omit for the whole page."),
-        file: z.string().optional().describe("Only the threads on this attached file's path."),
+        block: Block.optional().describe("Only this block's comments; omit for the whole page."),
+        file: z.string().optional().describe("Only the comments on this attached file's path."),
       }),
     },
     async ({ workstream, block, file }, ctx) => {

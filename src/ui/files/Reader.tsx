@@ -1,5 +1,5 @@
 // The full-screen reader: one attached file over everything, the window scrolling it. Markdown and
-// text render through the page's own block, so comments, threads and change marks work as there.
+// text render through the page's own block, so comments, comments and change marks work as there.
 import type { FileDetail, FileEntry, TreeNode } from "@status-hub/contract"
 import {
   createMemo,
