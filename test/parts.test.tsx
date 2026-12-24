@@ -131,7 +131,7 @@ describe("commenting on a piece", () => {
     const { host, drafts, part } = mount()
     const item = part("part:item:2:Rollout")
     item.querySelector<HTMLButtonElement>('[aria-label="Comment on this list item"]')?.click()
-    expect(popover()?.querySelector("textarea")?.placeholder).toBe("Comment on this text…")
+    expect(popover()?.querySelector("textarea")?.placeholder).toBe("Comment on this list item…")
     drafts.setComposeText("Which docs?")
     drafts.addComment()
     expect(popover()).toBeNull()

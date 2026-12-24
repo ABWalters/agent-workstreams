@@ -225,10 +225,16 @@ export function createBlockComments(
     },
   }
 
+  // A whole piece's words are already highlighted: only chosen words are quoted in the box.
+  const picked = () => {
+    const c = compose()
+    const whole = [...parts().values()].some((p) => p.lead === c?.quote)
+    return c?.thread || whole ? undefined : c?.quote
+  }
   const boxFor = () => (
     <div class="px-3 py-2">
       <ComposeBox
-        quote={compose()?.thread ? undefined : compose()?.quote}
+        quote={picked()}
         anchor={compose()?.anchor}
         thread={compose()?.thread}
         kind={partKind()}
@@ -294,7 +300,13 @@ export function createBlockComments(
       return quoted() ?? props.ui.quoteRange() ?? piece ?? frame.content()
     }
     return (
-      <CommentPopover label="Comments" target={target} root={frame.root} onClose={leave}>
+      <CommentPopover
+        label="Comments"
+        target={target}
+        root={frame.root}
+        column={frame.content}
+        onClose={leave}
+      >
         <For each={threads()}>
           {(t) => (
             <ThreadCard

@@ -12,6 +12,8 @@ export function CommentPopover(props: {
   // What it points at, and the block it is positioned in.
   target: () => Element | Range | null
   root: () => HTMLElement
+  // The column it stays within: the root reaches into the gutter.
+  column: () => HTMLElement
   onClose: () => void
   children: JSX.Element
 }) {
@@ -20,9 +22,14 @@ export function CommentPopover(props: {
   const place = () => {
     const root = props.root().getBoundingClientRect()
     const to = (props.target() ?? props.root()).getBoundingClientRect()
-    const width = Math.min(WIDTH, root.width || WIDTH)
+    const column = props.column().getBoundingClientRect()
+    const width = Math.min(WIDTH, column.width || WIDTH)
+    const start = column.left - root.left
     const mid = to.left + to.width / 2 - root.left
-    const left = Math.min(Math.max(0, mid - width / 2), Math.max(0, root.width - width))
+    const left = Math.min(
+      Math.max(start, mid - width / 2),
+      start + Math.max(0, column.width - width),
+    )
     const arrow = Math.min(Math.max(20, mid - left), width - 20)
     setAt({ top: to.bottom - root.top + GAP, left, width, arrow })
   }
