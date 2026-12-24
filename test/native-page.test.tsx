@@ -118,7 +118,7 @@ describe("a shell that owns the composer", () => {
     await until(() => page.app.getSnapshot().page !== null)
     draftsFor("ws").startCompose("ask", "the gate")
     await until(() => page.app.card.getSnapshot().box !== null)
-    expect(page.app.card.getSnapshot().box?.placeholder).toBe("Comment on this text…")
+    expect(page.app.card.getSnapshot().box?.quote).toBe("the gate")
     expect(page.host.querySelector("textarea")).toBeNull()
     page.app.card.type("Which one?")
     page.app.card.add()

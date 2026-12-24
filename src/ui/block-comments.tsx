@@ -237,7 +237,7 @@ export function createBlockComments(
     <div class="px-3 py-2">
       <ComposeBox
         quote={picked()}
-        anchor={compose()?.anchor}
+        anchor={compose()?.thread ? undefined : compose()?.anchor}
         thread={compose()?.thread}
         kind={partKind()}
         text={compose()?.text ?? ""}

@@ -63,13 +63,17 @@ export function NativeComments(props: { drafts: Drafts; ui: PageUi }) {
     // Typing is the shell's: only a new box is sent.
     if (at === sent) return
     sent = at
-    const words = composeWords(c, kindOf(c.anchor))
-    const rect = shownAt()?.getBoundingClientRect()
+    // A whole piece's words are already highlighted: only chosen words are quoted in the box.
+    const pointed = shownAt()
+    const lead = pointed instanceof Element ? pointed.getAttribute("data-lead") : null
+    const quote = c.thread || c.quote === lead ? undefined : c.quote
+    const words = composeWords({ ...c, quote }, kindOf(c.anchor))
+    const rect = pointed?.getBoundingClientRect()
     const mid = rect ? (rect.left + rect.width / 2) / (window.innerWidth || 1) : 0.5
     const box: CommentBox = {
       key: at,
       ...words,
-      ...(c.quote && !c.thread ? { quote: c.quote } : {}),
+      ...(quote ? { quote } : {}),
       text: c.text,
       images: c.images ?? [],
       arrow: Math.min(1, Math.max(0, mid)),

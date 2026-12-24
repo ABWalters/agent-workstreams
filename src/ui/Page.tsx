@@ -666,7 +666,11 @@ export function Page(props: { id: string }) {
                       {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
                     </Show>
                   </div>
-                  <div class="dock mt-6 pt-10 pb-5">
+                  {/* With the shell's comment box open, the dock's fade would cover the piece. */}
+                  <div
+                    class="dock mt-6 pt-10 pb-5"
+                    classList={{ invisible: shellBox() && !!drafts.state().compose }}
+                  >
                     {/* An unsent one is the Sent card's to say. */}
                     <Show when={!finished() && !sender.state().unsent && sender.state().error}>
                       <p class="mb-2 text-small text-destructive">{sender.state().error}</p>
