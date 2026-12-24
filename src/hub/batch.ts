@@ -20,7 +20,12 @@ import { imageList, imagesNote } from "../shared/images.ts"
 export const MAX_TEXT = 4000
 
 // What the page holds for one block: its interactive part and its <Steps> lines.
-export type BlockShape = { interactive: Interactive | null; steps: StepSpec[] }
+// `threads` holds the ids of the comment threads on the block.
+export type BlockShape = {
+  interactive: Interactive | null
+  steps: StepSpec[]
+  threads?: ReadonlySet<string>
+}
 export type BlockLookup = (block: string) => BlockShape | undefined
 
 // `fingerprint` is set on an answer, done or message: the version it was made on.
@@ -90,6 +95,10 @@ function checkItem(
       const quote = optionalText(item.quote)
       const anchor = optionalText(item.anchor)
       if (anchor && !validAnchor(anchor)) throw new Error(`"${anchor}" is not a comment anchor`)
+      const thread = optionalText(item.thread)
+      if (thread && !lookup(block)?.threads?.has(thread)) {
+        throw new Error(`block "${block}" has no comment thread "${thread}"`)
+      }
       const quoted = quote ? ` quoting "${quote}"` : ""
       const where = anchor ? ` at ${anchorLabel(anchor)}` : ""
       return {
@@ -99,7 +108,10 @@ function checkItem(
         ...(anchor ? { anchor } : {}),
         text,
         ...withImages,
-        line: `Comment on block "${block}"${where}${quoted}: ${text ?? "(image)"}${note}`,
+        ...(thread ? { thread } : {}),
+        line: thread
+          ? `Reply in thread ${thread} on block "${block}": ${text ?? "(image)"}${note}`
+          : `Comment on block "${block}"${where}${quoted}: ${text ?? "(image)"}${note}`,
       }
     }
     case "done": {

@@ -10,6 +10,8 @@ export type CommentDraft = {
   block: string
   quote?: string
   anchor?: string
+  // The thread this replies to; absent on a comment that starts one.
+  thread?: string
   text: string
   images?: string[]
   at: string
@@ -19,6 +21,7 @@ export type Compose = {
   block: string
   quote?: string
   anchor?: string
+  thread?: string
   text: string
   images?: string[]
   editing?: string
