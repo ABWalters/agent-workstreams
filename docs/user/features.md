@@ -52,6 +52,9 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
 - A reply, comment or answer can carry up to 4 pictures. You can also dictate, if an OpenAI key
   is set up.
 - If no agent is listening, the page says so and your answers wait.
+- After you send, the thread is **With agent** until the agent writes back. Questions you have not
+  answered, and a wait or block that still holds, then show as waiting on you again. You are not
+  notified twice about the same question.
 - **Nudge** appears when an agent has written nothing for 30 minutes while it is its turn.
 
 ## Home
@@ -105,3 +108,9 @@ them on. The browser does not send any.
 - "Needs you" buzzes at most once every 30 minutes, and not while you are using the app.
 - **Quiet hours** and **Pause** hold notifications. You get one summary when they end, unless you
   turn it off.
+
+## When something looks wrong
+
+`pnpm threadwrangler explain <thread>`, run on the hub's machine, says why a thread has its status,
+whether it would be nudged and what happened to it. The hub also keeps a short, size-limited log of
+the agent's tool calls, without page contents or your words. See [debugging](../debugging.md).

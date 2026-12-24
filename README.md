@@ -72,6 +72,11 @@ Answers go back to the agent's OpenCode session.
   `page.json` cannot be read, or a corrupt batch file is logged and skipped; the rest still lists
   and starts.
 
+## Debugging
+
+`pnpm threadwrangler explain <thread>` says why a thread has its status and what happened to it.
+See [docs/debugging.md](docs/debugging.md).
+
 ## Attached files
 
 `attach_file({thread, path, kind?, remove?})` puts a file from the owning session's repo on a

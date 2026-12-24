@@ -26,6 +26,7 @@ import { registerPanelTool } from "./panel-tool.ts"
 import { registerHubPrompts } from "./prompts.ts"
 import { remindOnReplies } from "./remind.ts"
 import type { SkillText } from "./skill-text.ts"
+import { logCalls, type ToolCall } from "./tool-log.ts"
 
 export const SESSION_META = "ai.opencode/sessionID"
 
@@ -38,6 +39,8 @@ export type McpOptions = {
   panelUrl?: (session: string) => string
   // The `answers` event layer, shared by every server this process makes (see events.ts).
   events?: EventsExtension
+  // Keeps a record of each tool call, without page contents or user text (see tool-log.ts).
+  log?: (call: ToolCall) => void
   // The hub's skills, as prompts.
   prompts: SkillText[]
   // The chat card view (see cardView).
@@ -93,6 +96,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   )
   registerHubPrompts(server, options.prompts)
   remindOnReplies(server, hub, sessionOf)
+  if (options.log) logCalls(server, options.log, sessionOf)
 
   // Every call that names a thread renews the calling session's lease on it. A call with no
   // session (no OpenCode metadata) or an unknown thread renews nothing; the handler reports
@@ -345,7 +349,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
     "set_state",
     {
       description:
-        "Set a thread to active, waiting (needs the user), or blocked. Use finish_thread to finish. Sending puts the thread with you until you post something that needs the user.",
+        "Set a thread to active, waiting (needs the user), or blocked. Use finish_thread to finish. A send from the user puts the thread with you until you write to it; open questions then show as waiting on them again.",
       inputSchema: z.object({
         thread: Id,
         state: State,
