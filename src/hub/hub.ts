@@ -59,7 +59,6 @@ import {
   answerKeys,
   blockView,
   expectOf,
-  instanceComments,
   isAnswer,
   leftKeys,
   liveEvents,
@@ -72,11 +71,14 @@ import { expectMinutes } from "@status-hub/pages/work"
 import { type CheckedBlock, checkBlock, nextRef, WriteRefused } from "@status-hub/pages/write"
 import {
   type AnswersRead,
+  archivedThreads,
   BatchError,
   chooseListener,
   HubError,
   notFound,
   readAnswers,
+  threadAnswer,
+  threadResolution,
 } from "@status-hub/rules"
 
 import { sentSummary } from "../shared/sent.ts"
@@ -750,19 +752,9 @@ export class Hub {
   // The agent answers inside one comment thread.
   replyToThread(id: string, thread: string, text: string): ThreadAnswer {
     const page = this.page(id)
-    const words = text.trim()
-    if (!words) throw new HubError("a reply needs text")
-    limited(lengthProblem("reply", words, THREAD_REPLY_CHARS, "Keep it short.", true))
-    const block = this.threadBlock(page, thread)
     const at = this.stamp()
-    const reply: ThreadAnswer = {
-      type: "thread-reply",
-      id: eventId(at),
-      at: at.toISOString(),
-      block,
-      thread,
-      text: words,
-    }
+    const stamp = { id: eventId(at), at: at.toISOString() }
+    const reply = threadAnswer(this.threadOn(page, thread), text, stamp)
     const woke = this.shelf.replied(page)
     if (woke) this.store.writePage(page)
     this.store.appendEvent(id, reply)
@@ -774,28 +766,17 @@ export class Hub {
   // The user resolves or reopens one thread. Nothing is sent: the agent sees it when it reads.
   setThreadResolved(id: string, thread: string, resolved: boolean): Resolution {
     const page = this.page(id)
-    const block = this.threadBlock(page, thread)
     const at = this.stamp()
-    const resolution: Resolution = {
-      type: "resolve",
-      id: eventId(at),
-      at: at.toISOString(),
-      block,
-      thread,
-      ...(resolved ? {} : { reopen: true }),
-      by: "user",
-    }
+    const stamp = { id: eventId(at), at: at.toISOString() }
+    const resolution = threadResolution(this.threadOn(page, thread), resolved, stamp)
     this.store.appendEvent(id, resolution)
     this.changed(id)
     return resolution
   }
 
-  // The block a thread is on.
-  private threadBlock(page: Page, thread: string): string {
-    const events = liveEvents(page.blocks, this.store.readEvents(page.id))
-    const ref = page.blocks.find((b) => threadsOf(b, events).some((t) => t.id === thread))
-    if (!ref) throw notFound(`comment thread "${thread}" in ${page.id}`)
-    return ref.id
+  private threadOn(page: Page, thread: string) {
+    const events = this.store.readEvents(page.id)
+    return { workstream: page.id, blocks: page.blocks, events, thread }
   }
 
   // Marks the comment threads on one block (or every block) resolved. Comments made later stay open.
@@ -1886,13 +1867,7 @@ export class Hub {
         id: ref.id,
         kind: ref.kind,
         mdx: this.readBlock(page.id, ref.id),
-        comments: instanceComments(ref, events).map((c) => ({
-          id: c.id,
-          at: c.at,
-          text: c.text ?? "",
-          ...(c.quote ? { quote: c.quote } : {}),
-          ...(c.anchor ? { anchor: c.anchor } : {}),
-        })),
+        comments: archivedThreads(ref, events),
       })),
     }
     this.store.writeArchive(page.id, archive)
@@ -2047,8 +2022,6 @@ function isAgentWrite(e: HubEvent): boolean {
   if (e.type === "resolve") return e.by !== "user"
   return e.type === "notification" || e.type === "state" || e.type === "thread-reply"
 }
-
-const THREAD_REPLY_CHARS = 2000
 
 // Throws the limit's message as a 400 when there is one.
 function limited(problem: string | null): void {

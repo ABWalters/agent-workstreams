@@ -377,6 +377,8 @@ export type ArchivedComment = {
   text: string
   quote?: string
   anchor?: string
+  images?: string[]
+  replies?: ThreadMessage[]
 }
 export type ArchivedBlock = { id: string; kind: string; mdx: string; comments: ArchivedComment[] }
 export type Archive = { id: string; at: string; reason: ArchiveReason; blocks: ArchivedBlock[] }

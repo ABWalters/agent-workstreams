@@ -63,3 +63,17 @@ describe("comment threads", () => {
     expect(drafts.take().comments?.[0]).toMatchObject({ thread: "t1", text: "Yes, please" })
   })
 })
+
+describe("an archived block", () => {
+  test("keeps each thread whole", () => {
+    comment("Which time zone?")
+    const id = threads()[0]?.id ?? ""
+    t.hub.replyToThread(ws, id, "UTC.")
+    comment("Thanks.", id)
+    t.hub.removeBlock(ws, "plan")
+    const [archive] = t.hub.view(ws).archives
+    const kept = t.hub.archiveView(ws, archive?.id ?? "").blocks[0]?.comments ?? []
+    expect(kept).toHaveLength(1)
+    expect(kept[0]?.replies?.map((r) => r.text)).toEqual(["UTC.", "Thanks."])
+  })
+})
