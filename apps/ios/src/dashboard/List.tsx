@@ -53,6 +53,18 @@ export function List({ open, onOpen }: Props) {
       {state.readAt !== null && entries.length === 0 && fresh.length === 0 && (
         <Empty state={state} />
       )}
+      {state.finished.length > 0 && (
+        <View style={styles.section}>
+          <T accessibilityRole="header" style={styles.muted}>
+            Finished
+          </T>
+          {state.finished.map((entry) => (
+            <Swipe key={entry.thread.id} entry={entry}>
+              <Card entry={entry} selected={open === entry.thread.id} onOpen={onOpen} />
+            </Swipe>
+          ))}
+        </View>
+      )}
       {!away && state.tab === "needs" && !!state.elsewhere && (
         <T style={styles.muted}>{state.elsewhere}</T>
       )}
@@ -84,6 +96,7 @@ export function List({ open, onOpen }: Props) {
 
 const styles = StyleSheet.create({
   list: { gap: 10 },
+  section: { gap: 10 },
   filter: { flexDirection: "row", alignItems: "center", gap: 12 },
   grow: { flex: 1 },
   muted: { color: color.mutedForeground },

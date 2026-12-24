@@ -14,17 +14,17 @@ export type Tone = "neutral" | "attention" | "done" | "you"
 export type FeedItem = { at: string; tone: Tone; text: string; meta?: string; id?: string }
 // How the last read went. `readAt` is when what is shown was read.
 export type Link = { offline: boolean; readAt: number | null }
-export type HomeTab = "needs" | "moving" | "idle"
+// "needs" is the You tab, "moving" the Agent tab. The ids are the hash names, kept as they were.
+export type HomeTab = "needs" | "moving"
 export type AwayView = "snoozed" | "archived"
 
 export const HOME_TABS: { id: HomeTab; label: string }[] = [
-  { id: "needs", label: "Needs you" },
-  { id: "moving", label: "With agent" },
-  { id: "idle", label: "Idle" },
+  { id: "needs", label: "You" },
+  { id: "moving", label: "Agent" },
 ]
 
-// The tab and the away list live in the address's hash. Without a known one it is Needs you, even
-// when nothing waits there.
+// The tab and the away list live in the address's hash. Without a known one it is You, even when
+// nothing waits there. A hash from before the Idle tab (#idle) lands here too.
 export function parseRoute(hash: string): { tab: HomeTab; awayView: AwayView | null } {
   const name = hash.replace(/^#/, "")
   return {
@@ -109,10 +109,9 @@ function briefOf(need: number, here: boolean): string {
   return need === 1 ? "1 thing needs you." : `${need} need you.`
 }
 
-const IDLE_WORD: Record<HomeTab, string> = {
+const WAITING_WORD: Record<HomeTab, string> = {
   needs: "needs you",
   moving: "is with the agent",
-  idle: "is idle",
 }
 
 export function deriveHome(
@@ -133,18 +132,22 @@ export function deriveHome(
   // was, until it is opened. After that it is a plain card in its tab.
   const fresh = every.filter(startedForYou)
   const entries = every.filter((e) => !startedForYou(e))
+  // Finished threads are never "needs you", even if a stale status says so. They sit at the bottom
+  // of the You tab, and are not counted in it.
   const groups = {
-    needs: entries.filter(needsYou),
-    moving: entries.filter((e) => !needsYou(e) && !finished(e)),
-    idle: entries.filter(finished),
+    needs: entries.filter((e) => !finished(e) && needsYou(e)),
+    moving: entries.filter((e) => !finished(e) && !needsYou(e)),
+    finished: entries.filter(finished),
   }
   const counts = {
     needs: groups.needs.length,
     moving: groups.moving.length,
-    idle: groups.idle.length,
   }
   const away = filterEntries(data?.away ?? [], picked)
   const shown = groups[route.tab]
+  // Shown under the You tab's cards, under a "Finished" heading. Nothing on the Agent tab, and
+  // nothing in the Snoozed or Archived lists.
+  const finishedShown = route.tab === "needs" && !route.awayView ? groups.finished : []
   const where =
     picked.length === 1
       ? (sessions.find((s) => s.id === picked[0])?.title ?? "that session")
@@ -165,13 +168,15 @@ export function deriveHome(
     requests: (data?.requests ?? []).filter((r) => !only || r.to === only),
     fresh,
     shown,
+    finished: finishedShown,
     // With the agent, whichever tab is open.
     moving: groups.moving,
     counts,
     count: entries.length + fresh.length,
     brief: briefOf(counts.needs, !only && picked.length > 0),
     // Said when the open tab has no cards and a filter is on.
-    nothingHere: !only && picked.length > 0 ? `Nothing ${IDLE_WORD[route.tab]} in ${where}.` : null,
+    nothingHere:
+      !only && picked.length > 0 ? `Nothing ${WAITING_WORD[route.tab]} in ${where}.` : null,
     elsewhere:
       !only && picked.length > 0 && hidden > 0
         ? `${hidden} more ${hidden === 1 ? "needs" : "need"} you in other sessions`
