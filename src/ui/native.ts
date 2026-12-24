@@ -52,10 +52,12 @@ export function request(
   const id = `web-${Date.now().toString(36)}-${counter++}`
   const host = window.workstreamsNative
   if (!host || !can(CAPABILITY_OF[type])) return Promise.resolve(reply(id, "unsupported"))
+  // The timeout can fire after the page is gone, so it keeps the window it listens on.
+  const page = window
   return new Promise((resolve) => {
     const done = (answer: BridgeReply) => {
       clearTimeout(timer)
-      window.removeEventListener(REPLY_EVENT, listen)
+      page.removeEventListener(REPLY_EVENT, listen)
       resolve(answer)
     }
     const listen = (event: Event) => {
@@ -63,7 +65,7 @@ export function request(
       if (answer?.id === id) done(answer)
     }
     const timer = setTimeout(() => done(reply(id, "error", { message: "no answer" })), timeoutMs)
-    window.addEventListener(REPLY_EVENT, listen)
+    page.addEventListener(REPLY_EVENT, listen)
     host.send({ v: 1, id, type, payload })
   })
 }
