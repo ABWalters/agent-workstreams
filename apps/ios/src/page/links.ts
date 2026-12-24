@@ -7,6 +7,7 @@ import { canOpenOutside, isHubPage, toUrl } from "../logic/links.ts"
 export type Target =
   | { to: "nowhere" }
   | { to: "file"; id: string }
+  | { to: "anchor"; id: string }
   | { to: "home" }
   | { to: "page"; id: string }
   | { to: "outside"; url: string }
@@ -19,8 +20,14 @@ export function follow(
   files: FileEntry[],
   from?: string,
 ): Target {
-  // An anchor stays where it is; the native page has no headings to jump to yet.
-  if (url.startsWith("#")) return { to: "nowhere" }
+  if (url.startsWith("#")) {
+    const anchor = url.slice(1)
+    try {
+      return { to: "anchor", id: decodeURIComponent(anchor) }
+    } catch {
+      return { to: "anchor", id: anchor }
+    }
+  }
   const base = from?.slice(0, from.lastIndexOf("/") + 1) ?? ""
   const file = [repoPath(url, base), repoPath(url)]
     .map((path) => files.find((f) => f.path === path))

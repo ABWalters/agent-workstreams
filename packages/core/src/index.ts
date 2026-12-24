@@ -2,6 +2,7 @@
 // and no platform API; a client gives it its platform through the ports.
 export * from "./activity.ts"
 export * from "./anchor-lines.ts"
+export * from "./answer-uploads.ts"
 export * from "./ask-stack.ts"
 export * from "./attention.ts"
 export * from "./bar.ts"

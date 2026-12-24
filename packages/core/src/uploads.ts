@@ -7,6 +7,9 @@ export type UploadState = { uploads: Upload[]; problem: string | null }
 
 const MAX_PICTURES = 4
 
+// One count for all, so an uploader made again never reuses a key.
+let next = 0
+
 export function createUploads(options: {
   thread: string
   transport: Pick<TransportPort, "uploadAsset">
@@ -16,7 +19,6 @@ export function createUploads(options: {
   setImages: (names: string[]) => void
 }) {
   const { get, set } = options
-  let next = 0
   const patch = (key: number, change: Partial<Upload>) =>
     set({ uploads: get().uploads.map((u) => (u.key === key ? { ...u, ...change } : u)) })
   const forget = (key: number) => set({ uploads: get().uploads.filter((u) => u.key !== key) })

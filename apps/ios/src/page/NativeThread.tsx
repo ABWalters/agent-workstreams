@@ -34,12 +34,11 @@ type Props = {
   title?: string
   onHome: () => void
   onPage: (id: string) => void
-  onWeb: () => void
   // Given where the app has a bar to hide while a file is read.
   onReading?: (reading: boolean) => void
 }
 
-export function NativeThread({ id, title, onHome, onPage, onWeb, onReading }: Props) {
+export function NativeThread({ id, title, onHome, onPage, onReading }: Props) {
   const hub = useHub()
   const reply = hub.reply(id)
   const page = useMemo(
@@ -91,7 +90,7 @@ export function NativeThread({ id, title, onHome, onPage, onWeb, onReading }: Pr
   )
   const { jump } = snapshot
   useEffect(() => {
-    wanted.current = jump?.block ?? null
+    wanted.current = jump && !jump.anchor ? jump.block : null
     go()
   }, [jump, go])
 
@@ -105,6 +104,7 @@ export function NativeThread({ id, title, onHome, onPage, onWeb, onReading }: Pr
   const link = (url: string, from?: string) => {
     const target = follow(url, hub.origin, id, attached, from)
     if (target.to === "file") page.openFile(target.id)
+    else if (target.to === "anchor") page.showAnchor(target.id)
     else if (target.to === "home") onHome()
     else if (target.to === "page") onPage(target.id)
     else if (target.to === "outside") {
@@ -132,13 +132,21 @@ export function NativeThread({ id, title, onHome, onPage, onWeb, onReading }: Pr
   useEffect(() => {
     fileOffset.current = 0
   }, [fileId])
+  const inFile = useRef(false)
+  inFile.current = reading
+  // Scrolls what is showing (the page, or the open file) to something in it.
   const bring = useCallback((target: ViewInstance | null) => {
+    const [list, at] = inFile.current ? [fileScroll, fileOffset] : [scroll, offset]
     target?.measureInWindow((_x, y) => {
       frame.current?.measureInWindow((_fx, top) => {
-        const to = fileOffset.current + y - top - 120
-        fileScroll.current?.scrollTo({ y: Math.max(0, to), animated: true })
+        list.current?.scrollTo({ y: Math.max(0, at.current + y - top - 120), animated: true })
       })
     })
+  }, [])
+  const anchors = useRef(new Map<string, ViewInstance>())
+  const place = useCallback((id: string, view: ViewInstance | null) => {
+    if (view) anchors.current.set(id, view)
+    else anchors.current.delete(id)
   }, [])
   const reveal = useCallback((target: ViewInstance | null) => {
     tapped.current = target
@@ -160,6 +168,13 @@ export function NativeThread({ id, title, onHome, onPage, onWeb, onReading }: Pr
   // An earlier version of the page, read in place of it.
   const [archive, setArchive] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(false)
+  // A link to a heading: once what was closed around it is drawn.
+  useEffect(() => {
+    const id = jump?.anchor
+    if (!id) return
+    const later = setTimeout(() => bring(anchors.current.get(id) ?? null), 120)
+    return () => clearTimeout(later)
+  }, [jump, bring])
   const [screenReader, setScreenReader] = useState(false)
   useEffect(() => {
     void AccessibilityInfo.isScreenReaderEnabled().then(setScreenReader)
@@ -199,7 +214,7 @@ export function NativeThread({ id, title, onHome, onPage, onWeb, onReading }: Pr
         openFile: page.openFile,
         origin: hub.origin,
         asset,
-        web: onWeb,
+        place,
         reveal,
         screenReader,
         watch,

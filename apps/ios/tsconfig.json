@@ -8,6 +8,7 @@
     "paths": {
       "@threadwrangler/contract": ["../../packages/contract/src/index.ts"],
       "@threadwrangler/core": ["../../packages/core/src/index.ts"],
+      "@threadwrangler/pages/code-model": ["../../packages/pages/src/code-model.ts"],
       "@tanstack/query-core": ["./node_modules/@tanstack/query-core"]
     }
   },

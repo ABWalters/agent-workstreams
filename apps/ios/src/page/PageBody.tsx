@@ -1,17 +1,24 @@
 // The page from its title down: status, the Sent or Finished card, and the blocks. Blocks that need
 // nothing fold away while a send waits and on a finished page.
-import { displayStatus, sentPhase } from "@threadwrangler/contract"
+import { displayStatus, sentPhase, UNTIL_REPLY } from "@threadwrangler/contract"
 import {
   clock,
+  finishedAt,
+  finishedLine,
   foldSegments,
   type PageSnapshot,
   pendingCount,
+  said,
   unmentioned,
+  workTitle,
 } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
+import { useHub } from "../ui/hub.tsx"
 import { Pill, T } from "../ui/kit.tsx"
+import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { color } from "../ui/theme.ts"
+import { usePage } from "./context.ts"
 import { FileRows } from "./FileRows.tsx"
 import { MarkedBlock } from "./Marked.tsx"
 import { RemovedLine } from "./Removed.tsx"
@@ -29,6 +36,8 @@ type Props = {
 export function PageBody({ snapshot, onPlace, onArchive }: Props) {
   const { view, blocks, sends, problems, jump } = snapshot
   const [open, setOpen] = useState(false)
+  const { shelf, home } = useHub()
+  const { page } = usePage()
   const newest = sends.at(-1)?.id
   // A new send folds the page again; a jump opens it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new send
@@ -47,6 +56,9 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
     thread.state,
     handed ? { turn: "agent", since: sends.at(-1)?.at ?? null } : view.turn,
   )
+  const away = !!(thread.snoozed || thread.archived)
+  const failed = sends.filter((s) => s.state === "undelivered")
+  const noListener = failed.length > 0 && failed.every((s) => s.noListener)
   const receipt = sends.find((s) => s.ackedAt)
   const segments = foldSegments(
     blocks.filter((b) => b.id !== "finished"),
@@ -91,7 +103,13 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
         onLayout={(e) => onPlace(block.id, e.nativeEvent.layout.y)}
       >
         {running(blocks.indexOf(block)) > 0 && (
-          <WorkHead count={running(blocks.indexOf(block))} stopped={view.stopped} />
+          <WorkHead
+            count={running(blocks.indexOf(block))}
+            stopped={view.stopped}
+            titles={blocks
+              .slice(blocks.indexOf(block), blocks.indexOf(block) + running(blocks.indexOf(block)))
+              .map(workTitle)}
+          />
         )}
         <MarkedBlock
           block={block}
@@ -122,9 +140,38 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
       {!finished && !!thread.summary && (
         <T style={[type.lede, type.muted, styles.summary]}>{thread.summary}</T>
       )}
+      {away && (
+        <View style={styles.shelf}>
+          <T style={type.small}>
+            {thread.snoozed ? said("snooze", thread.snoozed.until ?? UNTIL_REPLY) : "Archived"}
+          </T>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={12}
+            onPress={() =>
+              void shelf.shelve(thread.id, thread.snoozed ? "end" : "restore", undefined, () => {
+                void page.refresh()
+                home.refresh()
+              })
+            }
+          >
+            <T style={[type.small, type.link]}>{thread.snoozed ? "End snooze" : "Restore"}</T>
+          </Pressable>
+        </View>
+      )}
+      {!finished && !view.stopped && view.stale && (
+        <NudgeButton
+          thread={thread.id}
+          stale={view.stale}
+          nudge={view.nudges.at(-1) ?? null}
+          onDone={() => void page.refresh()}
+        />
+      )}
       {!finished && view.undelivered.length > 0 && (
         <T style={[type.small, type.muted, styles.summary]}>
-          Not delivered. Your items are kept on this page.
+          {noListener
+            ? "No agent is listening. Your items are kept here and arrive when one subscribes."
+            : "Not delivered: no session to wake. Your items are kept here."}
         </T>
       )}
       {!finished && earlier}
@@ -137,6 +184,9 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
           <View style={styles.finished}>
             <T style={type.title}>Finished.</T>
             {!!thread.summary && <T style={type.body}>{thread.summary}</T>}
+            <T style={[type.small, type.muted]}>
+              {finishedLine(thread.createdAt, finishedAt(thread, view.events), new Date())}
+            </T>
           </View>
         )}
       </View>
@@ -174,6 +224,7 @@ export function PageBody({ snapshot, onPlace, onArchive }: Props) {
 }
 
 const styles = StyleSheet.create({
+  shelf: { flexDirection: "row", flexWrap: "wrap", gap: 14, minHeight: 44, alignItems: "center" },
   status: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 },
   session: { flex: 1 },
   summary: { marginTop: 8 },

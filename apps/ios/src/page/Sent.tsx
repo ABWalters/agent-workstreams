@@ -3,7 +3,7 @@ import type { BlockView, SentPhase, SentSend } from "@threadwrangler/contract"
 import { pendingSends } from "@threadwrangler/contract"
 import { agentWords, clock, keptLine, sentDay, sentLines } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
-import { Pressable, StyleSheet, View } from "react-native"
+import { Image, Pressable, StyleSheet, View } from "react-native"
 import { Button, Dot, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
@@ -14,7 +14,7 @@ export function SentCard(props: {
   blocks: BlockView[]
   phase: Exclude<SentPhase, "receipt">
 }) {
-  const { page } = usePage()
+  const { page, asset } = usePage()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
@@ -46,7 +46,21 @@ export function SentCard(props: {
             // biome-ignore lint/suspicious/noArrayIndexKey: a send's lines keep their order
             <View key={i} style={styles.line}>
               <T style={[type.caption, type.muted, styles.label]}>{line.label}</T>
-              <T style={[type.small, styles.grow]}>{line.text}</T>
+              <View style={styles.grow}>
+                <T style={type.small}>{line.text}</T>
+                {line.images && (
+                  <View style={styles.pictures}>
+                    {line.images.map((name) => (
+                      <Image
+                        key={name}
+                        accessibilityLabel="Attached picture"
+                        source={{ uri: asset(name) }}
+                        style={styles.picture}
+                      />
+                    ))}
+                  </View>
+                )}
+              </View>
             </View>
           ))}
         </View>
@@ -111,6 +125,8 @@ const styles = StyleSheet.create({
   },
   label: { width: 62 },
   grow: { flex: 1 },
+  pictures: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
+  picture: { width: 56, height: 56, borderRadius: 8, backgroundColor: color.muted },
   meta: { flexDirection: "row", alignItems: "center", gap: 8 },
   buttons: { flexDirection: "row", gap: 8 },
 })

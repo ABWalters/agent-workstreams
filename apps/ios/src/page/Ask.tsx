@@ -4,11 +4,12 @@ import type { AskSpec, BlockView, Interactive } from "@threadwrangler/contract"
 import { answerKey } from "@threadwrangler/contract"
 import { answerView } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
-import { Pressable, TextInput, View } from "react-native"
+import { Pressable, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { styles } from "./ask-styles.ts"
 import { usePage } from "./context.ts"
+import { OwnAnswer } from "./OwnAnswer.tsx"
 import { PageText } from "./PageText.tsx"
 import { type } from "./text.ts"
 
@@ -76,10 +77,13 @@ export function AskBody({
   ask: AskSpec
   question?: string
 }) {
-  const { page } = usePage()
+  const { page, snapshot } = usePage()
   const view = useAnswer(block, question)
   const [typing, setTyping] = useState(false)
-  const other = typing || view.text !== ""
+  const key = answerKey(block.id, question)
+  const pictured =
+    !!snapshot.drafts.answers[key]?.images?.length || !!snapshot.uploads[key]?.uploads.length
+  const other = typing || view.text !== "" || pictured
   // A field that leaves with the card never blurs.
   useEffect(() => () => page.setTyping(false), [page])
   const radio = (on: boolean) => (
@@ -129,19 +133,17 @@ export function AskBody({
       >
         {radio(other)}
         {other ? (
-          <TextInput
-            accessibilityLabel="Your own answer"
-            placeholder="Type your own answer…"
-            placeholderTextColor={color.mutedForeground}
-            autoFocus={typing && !view.text}
-            editable={!view.locked}
-            multiline
-            value={view.text}
-            onChangeText={(text) => page.setText(block, text, question)}
-            onFocus={() => page.setTyping(true)}
-            onBlur={() => page.setTyping(false)}
-            style={styles.field}
-          />
+          view.locked ? (
+            <T style={[type.strong, styles.grow]}>{view.text}</T>
+          ) : (
+            <OwnAnswer
+              key={key}
+              block={block}
+              {...(question ? { question } : {})}
+              text={view.text}
+              autoFocus={typing && !view.text}
+            />
+          )
         ) : (
           <T style={[type.strong, type.muted, styles.grow]}>Type your own answer…</T>
         )}

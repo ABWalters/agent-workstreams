@@ -35,8 +35,8 @@ function createHub(origin: string) {
   const tray = createTray(ports.storage)
   const start = createStart(ports, { tray, retryMs: 5000 })
   const notices = createNotices()
-  // This device draws pages itself instead of showing the web ones (Settings).
-  const nativePage = createStore(ports.storage.get(NATIVE_PAGE) === "on")
+  // The app draws pages itself. Settings can switch this device back to the web ones, stored as "".
+  const nativePage = createStore(ports.storage.get(NATIVE_PAGE) !== "")
   // One composer for each thread opened, so a send goes on when its page is left.
   const replies = new Map<string, Reply>()
   const reply = (thread: string) => {

@@ -68,6 +68,10 @@ describe("a link on a native page", () => {
     expect(to("docs/plans/a.md")).toEqual(file)
     expect(to("../plans/a.md#top", "docs/decisions/b.md")).toEqual(file)
   })
+  test("a link to a heading or footnote stays in the app, on the page or in a file", () => {
+    expect(to("#plan:the%20order")).toEqual({ to: "anchor", id: "plan:the order" })
+    expect(to("#fn-plan-1", "docs/plans/a.md")).toEqual({ to: "anchor", id: "fn-plan-1" })
+  })
   test("a relative link inside a file that is not attached goes nowhere", () => {
     expect(to("other.md", "docs/plans/a.md")).toEqual({ to: "nowhere" })
     expect(to("https://example.com/", "docs/plans/a.md").to).toBe("outside")
