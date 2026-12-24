@@ -114,7 +114,8 @@ export class Push {
     if (!id) return
     const needing = this.hub.needsUser(id)
     const fresh = this.fresh(id, needing)
-    const needs = this.turned(this.needing, id, needing) && fresh
+    // A thread that came back with nothing new is not counted yet, so its next question is news.
+    const needs = this.turned(this.needing, id, needing && (fresh || this.needing.has(id)))
     const finished = this.turned(this.done, id, this.hub.finished(id))
     if (quiet) return
     // One push for a change: a finish that also answers a snooze is told as a finish, if wanted.
