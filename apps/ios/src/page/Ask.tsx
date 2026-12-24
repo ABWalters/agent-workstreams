@@ -16,7 +16,9 @@ type Single = Extract<Interactive, { type: "ask" }>
 function useAnswer(block: BlockView, question?: string) {
   const { snapshot } = usePage()
   const draft = snapshot.drafts.answers[answerKey(block.id, question)]
-  return answerView(block, draft, question)
+  const view = answerView(block, draft, question)
+  // A finished page is read only, its unanswered questions too.
+  return snapshot.view?.workstream.state === "finished" ? { ...view, locked: true } : view
 }
 
 export function AskCard({ block, ask }: { block: BlockView; ask: Single }) {

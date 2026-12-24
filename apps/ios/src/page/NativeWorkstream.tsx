@@ -51,15 +51,26 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
   const uncover = useCallback(() => setCovered(false), [])
   const pill = useSendPill(id)
 
-  // A jump waits for the block's place, which a first layout may not have given yet.
+  // A jump follows its block while the page still moves (folds open above it), until a drag.
   const scroll = useRef<ScrollViewInstance>(null)
   const places = useRef(new Map<string, number>())
-  const onPlace = useCallback((block: string, y: number) => places.current.set(block, y), [])
+  const wanted = useRef<string | null>(null)
+  const go = useCallback(() => {
+    const y = wanted.current === null ? undefined : places.current.get(wanted.current)
+    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 8), animated: true })
+  }, [])
+  const onPlace = useCallback(
+    (block: string, y: number) => {
+      places.current.set(block, y)
+      if (block === wanted.current) go()
+    },
+    [go],
+  )
   const { jump } = snapshot
   useEffect(() => {
-    const y = jump && places.current.get(jump.block)
-    if (typeof y === "number") scroll.current?.scrollTo({ y: Math.max(0, y - 8), animated: true })
-  }, [jump])
+    wanted.current = jump?.block ?? null
+    go()
+  }, [jump, go])
 
   const link = (url: string) => {
     const target = follow(url, hub.origin, id, snapshot.view?.files ?? [])
@@ -81,6 +92,9 @@ export function NativeWorkstream({ id, title, onHome, onPage, onWeb }: Props) {
         <View style={[styles.page, { marginBottom: typing ? 0 : bottom }]}>
           <ScrollView
             ref={scroll}
+            onScrollBeginDrag={() => {
+              wanted.current = null
+            }}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
