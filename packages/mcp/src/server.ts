@@ -71,6 +71,8 @@ const PANEL_HINT = "Asked to show them beside the chat: open panel_url in the si
 
 export const INSTRUCTIONS = `Threadwrangler: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a thread.
 
+One thread per goal, titled for it. New goal: new thread linking the old. Goal reached: finish it.
+
 Answers arrive as an "answers" event: subscribe when you open a thread (help topic "listening"), read with get_responses. Images: get_asset. Nudges: help "nudges".
 
 Write GFM for a new reader, linking references: help "markdown". Be brief: help "limits".
@@ -108,6 +110,12 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   // A write's reply, followed by the question about blocks nobody has touched for a while.
   const hint = (thread: string) => {
     const text = hub.outdatedHint(thread)
+    return text ? `\n${text}` : ""
+  }
+
+  // Only the page writes (put_block, put_blocks) carry the title check: see title-hint.ts.
+  const titleCheck = (thread: string) => {
+    const text = hub.titleHint(thread)
     return text ? `\n${text}` : ""
   }
 
@@ -210,7 +218,10 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
         ? `Block ${id} (${kind}) saved in ${thread}. Give the user this page to answer: ${link}`
         : `Block ${id} (${kind}) saved in ${thread}.`
       const unread = await loose(thread, [mdx])
-      return cardResult(card, saved + warningText([...warnings, ...unread]) + hint(thread))
+      return cardResult(
+        card,
+        saved + warningText([...warnings, ...unread]) + hint(thread) + titleCheck(thread),
+      )
     },
   )
 
@@ -244,7 +255,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       const all = [...warnings, ...(await loose(thread, paths))]
       return cardResult(
         card,
-        `Saved ${saved.length} blocks in ${thread}: ${ids}.${archived} Page: ${link}${warningText(all)}${hint(thread)}`,
+        `Saved ${saved.length} blocks in ${thread}: ${ids}.${archived} Page: ${link}${warningText(all)}${hint(thread)}${titleCheck(thread)}`,
       )
     },
   )

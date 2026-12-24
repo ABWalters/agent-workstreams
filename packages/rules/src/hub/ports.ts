@@ -13,6 +13,8 @@ import type {
   Thread,
 } from "@threadwrangler/contract"
 
+import type { TitleWatch } from "./title-hint.ts"
+
 // `revision` counts the writes that changed the page's blocks.
 export type Page = Thread & {
   // When the user ended a snooze by hand. The quiet spell restarts then (tidy.ts); no notice.
@@ -22,6 +24,8 @@ export type Page = Thread & {
   revision?: number
   // The user brought it back by hand: tidying leaves it until the agent writes.
   kept?: boolean
+  // What has changed since the title was set (title-hint.ts). Missing reads as a fresh count.
+  titleWatch?: TitleWatch
 }
 
 export type Snapshot = { version: number; mdx: string; at: string }

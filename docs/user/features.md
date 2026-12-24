@@ -61,6 +61,10 @@ sending a message to a known agent session. On a wide screen the list stays besi
 with keyboard shortcuts (`J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open
 the next).
 
+Agents are asked to keep one thread per goal. A new goal gets a new thread that links the old
+one, and a finished goal's thread is finished. When a thread has changed a lot since its title
+was set, the agent is asked to rename it or start a new one.
+
 Once your start message is sent, only a short notice confirms it, and the thread appears when
 the agent creates it. A card appears if the message is not delivered, or if no thread has
 appeared after 15 minutes, so you can try again.

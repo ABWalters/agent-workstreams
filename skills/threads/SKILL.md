@@ -18,10 +18,10 @@ message: a feature in progress, a review, a decision that needs thinking, severa
 once. Do not open one for a single quick answer, for a task you will finish in this turn, or
 for a question the chat can settle now.
 
-- **One thread per stream of work.** Call `list_threads` first and reuse a match.
-  A near-duplicate splits the user's attention across two pages.
-- **Title it for the topic, not the task.** "Billing service: rate limits" beats "Fix bug".
-  The title is what the user scans on Home. Keep it under about 60 characters.
+- **One thread per goal.** Call `list_threads` first and reuse a match. The title names the
+  goal: "Billing service: rate limits" beats "Fix bug".
+- **A new goal gets a new thread** that links the old one. Finish a thread when its goal is reached.
+- **Rename on drift.** If a write's reply says the thread changed a lot, rename it or start anew.
 - **Keep the summary to one line:** the state in plain words, such as "Waiting on the retry
   policy". Update it with `set_state` when it changes.
 - A message that starts "Please start a thread based on this message" carries a request id.

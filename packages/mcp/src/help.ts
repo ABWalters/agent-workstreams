@@ -25,6 +25,8 @@ A message that starts "Please start a thread based on this message" carries a re
 
 Syntax in one line: \`list_threads\`, \`create_thread\`, \`put_block\` or \`put_blocks\`, an \`Ask\` to ask, \`get_responses\` then \`resolve_comments\` to answer back, \`finish_thread\` at the end.
 
+One thread per goal. The title names the goal. A new goal gets a new thread whose page links the old one. When the goal is reached, call \`finish_thread\`. If a write's reply says the thread has changed a lot since it was titled, rename it (\`rename_thread\`) if it still names the goal, or start a new thread.
+
 Never leave a question, decision, proposal, blocker, merge or deploy request, credential or action request, or next step only in chat. Write it on a thread page first (an \`Ask\`, \`Decision\` or \`ActionRequired\` block, on an existing page or a new one), then mention the page in chat. A missing "Needs you" item is a bug.
 
 Keep the page current: replace an answered question with a one-line \`Decision\`, update the status when PRs or reviews change (tool replies name answered pages you have not updated), and call \`finish_thread\` when the work is done. Before you end a turn that asks the user for something, check that it is on a page. When you create a PR or ask to merge, put the PR list and the merge question on a thread.`,
