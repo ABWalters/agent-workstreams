@@ -1,21 +1,14 @@
-// The web page's change marks: the core's store as signals, with what is on screen marked read.
-import type { PageChanges } from "@threadwrangler/contract"
-import { createChanges as createStore, type Mark } from "@threadwrangler/core"
-import { type Accessor, createComputed, createSignal, onCleanup } from "solid-js"
-import { postReads } from "./api.ts"
+// The web page's change marks: the page controller's store as signals, with what is on screen
+// marked read.
+import type { ChangesStore, Mark } from "@threadwrangler/core"
+import { createSignal, onCleanup } from "solid-js"
 import { watchReading } from "./reading.ts"
 
 export { BADGE_MS, FADE_MS, type Mark } from "@threadwrangler/core"
 
-export function createChanges(
-  thread: string,
-  server: Accessor<PageChanges | undefined>,
-  covered: () => boolean,
-) {
-  const core = createStore((request) => postReads(thread, request))
+export function createChanges(core: ChangesStore, covered: () => boolean) {
   const [snapshot, setSnapshot] = createSignal(core.getSnapshot())
   onCleanup(core.subscribe(() => setSnapshot(core.getSnapshot())))
-  createComputed(() => core.server(server()))
   const marks = (): Record<string, Mark> => snapshot().marks
   const unread = () => snapshot().unread
 
@@ -34,7 +27,6 @@ export function createChanges(
   onCleanup(() => {
     stop()
     document.removeEventListener("visibilitychange", onVisibility)
-    core.dispose()
   })
 
   return {
@@ -43,7 +35,6 @@ export function createChanges(
     read: core.read,
     markUnread: core.markUnread,
     readAll: core.readAll,
-    open: core.open,
   }
 }
 

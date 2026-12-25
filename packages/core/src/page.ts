@@ -16,7 +16,7 @@ import { commentKey, type Place } from "./comments.ts"
 import { countsOf } from "./draft-batch.ts"
 import type { Compose, MessageDraft, Stored } from "./draft-shapes.ts"
 import { type Closed, createFolds, foldId } from "./folds.ts"
-import { coalesce, connectLive } from "./live.ts"
+import { type Change, coalesce, connectLive } from "./live.ts"
 import type { NextThread } from "./next.ts"
 import { createOpening } from "./opening.ts"
 import { withAnswered, withOutgoing } from "./outgoing.ts"
@@ -60,20 +60,32 @@ export type PageSnapshot = {
   texts: Record<string, string | null>
 }
 
+// What the page needs of the composer that sends its drafts. The app's reply composer is one; the
+// web page, whose composer is in the same document, is another.
+export type PageComposer = Pick<
+  Reply,
+  "drafts" | "attachPage" | "detachPage" | "receive" | "undo" | "redeliver"
+> & { sender: Pick<Reply["sender"], "getSnapshot" | "subscribe"> }
+
 const NO_PROBLEMS = { blocks: {}, general: [] }
 const PAGE_DRAFTS = ["answers", "done", "left", "messages", "comments"] as const
 
 export function createPage(options: {
   thread: string
   ports: Pick<Ports, "storage" | "transport" | "network" | "focus">
-  reply: Reply
+  reply: PageComposer
   // Drafts were dropped because what they were on has changed or gone.
   onDropped?: (count: number) => void
   frame?: (cb: () => void) => unknown
+  // Whether the device is offline, for the loader to say so.
+  offline?: () => boolean
+  // Every write the live connection reports, and "resync" after it dropped: a client that keeps
+  // more than the page current needs no second connection.
+  onLive?: (change: Change | "resync") => void
 }) {
   const { thread, reply, ports } = options
   const { drafts } = reply
-  const opening = createOpening()
+  const opening = createOpening(options.offline ? { offline: options.offline } : {})
   let view: PageResponse | null = null
   let next: NextThread | null = null
   let typing = false
@@ -311,8 +323,12 @@ export function createPage(options: {
         {
           change: (change) => {
             if (change.thread === thread) reread()
+            options.onLive?.(change)
           },
-          resync: reread,
+          resync: () => {
+            reread()
+            options.onLive?.("resync")
+          },
         },
         ports,
       )
