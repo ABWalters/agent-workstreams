@@ -1,9 +1,11 @@
 // The part of Better Auth that is reachable from outside. Anything not listed is a 404, so a
 // plugin's other routes (registration, client management, password and email changes) do not exist.
+import { skipAppConsent } from "./app-consent.ts"
 import type { Auth } from "./auth.ts"
 
 // What stands between a request for a code and a mail.
 export type SendGuard = {
+  origin: string
   human: (request: Request) => Promise<boolean>
   isOwner: (email: string) => boolean
   // Records one mail to the owner, or says that the budget is spent.
@@ -36,7 +38,7 @@ export async function serveAuth(auth: Auth, request: Request, guard: SendGuard):
   if (route === SIGN_IN && !response.ok && response.status !== 429) {
     return Response.json({ message: "That code did not work." }, { status: 400 })
   }
-  return response
+  return route === SIGN_IN ? skipAppConsent(auth, guard.origin, request, response) : response
 }
 
 // The same answer whatever the address: whether a mail went out is not visible.

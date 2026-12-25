@@ -19,5 +19,3 @@ export async function saveHub(hub: SavedHub): Promise<void> {
   await SecureStore.setItemAsync(KNOWN, JSON.stringify(remember(await knownHubs(), hub)))
   await SecureStore.setItemAsync(KEY, hub.origin)
 }
-
-export const forgetHub = () => SecureStore.deleteItemAsync(KEY)

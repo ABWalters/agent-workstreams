@@ -56,12 +56,20 @@ export function sessionFor(origin: string): Session {
   return session
 }
 
-// Throws when the hub cannot be reached.
-export async function isHosted(origin: string): Promise<boolean> {
-  const res = await fetch(`${origin}/oauth/app-client.json`, {
-    signal: AbortSignal.timeout(10_000),
-  })
-  return res.ok && isHostedDocument(origin, await res.json().catch(() => null))
+const json = async (url: string) => {
+  const res = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(10_000) })
+  return res.ok ? ((await res.json().catch(() => null)) as unknown) : null
+}
+
+// Which kind of hub is at an address, or null where none answers.
+export async function probe(origin: string): Promise<"hosted" | "local" | null> {
+  try {
+    const document = await json(`${origin}/oauth/app-client.json`)
+    if (isHostedDocument(origin, document)) return "hosted"
+    return (await json(`${origin}/api/home`)) ? "local" : null
+  } catch {
+    return null
+  }
 }
 
 const random = () =>

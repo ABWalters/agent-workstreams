@@ -6,7 +6,7 @@ import { mcp } from "@better-auth/mcp"
 import { betterAuth } from "better-auth"
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
 import { emailOTP, jwt } from "better-auth/plugins"
-import { APP_SCOPE, appResource, checkAppGrant } from "./app-client.ts"
+import { APP_SCOPE, appClientId, appResource, checkAppGrant } from "./app-client.ts"
 import { clientMetadataFetch, isAllowedClient } from "./clients.ts"
 import type { EmailSender } from "./email.ts"
 
@@ -29,6 +29,9 @@ export const LIFETIMES = {
   refreshIdle: 14 * 86_400,
   refreshAbsolute: 90 * 86_400,
 }
+
+const codeMail = (code: string) =>
+  `Your sign-in code is\n\n${code}\n\nIt works for 5 minutes. Enter it only on the page where you asked for it. If you did not ask for it, ignore this email. Nobody can sign in without it.`
 
 export type Background = (task: Promise<unknown>) => void
 
@@ -99,7 +102,18 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
       before: createAuthMiddleware(async (ctx) => {
         // A session or grant from before OWNER_EMAIL changed gets nothing new.
         if (ctx.path === "/oauth2/authorize" || ctx.path === "/oauth2/consent") {
-          if (ctx.path === "/oauth2/authorize") checkAppGrant(env.PUBLIC_ORIGIN, ctx.query ?? {})
+          if (ctx.path === "/oauth2/authorize") {
+            checkAppGrant(env.PUBLIC_ORIGIN, ctx.query ?? {})
+            // The app's consent is never remembered: a session already here is asked again. Only
+            // for a browser arriving: giving consent runs authorize again, which must still find it.
+            const app = appClientId(env.PUBLIC_ORIGIN)
+            if (ctx.request?.method === "GET" && ctx.query?.client_id === app) {
+              await ctx.context.adapter.deleteMany({
+                model: "oauthConsent",
+                where: [{ field: "clientId", value: app }],
+              })
+            }
+          }
           const current = await getSessionFromCtx(ctx)
           if (current) ownerOnly(current.user.email)
           return
@@ -126,7 +140,11 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
         allowedAttempts: LIFETIMES.codeAttempts,
         sendVerificationOTP: async ({ email, otp }) => {
           if (!isOwnerEmail(env, email)) return
-          await sender.send({ to: email, subject: "Your sign-in code", text: `Code: ${otp}` })
+          await sender.send({
+            to: email,
+            subject: "Your Threadwrangler sign-in code",
+            text: codeMail(otp),
+          })
         },
       }),
       jwt({ disableSettingJwtHeader: true }),

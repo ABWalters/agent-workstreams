@@ -17,6 +17,7 @@ dictation, settings and push are only in the local server
   clients in `src/auth/clients.ts`. Dynamic client registration is off.
 - The iOS app signs in with OAuth (code and PKCE) as the client the hub itself describes at
   `/oauth/app-client.json`, and calls `/api/` and `/events` with its token.
+- The sign-in and consent pages are in `src/ui/`; their fonts are served from `/fonts/`.
 - `/` and `/thread/<id>`: the shared viewer, built into Worker assets, with its API under `/api/`
   (the shared routes in `packages/rules/src/api.ts`) and its live stream on `/events`.
 - One Durable Object with SQLite. A send is held 5 s, so it can be undone, then routed to one
@@ -37,7 +38,12 @@ A polling or streaming agent, or an open viewer, keeps the Durable Object in mem
   Refresh tokens rotate, lapse after 14 idle days and end 90 days after the sign-in.
 - The app's token has the scope `app` and the audience `<origin>/api`: it can do what you can in the
   viewer, and nothing on `/mcp`. Only the app's client can ask for it, and agent tokens are refused
-  by the viewer's routes. Allow the app's consent only when you started the sign-in yourself.
+  by the viewer's routes.
+- Consent: the app is not asked in the one request that signed the owner in, for its own client ID,
+  redirect and signed query with PKCE. Its consent is never remembered, so a browser that is
+  already signed in is asked again each time: allow it only if you started the sign-in yourself.
+  Another app on the same phone could claim the `threadwrangler://` scheme with the same public
+  client ID; only an `https` redirect with associated domains would close that.
 - Sign everyone out (browsers, apps and agents): `pnpm revoke-all -c <your config copy>`. Open streams
   end within 15 minutes. Do this after changing `OWNER_EMAIL`.
 

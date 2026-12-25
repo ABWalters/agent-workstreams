@@ -4,7 +4,8 @@
 export const REDIRECT = "threadwrangler://oauth/callback"
 export const SCOPE = "app offline_access"
 
-export type Tokens = { access: string; refresh: string; expiresAt: number }
+// `since` is when the owner signed in; renewals keep it.
+export type Tokens = { access: string; refresh: string; expiresAt: number; since?: number }
 
 export const clientId = (origin: string) => `${origin}/oauth/app-client.json`
 export const tokenUrl = (origin: string) => `${origin}/api/auth/oauth2/token`

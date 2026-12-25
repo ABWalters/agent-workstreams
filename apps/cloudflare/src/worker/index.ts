@@ -11,6 +11,7 @@ import { createApi } from "../http/app.ts"
 import { capBody, endStreamAt, secured } from "../http/limits.ts"
 import { consentPage, loginPage } from "../ui/pages.ts"
 import type { Env } from "./env.ts"
+import { font } from "./fonts.ts"
 import { type HubObject, PRINCIPAL_HEADER } from "./hub-object.ts"
 import { isFile, isPage, viewerPage } from "./viewer.ts"
 
@@ -18,6 +19,7 @@ export { HubObject } from "./hub-object.ts"
 
 function sendGuard(env: Env, stub: DurableObjectStub<HubObject>): SendGuard {
   return {
+    origin: env.PUBLIC_ORIGIN,
     // Only the dev environment may run without the check.
     human: async (request) =>
       env.TURNSTILE_SECRET
@@ -52,13 +54,15 @@ const ROUTES_SERVED: [RegExp, string[], number][] = [
   // The viewer's pages, and its files (public code; the hashed ones may be cached).
   [/^\/(login|consent|thread\/[a-z0-9-]{1,48})?$/, ["GET"], 0],
   [/^\/(assets|icons)\//, ["GET"], 0],
+  [/^\/fonts\/(serif|sans)\.woff2$/, ["GET"], 0],
   [/^\/(manifest\.webmanifest|sw\.js|offline\.html)$/, ["GET"], 0],
 ]
 
 export default {
   async fetch(request, env): Promise<Response> {
     const path = new URL(request.url).pathname
-    const cacheable = /^\/(\.well-known|assets|icons)\//.test(path) || path === "/api/auth/jwks"
+    const cacheable =
+      /^\/(\.well-known|assets|icons|fonts)\//.test(path) || path === "/api/auth/jwks"
     return secured(await admit(request, env, path), cacheable)
   },
 } satisfies ExportedHandler<Env>
@@ -126,9 +130,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     const hub = (checked: Request) => toHub(checked, "owner")
     return createApi({ hub, owner, origin: env.PUBLIC_ORIGIN }).fetch(request)
   }
+  if (path.startsWith("/fonts/")) return font(path)
   if (path === "/login") {
     const siteKey = env.TURNSTILE_SITE_KEY
-    return loginPage({ siteKey, action: TURNSTILE_ACTION, header: TURNSTILE_HEADER })
+    const human = { siteKey, action: TURNSTILE_ACTION, header: TURNSTILE_HEADER }
+    return loginPage(human, url.searchParams, appClientId(env.PUBLIC_ORIGIN))
   }
   if (path === "/consent") {
     return consentPage(url.searchParams, appClientId(env.PUBLIC_ORIGIN))
