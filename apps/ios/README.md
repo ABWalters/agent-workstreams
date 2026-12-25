@@ -14,6 +14,16 @@ TestFlight.
 Turning **Native page** off in Settings shows the hub's web page in a web view instead. That
 fallback goes later ([plan](../../docs/plans/2026-12-24-native-page.md)).
 
+## A hosted hub
+
+Type its address as for any hub. The app sees that it is [hosted](../cloudflare/README.md) and asks
+you to sign in: the hub's pages open in the system's sign-in browser, you enter the emailed code and
+allow the app. The tokens stay in this device's keychain, for at most 90 days (14 without use).
+Settings → **Change hub** switches hubs and keeps each sign-in; **Sign out** ends it.
+
+Not on a hosted hub yet, so the app hides them: Start a thread, dictation, attaching pictures,
+notifications, quiet times and voice settings, and the web page view.
+
 An older hub gets an "Update your hub" screen.
 
 ## On an iPhone or iPad with Expo Go

@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SvgXml } from "react-native-svg"
 import { SvgCss } from "react-native-svg/css"
+import { useHubSource } from "../ui/HubImage.tsx"
 import { IconButton, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
 import { mono, type } from "./text.ts"
@@ -132,16 +133,18 @@ function Missing({ alt }: { alt: string | undefined }) {
 
 function Stored({ uri, alt }: { uri: string; alt: string | undefined }) {
   const [xml, setXml] = useState<string | null>(null)
+  const source = useHubSource(uri)
   useEffect(() => {
+    if (!source) return
     let live = true
-    fetch(uri)
+    fetch(source.uri, source.headers ? { headers: source.headers } : {})
       .then((r) => (r.ok ? r.text() : ""))
       .catch(() => "")
       .then((text) => live && setXml(text))
     return () => {
       live = false
     }
-  }, [uri])
+  }, [source])
   if (xml === null) return <View style={styles.box} />
   return xml ? <Drawing xml={xml} label={alt ?? "Picture"} css /> : <Missing alt={alt} />
 }
@@ -150,19 +153,21 @@ function Photo({ uri, alt }: { uri: string; alt: string | undefined }) {
   const [size, setSize] = useState<Size | null>(null)
   const [failed, setFailed] = useState(false)
   const [width, setWidth] = useState(0)
+  const source = useHubSource(uri)
   useEffect(() => {
-    Image.getSize(uri).then(
+    if (!source) return
+    Image.getSizeWithHeaders(source.uri, source.headers ?? {}).then(
       (s) => setSize(s),
       () => setFailed(true),
     )
-  }, [uri])
+  }, [source])
   if (failed) return <Missing alt={alt} />
   const shown = size && width > 0 ? scaled(size, Math.min(size.width, width)) : null
   return (
     <View style={styles.photo} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {shown && (
         <Zoom label={alt ?? "Picture"} size={shown} style={styles.frame}>
-          {(s) => <Image source={{ uri }} style={s} />}
+          {(s) => <Image source={source} style={s} />}
         </Zoom>
       )}
     </View>

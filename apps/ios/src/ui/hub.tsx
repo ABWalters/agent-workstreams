@@ -23,20 +23,23 @@ import {
   useSyncExternalStore,
 } from "react"
 import { AppState } from "react-native"
+import type { Session } from "../logic/session.ts"
 import { createPorts } from "../native/ports.ts"
 import { register } from "../native/push.ts"
 
 const NATIVE_PAGE = "native-page"
 
-function createHub(origin: string) {
-  const ports = createPorts(origin)
+function createHub(origin: string, session: Session | null) {
+  const ports = createPorts(origin, session)
+  // A hosted hub has no web view (it wants a browser session), and lacks what the app hides.
+  const hosted = !!session
   const home = createHome(ports, { search: "", hash: "" })
   // Every send, for the snackbar on whatever screen is up.
   const tray = createTray(ports.storage)
   const start = createStart(ports, { tray, retryMs: 5000 })
   const notices = createNotices()
   // The app draws pages itself. Settings can switch this device back to the web ones, stored as "".
-  const nativePage = createStore(ports.storage.get(NATIVE_PAGE) !== "")
+  const nativePage = createStore(hosted || ports.storage.get(NATIVE_PAGE) !== "")
   // One composer for each thread opened, so a send goes on when its page is left.
   const replies = new Map<string, Reply>()
   const reply = (thread: string) => {
@@ -69,6 +72,8 @@ function createHub(origin: string) {
     reply,
     replies,
     origin,
+    session,
+    hosted,
     ports,
     nativePage,
     setNativePage(on: boolean) {
@@ -87,20 +92,21 @@ function createHub(origin: string) {
   }
 }
 
-export type Hub = ReturnType<typeof createHub> & { change: () => Promise<void> }
+type Leave = { change: () => Promise<void>; signOut: () => Promise<void> }
+
+export type Hub = ReturnType<typeof createHub> & Leave
 
 const Context = createContext<Hub | null>(null)
 
-export function HubProvider(props: {
-  origin: string
-  change: () => Promise<void>
-  children: ReactNode
-}) {
-  const hub = useMemo(() => createHub(props.origin), [props.origin])
+export function HubProvider(
+  props: Leave & { origin: string; session: Session | null; children: ReactNode },
+) {
+  const hub = useMemo(() => createHub(props.origin, props.session), [props.origin, props.session])
   useEffect(() => hub.home.start(), [hub])
   useEffect(() => hub.resume(), [hub])
   // While the app is in front the hub holds "needs you" notifications.
   useEffect(() => {
+    if (hub.hosted) return
     const report = () => {
       if (AppState.currentState === "active") void hub.ports.transport.reportActive()
     }
@@ -114,6 +120,7 @@ export function HubProvider(props: {
   }, [hub])
   // Each time the app is opened the hub learns this device's zone and whether it wants pushes.
   useEffect(() => {
+    if (hub.hosted) return
     const follow = () => {
       void register(hub.origin)
       void hub.settings.followZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
@@ -134,7 +141,10 @@ export function HubProvider(props: {
     })
     return () => listening.remove()
   }, [hub])
-  const value = useMemo(() => ({ ...hub, change: props.change }), [hub, props.change])
+  const value = useMemo(
+    () => ({ ...hub, change: props.change, signOut: props.signOut }),
+    [hub, props.change, props.signOut],
+  )
   return <Context.Provider value={value}>{props.children}</Context.Provider>
 }
 

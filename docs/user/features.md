@@ -1,8 +1,9 @@
 # Features
 
 A **thread** is a status page that an agent keeps up to date. A page is made of **blocks**.
-This describes the [local server](deployment.md). The hosted mode can store pages but cannot show
-them yet, so treat every feature below as **local only** unless it says otherwise.
+This describes the [local server](deployment.md). The
+[hosted mode](../../apps/cloudflare/README.md) shows, answers and follows pages the same way; what
+it lacks is in the [parity plan](../plans/2026-12-23-hosted-parity.md).
 
 ## Page blocks
 
@@ -99,6 +100,9 @@ Go cannot do this.
 Unlike the web page, the app has no marker at the screen's edge for blocks that need you, no
 outline of a long file and no animation for new blocks. Settings → turn **Native page** off to get
 the web page back.
+
+The app also connects to a hosted hub: it asks you to sign in with an emailed code. There it has no
+Start a thread, dictation, picture attachments, notifications, settings or web page view yet.
 
 ## Notifications
 

@@ -60,11 +60,13 @@ export function Wide() {
               />
             )}
             <View style={styles.grow} />
-            <IconButton
-              icon="line.3.horizontal.decrease"
-              label="Filter by session"
-              onPress={() => router.push("/filter")}
-            />
+            {!hub.hosted && (
+              <IconButton
+                icon="line.3.horizontal.decrease"
+                label="Filter by session"
+                onPress={() => router.push("/filter")}
+              />
+            )}
             <IconButton icon="bell" label="Activity" onPress={() => router.push("/activity")} />
             <IconButton icon="ellipsis" label="More" onPress={() => homeMenu(hub, openSettings)} />
           </View>

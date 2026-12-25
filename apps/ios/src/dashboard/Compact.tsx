@@ -35,7 +35,7 @@ export function Compact() {
       <Stack.Toolbar placement="left">
         {state.awayView ? (
           <Stack.Toolbar.Button icon="chevron.left" onPress={() => hub.home.navigate("#needs")} />
-        ) : (
+        ) : hub.hosted ? null : (
           <Stack.Toolbar.Button
             icon={
               state.picked.length > 0

@@ -15,6 +15,8 @@ dictation, settings and push are only in the local server
   `put_asset` takes pictures up to about 750 KB; `file=` paths are refused (the hub cannot read your
   disk). OAuth protected, with protected resource metadata and client ID metadata documents for the
   clients in `src/auth/clients.ts`. Dynamic client registration is off.
+- The iOS app signs in with OAuth (code and PKCE) as the client the hub itself describes at
+  `/oauth/app-client.json`, and calls `/api/` and `/events` with its token.
 - `/` and `/thread/<id>`: the shared viewer, built into Worker assets, with its API under `/api/`
   (the shared routes in `packages/rules/src/api.ts`) and its live stream on `/events`.
 - One Durable Object with SQLite. A send is held 5 s, so it can be undone, then routed to one
@@ -33,7 +35,10 @@ A polling or streaming agent, or an open viewer, keeps the Durable Object in mem
   20 per day, whoever asks. The form needs Turnstile.
 - Sessions last 14 days. Access tokens last 15 minutes, and an event stream ends with its token.
   Refresh tokens rotate, lapse after 14 idle days and end 90 days after the sign-in.
-- Sign everyone out (browsers and agents): `pnpm revoke-all -c <your config copy>`. Open streams
+- The app's token has the scope `app` and the audience `<origin>/api`: it can do what you can in the
+  viewer, and nothing on `/mcp`. Only the app's client can ask for it, and agent tokens are refused
+  by the viewer's routes. Allow the app's consent only when you started the sign-in yourself.
+- Sign everyone out (browsers, apps and agents): `pnpm revoke-all -c <your config copy>`. Open streams
   end within 15 minutes. Do this after changing `OWNER_EMAIL`.
 
 ## Run it locally

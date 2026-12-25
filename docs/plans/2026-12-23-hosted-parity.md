@@ -23,7 +23,7 @@ mode gives it storage, a waker and a transport.
 
 ## Later
 
-- Phase 2: the iOS app signs in to a hosted hub.
+- Phase 2: the iOS app signs in to a hosted hub ([plan](2026-12-25-ios-hosted-signin.md)).
 - Phase 3: push, settings, voice, pictures and `<Html>` (small files in the Durable Object; larger
   ones need R2, which the owner must approve), tidying.
 

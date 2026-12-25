@@ -6,7 +6,8 @@ import { mcp } from "@better-auth/mcp"
 import { betterAuth } from "better-auth"
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
 import { emailOTP, jwt } from "better-auth/plugins"
-import { CLIENT_METADATA_URLS, clientMetadataFetch } from "./clients.ts"
+import { APP_SCOPE, appResource, checkAppGrant } from "./app-client.ts"
+import { clientMetadataFetch, isAllowedClient } from "./clients.ts"
 import type { EmailSender } from "./email.ts"
 
 export type AuthEnv = {
@@ -98,6 +99,7 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
       before: createAuthMiddleware(async (ctx) => {
         // A session or grant from before OWNER_EMAIL changed gets nothing new.
         if (ctx.path === "/oauth2/authorize" || ctx.path === "/oauth2/consent") {
+          if (ctx.path === "/oauth2/authorize") checkAppGrant(env.PUBLIC_ORIGIN, ctx.query ?? {})
           const current = await getSessionFromCtx(ctx)
           if (current) ownerOnly(current.user.email)
           return
@@ -132,7 +134,17 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
         loginPage: "/login",
         consentPage: "/consent",
         resource: mcpResource(env),
-        scopes: ["hub", "offline_access"],
+        scopes: ["hub", APP_SCOPE, "offline_access"],
+        resources: [
+          {
+            identifier: appResource(env.PUBLIC_ORIGIN),
+            allowedScopes: [APP_SCOPE, "offline_access"],
+          },
+        ],
+        // Linked to every client; `checkAppGrant` is what keeps it to the app's.
+        clientRegistrationDefaultResources: [appResource(env.PUBLIC_ORIGIN)],
+        clientRegistrationDefaultScopes: ["hub", "offline_access"],
+        clientRegistrationAllowedScopes: [APP_SCOPE],
         allowDynamicClientRegistration: false,
         accessTokenExpiresIn: LIFETIMES.accessToken,
         refreshTokenExpiresIn: LIFETIMES.refreshIdle,
@@ -145,8 +157,8 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
       }),
       cimd({
         metadataProfile: "mcp-2026-07-28",
-        isMetadataDocumentUrlAllowed: (url) => CLIENT_METADATA_URLS.has(url),
-        fetchClientMetadataResource: clientMetadataFetch,
+        isMetadataDocumentUrlAllowed: (url) => isAllowedClient(env.PUBLIC_ORIGIN, url),
+        fetchClientMetadataResource: clientMetadataFetch(env.PUBLIC_ORIGIN),
       }),
     ],
   })

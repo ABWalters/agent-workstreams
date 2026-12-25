@@ -3,7 +3,8 @@ import type { BlockView, SentPhase, SentSend } from "@threadwrangler/contract"
 import { pendingSends } from "@threadwrangler/contract"
 import { agentWords, clock, keptLine, sentDay, sentLines } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
-import { Image, Pressable, StyleSheet, View } from "react-native"
+import { Pressable, StyleSheet, View } from "react-native"
+import { HubImage } from "../ui/HubImage.tsx"
 import { Button, Dot, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
@@ -51,10 +52,10 @@ export function SentCard(props: {
                 {line.images && (
                   <View style={styles.pictures}>
                     {line.images.map((name) => (
-                      <Image
+                      <HubImage
                         key={name}
                         accessibilityLabel="Attached picture"
-                        source={{ uri: asset(name) }}
+                        uri={asset(name)}
                         style={styles.picture}
                       />
                     ))}

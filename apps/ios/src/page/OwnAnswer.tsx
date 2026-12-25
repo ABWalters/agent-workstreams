@@ -9,6 +9,7 @@ import { RecordingBar } from "../composer/RecordingBar.tsx"
 import { Thumbs } from "../composer/Thumbs.tsx"
 import { useDictation } from "../composer/useDictation.ts"
 import { choosePicture } from "../native/pictures.ts"
+import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { styles as ask } from "./ask-styles.ts"
@@ -106,6 +107,8 @@ function Tool(props: {
   disabled?: boolean
   onPress: () => void
 }) {
+  // A hosted hub takes neither pictures nor recordings yet.
+  if (useHub().hosted) return null
   return (
     <Pressable
       accessibilityRole="button"

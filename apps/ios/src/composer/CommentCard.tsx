@@ -4,7 +4,7 @@ import type { CommentCard as Card } from "@threadwrangler/core"
 import { type ComponentRef, useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, TextInput, View } from "react-native"
 import { choosePicture } from "../native/pictures.ts"
-import { useStore } from "../ui/hub.tsx"
+import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, Icon, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
 import { DictationStrip } from "./DictationStrip.tsx"
@@ -98,6 +98,8 @@ function Tool(props: {
   disabled?: boolean
   onPress: () => void
 }) {
+  // A hosted hub takes neither pictures nor recordings yet.
+  if (useHub().hosted) return null
   return (
     <Pressable
       accessibilityRole="button"
