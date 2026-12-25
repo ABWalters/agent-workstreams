@@ -35,6 +35,14 @@
   font-size: var(--text-small);
   color: var(--muted-foreground);
 }
+.zoomable[data-state="failed"] > img {
+  visibility: hidden;
+}
+.picture-failed {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
 .picture-wait {
   pointer-events: none;
   /* A quick picture shows no spinner. */
