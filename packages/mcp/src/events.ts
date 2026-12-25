@@ -4,7 +4,7 @@
 // batch number. Which subscription hears of a batch is the hub's routing (@threadwrangler/rules chooseListener);
 // the hub also keeps the list of live subscriptions, fed by the hooks below.
 import { EventsError, EventsExtension } from "@modelcontextprotocol/server/ext/events"
-import { type AnswersRead, HubError } from "@threadwrangler/rules"
+import { type AnswersRead, HubError, type LogFact } from "@threadwrangler/rules"
 import { z } from "zod"
 
 // What the event layer needs from a hub. The local hub and the hosted service both fit it.
@@ -20,6 +20,7 @@ export type AnswersSource = {
   unlisten(id: string): Promise<void>
   listenerIds(thread: string): string[]
   subscribe(listener: (change: { thread: string }) => void): () => void
+  note(fact: LogFact, cause?: unknown): void
 }
 
 export const ANSWERS = "answers"
@@ -54,7 +55,7 @@ export function createEvents(
     getPrincipal,
     checkIntervalMs: timing.checkMs,
     defaultNextPollMs: timing.pollMs,
-    onerror: (error) => console.warn(`threadwrangler events: ${error.message}`),
+    onerror: (error) => hub.note({ event: "events_error" }, error),
   })
   const answers = events.registerEvent(ANSWERS, {
     description:
@@ -65,9 +66,11 @@ export function createEvents(
       // A hub may drop a listener that went quiet. The SDK still holds the subscription and does
       // not call onSubscribe again, so asking again puts the listener back.
       if (!hub.listenerIds(args.thread).includes(ctx.subscriptionId)) {
-        await asEventsError(() => hub.listen(ctx.subscriptionId, args.thread, args.session ?? ""))
+        await asEventsError(hub, args.thread, () =>
+          hub.listen(ctx.subscriptionId, args.thread, args.session ?? ""),
+        )
       }
-      const read = await asEventsError(() =>
+      const read = await asEventsError(hub, args.thread, () =>
         hub.answersAfter(args.thread, args.session ?? "", cursor, {
           maxEvents: ctx.maxEvents,
           maxAgeMs: ctx.maxAgeMs,
@@ -76,7 +79,7 @@ export function createEvents(
       return { ...read, nextPollMs: timing.pollMs }
     },
     onSubscribe: async (ctx, args) => {
-      const state = await asEventsError(async () => hub.get(args.thread).state)
+      const state = await asEventsError(hub, args.thread, async () => hub.get(args.thread).state)
       if (state === "finished") throw new EventsError("forbidden", "this thread is finished")
       await hub.listen(ctx.subscriptionId, args.thread, args.session ?? "")
     },
@@ -105,10 +108,16 @@ function isFinished(hub: AnswersSource, thread: string): boolean {
 }
 
 // A hub error becomes the events error a subscriber can act on.
-async function asEventsError<T>(run: () => Promise<T>): Promise<T> {
+async function asEventsError<T>(
+  hub: AnswersSource,
+  thread: string,
+  run: () => Promise<T>,
+): Promise<T> {
   try {
     return await run()
   } catch (error) {
+    const status = error instanceof HubError ? error.status : undefined
+    hub.note({ event: "events_error", thread, status }, error)
     if (error instanceof HubError) {
       throw new EventsError(error.status === 404 ? "notFound" : "forbidden", error.message)
     }

@@ -1,7 +1,13 @@
 // The hosted MCP adapter: the shared MCP server and `answers` event over the hub in the Durable
 // Object. The caller has already been authenticated; `principal` is who that was.
 import { createMcpHandler } from "@modelcontextprotocol/server"
-import { createEvents, createMcpServer, type McpOptions, type Timing } from "@threadwrangler/mcp"
+import {
+  createEvents,
+  createMcpServer,
+  type McpOptions,
+  type Timing,
+  type ToolCall,
+} from "@threadwrangler/mcp"
 import type { Hub } from "@threadwrangler/rules"
 
 export type HubMcpOptions = Pick<McpOptions, "prompts" | "card" | "readAsset"> & {
@@ -19,13 +25,20 @@ export function createHubMcp(hub: Hub, options: HubMcpOptions) {
     unlisten: hub.unlisten.bind(hub),
     listenerIds: hub.listenerIds.bind(hub),
     subscribe: hub.subscribe.bind(hub),
+    note: hub.note.bind(hub),
     answersAfter: ((thread, session, cursor, opts) => {
       options.heard(thread, session)
       return hub.answersAfter(thread, session, cursor, opts)
     }) as Hub["answersAfter"],
   }
   const events = createEvents(source, options.timing, (ctx) => ctx.http?.authInfo?.clientId ?? null)
-  const handler = createMcpHandler(async () => createMcpServer(hub, { ...options, events }))
+  // No text of a call is kept here: only that a tool failed.
+  const log = ({ ok, tool, thread }: ToolCall) => {
+    if (!ok) hub.note({ event: "error", where: "tool", tool, thread: thread ?? undefined })
+  }
+  const handler = createMcpHandler(async () => createMcpServer(hub, { ...options, events, log }), {
+    onerror: (error) => hub.note({ event: "error", where: "mcp" }, error),
+  })
   return (request: Request, principal: string): Promise<Response> =>
     handler.fetch(request, {
       // The token was checked by the Worker and stays there; only the identity travels.

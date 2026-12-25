@@ -17,6 +17,7 @@ import { font } from "./fonts.ts"
 import { PRINCIPAL_HEADER } from "./hub-object.ts"
 import { hubOf, sendsHub } from "./hubs.ts"
 import { IMPORT_LIMIT, IMPORT_PREFIX } from "./import.ts"
+import { logError } from "./log.ts"
 import { isFile, isPage, viewerPage } from "./viewer.ts"
 
 export { HubObject } from "./hub-object.ts"
@@ -69,7 +70,11 @@ export default {
     const path = new URL(request.url).pathname
     const cacheable =
       /^\/(\.well-known|assets|icons|fonts)\//.test(path) || path === "/api/auth/jwks"
-    return secured(await admit(request, env, path), cacheable)
+    const response = await admit(request, env, path).catch((error) => {
+      logError("request", error)
+      return new Response("Internal error", { status: 500 })
+    })
+    return secured(response, cacheable)
   },
 } satisfies ExportedHandler<Env>
 

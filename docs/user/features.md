@@ -130,4 +130,6 @@ them on. The browser does not send any.
 
 `pnpm threadwrangler explain <thread>`, run on the hub's machine, says why a thread has its status,
 whether it would be nudged and what happened to it. The hub also keeps a short, size-limited log of
-the agent's tool calls, without page contents or your words. See [debugging](../debugging.md).
+the agent's tool calls and of what happened to each send, without page contents or your words. The
+hosted hub keeps the same in Cloudflare for 7 days, with a line for each request (IP address
+included). See [debugging](../debugging.md).

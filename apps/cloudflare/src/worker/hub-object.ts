@@ -9,6 +9,7 @@ import { sendBudget } from "../storage/send-budget.ts"
 import { sqliteListeners, sqliteStore } from "../storage/sqlite-store.ts"
 import type { Env } from "./env.ts"
 import { oldHub } from "./hubs.ts"
+import { workerLog } from "./log.ts"
 import { prompts, readCard } from "./mcp-files.ts"
 import { serveApi } from "./serve-api.ts"
 import { changeStream } from "./stream.ts"
@@ -39,6 +40,7 @@ export class HubObject extends DurableObject<Env> {
       holdMs: this.env.HOLD_MS ? Number(this.env.HOLD_MS) : undefined,
       wakeFallback: false,
       listening: this.listeners.book,
+      log: workerLog,
     },
   )
   private readonly sends = sendBudget(this.ctx.storage.sql)
@@ -67,7 +69,9 @@ export class HubObject extends DurableObject<Env> {
       if (error instanceof HubError) {
         return Response.json({ error: error.message }, { status: error.status })
       }
-      throw error
+      // Not thrown on: the runtime would log its message.
+      this.hub.note({ event: "error", where: "hub_request" }, error)
+      return Response.json({ error: "internal error" }, { status: 500 })
     } finally {
       await this.arm()
     }
@@ -95,14 +99,20 @@ export class HubObject extends DurableObject<Env> {
   }
 
   override async alarm(): Promise<void> {
-    await this.expire()
-    await this.hub.runDue()
-    await this.arm()
+    try {
+      await this.expire()
+      await this.hub.runDue()
+      await this.arm()
+    } catch (error) {
+      this.hub.note({ event: "error", where: "alarm" }, error)
+      // Thrown again so it is retried, without the message the runtime would log.
+      throw new Error("alarm failed")
+    }
   }
 
   // A subscription that stopped asking has ended: what it had not read waits for another.
   private async expire(): Promise<void> {
-    for (const id of this.listeners.lapsed()) await this.hub.unlisten(id)
+    for (const id of this.listeners.lapsed()) await this.hub.unlisten(id, "listener_lost")
   }
 
   private async arm(): Promise<void> {

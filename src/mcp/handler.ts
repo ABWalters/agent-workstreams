@@ -19,21 +19,23 @@ export function mcpHandler(
   const skills = hubSkills()
   const prompts = skillTexts()
   return toNodeHandler(
-    createMcpHandler(async () =>
-      createMcpServer(hub, {
-        files: {
-          register: (server, lease) => registerFileTool(server, hub, lease),
-          unattached: (thread, blocks) => hub.unattached(thread, blocks),
-        },
-        skills: await skills,
-        events,
-        log,
-        prompts,
-        card: readCardView,
-        readAsset,
-        pageUrl: (id) => `${publicUrl}/thread/${encodeURIComponent(id)}`,
-        panelUrl: (session) => `${publicUrl}/panel?to=${encodeURIComponent(session)}`,
-      }),
+    createMcpHandler(
+      async () =>
+        createMcpServer(hub, {
+          files: {
+            register: (server, lease) => registerFileTool(server, hub, lease),
+            unattached: (thread, blocks) => hub.unattached(thread, blocks),
+          },
+          skills: await skills,
+          events,
+          log,
+          prompts,
+          card: readCardView,
+          readAsset,
+          pageUrl: (id) => `${publicUrl}/thread/${encodeURIComponent(id)}`,
+          panelUrl: (session) => `${publicUrl}/panel?to=${encodeURIComponent(session)}`,
+        }),
+      { onerror: (error) => hub.note({ event: "error", where: "mcp" }, error) },
     ),
   )
 }

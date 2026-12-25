@@ -7,6 +7,12 @@
   "workers_dev": true,
   "preview_urls": false,
   "send_metrics": false,
+  // Workers Logs. Query strings carry OAuth codes, so they are cut from every logged URL.
+  "observability": {
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": false }
+  },
   // The chat card, its fonts and the skills travel in the Worker.
   "rules": [
     { "type": "Text", "globs": ["**/*.html", "**/*.md"], "fallthrough": true },

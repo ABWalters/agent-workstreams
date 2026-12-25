@@ -15,6 +15,7 @@ export const SHELF_ACTIONS = ["snooze", "archive", "end", "restore", "undo"] as 
 type Before = Pick<Page, "snoozed" | "archived" | "back" | "kept">
 
 export type ShelfDeps = {
+  failed: (where: string, thread: string, cause: unknown) => void
   store: HubStore
   now: () => Date
   tellMs: number
@@ -40,7 +41,7 @@ export class Shelf {
       try {
         this.arm(id)
       } catch (error) {
-        console.error(`threadwrangler: could not start ${id}: ${(error as Error).message}`)
+        this.deps.failed("start_thread", id, error)
       }
     }
   }
