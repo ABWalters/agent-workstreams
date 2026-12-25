@@ -37,7 +37,8 @@ export default function Page() {
   const valid = isThreadId(id)
   const around = useQueue(id)
   const step = (to: string) => router.replace({ pathname: "/thread/[id]", params: { id: to } })
-  const thread = [...state.all, ...state.away].find((e) => e.thread.id === id)?.thread
+  const listed = [...state.all, ...state.away].find((e) => e.thread.id === id)?.thread
+  const thread = head?.thread ?? listed
 
   useLeave(!wide && valid ? id : null)
 

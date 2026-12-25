@@ -41,7 +41,8 @@ export function Wide() {
     setSettings(true)
   }
   const around = useQueue(open ?? "")
-  const thread = [...state.all, ...state.away].find((e) => e.thread.id === open)?.thread
+  const listed = [...state.all, ...state.away].find((e) => e.thread.id === open)?.thread
+  const thread = head?.thread ?? listed
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>

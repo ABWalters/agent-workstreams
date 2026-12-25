@@ -1,5 +1,6 @@
 // A thread's page drawn by the app, over the core's page controller, with the same composer,
 // Send and Undo as under the web page.
+import type { Thread } from "@threadwrangler/contract"
 import {
   assetsUrl,
   createPage,
@@ -36,8 +37,9 @@ import { PageBody } from "./PageBody.tsx"
 import { Reader } from "./Reader.tsx"
 import { useReading } from "./use-reading.ts"
 
-// What the bar above the page shows, and how its menu opens the earlier version.
-export type Head = PageHead & { openEarlier: () => void }
+// What the bar above the page shows, and what its menu acts on. The thread is the loaded page's own:
+// Home's lists leave out what its session filter hides.
+export type Head = PageHead & { thread: Thread; openEarlier: () => void }
 
 type Props = {
   id: string
@@ -180,11 +182,13 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   const [archive, setArchive] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(false)
   const head = snapshot.view && pageHead(snapshot.view, snapshot.sends)
-  const said = JSON.stringify(head)
+  const thread = snapshot.view?.thread
+  const said = JSON.stringify([head, thread?.snoozed, thread?.archived])
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when what it says changes
   useEffect(() => {
     const earlier = head?.earlier?.id
-    onHead?.(head ? { ...head, openEarlier: () => setArchive(earlier ?? null) } : null)
+    const openEarlier = () => setArchive(earlier ?? null)
+    onHead?.(head && thread ? { ...head, thread, openEarlier } : null)
   }, [said, onHead])
   useEffect(() => () => onHead?.(null), [onHead])
   // A link to a heading: once what was closed around it is drawn.
