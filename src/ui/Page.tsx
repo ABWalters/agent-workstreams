@@ -139,6 +139,12 @@ export function Page(props: { id: string }) {
   const view = createMemo(() => (controller.snapshot().view ?? undefined) as View | undefined)
   const refetch = () => page.refresh()
   const address = createFileAddress()
+  // The controller reads the file the address names, and marks it read when the reader leaves it.
+  createEffect(() => {
+    const id = address.file()
+    if (id) page.openFile(id)
+    else page.closeFile()
+  })
   const attached = () => view()?.files ?? []
   const files = { look: () => ({ files: attached(), base: "" }), open: address.open }
   // Files the text never names are listed at the end of the page.
@@ -650,7 +656,7 @@ export function Page(props: { id: string }) {
                       thread={props.id}
                       file={file()}
                       files={attached()}
-                      stamp={view()}
+                      open={controller.snapshot().file}
                       actions={actions}
                       drafts={drafts}
                       ui={ui}
@@ -658,7 +664,6 @@ export function Page(props: { id: string }) {
                       shellBox={shellBox()}
                       finished={finished()}
                       onClose={address.close}
-                      onRead={() => void refetch()}
                       foot={
                         <Show when={!shell() && !finished()}>
                           <ReaderFoot

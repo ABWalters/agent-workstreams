@@ -14,6 +14,7 @@ import { type Accessor, createEffect, createSignal, on, onCleanup } from "solid-
 import { getThread } from "./api.ts"
 import { uploadsBlocked } from "./attachments.ts"
 import type { Drafts } from "./drafts.ts"
+import { adoptFolds } from "./folds.ts"
 import { tell } from "./native.ts"
 import { nextFrame, ports } from "./platform.ts"
 import { pageSender } from "./sends.ts"
@@ -84,6 +85,7 @@ export function createWebPage(
     offline: () => navigator.onLine === false,
     onLive,
   })
+  adoptFolds(thread, page.folds)
   const snapshot = useStore(page)
   const opening = useStore(page.opening)
   onCleanup(page.start())

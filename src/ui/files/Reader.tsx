@@ -1,7 +1,7 @@
 // The full-screen reader: one attached file over everything, the window scrolling it. Markdown and
 // text render through the page's own block, so comments, comments and change marks work as there.
 import type { FileDetail, FileEntry, TreeNode } from "@threadwrangler/contract"
-import { FILE_KIND, fileMark, fileNotice, lookupIn } from "@threadwrangler/core"
+import { FILE_KIND, fileMark, fileNotice, lookupIn, type OpenFile } from "@threadwrangler/core"
 import {
   createMemo,
   createSignal,
@@ -21,14 +21,15 @@ import { Icon } from "../components/ui.tsx"
 import type { Drafts } from "../drafts.ts"
 import { revealElement } from "../reveal.ts"
 import type { PageUi } from "../target.ts"
-import { createFileDetail, rawUrl } from "./detail.ts"
 import { FileRows, FilesContext } from "./FileRows.tsx"
+import { rawUrl } from "./raw.ts"
 
 type Props = {
   thread: string
   file: string
   files: FileEntry[]
-  stamp: unknown
+  // The file as the page controller has read it.
+  open: OpenFile | null
   actions: Actions
   drafts: Drafts
   ui: PageUi
@@ -38,7 +39,6 @@ type Props = {
   // The page's Send, where the shell does not have it.
   foot?: JSX.Element
   onClose: () => void
-  onRead: () => void
 }
 
 const textOf = (node: TreeNode): string =>
@@ -46,12 +46,9 @@ const textOf = (node: TreeNode): string =>
 
 export function Reader(props: Props) {
   const page = useContext(FilesContext)
-  const { shown, missing } = createFileDetail(
-    props.thread,
-    () => props.file,
-    () => props.stamp,
-    () => props.onRead(),
-  )
+  const held = () => (props.open?.id === props.file ? props.open : null)
+  const shown = () => held()?.detail ?? undefined
+  const missing = () => held()?.missing
   const [list, setList] = createSignal(false)
   const entry = () => shown()?.file ?? props.files.find((f) => f.id === props.file)
   const headings = createMemo(() =>
