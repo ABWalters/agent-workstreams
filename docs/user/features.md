@@ -9,23 +9,23 @@ it lacks is in the [parity plan](../plans/2026-12-23-hosted-parity.md).
 
 The agent writes blocks. You never need their syntax.
 
-| Block            | What you see                                                  | What you can do                                           |
-| :--------------- | :------------------------------------------------------------ | :-------------------------------------------------------- |
-| Text             | Headings, lists, tables, links, callouts, collapsible detail  | Comment                                                   |
-| Question         | A question with options, one marked as recommended            | Pick one (or several), type your own answer, or skip      |
-| Question group   | Related questions in one card, one at a time                  | Answer each, step back and forth (swipe on touch screens) |
-| Action for you   | A task only you can do                                        | Mark it done                                              |
-| Message          | An email or chat message the agent wants to send in your name | Approve, edit, reject with a note, or skip                |
-| Proposed steps   | A plan, one line per step, with owner and time                | Leave a step out                                          |
-| Decision         | A settled question, who settled it and why                    | Follow its link, comment                                  |
-| Work in progress | What the agent is doing now and for how long                  | Nudge it if it may have stopped                           |
-| Note and status  | A short note or a state label                                 | Comment                                                   |
-| Requirements     | How something behaves: rules, scenarios, Given/When/Then      | Open a scenario, comment on any line                      |
-| Code and diff    | Highlighted code; diffs by file                               | Fold, copy, comment on a line                             |
-| Diagram          | Mermaid or SVG drawings                                       | Comment                                                   |
-| Picture          | A screenshot or image                                         | View it full size, comment                                |
-| Live preview     | A sandboxed piece of HTML with no network access              | Try it, comment                                           |
-| Finished         | A summary and how long the work took                          | Read it                                                   |
+| Block            | What you see                                                                               | What you can do                                           |
+| :--------------- | :----------------------------------------------------------------------------------------- | :-------------------------------------------------------- |
+| Text             | Headings, lists, tables, links, callouts, collapsible detail                               | Comment                                                   |
+| Question         | A question with options, one marked as recommended                                         | Pick one (or several), type your own answer, or skip      |
+| Question group   | Related questions in one card, one at a time                                               | Answer each, step back and forth (swipe on touch screens) |
+| Action for you   | A task only you can do                                                                     | Mark it done                                              |
+| Message          | An email or chat message the agent wants to send in your name                              | Approve, edit, reject with a note, or skip                |
+| Proposed steps   | A plan, one line per step, with owner and time                                             | Leave a step out                                          |
+| Decision         | A settled question, who settled it and why                                                 | Follow its link, comment                                  |
+| Work in progress | What the agent is doing now and for how long                                               | Nudge it if it may have stopped                           |
+| Note and status  | A short note or a state label                                                              | Comment                                                   |
+| Requirements     | How something behaves: rules, scenarios, Given/When/Then                                   | Open a scenario, comment on any line                      |
+| Code and diff    | Highlighted code; diffs by file                                                            | Fold, copy, comment on a line                             |
+| Diagram          | Mermaid or SVG drawings; a wide Mermaid one is redrawn to fit a phone, or scrolls sideways | Comment                                                   |
+| Picture          | A screenshot or image                                                                      | View it full size, comment                                |
+| Live preview     | A sandboxed piece of HTML with no network access                                           | Try it, comment                                           |
+| Finished         | A summary and how long the work took                                                       | Read it                                                   |
 
 **Messages:** the hub never sends anything. If the agent can send, approving lets it send exactly
 that text to that recipient. If it cannot, you open it in your own app and mark it as sent. If the
