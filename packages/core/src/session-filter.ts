@@ -41,7 +41,7 @@ export function inSessions(entry: HomeEntry, sessions: string[]): boolean {
   return owner !== null && sessions.includes(owner)
 }
 
-export function filterEntries(entries: HomeEntry[], sessions: string[]): HomeEntry[] {
+export function filterEntries<T extends HomeEntry>(entries: T[], sessions: string[]): T[] {
   return entries.filter((e) => inSessions(e, sessions))
 }
 

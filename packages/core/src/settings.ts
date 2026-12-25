@@ -143,6 +143,8 @@ export function createSettings(ports: Ports, notices: Notices, now: () => number
         notices.notify({ text: `Quiet hours now follow ${zoneName(zone)} time.` })
       }
     },
+    // A write another screen keeps track of: no notice, false when it was not taken.
+    put: async (patch: SettingsPatch) => !(await write(() => ports.transport.patchSettings(patch))),
     saveKey: (key: string) => write(() => ports.transport.saveVoiceKey(key)),
     removeKey: () => write(() => ports.transport.removeVoiceKey()),
     testKey: () => write(() => ports.transport.testVoiceKey()),

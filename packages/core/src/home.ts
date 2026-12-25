@@ -13,6 +13,20 @@ import { FILTER_KEY, initialSessions } from "./session-filter.ts"
 import { createStore } from "./store.ts"
 
 const REQUEST_CLOCK_MS = 30_000
+const KEPT = "home-read"
+
+type Kept = { data: HomeResponse; readAt: number }
+
+function kept(storage: Ports["storage"]): Kept | null {
+  try {
+    const value = JSON.parse(storage.get(KEPT) ?? "null") as Partial<Kept> | null
+    return Array.isArray(value?.data?.home) && typeof value.readAt === "number"
+      ? (value as Kept)
+      : null
+  } catch {
+    return null
+  }
+}
 
 export type HomeController = ReturnType<typeof createHome>
 
@@ -24,13 +38,17 @@ export function createHome(
   frame?: (cb: () => void) => unknown,
   // Show this session's threads only. The user's remembered filter is left alone.
   only: string | null = null,
+  // Keep the last reading on this device, to show it where the server cannot be reached.
+  { keep = false } = {},
 ) {
-  let data: HomeResponse | undefined
+  const before = keep ? kept(ports.storage) : null
+  let data: HomeResponse | undefined = before?.data
   let picked = only ? [only] : initialSessions(at.search, ports.storage)
   let route = parseRoute(at.hash)
-  let link: Link = { offline: false, readAt: null }
-  const derive = () => deriveHome(data, picked, route, link, only)
-  const store = createStore<HomeSnapshot>(derive())
+  let link: Link = { offline: false, readAt: before?.readAt ?? null }
+  // `read` is what the server sent, for a client that puts several together.
+  const derive = () => ({ ...deriveHome(data, picked, route, link, only), read: data })
+  const store = createStore(derive())
   const render = () => store.set(derive())
 
   const client = new QueryClient()
@@ -65,6 +83,9 @@ export function createHome(
         link = { offline, readAt }
         // A failed read keeps what was here.
         data = result.data ?? data
+        if (keep && result.data && !offline) {
+          ports.storage.set(KEPT, JSON.stringify({ data, readAt }))
+        }
         if (!same) render()
         if (!same) late.set((data?.home ?? []).map((e) => e.sent?.unreadIn))
       })

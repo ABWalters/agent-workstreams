@@ -11,7 +11,14 @@ import { sentLine } from "./sent-line.ts"
 import { filterEntries } from "./session-filter.ts"
 
 export type Tone = "neutral" | "attention" | "done" | "you"
-export type FeedItem = { at: string; tone: Tone; text: string; meta?: string; id?: string }
+export type FeedItem = {
+  at: string
+  tone: Tone
+  text: string
+  meta?: string
+  id?: string
+  server?: string
+}
 // How the last read went. `readAt` is when what is shown was read.
 export type Link = { offline: boolean; readAt: number | null }
 // "needs" is the You tab, "moving" the Agent tab. The ids are the hash names, kept as they were.
@@ -87,7 +94,7 @@ export const archivedOf = (entries: HomeEntry[]) =>
     .filter((e) => e.thread.archived)
     .sort((a, b) => (b.thread.archived?.at ?? "").localeCompare(a.thread.archived?.at ?? ""))
 
-const feedOf = (entries: HomeEntry[]): FeedItem[] =>
+const feedOf = (entries: (HomeEntry & { server?: string })[]): FeedItem[] =>
   entries
     .flatMap((e) =>
       e.latestNote
@@ -98,6 +105,7 @@ const feedOf = (entries: HomeEntry[]): FeedItem[] =>
               text: e.latestNote.text,
               meta: e.thread.title,
               id: e.thread.id,
+              ...(e.server ? { server: e.server } : {}),
             },
           ]
         : [],
