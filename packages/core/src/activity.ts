@@ -18,6 +18,8 @@ export type ActivityRow = {
   href: string
   // "nudge": the user's own nudge. It is never unread and has no page changes.
   kind: "update" | "nudge"
+  // Which server it is from, where the entries say.
+  server?: string
 }
 
 // A nudge stays in the card this long.
@@ -32,7 +34,10 @@ const NUDGE_RESULT = {
 // How many rows the card shows. The unread count and Mark all seen cover every row.
 export const ACTIVITY_LIMIT = 8
 
-export function activityRows(entries: HomeEntry[], now: number = Date.now()): ActivityRow[] {
+export function activityRows(
+  entries: (HomeEntry & { server?: string })[],
+  now: number = Date.now(),
+): ActivityRow[] {
   const updates = entries
     .map((entry): ActivityRow => {
       const ws = entry.thread
@@ -56,6 +61,7 @@ export function activityRows(entries: HomeEntry[], now: number = Date.now()): Ac
         unread: fresh + changed > 0,
         href: `/thread/${encodeURIComponent(ws.id)}`,
         kind: "update",
+        ...(entry.server ? { server: entry.server } : {}),
       }
     })
     .filter((row) => row.text !== "" || row.unread)
@@ -63,7 +69,7 @@ export function activityRows(entries: HomeEntry[], now: number = Date.now()): Ac
 }
 
 // The user's latest nudge of each thread, with what became of it. Their own act, so never unread.
-function nudgeRows(entries: HomeEntry[], now: number): ActivityRow[] {
+function nudgeRows(entries: (HomeEntry & { server?: string })[], now: number): ActivityRow[] {
   return entries.flatMap((entry) => {
     const n = entry.nudge
     if (!n || now - Date.parse(n.at) > NUDGE_WINDOW_MS) return []
@@ -78,6 +84,7 @@ function nudgeRows(entries: HomeEntry[], now: number): ActivityRow[] {
         unread: false,
         href: `/thread/${encodeURIComponent(entry.thread.id)}`,
         kind: "nudge" as const,
+        ...(entry.server ? { server: entry.server } : {}),
       },
     ]
   })
