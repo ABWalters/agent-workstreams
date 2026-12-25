@@ -50,6 +50,7 @@ import {
   undoBatch,
   type View,
 } from "./api.ts"
+import { assetUrl } from "./assets.ts"
 import { uploadsBlocked } from "./attachments.ts"
 import { BlockFrame } from "./BlockFrame.tsx"
 import { createChanges } from "./changes.ts"
@@ -97,9 +98,6 @@ import { notify } from "./snackbar.ts"
 import { createPageUi } from "./target.ts"
 import { knownTitle } from "./titles.ts"
 import { keyboardInset } from "./viewport.ts"
-
-const ASSET = (id: string) => (name: string) =>
-  `/api/threads/${encodeURIComponent(id)}/assets/${name}`
 
 export function Page(props: { id: string }) {
   const opened = props.id
@@ -418,7 +416,7 @@ export function Page(props: { id: string }) {
               <RemovedLine
                 thread={props.id}
                 marks={removedAfter(after)}
-                assetUrl={ASSET(props.id)}
+                assetUrl={assetUrl(props.id)}
                 onUnread={(ids) => changes.markUnread(...ids)}
               />
             </Show>
@@ -457,7 +455,7 @@ export function Page(props: { id: string }) {
                 <BlockFrame
                   thread={props.id}
                   block={block}
-                  assetUrl={ASSET(props.id)}
+                  assetUrl={assetUrl(props.id)}
                   actions={actions}
                   drafts={drafts}
                   ui={ui}

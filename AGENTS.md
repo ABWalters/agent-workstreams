@@ -54,8 +54,8 @@ The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudfla
 - New features in an area that has moved (Home, Snooze and Archive, the Activity rows, nudges, the
   bottom bar and next-thread rules, the live connection, notices, starting a thread) put their logic in the core,
   with a scenario test against it; the view only renders and calls commands. Views never call
-  `fetch` or name an `/api/` path (`scripts/lint-core.ts`). The web page, its reply composer and dictation have
-  not moved yet (the app's native page is in the core); do not widen the script's list of exceptions.
+  `fetch` or name an `/api/` path (`scripts/lint-core.ts`). The web's reply composer and dictation have not
+  moved yet; do not widen the script's list of exceptions.
 
 ## Work
 
