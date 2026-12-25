@@ -5,7 +5,7 @@ import { useRef, useState, useSyncExternalStore } from "react"
 import { Keyboard, Pressable, StyleSheet, View } from "react-native"
 import { composerExpanded } from "../logic/composer-layout.ts"
 import { choosePicture } from "../native/pictures.ts"
-import { useStore } from "../ui/hub.tsx"
+import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, Icon, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
 import { Actions } from "./Actions.tsx"
@@ -139,6 +139,8 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
 }
 
 function Tool(props: { icon: SFSymbol; label: string; disabled?: boolean; onPress: () => void }) {
+  // A hosted hub takes neither pictures nor recordings yet.
+  if (useHub().hosted) return null
   return (
     <Pressable
       accessibilityRole="button"

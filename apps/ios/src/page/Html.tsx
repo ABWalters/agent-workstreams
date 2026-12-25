@@ -4,6 +4,7 @@
 import { useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { WebView } from "react-native-webview"
+import { useHubSource } from "../ui/HubImage.tsx"
 import { T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { type } from "./text.ts"
@@ -20,11 +21,13 @@ true`
 
 export function Html({ uri, height, alt }: { uri?: string; height?: string; alt?: string }) {
   const [shown, setShown] = useState(Number(height) || 420)
+  const source = useHubSource(uri ?? "")
   if (!uri) return <T style={[type.small, type.muted]}>Live preview: {alt ?? "not shown"}</T>
+  if (!source) return <View style={[styles.box, { height: shown }]} />
   return (
     <View style={[styles.box, { height: shown }]}>
       <WebView
-        source={{ uri }}
+        source={source}
         accessibilityLabel={alt ?? "Live preview"}
         injectedJavaScriptBeforeContentLoaded={RELAY}
         onMessage={(e) => {

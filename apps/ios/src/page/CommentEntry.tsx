@@ -2,7 +2,8 @@
 import { anchorLabel, type BlockView, type Comment } from "@threadwrangler/contract"
 import { type CommentDraft, clock } from "@threadwrangler/core"
 import { useState } from "react"
-import { Image, Pressable, StyleSheet, View } from "react-native"
+import { Pressable, StyleSheet, View } from "react-native"
+import { HubImage } from "../ui/HubImage.tsx"
 import { useHub } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
@@ -37,7 +38,7 @@ function Words(props: {
       {props.images?.length ? (
         <View style={styles.pictures}>
           {props.images.map((name) => (
-            <Image key={name} source={{ uri: asset(name) }} style={styles.picture} />
+            <HubImage key={name} uri={asset(name)} style={styles.picture} />
           ))}
         </View>
       ) : null}

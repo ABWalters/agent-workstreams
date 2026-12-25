@@ -13,18 +13,24 @@ import { type ReactNode, useCallback, useEffect, useState } from "react"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { KeyboardProvider } from "react-native-keyboard-controller"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
+import type { SavedHub } from "../logic/hubs.ts"
 import { pushPath } from "../logic/links.ts"
+import { sessionFor } from "../native/auth.ts"
 import { unregister } from "../native/push.ts"
 import { forgetHub, loadHub, saveHub } from "../native/storage.ts"
 import { HubProvider, useHub, useStore } from "../ui/hub.tsx"
 import { Problem } from "../ui/Problem.tsx"
 import { Setup } from "../ui/Setup.tsx"
+import { SignIn } from "../ui/SignIn.tsx"
 import { styles } from "../ui/styles.ts"
 
 const SHEET = { presentation: "formSheet", sheetGrabberVisible: true } as const
 
 export default function Layout() {
-  const [hub, setHub] = useState<string | null | undefined>(undefined)
+  const [hub, setHub] = useState<SavedHub | null | undefined>(undefined)
+  // Whether a hosted hub has tokens here; undefined until the keychain has said.
+  const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined)
+  const session = hub?.hosted ? sessionFor(hub.origin) : null
   const [fonts, fontError] = useFonts({
     HankenGrotesk_400Regular,
     HankenGrotesk_400Regular_Italic,
@@ -38,25 +44,37 @@ export default function Layout() {
     loadHub().then(setHub, () => setHub(null))
   }, [])
 
+  useEffect(() => {
+    setSignedIn(undefined)
+    if (!session) return
+    session.signedIn().then(setSignedIn, () => setSignedIn(false))
+    return session.onEnded(() => setSignedIn(false))
+  }, [session])
+
   const change = useCallback(async () => {
-    if (hub) await unregister(hub)
+    if (hub && !hub.hosted) await unregister(hub.origin)
     await forgetHub()
     setHub(null)
   }, [hub])
 
-  const connect = async (origin: string) => {
-    await saveHub(origin)
-    setHub(origin)
+  const signOut = useCallback(async () => {
+    await session?.signOut()
+  }, [session])
+
+  const connect = async (next: SavedHub) => {
+    await saveHub(next)
+    setHub(next)
   }
 
   if (hub === undefined || (!fonts && !fontError)) return null
+  if (session && signedIn === undefined) return null
   return (
     <GestureHandlerRootView style={styles.screen}>
       <KeyboardProvider>
         <SafeAreaProvider>
           <StatusBar style="dark" />
-          {hub ? (
-            <HubProvider origin={hub} change={change}>
+          {hub && (!session || signedIn) ? (
+            <HubProvider origin={hub.origin} session={session} change={change} signOut={signOut}>
               <Gate>
                 <Pushes />
                 <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: "Back" }}>
@@ -71,7 +89,11 @@ export default function Layout() {
             </HubProvider>
           ) : (
             <SafeAreaView style={styles.screen}>
-              <Setup onDone={connect} />
+              {hub ? (
+                <SignIn origin={hub.origin} onDone={() => setSignedIn(true)} onChange={change} />
+              ) : (
+                <Setup onDone={connect} />
+              )}
             </SafeAreaView>
           )}
         </SafeAreaProvider>

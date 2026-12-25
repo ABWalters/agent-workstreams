@@ -39,7 +39,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const off = status === "offline"
   const save = hub.settings.save
 
-  useEffect(() => hub.settings.connect(), [hub])
+  useEffect(() => (hub.hosted ? undefined : hub.settings.connect()), [hub])
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), TICK_MS)
     return () => clearInterval(timer)
@@ -64,7 +64,27 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const title = typeof screen === "object" ? "Quiet hours" : TITLES[screen]
   const back = () => (screen === "main" ? onClose() : setScreen("main"))
 
+  const where = (
+    <Section title="Hub">
+      <Row
+        label={hub.origin.replace(/^https:\/\//, "")}
+        note={off || home.offline ? "Not connected" : "Connected"}
+      />
+      <Row label="Change hub" onPress={() => void hub.change()} />
+      {hub.hosted && <Row label="Sign out" onPress={() => void hub.signOut()} />}
+    </Section>
+  )
+
   const main = () => (
+    <>
+      {!hub.hosted && shared()}
+      {where}
+      <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
+    </>
+  )
+
+  // What only a local hub has.
+  const shared = () => (
     <>
       <Headline
         state={state}
@@ -136,14 +156,6 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
           onChange={hub.setNativePage}
         />
       </Section>
-      <Section title="Hub">
-        <Row
-          label={hub.origin.replace(/^https:\/\//, "")}
-          note={off || home.offline ? "Not connected" : "Connected"}
-        />
-        <Row label="Change hub address" onPress={() => void hub.change()} />
-      </Section>
-      <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
     </>
   )
 

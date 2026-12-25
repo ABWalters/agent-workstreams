@@ -47,7 +47,7 @@ export function WorkRow(props: { block: BlockView; title: string; children: Reac
 export function WorkHead(props: { count: number; stopped: Stopped | null; titles: string[] }) {
   const { count, stopped } = props
   const { page, snapshot } = usePage()
-  const { start } = useHub()
+  const { start, hosted } = useHub()
   const view = snapshot.view
   if (!stopped) {
     return (
@@ -72,7 +72,7 @@ export function WorkHead(props: { count: number; stopped: Stopped | null; titles
           nudge={view.nudges.at(-1) ?? null}
           onDone={() => void page.refresh()}
         />
-      ) : view ? (
+      ) : view && !hosted ? (
         <Button
           quiet
           label="Hand to a session"

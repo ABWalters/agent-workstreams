@@ -60,11 +60,15 @@ onSubmit("verify", async (form) => {
     !!siteKey,
   )
 
-export function consentPage(query: URLSearchParams): Response {
+export function consentPage(query: URLSearchParams, appClient: string): Response {
   const client = escapeHtml(query.get("client_id") ?? "unknown")
+  const asks =
+    query.get("client_id") === appClient
+      ? "The Threadwrangler app wants to sign in as you: read your threads and answer for you."
+      : `<code>${client}</code> wants to read your answers and create threads.`
   return page(
     "Allow access",
-    `<p><code>${client}</code> wants to read your answers and create threads.</p>
+    `<p>${asks}</p>
 <form id="consent"><button value="yes">Allow</button> <button value="no">Refuse</button></form>`,
     `onSubmit("consent", async (_form, button) => {
   const data = await post("/api/auth/oauth2/consent", { accept: button.value === "yes", ...oauth })
