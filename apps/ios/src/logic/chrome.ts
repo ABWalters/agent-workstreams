@@ -8,7 +8,7 @@ import { toUrl } from "./links.ts"
 // The web's own chrome, hidden from the first paint, so none of it shows while the page loads.
 const HIDDEN = [
   ".top-bar,.activity-dot,.activity-scrim,.activity-card",
-  ".shelf-title-more,.dock-box [data-bar]",
+  ".dock-box [data-bar]",
   ".web-chrome",
 ].join(",")
 

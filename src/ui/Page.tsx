@@ -1,6 +1,5 @@
 import type { BatchItem, BlockView, SentSend } from "@threadwrangler/contract"
 import {
-  displayStatus,
   isFileId,
   newBatchId,
   pendingSends,
@@ -19,6 +18,7 @@ import {
   keepRows,
   nextPending,
   nextThread,
+  pageHead,
   pendingCount,
   readsFor,
   STALE_RECHECK_MS,
@@ -69,12 +69,11 @@ import { jumpToBlock } from "./components/jump.ts"
 import { NeedsYouSliver } from "./components/NeedsYouSliver.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
 import { PageBar } from "./components/PageBar.tsx"
-import { ShelfButton, ShelfNote } from "./components/PageShelf.tsx"
+import { ShelfButton } from "./components/PageShelf.tsx"
 import { RemovedLine } from "./components/RemovedLine.tsx"
 import { SentCard, SentReceipt } from "./components/SentCard.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
 import { clock } from "./components/Updates.tsx"
-import { Icon, Status, stateLabel } from "./components/ui.tsx"
 import { WorkHead } from "./components/WorkInProgress.tsx"
 import { Dock } from "./Dock.tsx"
 import { InDesk } from "./desk/context.ts"
@@ -491,22 +490,7 @@ export function Page(props: { id: string }) {
         }
       >
         {(v) => {
-          const display = () => {
-            const phase = pendingPhase()
-            const sent = !finished() && (phase === "hold" || phase === "waiting")
-            const turn = v().turn
-            const mine = sent && !sends().some((s) => s.unsent)
-            return displayStatus(
-              v().thread.state,
-              mine && turn.turn === "you"
-                ? { turn: "agent", since: sends().at(-1)?.at ?? null }
-                : turn,
-            )
-          }
-          const sinceTime = () => {
-            const since = display().since
-            return since ? clock(since) : undefined
-          }
+          const head = () => pageHead(v(), sends())
           const finished = () => v().thread.state === "finished"
           const receipt = () => sends().find((s) => s.ackedAt)
           const foldWhen = () => {
@@ -578,32 +562,17 @@ export function Page(props: { id: string }) {
           return (
             <>
               <PageBar
-                session={v().session}
+                head={head()}
                 around={around()}
-                menu={<ShelfButton thread={v().thread} reread={() => void refetch()} />}
-              >
-                <Show when={!finished()}>
-                  <span class="shrink-0">
-                    <Status display={display()} time={sinceTime()} compact />
-                  </span>
-                </Show>
-                <Show when={!finished() && changes.newPage()}>
-                  <span class="hidden h-6 shrink-0 items-center rounded-pill bg-agent px-2.5 text-caption font-semibold text-agent-foreground sm:inline-flex">
-                    New page
-                  </span>
-                </Show>
-              </PageBar>
+                menu={
+                  <ShelfButton thread={v().thread} head={head()} reread={() => void refetch()} />
+                }
+              />
               <div class="page-single pb-6" classList={{ "opening-in": opening.state().shown }}>
                 <div class="page-column min-w-0">
                   <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
                     {v().thread.title}
                   </h1>
-                  <ShelfNote thread={v().thread} reread={() => void refetch()} />
-                  <Show when={v().thread.summary && !finished()}>
-                    <p class="mt-2.5 font-serif text-lede text-muted-foreground">
-                      {v().thread.summary}
-                    </p>
-                  </Show>
                   <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
                     <div class="mt-3 flex flex-wrap items-center gap-2.5">
                       <Show when={!v().stopped && v().stale}>
@@ -624,11 +593,8 @@ export function Page(props: { id: string }) {
                       </Show>
                     </div>
                   </Show>
-                  <Show when={!finished() && v().archives.at(-1)}>
-                    {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
-                  </Show>
                   <FilesContext.Provider value={files}>
-                    <div class="mt-8 flex flex-col gap-8">
+                    <div class="mt-4 flex flex-col gap-8">
                       <Show when={!finished() && pendingPhase()}>
                         {(p) => (
                           <SentCard
@@ -677,20 +643,12 @@ export function Page(props: { id: string }) {
                               <FoldBody open={open()}>
                                 <div class="flex flex-col gap-8">
                                   <For each={run().blocks}>{(block) => frame(block)}</For>
-                                  <Show when={finished() && v().archives.at(-1)}>
-                                    {(archive) => (
-                                      <EarlierVersion id={props.id} archive={archive()} />
-                                    )}
-                                  </Show>
                                 </div>
                               </FoldBody>
                             </div>
                           </Show>
                         )}
                       </Index>
-                      <Show when={finished() && segments().length === 0 && v().archives.at(-1)}>
-                        {(archive) => <EarlierVersion id={props.id} archive={archive()} />}
-                      </Show>
                     </div>
                     <Show when={otherFiles().length > 0}>
                       <section class="mt-8">
@@ -831,17 +789,5 @@ export function Page(props: { id: string }) {
         }}
       </Show>
     </>
-  )
-}
-
-// The link to the page's last archived version. On a finished page it sits inside the fold.
-function EarlierVersion(props: { id: string; archive: { id: string; blocks: number } }) {
-  return (
-    <a
-      href={pageHref(props.id, `archive=${props.archive.id}`)}
-      class="mt-1 inline-flex min-h-11 items-center gap-1 text-caption text-muted-foreground no-underline hover:text-foreground"
-    >
-      Earlier version ({props.archive.blocks} blocks) ›
-    </a>
   )
 }

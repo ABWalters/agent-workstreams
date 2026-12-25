@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-25 | [Status and session in the title bar](2026-12-25-page-bar/README.md) | A, two quiet lines in the bar; the rest in ⋯. |
 | 2026-12-25 | [Signing in to a hub](2026-12-25-sign-in/README.md) | Code then passkey; the code screens are built first. |
 | 2026-12-24 | [Files on a workstream](2026-12-24-attached-files/README.md) | D, a file row in the page and a full-screen reader. |
 | 2026-12-24 | [Commenting](2026-12-24-comment-popover/README.md) | B, popover; in the app the box is a native card above the keyboard. |

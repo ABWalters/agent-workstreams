@@ -88,7 +88,7 @@ button.shelf-more:not(.gutter) {
   }
 }
 
-.shelf-title-more {
+.page-more {
   display: grid;
   width: 40px;
   height: 40px;
@@ -98,7 +98,7 @@ button.shelf-more:not(.gutter) {
   border-radius: var(--radius-pill);
   cursor: pointer;
 }
-.shelf-title-more:hover,
+.page-more:hover,
 .shelf-more:hover,
 .shelf-pill:hover {
   background: var(--muted);
@@ -112,6 +112,8 @@ button.shelf-scrim:not(.gutter) {
 }
 .shelf-pop {
   position: absolute;
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
   top: calc(100% + 8px);
   right: 0;
   z-index: 2;

@@ -14,8 +14,6 @@ export type Mark = ChangeEntry & { badge: "shown" | "leaving" | "gone" }
 export type ChangesSnapshot = {
   marks: Record<string, Mark>
   unread: Mark[]
-  // A page never opened before gets one "New page" badge and no block marks.
-  newPage: boolean
 }
 
 export function createChanges(post: (request: ReadRequest) => Promise<boolean>) {
@@ -24,7 +22,6 @@ export function createChanges(post: (request: ReadRequest) => Promise<boolean>) 
   // Marked unread by hand: not read again until it has left the screen once.
   const held = new Set<string>()
   const timers = new Set<ReturnType<typeof setTimeout>>()
-  let newPage = false
   let away = 0
 
   const derive = (): ChangesSnapshot => {
@@ -41,7 +38,7 @@ export function createChanges(post: (request: ReadRequest) => Promise<boolean>) 
       if (!theirs && mine.read && mine.kind !== "removed") continue
       marks[id] = mine
     }
-    return { marks, unread: Object.values(marks).filter((m) => !m.read), newPage }
+    return { marks, unread: Object.values(marks).filter((m) => !m.read) }
   }
   const store = createStore<ChangesSnapshot>(derive())
   const update = () => store.set(derive())
@@ -124,8 +121,6 @@ export function createChanges(post: (request: ReadRequest) => Promise<boolean>) 
     // Records a first visit. `quiet` reads everything, for a finished page, which shows no marks.
     open(changes: PageChanges, quiet: boolean) {
       if (!changes.opened) {
-        if (!quiet) newPage = true
-        update()
         void post({ action: "open" })
       } else if (quiet && changes.entries.some((e) => !e.read)) {
         void post({ action: "all" })
@@ -138,7 +133,6 @@ export function createChanges(post: (request: ReadRequest) => Promise<boolean>) 
     shown() {
       if (!away || Date.now() - away < AWAY_MS) return
       visit.clear()
-      newPage = false
       update()
     },
     dispose: clear,

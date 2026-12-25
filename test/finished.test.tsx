@@ -125,7 +125,9 @@ describe("a finished page", () => {
     const { host, dispose } = await open("finished")
     const text = host.textContent ?? ""
     expect(host.querySelectorAll("[data-finished-card]").length).toBe(1)
-    expect(text.match(/Finished/g)?.length).toBe(1)
+    // The bar says it too; on the page itself only the card does.
+    expect(text.match(/Finished/g)?.length).toBe(2)
+    expect(host.querySelector(".page-column")?.textContent?.match(/Finished/g)?.length).toBe(1)
     expect(text).toContain("Plan table rebuilt")
     expect(text).toContain("took 2 h 14 min")
     for (const gone of ["updated", "Mark all seen", "You sent", "the agent replied", "Waiting"]) {
@@ -145,9 +147,12 @@ describe("a finished page", () => {
       b.textContent?.startsWith("Show the page · 2 blocks"),
     ) as unknown as HTMLButtonElement
     expect(show).toBeDefined()
-    // The earlier-version link lives inside the fold, not under the title.
-    expect(fold.textContent).toContain("Earlier version (3 blocks)")
-    expect(host.textContent?.match(/Earlier version/g)?.length).toBe(1)
+    // The earlier version is in the ⋯ menu, not on the page.
+    expect(host.textContent).not.toContain("Earlier version")
+    ;(host.querySelector('[aria-label="More"]') as unknown as HTMLButtonElement).click()
+    await tick()
+    const earlier = host.ownerDocument.querySelector('[data-fact="earlier"]')
+    expect(earlier?.textContent).toContain("3 blocks")
     show.click()
     await tick()
     expect(fold.classList.contains("open")).toBe(true)

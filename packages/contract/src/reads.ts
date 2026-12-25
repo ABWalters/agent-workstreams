@@ -19,7 +19,7 @@ export type ChangeEntry = {
   after?: string | null
 }
 
-// `opened` is false for a page never opened: it gets one "New page" badge and no block marks.
+// `opened` is false for a page never opened: it gets no block marks.
 export type PageChanges = { opened: boolean; entries: ChangeEntry[] }
 
 // Home's counts of unread changes. A removed block counts as updated.

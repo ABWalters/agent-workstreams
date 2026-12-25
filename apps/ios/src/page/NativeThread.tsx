@@ -1,6 +1,13 @@
 // A thread's page drawn by the app, over the core's page controller, with the same composer,
 // Send and Undo as under the web page.
-import { assetsUrl, createPage, dropNoticeText, nextThread } from "@threadwrangler/core"
+import {
+  assetsUrl,
+  createPage,
+  dropNoticeText,
+  nextThread,
+  type PageHead,
+  pageHead,
+} from "@threadwrangler/core"
 import * as Linking from "expo-linking"
 import { useFocusEffect } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
@@ -29,6 +36,9 @@ import { PageBody } from "./PageBody.tsx"
 import { Reader } from "./Reader.tsx"
 import { useReading } from "./use-reading.ts"
 
+// What the bar above the page shows, and how its menu opens the earlier version.
+export type Head = PageHead & { openEarlier: () => void }
+
 type Props = {
   id: string
   title?: string
@@ -36,9 +46,10 @@ type Props = {
   onPage: (id: string) => void
   // Given where the app has a bar to hide while a file is read.
   onReading?: (reading: boolean) => void
+  onHead?: (head: Head | null) => void
 }
 
-export function NativeThread({ id, title, onHome, onPage, onReading }: Props) {
+export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: Props) {
   const hub = useHub()
   const reply = hub.reply(id)
   const page = useMemo(
@@ -168,6 +179,14 @@ export function NativeThread({ id, title, onHome, onPage, onReading }: Props) {
   // An earlier version of the page, read in place of it.
   const [archive, setArchive] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(false)
+  const head = snapshot.view && pageHead(snapshot.view, snapshot.sends)
+  const said = JSON.stringify(head)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when what it says changes
+  useEffect(() => {
+    const earlier = head?.earlier?.id
+    onHead?.(head ? { ...head, openEarlier: () => setArchive(earlier ?? null) } : null)
+  }, [said, onHead])
+  useEffect(() => () => onHead?.(null), [onHead])
   // A link to a heading: once what was closed around it is drawn.
   useEffect(() => {
     const id = jump?.anchor
@@ -247,7 +266,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading }: Props) {
             {archive ? (
               <ArchiveBody id={archive} onBack={() => setArchive(null)} />
             ) : (
-              <PageBody snapshot={snapshot} onPlace={onPlace} onArchive={setArchive} />
+              <PageBody snapshot={snapshot} onPlace={onPlace} />
             )}
           </ScrollView>
           {!archive && !reading && !box && keyboard === 0 && (

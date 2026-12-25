@@ -40,7 +40,6 @@ export function createChanges(
   return {
     marks,
     unread,
-    newPage: () => snapshot().newPage,
     read: core.read,
     markUnread: core.markUnread,
     readAll: core.readAll,

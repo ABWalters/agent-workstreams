@@ -9,6 +9,7 @@ import {
 } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { ActionSheetIOS } from "react-native"
+import type { Head } from "../page/NativeThread.tsx"
 import type { Hub } from "../ui/hub.tsx"
 
 export const shelve = (hub: Hub, id: string, action: ShelfAction, until?: string) =>
@@ -32,15 +33,24 @@ export function chooseSnooze(hub: Hub, id: string, after?: () => void) {
   )
 }
 
-// A page's menu: what can be done with it now.
+// A page's menu: what it is about, its earlier version, and what can be done with it now.
 export function pageMenu(
   hub: Hub,
   thread: Thread,
-  { reload, after }: { reload: () => void; after: () => void },
+  { reload, after, head }: { reload: () => void; after: () => void; head: Head | null },
 ) {
   const choices = shelfChoices(thread)
   const back = (action: "end" | "restore") => () => void shelve(hub, thread.id, action)
+  const earlier: [string, () => void][] = head?.earlier
+    ? [
+        [
+          `Earlier version (${head.earlier.blocks === 1 ? "1 block" : `${head.earlier.blocks} blocks`})`,
+          head.openEarlier,
+        ],
+      ]
+    : []
   const items: [string, () => void][] = [
+    ...earlier,
     ["Reload page", reload],
     [choices.snooze, () => chooseSnooze(hub, thread.id, after)],
   ]
@@ -55,7 +65,14 @@ export function pageMenu(
     ])
   }
   ActionSheetIOS.showActionSheetWithOptions(
-    { options: [...items.map(([label]) => label), "Cancel"], cancelButtonIndex: items.length },
+    {
+      ...(head && {
+        title: head.owner,
+        message: [head.since, head.summary].filter(Boolean).join("\n"),
+      }),
+      options: [...items.map(([label]) => label), "Cancel"],
+      cancelButtonIndex: items.length,
+    },
     (index) => items[index]?.[1](),
   )
 }
