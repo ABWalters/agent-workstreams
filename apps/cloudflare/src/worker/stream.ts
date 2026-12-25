@@ -6,7 +6,8 @@ import type { Hub } from "@threadwrangler/rules"
 const HEARTBEAT_MS = 25_000
 const STREAM_MS = 10 * 60 * 1000
 
-export function changeStream(hub: Hub): Response {
+// `probe` runs with each heartbeat: a quiet stream has no other way to notice lost storage.
+export function changeStream(hub: Hub, probe: () => void): Response {
   const encoder = new TextEncoder()
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
   const writer = writable.getWriter()
@@ -23,7 +24,10 @@ export function changeStream(hub: Hub): Response {
     if (open) writer.write(encoder.encode(text)).catch(stop)
   }
   const off = hub.subscribe((change) => write(`event: change\ndata: ${JSON.stringify(change)}\n\n`))
-  const heartbeat = setInterval(() => write(": ping\n\n"), HEARTBEAT_MS)
+  const heartbeat = setInterval(() => {
+    write(": ping\n\n")
+    probe()
+  }, HEARTBEAT_MS)
   const end = setTimeout(stop, STREAM_MS)
   write(": connected\n\n")
   return new Response(readable, { headers: { "content-type": "text/event-stream" } })

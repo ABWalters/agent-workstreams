@@ -3,6 +3,7 @@
 // checked the caller and picked the account. An alarm ends holds and snoozes that a timer lost to eviction would have.
 import { DurableObject } from "cloudflare:workers"
 import { BatchError, type DeskPort, Hub, HubError } from "@threadwrangler/rules"
+import { endStreamOn } from "../http/limits.ts"
 import { createHubMcp } from "../mcp/server.ts"
 import { copyHub, countRows, readRows } from "../storage/copy-hub.ts"
 import { sendBudget } from "../storage/send-budget.ts"
@@ -50,7 +51,10 @@ export class HubObject extends DurableObject<Env> {
     readAsset: (ref) => this.store.readAsset(ref),
     pageUrl: (id) => `${this.env.PUBLIC_ORIGIN}/thread/${id}`,
     heard: (thread, session) => this.listeners.heard(thread, session),
+    failed: (cause) => this.probeStorage(cause),
   })
+  // Aborted once this object has lost its storage: its streams end, and clients reconnect.
+  private readonly lost = new AbortController()
 
   override async fetch(request: Request): Promise<Response> {
     const principal = request.headers.get(PRINCIPAL_HEADER)
@@ -58,8 +62,13 @@ export class HubObject extends DurableObject<Env> {
     await this.expire()
     const path = new URL(request.url).pathname
     try {
-      if (path === "/mcp") return await this.mcp(request, principal)
-      if (path === "/events") return changeStream(this.hub)
+      if (path === "/mcp") {
+        return endStreamOn(await this.mcp(request, principal), this.lost.signal)
+      }
+      if (path === "/events") {
+        const stream = changeStream(this.hub, () => this.probeStorage())
+        return endStreamOn(stream, this.lost.signal)
+      }
       const transaction = <T>(write: () => T) => this.ctx.storage.transactionSync(write)
       return await serveApi(this.hub, this.store, transaction, request)
     } catch (error) {
@@ -74,6 +83,18 @@ export class HubObject extends DurableObject<Env> {
       return Response.json({ error: "internal error" }, { status: 500 })
     } finally {
       await this.arm()
+    }
+  }
+
+  // After a deploy, Cloudflare refuses storage to the instance it replaced but leaves its streams
+  // open, where they would hear nothing more. Any error asks here; only refused storage counts.
+  private probeStorage(cause?: unknown): void {
+    if (this.lost.signal.aborted) return
+    try {
+      this.ctx.storage.sql.exec("SELECT 1 FROM threads LIMIT 1").toArray()
+    } catch (error) {
+      this.hub.note({ event: "streams_closed", where: "storage_lost" }, cause ?? error)
+      this.lost.abort()
     }
   }
 

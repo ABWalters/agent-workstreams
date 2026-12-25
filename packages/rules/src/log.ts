@@ -21,6 +21,7 @@ export type LogFact = {
     | "unsubscribed"
     | "listener_lost"
     | "events_error"
+    | "streams_closed"
     | "error"
   thread?: string
   batch?: string

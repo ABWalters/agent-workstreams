@@ -14,22 +14,39 @@ export type HubMcpOptions = Pick<McpOptions, "prompts" | "card" | "readAsset"> &
   pageUrl: (thread: string) => string
   // A subscription asked for events, so it is still there.
   heard: (thread: string, session: string) => void
+  // Something a subscription asked of the hub threw.
+  failed: (cause: unknown) => void
   timing?: Timing
 }
 
 export function createHubMcp(hub: Hub, options: HubMcpOptions) {
+  // Reports what throws, and lets it throw.
+  const watched =
+    <A extends unknown[], R>(run: (...args: A) => R) =>
+    (...args: A): R => {
+      const report = (cause: unknown): never => {
+        options.failed(cause)
+        throw cause
+      }
+      try {
+        const result = run(...args)
+        return result instanceof Promise ? (result.catch(report) as R) : result
+      } catch (cause) {
+        return report(cause)
+      }
+    }
   // The hub, noting each time a subscription asks.
   const source = {
-    get: (id: string) => hub.get(id),
-    listen: hub.listen.bind(hub),
-    unlisten: hub.unlisten.bind(hub),
-    listenerIds: hub.listenerIds.bind(hub),
+    get: watched((id: string) => hub.get(id)),
+    listen: watched(hub.listen.bind(hub)),
+    unlisten: watched(hub.unlisten.bind(hub)),
+    listenerIds: watched(hub.listenerIds.bind(hub)),
     subscribe: hub.subscribe.bind(hub),
     note: hub.note.bind(hub),
-    answersAfter: ((thread, session, cursor, opts) => {
+    answersAfter: watched(((thread, session, cursor, opts) => {
       options.heard(thread, session)
       return hub.answersAfter(thread, session, cursor, opts)
-    }) as Hub["answersAfter"],
+    }) as Hub["answersAfter"]),
   }
   const events = createEvents(source, options.timing, (ctx) => ctx.http?.authInfo?.clientId ?? null)
   // No text of a call is kept here: only that a tool failed.
