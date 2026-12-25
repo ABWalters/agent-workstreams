@@ -1,9 +1,10 @@
 // The servers a client talks to, and how a thread is told apart between them.
+import { hostOf, OFFICIAL_NAME } from "./server-names.ts"
 
 export type SavedServer = {
   origin: string
   hosted: boolean
-  // What the user calls it, on cards and in its notifications.
+  // What the user calls it; empty while they have not, and serverLabels names it.
   name: string
   // The id the server gives itself, where it gives one: the same server at another address.
   id?: string
@@ -11,14 +12,12 @@ export type SavedServer = {
   push: boolean
 }
 
-export const NAME_MAX = 40
-
-// The official server goes by name; your own show their address.
-export const addressName = (origin: string, official: string | null) =>
-  origin === official ? "Official server" : origin.replace(/^https:\/\//, "")
+// Older versions saved the address, or "Official server", where the user gave no name.
+const givenName = (origin: string, name: unknown) =>
+  typeof name === "string" && name !== hostOf(origin) && name !== OFFICIAL_NAME ? name : ""
 
 // Reads the saved list, also the one from before servers had names.
-export function parseServers(text: string | null, official: string | null): SavedServer[] {
+export function parseServers(text: string | null): SavedServer[] {
   let value: unknown
   try {
     value = JSON.parse(text ?? "[]")
@@ -32,7 +31,7 @@ export function parseServers(text: string | null, official: string | null): Save
       {
         origin: s.origin,
         hosted: s.hosted,
-        name: typeof s.name === "string" && s.name ? s.name : addressName(s.origin, official),
+        name: givenName(s.origin, s.name),
         ...(typeof s.id === "string" ? { id: s.id } : {}),
         push: s.push !== false,
       },
@@ -45,8 +44,10 @@ export function parseServers(text: string | null, official: string | null): Save
 export function addServer(list: SavedServer[], server: SavedServer): SavedServer[] {
   const same = (s: SavedServer) => s.origin === server.origin || (!!server.id && s.id === server.id)
   const at = list.findIndex(same)
+  // Added again without a name, it keeps the one it had.
+  const added = { ...server, name: server.name || (list[at]?.name ?? "") }
   const rest = list.filter((s) => !same(s))
-  return at < 0 ? [...rest, server] : [...rest.slice(0, at), server, ...rest.slice(at)]
+  return at < 0 ? [...rest, added] : [...rest.slice(0, at), added, ...rest.slice(at)]
 }
 
 export const changeServer = (

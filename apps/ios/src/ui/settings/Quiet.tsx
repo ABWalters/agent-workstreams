@@ -15,15 +15,15 @@ export function Quiet(props: {
   const data = state?.data
   if (!data || state.status === "old") return null
   const several = local.length > 1
-  const names = waiting.map((e) => e.server.name).join(", ")
+  const names = waiting.map((e) => e.label.name).join(", ")
   return (
     <>
       {differing.length > 0 && (
         <Section title="Your servers differ">
-          {differing.map(({ server }) => (
+          {differing.map(({ server, label }) => (
             <Row
               key={server.origin}
-              label={`Use ${server.name}’s quiet hours`}
+              label={`Use ${label.name}’s quiet hours`}
               onPress={() => adopt(server.origin)}
             />
           ))}

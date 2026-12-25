@@ -4,6 +4,7 @@ import { router } from "expo-router"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { markSeen } from "../dashboard/menu.ts"
 import { Button, Dot, T } from "../ui/kit.tsx"
+import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
 import { color, font } from "../ui/theme.ts"
 
@@ -17,7 +18,6 @@ export default function Activity() {
     router.back()
     router.push({ pathname: "/thread/[id]", params: { id, server } })
   }
-  const name = (origin = "") => servers.entry(origin)?.server.name
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -36,11 +36,10 @@ export default function Activity() {
           <View style={styles.grow}>
             <T style={row.unread && styles.unread}>{row.title}</T>
             <T numberOfLines={2}>{row.text}</T>
-            <T style={styles.meta}>
-              {[state.named && name(row.server), clock(row.at), row.changes]
-                .filter(Boolean)
-                .join(" · ")}
-            </T>
+            <View style={styles.from}>
+              {state.named && <ServerBadge server={row.server ?? ""} size="meta" />}
+              <T style={styles.meta}>{[clock(row.at), row.changes].filter(Boolean).join(" · ")}</T>
+            </View>
           </View>
         </Pressable>
       ))}
@@ -56,6 +55,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 16 },
   row: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   grow: { flex: 1, gap: 2 },
+  from: { flexDirection: "row", alignItems: "center", gap: 8 },
   unread: { fontFamily: font.bold },
   meta: { fontSize: 13, color: color.mutedForeground },
 })

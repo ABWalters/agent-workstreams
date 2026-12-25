@@ -1,6 +1,13 @@
 // Adding a server: its address, its sign-in where it asks for one, then what to call it. Also the
 // first screen of an app with none.
-import { addressName, NAME_MAX, type SavedServer } from "@threadwrangler/core"
+import {
+  cleanName,
+  defaultName,
+  hostOf,
+  NAME_MAX,
+  OFFICIAL_NAME,
+  type SavedServer,
+} from "@threadwrangler/core"
 import { useState } from "react"
 import { StyleSheet, Switch, TextInput, View } from "react-native"
 import { OFFICIAL } from "../../native/official.ts"
@@ -19,13 +26,6 @@ type Step =
   | { at: "signIn"; origin: string }
   | { at: "name"; origin: string; hosted: boolean }
 
-// The first part of a host name, as a start: "workshop.example.net" reads "Workshop".
-function suggested(origin: string): string {
-  const host = addressName(origin, OFFICIAL)
-  const first = host.split(/[.:]/)[0] ?? ""
-  return /^[a-z][a-z0-9-]*$/i.test(first) ? first.charAt(0).toUpperCase() + first.slice(1) : host
-}
-
 export function AddServer({ onDone }: { onDone?: () => void }) {
   const { add, entries } = useServers()
   const official = OFFICIAL && !entries.some((e) => e.server.origin === OFFICIAL) ? OFFICIAL : null
@@ -35,8 +35,7 @@ export function AddServer({ onDone }: { onDone?: () => void }) {
     await add(server)
     onDone?.()
   }
-  const officially = () =>
-    void save({ origin: OFFICIAL ?? "", hosted: true, name: "Official server", push: true })
+  const officially = () => void save({ origin: OFFICIAL ?? "", hosted: true, name: "", push: true })
 
   if (step.at === "welcome" && official) {
     return (
@@ -90,7 +89,9 @@ function SignIn(props: { origin: string; onSignedIn: () => void; onOther: () => 
       }
     >
       <Title then="Sign in on its own page.">Found your server.</Title>
-      <Found name={addressName(props.origin, OFFICIAL)}>The app never sees your code.</Found>
+      <Found name={props.origin === OFFICIAL ? OFFICIAL_NAME : hostOf(props.origin)}>
+        The app never sees your code.
+      </Found>
       {error && <T style={styles.said}>{error}</T>}
     </Screen>
   )
@@ -103,7 +104,7 @@ function Name(props: {
   onOther: () => void
 }) {
   const { origin, hosted } = props
-  const [name, setName] = useState(() => suggested(origin))
+  const [name, setName] = useState(() => defaultName(origin))
   const [push, setPush] = useState(true)
   const [busy, setBusy] = useState(false)
   const add = async () => {
@@ -112,7 +113,8 @@ function Name(props: {
     await props.onAdd({
       origin,
       hosted,
-      name: name.trim() || suggested(origin),
+      // Left as it was offered, it stays the address's own name.
+      name: cleanName(name) === defaultName(origin) ? "" : cleanName(name),
       ...(id ? { id } : {}),
       push,
     })
@@ -140,7 +142,7 @@ function Name(props: {
       </View>
       {!hosted && (
         <>
-          <Found name={addressName(origin, OFFICIAL)}>
+          <Found name={hostOf(origin)}>
             It has no sign-in. Anyone who can reach this address can read your threads and answer
             for you. Keep it on a private network.
           </Found>

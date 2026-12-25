@@ -8,6 +8,7 @@ import { useDictation } from "../composer/useDictation.ts"
 import { choosePicture } from "../native/pictures.ts"
 import { useHub, useStore } from "./hub.tsx"
 import { Button, Icon, T } from "./kit.tsx"
+import { ServerBadge } from "./ServerBadge.tsx"
 import { color, font } from "./theme.ts"
 
 export function StartForm({ onPick, server }: { onPick: () => void; server?: string }) {
@@ -53,11 +54,14 @@ export function StartForm({ onPick, server }: { onPick: () => void; server?: str
             {chosen?.title ?? `${ended ? `${ended.title} has ended. ` : ""}Choose a session`}
           </T>
           {chosen && (
-            <T style={styles.meta}>
-              {[server, chosen.project || "no folder", state.fromDefault && "last used"]
-                .filter(Boolean)
-                .join(" · ")}
-            </T>
+            <View style={styles.from}>
+              {server && <ServerBadge server={server} size="meta" full />}
+              <T style={[styles.meta, styles.rest]} numberOfLines={1}>
+                {[chosen.project || "no folder", state.fromDefault && "last used"]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </T>
+            </View>
           )}
         </View>
         <T style={styles.bold}>Change</T>
@@ -140,6 +144,8 @@ const styles = StyleSheet.create({
     borderColor: color.borderStrong,
   },
   grow: { flex: 1 },
+  from: { flexDirection: "row", alignItems: "center", gap: 8 },
+  rest: { flexShrink: 0 },
   failed: { flexDirection: "row", gap: 16, alignItems: "center" },
   bold: { fontFamily: font.bold },
   muted: { color: color.mutedForeground },

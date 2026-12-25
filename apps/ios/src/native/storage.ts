@@ -4,18 +4,17 @@ import { parseServers, type SavedServer, type StoragePort } from "@threadwrangle
 import * as SecureStore from "expo-secure-store"
 import Storage from "expo-sqlite/kv-store"
 import { parseHubAddress } from "../logic/links.ts"
-import { OFFICIAL } from "./official.ts"
 
 const LIST = "hubs"
 // Where an app with one server kept the address of the open one.
 const OPEN = "hub-address"
 
 export async function loadServers(): Promise<SavedServer[]> {
-  const list = parseServers(await SecureStore.getItemAsync(LIST), OFFICIAL)
+  const list = parseServers(await SecureStore.getItemAsync(LIST))
   const open = parseHubAddress((await SecureStore.getItemAsync(OPEN)) ?? "")
   if (!open || list.some((s) => s.origin === open)) return list
   // An address saved before the list existed could only have been a local server.
-  return [...list, ...parseServers(JSON.stringify([{ origin: open, hosted: false }]), OFFICIAL)]
+  return [...list, ...parseServers(JSON.stringify([{ origin: open, hosted: false }]))]
 }
 
 export async function saveServers(list: SavedServer[]): Promise<void> {

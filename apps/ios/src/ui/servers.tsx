@@ -10,7 +10,9 @@ import {
   createStore,
   removeServer,
   type SavedServer,
+  type ServerLabel,
   type ServersHome,
+  serverLabels,
   threadKey,
 } from "@threadwrangler/core"
 import {
@@ -24,6 +26,7 @@ import {
 } from "react"
 import { AppState } from "react-native"
 import { sessionFor } from "../native/auth.ts"
+import { OFFICIAL } from "../native/official.ts"
 import { forgotten, serverId } from "../native/push.ts"
 import { deviceStorage, forgetServer, saveServers } from "../native/storage.ts"
 import { createHub, type Hub, HubContext, Live, useStore } from "./hub.tsx"
@@ -70,6 +73,8 @@ function createApp() {
 
 export type Entry = {
   server: SavedServer
+  // What it is called and its sign: what every view shows.
+  label: ServerLabel
   hub: Hub
   // A local server always is; a hosted one while it takes this device's sign-in.
   signedIn: boolean
@@ -143,21 +148,21 @@ export function ServersProvider(props: {
     [],
   )
 
-  const entries: Entry[] = useMemo(
-    () =>
-      list.map((server) => ({
-        server,
-        hub: app.hub(server),
-        signedIn: !server.hosted || signed.has(server.origin),
-      })),
-    [app, list, signed],
-  )
+  const entries: Entry[] = useMemo(() => {
+    const labels = serverLabels(list, OFFICIAL)
+    return list.map((server) => ({
+      server,
+      label: labels.get(server.origin) as ServerLabel,
+      hub: app.hub(server),
+      signedIn: !server.hosted || signed.has(server.origin),
+    }))
+  }, [app, list, signed])
 
   useEffect(() => {
     app.home.setSources(
       entries.map((e) => ({
         origin: e.server.origin,
-        name: e.server.name,
+        name: e.label.name,
         signedIn: e.signedIn,
         home: e.hub.home,
       })),
@@ -245,7 +250,12 @@ export function ServersProvider(props: {
     <Context.Provider value={value}>
       {entries.map((e) =>
         e.signedIn ? (
-          <Live key={e.server.origin} hub={e.hub} server={e.server} quiet={app.quiet} />
+          <Live
+            key={e.server.origin}
+            hub={e.hub}
+            server={{ ...e.server, name: e.label.name }}
+            quiet={app.quiet}
+          />
         ) : null,
       )}
       {entries.length === 0 ? props.empty : props.children}

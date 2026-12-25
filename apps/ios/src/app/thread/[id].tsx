@@ -13,7 +13,7 @@ import { useLeave } from "../../dashboard/useLeave.ts"
 import { useWide } from "../../dashboard/useWide.ts"
 import type { Head } from "../../page/NativeThread.tsx"
 import { useHub, useStore } from "../../ui/hub.tsx"
-import { PageHeading, serverName } from "../../ui/PageHeading.tsx"
+import { headingServer, PageHeading } from "../../ui/PageHeading.tsx"
 import { HubScope, useServers, useServersHome } from "../../ui/servers.tsx"
 import { ThreadPage } from "../../ui/ThreadPage.tsx"
 import { color } from "../../ui/theme.ts"
@@ -49,7 +49,7 @@ function useServerOf(id: string, server?: string, from?: string): string | null 
     ActionSheetIOS.showActionSheetWithOptions(
       {
         title: "Which server?",
-        options: [...having.map((e) => e.server.name), "Cancel"],
+        options: [...having.map((e) => e.label.name), "Cancel"],
         cancelButtonIndex: having.length,
       },
       (index) => {
@@ -123,7 +123,7 @@ function Page({ id }: { id: string }) {
           <PageHeading
             head={head}
             width={width - insets.left - insets.right - BAR_REST}
-            {...serverName(servers, server)}
+            {...headingServer(servers, server)}
           />
         </Stack.Title>
       )}

@@ -43,7 +43,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const shared = useSharedQuiet()
   const { local } = shared
   const { device, set } = useDevice(
-    local.map((e) => e.server),
+    local.map((e) => ({ ...e.server, name: e.label.name })),
     (text) => servers.notices.notify({ text }),
   )
   useEffect(() => {
@@ -62,7 +62,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const title = open
     ? at?.sub
       ? TITLES[at.sub]
-      : open.server.name
+      : open.label.name
     : window
       ? "Quiet hours"
       : screen === "pause"
@@ -154,7 +154,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
     <View style={styles.screen}>
       <View style={styles.bar}>
         <IconButton icon="chevron.left" label="Back" onPress={back} />
-        <T accessibilityRole="header" style={styles.title}>
+        <T accessibilityRole="header" style={styles.title} numberOfLines={1}>
           {title}
         </T>
         <View style={styles.spacer} />
