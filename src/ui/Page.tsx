@@ -337,7 +337,7 @@ export function Page(props: { id: string }) {
   }
   // Sends every undelivered send again. Their items stay on the page.
   const retry = async () => {
-    if (unsent()) return page.retry()
+    if (controller.snapshot().sends.some((s) => s.unsent)) return page.retry()
     setRetrying(true)
     await page.retry()
     setRetrying(false)
