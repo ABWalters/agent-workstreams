@@ -17,7 +17,7 @@ The agent writes blocks. You never need their syntax.
 | Action for you   | A task only you can do                                                              | Mark it done                                              |
 | Message          | An email or chat message the agent wants to send in your name                       | Approve, edit, reject with a note, or skip                |
 | Proposed steps   | A plan, one line per step, with owner and time                                      | Leave a step out                                          |
-| Decision         | A settled question, who settled it and why                                          | Follow its link, comment                                  |
+| Decision         | A settled question, who settled it and why; leaves at the agent's next page change  | Follow its link, comment                                  |
 | Work in progress | What the agent is doing now and for how long                                        | Nudge it if it may have stopped                           |
 | Note and status  | A short note or a state label                                                       | Comment                                                   |
 | Requirements     | How something behaves: rules, scenarios, Given/When/Then                            | Open a scenario, comment on any line                      |

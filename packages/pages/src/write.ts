@@ -2,7 +2,7 @@
 // leave behind, and how a block's record changes. The hub stores the result.
 import { type BlockRef, isBlockId } from "@threadwrangler/contract"
 import { type Described, describeBlock } from "./mdx.ts"
-import { settledDecisions } from "./settled.ts"
+import { type CutDecision, cutDecisions } from "./settled.ts"
 
 export const MAX_BLOCK_BYTES = 64 * 1024
 
@@ -14,14 +14,15 @@ export type CheckedBlock = {
   source: string
   // Null when nothing is left to keep.
   described: Described | null
-  // Decisions cut out because they are done, each as its own MDX.
-  settled: string[]
+  // Decisions cut out: the done ones, and the ones the page has already shown.
+  settled: CutDecision[]
 }
 
 export function checkBlock(
   block: string,
   mdx: string,
-  opts: { internal?: boolean } = {},
+  // `gone`: keys of Decisions that may not come back (settled.ts).
+  opts: { internal?: boolean; gone?: (key: string) => boolean } = {},
 ): CheckedBlock {
   if (!isBlockId(block)) {
     throw new WriteRefused(`block id "${block}" must be lowercase letters, digits or dashes`)
@@ -32,7 +33,7 @@ export function checkBlock(
   // The whole block is checked against the write limits first, so a settled Decision is too.
   describeBlock(block, mdx, { ...opts, limits: true })
   // Settled Decisions are cut out first; the live part is what the page keeps.
-  const { live, settled } = settledDecisions(block, mdx)
+  const { live, cut: settled } = cutDecisions(block, mdx, (d) => d.done || !!opts.gone?.(d.key))
   if (live.trim() === "") return { source: "", described: null, settled }
   return { source: live, described: describeBlock(block, live, opts), settled }
 }

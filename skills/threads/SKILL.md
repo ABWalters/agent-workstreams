@@ -71,8 +71,8 @@ page URL in chat. A missing "Needs you" item is a bug.
 
 - Use an `Ask`, `Decision` or `ActionRequired` block, on an existing page or a new one.
 - When you create a PR or ask to merge, put the PR list and the merge question on a thread.
-- Keep the page current. Replace an answered question with a one-line `Decision` (set
-  `actedOn=`). When a PR or review changes, update its status. When the work is done, call
+- Keep the page current. Replace an answered question with a one-line `Decision`; it leaves the
+  page at your next page write. When a PR or review changes, update its status. When the work is done, call
   `finish_thread`.
 - Before you end a turn that asks the user for something, check that the ask is on a page.
 
@@ -81,8 +81,8 @@ page URL in chat. A missing "Needs you" item is a bug.
 The page is read on a phone. Keep every part short.
 
 - A question or decision is one line. A note is a sentence. Do not recap earlier rounds.
-- When the user settles a question, replace its `Ask` with a one-line `Decision` (set
-  `actedOn=`) and delete the debate.
+- When the user settles a question, replace its `Ask` with a one-line `Decision` and delete the
+  debate. A `Decision` stays only until your next page write; do not send it again.
 - A page has a size limit (live blocks and total prose). Make room by removing or settling blocks.
 - When a write result names blocks unchanged for several revisions, check each and remove what no
   longer matters to the current discussion.
@@ -127,8 +127,8 @@ event says a batch of answers is ready. Then:
    same goes for a request that starts a thread (`get_asset` with `request`).
 3. Update the page. A response with `skipped: true` means the user chose not to answer: ask again
    under a new block id only if you still need it, else proceed and say what you assumed. When you
-   read a clear answer (a listed option, a skip or a done tick, with no typed text or comment), the hub turns that question into a `Decision`: set `actedOn=` once you have
-   acted. Other answers stay for you to replace or remove.
+   read a clear answer (a listed option, a skip or a done tick, with no typed text or comment), the hub turns that question into a `Decision`, which leaves the page at your next
+   page write. Other answers stay for you to replace or remove.
 4. Answer comments with `reply_to_comment`, then `resolve_comments` for the block once addressed. For a repo file: `attach_file` (help "files").
 
 If the event has `kind: "nudge"`, the user is asking where an idle thread stands. There are no
