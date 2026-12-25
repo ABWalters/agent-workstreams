@@ -64,16 +64,6 @@ export function getThread(id: string): Promise<View> {
   })
 }
 
-// Resolves or reopens one comment. Nothing is sent to the agent.
-export async function resolveComment(thread: string, comment: string, resolved: boolean) {
-  const at = `/api/threads/${encodeURIComponent(thread)}/comments/${encodeURIComponent(comment)}`
-  await json(at, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ resolved }),
-  })
-}
-
 export const postBatch = transport.postBatch
 export const undoBatch = transport.undoBatch
 export const retryBatch = transport.retryBatch

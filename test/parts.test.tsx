@@ -1,7 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
 import type { BlockView, Comment, TreeNode } from "@threadwrangler/contract"
 import { anchorLabel, validAnchor } from "@threadwrangler/contract"
-import { partsOf } from "@threadwrangler/core"
+import { createPageComments, type Place, partsOf } from "@threadwrangler/core"
+import { createSignal } from "solid-js"
 import { installDom } from "../testing/dom.ts"
 
 // Comment targets: each piece of a long block takes its own comment.
@@ -103,7 +104,15 @@ function mount(comments: Comment[] = []) {
     comments,
     changed: null,
   } as unknown as BlockView
-  const ui = createPageUi()
+  const [open, setOpen] = createSignal<Place | null>(null)
+  const page = createPageComments({
+    drafts,
+    blocks: () => [block],
+    finished: () => false,
+    box() {},
+    changed: () => setOpen(page.open()),
+  })
+  const ui = createPageUi({ comments: page, resolve: async () => {} }, open)
   dispose = render(
     () => (
       <BlockFrame

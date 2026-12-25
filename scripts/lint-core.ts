@@ -6,7 +6,7 @@ import { join, relative } from "node:path"
 const root = join(import.meta.dir, "..")
 
 // Views of areas that have not moved into the core yet. Only ever remove lines.
-const NOT_MOVED = ["src/ui/Archive.tsx", "src/ui/Page.tsx", "src/ui/components/DiffBlock.tsx"]
+const NOT_MOVED = ["src/ui/Archive.tsx", "src/ui/components/DiffBlock.tsx"]
 const HUB_CALL = /\bfetch\s*\(|\/api\//
 
 const ALLOWED: Record<string, string[]> = {
