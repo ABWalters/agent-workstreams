@@ -29,6 +29,7 @@ import { Alert, Details, FootnoteRef, Footnotes, Link } from "../components/Pros
 import { Requirements } from "../components/Requirements.tsx"
 import { type FoldSlots, SectionShell } from "../components/Section.tsx"
 import { Steps } from "../components/Steps.tsx"
+import { Timeline } from "../components/Timeline.tsx"
 import { authoredDisplay, Icon, Status } from "../components/ui.tsx"
 import { WorkRow } from "../components/WorkInProgress.tsx"
 import { FileLink, FileRows, FileText, useFiles } from "../files/FileRows.tsx"
@@ -269,6 +270,13 @@ function Plain(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.
           block={props.ctx.block.id}
           parts={props.ctx.parts}
           folds={props.ctx.folds}
+          words={(node) => <Children node={node} ctx={props.ctx} />}
+        />
+      </Match>
+      <Match when={props.node.type === "timeline"}>
+        <Timeline
+          node={props.node}
+          parts={props.ctx.parts}
           words={(node) => <Children node={node} ctx={props.ctx} />}
         />
       </Match>

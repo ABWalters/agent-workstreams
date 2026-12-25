@@ -21,6 +21,7 @@ The agent writes blocks. You never need their syntax.
 | Work in progress | What the agent is doing now and for how long                  | Nudge it if it may have stopped                           |
 | Note and status  | A short note or a state label                                 | Comment                                                   |
 | Requirements     | How something behaves: rules, scenarios, Given/When/Then      | Open a scenario, comment on any line                      |
+| Timeline         | What happened when, one run or two side by side               | Comment on an event or how it ends                        |
 | Code and diff    | Highlighted code; diffs by file                               | Fold, copy, comment on a line                             |
 | Diagram          | Mermaid or SVG drawings                                       | Comment                                                   |
 | Picture          | A screenshot or image                                         | View it full size, comment                                |

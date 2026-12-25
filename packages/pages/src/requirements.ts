@@ -2,16 +2,7 @@
 // nodes the viewers set as type. The text of each line stays Markdown-like: *stars* make a word
 // bold and `backticks` make code.
 import type { TreeNode } from "@threadwrangler/contract"
-
-export class RequirementsError extends Error {
-  // `line` counts from the first line of the source (1-based).
-  constructor(
-    readonly line: number,
-    message: string,
-  ) {
-    super(message)
-  }
-}
+import { FenceError, inline } from "./marks.ts"
 
 const KEYWORD = /^(Rule|Scenario|Given|When|Then|And|But)(?::|\s|$)\s*(.*)$/
 // Gherkin that this block leaves out, with what to write instead.
@@ -24,28 +15,16 @@ const UNSUPPORTED: [RegExp, string][] = [
   [/^("""|```)/, "no doc strings; say it in the step"],
   [/^@/, "no tags"],
 ]
-const MARKS = /(\*\*[^*]+\*\*|\*[^*\s](?:[^*]*[^*\s])?\*|`[^`]+`)/
-
-function inline(text: string): TreeNode[] {
-  return text.split(MARKS).flatMap((part, i): TreeNode[] => {
-    if (!part) return []
-    if (i % 2 === 0) return [{ type: "text", value: part }]
-    if (part.startsWith("`")) return [{ type: "inlineCode", value: part.slice(1, -1) }]
-    const stars = part.startsWith("**") ? 2 : 1
-    return [{ type: "strong", children: [{ type: "text", value: part.slice(stars, -stars) }] }]
-  })
-}
-
 type Scenario = { node: TreeNode; line: number; kws: string[] }
 type Rule = { node: TreeNode; line: number; note: string[]; scenarios: Scenario[] }
 
 function close(rule: Rule) {
   if (!rule.scenarios.length) {
-    throw new RequirementsError(rule.line, "a Rule needs at least one Scenario:")
+    throw new FenceError(rule.line, "a Rule needs at least one Scenario:")
   }
   for (const s of rule.scenarios) {
     if (!s.kws.includes("Then")) {
-      throw new RequirementsError(s.line, "a Scenario needs a Then step: what happens")
+      throw new FenceError(s.line, "a Scenario needs a Then step: what happens")
     }
   }
   const [title, ...rest] = rule.node.children as TreeNode[]
@@ -61,7 +40,7 @@ export function parseRequirements(source: string): TreeNode {
     const line = raw.trim()
     const no = i + 1
     const fail: (message: string) => never = (message) => {
-      throw new RequirementsError(no, message)
+      throw new FenceError(no, message)
     }
     if (!line || line.startsWith("#")) continue
     for (const [pattern, message] of UNSUPPORTED) if (pattern.test(line)) fail(message)
@@ -99,7 +78,7 @@ export function parseRequirements(source: string): TreeNode {
       scenario.node.children?.push({ type: "reqStep", kw, children: inline(text) })
     }
   }
-  if (!rule) throw new RequirementsError(1, "a gherkin fence needs at least one Rule:")
+  if (!rule) throw new FenceError(1, "a gherkin fence needs at least one Rule:")
   close(rule)
   return root
 }

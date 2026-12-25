@@ -47,6 +47,7 @@ Keep the page current: replace an answered question with a one-line \`Decision\`
 
 - GitHub-flavoured Markdown: headings, lists, task lists, tables, links, footnotes, alerts, \`<details>\`, code and diagrams. Call help with topic "markdown" for the syntax and the writing rules.
 - Fenced \`gherkin\`: how a product behaves, as rules and scenarios; see the "requirements" topic.
+- Fenced \`timeline\`: what happened when, one run or two compared; see the "timeline" topic.
 - \`Notification\`: a short note inside the block.
 - \`Status state="active"\` (or \`waiting\`, \`blocked\`, \`finished\`): a state label.
 - \`WorkInProgress\`: what you are doing now; see the "work" topic.
@@ -110,6 +111,37 @@ Rule: A customer can cancel an order until packing starts
     When she confirms the cancellation
     Then the order is *not cancelled*
     But she can send it back after delivery
+\`\`\``,
+      },
+    ],
+  },
+  {
+    name: "timeline",
+    title: "Timelines: when things happened",
+    body: `A fenced \`timeline\` block in a Markdown block draws timed events down a line. Use it when the time decides: an incident, a race between two people, a delay. Longer waits get more room. Use two columns to compare two runs of the same events. For owners and dates of a plan use \`Steps\`; for flow without times use \`mermaid\`.
+
+- One event per line, starting with its time (\`9:40\`), in order. A much earlier time counts as after midnight.
+- \`*stars*\` around the first words fill that event's dot and make them bold. \`-> how it ends\` closes a run with its outcome.
+- Two columns: a first line \`| First | Second\`, then \`time | first | second\` (leave one empty), or \`time -- what\` for an event both share.
+- A picture is its own fence, before the rule or text it explains, never inside a \`gherkin\` fence.`,
+    examples: [
+      {
+        title: "Two runs that part",
+        mdx: `\`\`\`timeline
+        | She confirms in time | She confirms too late
+9:38    | Opens her order | Opens her order
+9:40    | *Confirms* -> Cancelled. £24 goes back to her |
+9:42 -- Packing starts
+9:45    | | *Confirms* -> Not cancelled
+\`\`\``,
+      },
+      {
+        title: "One run with a long wait",
+        mdx: `\`\`\`timeline
+2:10 Greenhouse drops below 2 °C
+2:12 The sensor reports it
+2:41 *The alert leaves the queue*
+2:43 Sam's phone rings
 \`\`\``,
       },
     ],

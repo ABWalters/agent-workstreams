@@ -17,6 +17,9 @@ const CONTAINERS = new Set([
   "requirements",
   "reqRule",
   "reqScenario",
+  "timeline",
+  "tlRow",
+  "tlCell",
 ])
 // Above this many comparisons a pair of runs is shown as replaced, not compared word by word.
 const MAX_CELLS = 4_000_000

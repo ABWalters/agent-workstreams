@@ -20,6 +20,7 @@ import { Alert, Details, List } from "./Prose.tsx"
 import { Requirements } from "./Requirements.tsx"
 import { SectionView } from "./Section.tsx"
 import { Table } from "./Table.tsx"
+import { Timeline } from "./Timeline.tsx"
 import { type } from "./text.ts"
 
 // Draws the components that belong to the block itself (its Ask); the rest is Markdown.
@@ -146,6 +147,8 @@ function Node({ node, draw }: { node: TreeNode; draw: Draw }): ReactNode {
       return draw(node) ?? <Component node={node} draw={draw} />
     case "requirements":
       return <Requirements node={node} />
+    case "timeline":
+      return <Timeline node={node} />
     case "codeBlock":
       return <CodeBlock node={n} />
     case "code":

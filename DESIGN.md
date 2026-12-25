@@ -222,11 +222,19 @@ progress ([board](docs/design/2026-12-25-requirements/README.md)).
 - Each rule, note, scenario and step is a piece that takes comments. Pictures and context are
   ordinary blocks and Markdown around it, never drawn inside it.
 
+## Timeline
+
+A ` ```timeline ` fence ([board](docs/design/2026-12-25-pictures/README.md)): text and lines,
+no card. A ring for each event, a filled dot for the one that matters, a serif outcome with a tick
+where a run ends. A longer wait leaves more room; in one column, a wait that takes most of the time
+is named on a dotted line. An event two columns share is a dashed rule across both. Each event and
+outcome takes comments.
+
 ## Commenting (GitHub's placement and flow)
 
 The target is a **piece** of a block: a heading, paragraph, list item, table, code fence, diff,
 quote, callout, collapsible section, diagram, picture, card, or a requirement's rule, scenario or
-step. A block of one piece is its own target.
+step, or a timeline's event or outcome. A block of one piece is its own target.
 
 1. Hover a piece: a "+" appears in the left gutter beside it (the innermost piece only).
 2. Click the "+" or select text: a popover opens under the piece with the comment box (selection

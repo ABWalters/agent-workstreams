@@ -24,6 +24,8 @@ const PART_WORDS = {
   rule: "rule",
   scenario: "scenario",
   step: "step",
+  event: "event",
+  outcome: "outcome",
 } as const
 export type PartKind = keyof typeof PART_WORDS
 const PART = new RegExp(

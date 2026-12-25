@@ -58,6 +58,15 @@ export type PageNode =
   // A component or an allowed HTML tag, by `name`.
   | (Parent<"mdxJsxFlowElement"> & { name: string; attributes: Attribute[] })
   | (Parent<"mdxJsxTextElement"> & { name: string; attributes: Attribute[] })
+  // A ```timeline fence: the column names (none, or two), then a row for each time.
+  | Parent<"timeline">
+  | Parent<"tlTrack">
+  | Parent<"tlRow">
+  | Parent<"tlTime">
+  | Parent<"tlAll">
+  | (Parent<"tlCell"> & { track: number })
+  | Parent<"tlWhat">
+  | Parent<"tlResult">
   // Added by a client's diff of two versions (core's tree-diff), never stored.
   | Parent<"ins">
   | Parent<"del">
@@ -87,6 +96,14 @@ const TYPES: Record<NodeType, true> = {
   reqScenario: true,
   reqScenarioTitle: true,
   reqStep: true,
+  timeline: true,
+  tlTrack: true,
+  tlRow: true,
+  tlTime: true,
+  tlAll: true,
+  tlCell: true,
+  tlWhat: true,
+  tlResult: true,
   code: true,
   text: true,
   inlineCode: true,

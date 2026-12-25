@@ -20,6 +20,16 @@ export type BlockPart = {
 
 const LEAD_MAX = 200
 
+// Nodes that only hold pieces.
+const CONTAINERS = new Set([
+  "requirements",
+  "reqRule",
+  "reqScenario",
+  "timeline",
+  "tlRow",
+  "tlCell",
+])
+
 const KINDS: Record<string, PartKind> = {
   heading: "heading",
   paragraph: "paragraph",
@@ -35,6 +45,9 @@ const KINDS: Record<string, PartKind> = {
   reqNote: "paragraph",
   reqScenarioTitle: "scenario",
   reqStep: "step",
+  tlWhat: "event",
+  tlAll: "event",
+  tlResult: "outcome",
 }
 
 const textOf = (node: TreeNode): string => {
@@ -74,6 +87,8 @@ export function partsOf(tree: TreeNode): Map<TreeNode, BlockPart> {
   // Requirements name their own pieces: a scenario is under its rule, a step under its scenario.
   let rule = ""
   let scenario = ""
+  // And a timeline's events are under their time.
+  let time = ""
 
   const add = (node: TreeNode, kind: PartKind) => {
     const n = (counts[kind] ?? 0) + 1
@@ -88,17 +103,28 @@ export function partsOf(tree: TreeNode): Map<TreeNode, BlockPart> {
             ? scenario
             : node.type === "reqNote"
               ? rule
-              : heading
+              : kind === "event" || kind === "outcome"
+                ? time
+                : heading
     if (kind === "rule") rule = lead
     if (kind === "scenario") scenario = lead
-    parts.set(node, { anchor: partAnchor(kind, n, under), kind, lead })
+    const timed = node.type === "tlWhat" || node.type === "tlAll"
+    parts.set(node, {
+      anchor: partAnchor(kind, n, under),
+      kind,
+      lead: timed ? `${time} ${lead}` : lead,
+    })
     if (kind === "heading") heading = lead
   }
 
   const walk = (node: TreeNode) => {
     if (node.type === "root") return each(node)
     if (node.type === "list") return each(node)
-    if (["requirements", "reqRule", "reqScenario"].includes(node.type)) return each(node)
+    if (CONTAINERS.has(node.type)) {
+      const at = node.type === "tlRow" && node.children?.find((c) => c.type === "tlTime")
+      if (at) time = clean(textOf(at))
+      return each(node)
+    }
     if (node.type === "mdxJsxFlowElement") {
       if (node.name === "details") {
         add(node, "section")

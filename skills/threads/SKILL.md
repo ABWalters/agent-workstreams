@@ -53,7 +53,7 @@ decision they cannot understand in ten seconds is one they cannot make.
   block above it, and the long detail in a `<details>`.
 - **Write GitHub-flavoured Markdown.** Tables for comparisons, task lists for checklists,
   `> [!NOTE]` / `[!TIP]` / `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]` for callouts, a
-  `mermaid` for a flow or state, `svg` for a drawing, `gherkin` for how a product behaves.
+  `mermaid` for a flow or state, `svg` for a drawing, `gherkin` for behaviour, `timeline` for times.
 - **Link every reference** with `[text](url)`. Never write "see X", a file name or a PR
   number with no link. Syntax and rules: `help` topic `markdown`.
 
