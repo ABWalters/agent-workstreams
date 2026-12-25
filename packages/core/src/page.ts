@@ -10,7 +10,7 @@ import {
   type SentSend,
 } from "@threadwrangler/contract"
 import { createAnswerUploads } from "./answer-uploads.ts"
-import { attentionItems, undeliveredBlocks } from "./attention.ts"
+import { type AttentionItem, attentionItems, undeliveredBlocks } from "./attention.ts"
 import { type ChangesSnapshot, createChanges } from "./changes.ts"
 import { commentKey, type Place } from "./comments.ts"
 import { countsOf } from "./draft-batch.ts"
@@ -41,6 +41,8 @@ export type PageSnapshot = {
   // The page's blocks, with what is on its way counted as answered.
   blocks: BlockView[]
   sends: SentSend[]
+  // What needs you here, in page order. Nothing on a finished page.
+  attention: AttentionItem[]
   // What is drafted here. The same object while only the reply's words change.
   drafts: Stored
   // What the hub refused of the last send: by block, and what names no block.
@@ -119,6 +121,13 @@ export function createPage(options: {
     return file ? [...blocks, file] : blocks
   }
 
+  const needs = (blocks: BlockView[]): AttentionItem[] => {
+    if (!view || view.thread.state === "finished") return []
+    const undelivered = undeliveredBlocks(view.undelivered, view.events)
+    return attentionItems({ blocks, drafts: drafts.getSnapshot(), undelivered })
+  }
+  const attention = () => store.getSnapshot().attention
+
   const derive = (): PageSnapshot => {
     const sends = withOutgoing(view?.sends ?? [], reply.sender.getSnapshot())
     const blocks = withAnswered(view?.blocks ?? [], sends)
@@ -133,6 +142,7 @@ export function createPage(options: {
       view,
       blocks,
       sends,
+      attention: needs(blocks),
       drafts: drafts.getSnapshot(),
       problems: rejected ? problems : NO_PROBLEMS,
       jump,
@@ -146,12 +156,6 @@ export function createPage(options: {
   }
   const store = createStore<PageSnapshot>(derive())
 
-  const attention = () => {
-    const { blocks, drafts: held } = store.getSnapshot()
-    if (!view || view.thread.state === "finished") return []
-    const undelivered = undeliveredBlocks(view.undelivered, view.events)
-    return attentionItems({ blocks, drafts: held, undelivered })
-  }
   const asked = () =>
     attention().filter((i) => i.kind === "question" || i.kind === "action" || i.kind === "message")
 

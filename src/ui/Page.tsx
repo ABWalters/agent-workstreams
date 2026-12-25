@@ -8,7 +8,6 @@ import {
   sentPhase,
 } from "@threadwrangler/contract"
 import {
-  attentionItems,
   commentPlace,
   composerModel,
   createQueuePlace,
@@ -21,10 +20,7 @@ import {
   pendingCount,
   readsFor,
   shortcutFor,
-  undeliveredBlocks,
   unmentioned,
-  withAnswered,
-  withOutgoing,
   workTitle,
 } from "@threadwrangler/core"
 // One thread page. Everything you do here is a draft until the composer's one Send, which posts
@@ -113,15 +109,28 @@ export function Page(props: { id: string }) {
   const opened = props.id
   onMount(() => enterPage(opened))
   onCleanup(() => leavePage(opened))
+  // A native shell that draws the composer says so; the page's own bar then steps aside.
+  const [shell, setShell] = createSignal(can("drafts"))
+  // It may draw the comment box too.
+  const [shellBox, setShellBox] = createSignal(can("comments"))
+  onNative(() => {
+    setShell(can("drafts"))
+    setShellBox(can("comments"))
+  })
   const drafts = draftsFor(props.id)
   // Home's list, for the next thread that needs you (refetched when anything changes).
   const [home, { refetch: refetchHome }] = createResource(getHome)
   const readHome = coalesce(() => void refetchHome())
   // The core's controller reads the page and keeps it current; a change that moves Home, or a
   // dropped connection, reads Home again.
-  const controller = createWebPage(props.id, drafts, (change) => {
-    if (change === "resync" || readsFor(change, props.id).home) readHome()
-  })
+  const controller = createWebPage(
+    props.id,
+    drafts,
+    (change) => {
+      if (change === "resync" || readsFor(change, props.id).home) readHome()
+    },
+    shell,
+  )
   const { page, opening } = controller
   const view = createMemo(() => (controller.snapshot().view ?? undefined) as View | undefined)
   const refetch = () => page.refresh()
@@ -143,14 +152,6 @@ export function Page(props: { id: string }) {
   const [open, setOpen] = createSignal(false)
   let composerBox: HTMLElement | undefined
   const inDesk = useContext(InDesk)
-  // A native shell that draws the composer says so; the page's own bar then steps aside.
-  const [shell, setShell] = createSignal(can("drafts"))
-  // It may draw the comment box too.
-  const [shellBox, setShellBox] = createSignal(can("comments"))
-  onNative(() => {
-    setShell(can("drafts"))
-    setShellBox(can("comments"))
-  })
   // What the hub refused of the shell's last send.
   const [refused, setRefused] = createSignal<Rejected | null>(null)
   // Commenting: the discussion open in the popover; a finger taps a block to start.
@@ -191,11 +192,6 @@ export function Page(props: { id: string }) {
       return after === id
     })
   }
-  // What is on its way, from this page's sender or the shell's.
-  const [fromShell, setFromShell] = createSignal<{ outgoing: SentSend[]; gone: string[] }>({
-    outgoing: [],
-    gone: [],
-  })
   let sentFrom = 0
   let sent: (() => void) | undefined
   const sender = createPageSender(
@@ -209,19 +205,11 @@ export function Page(props: { id: string }) {
     },
   )
   if (inDesk) sent = sendAndNext(props.id, () => void sender.send())
-  const sends = () => withOutgoing(view()?.sends ?? [], shell() ? fromShell() : sender.state())
-  // The blocks with what is on its way counted as answered.
-  const settled = createMemo(() => withAnswered(view()?.blocks ?? [], sends()))
-  // What needs you here, in page order: the edge navigator (C18) reads this list.
-  const attention = createMemo(() => {
-    const v = view()
-    if (!v || v.thread.state === "finished") return []
-    return attentionItems({
-      blocks: settled(),
-      drafts: drafts.state(),
-      undelivered: undeliveredBlocks(v.undelivered, v.events),
-    })
-  })
+  // What is on its way, the blocks with that counted as answered, and what needs you here in page
+  // order (the edge navigator, C18): all the controller's.
+  const sends = createMemo(() => controller.snapshot().sends)
+  const settled = createMemo(() => controller.snapshot().blocks)
+  const attention = createMemo(() => controller.snapshot().attention)
   const dropped = () => dropNotice(props.id)
   // Blocks are split into runs: those that need you stay out of the fold, the rest fold.
   const needsYou = (block: BlockView) =>
@@ -643,7 +631,10 @@ export function Page(props: { id: string }) {
                             onComments={showPending}
                             onSent={(c) => {
                               if (c.outgoing) {
-                                setFromShell({ outgoing: c.outgoing, gone: c.gone ?? [] })
+                                controller.setFromShell({
+                                  outgoing: c.outgoing,
+                                  gone: c.gone ?? [],
+                                })
                               }
                               setOpen(false)
                               void refetch()
