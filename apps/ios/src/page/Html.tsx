@@ -21,7 +21,7 @@ true`
 
 export function Html({ uri, height, alt }: { uri?: string; height?: string; alt?: string }) {
   const [shown, setShown] = useState(Number(height) || 420)
-  const source = useHubSource(uri ?? "")
+  const source = useHubSource(uri ?? "", { pin: true })
   if (!uri) return <T style={[type.small, type.muted]}>Live preview: {alt ?? "not shown"}</T>
   if (!source) return <View style={[styles.box, { height: shown }]} />
   return (
