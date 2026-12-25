@@ -13,10 +13,13 @@ import { type Accessor, createEffect, createSignal, on, onCleanup } from "solid-
 import { getThread } from "./api.ts"
 import type { Drafts } from "./drafts.ts"
 import { nextFrame, ports } from "./platform.ts"
-import { senderFor } from "./sends.ts"
+import { pageSender } from "./sends.ts"
 import { useStore } from "./useStore.ts"
 
-type Outgoing = Pick<SenderState, "outgoing" | "gone">
+// What a native shell that owns the composer says of its sends.
+type Shell = Pick<SenderState, "outgoing" | "gone"> & {
+  rejected: ReturnType<PageComposer["sender"]["getSnapshot"]>["rejected"]
+}
 
 export function createWebPage(
   thread: string,
@@ -24,9 +27,14 @@ export function createWebPage(
   onLive: (change: Change | "resync") => void,
   // A native shell that draws the composer also sends; it says what is on its way.
   shell: Accessor<boolean>,
+  onSent: () => void,
 ) {
-  const sender = senderFor(drafts)
-  const [fromShell, setFromShell] = createSignal<Outgoing>({ outgoing: [], gone: [] })
+  const sender = pageSender(drafts, () => page.getSnapshot().view?.thread.title ?? "", onSent)
+  const [fromShell, setFromShell] = createSignal<Shell>({
+    outgoing: [],
+    gone: [],
+    rejected: null,
+  })
   let changed = () => {}
   const composer: PageComposer = {
     drafts,
@@ -41,8 +49,15 @@ export function createWebPage(
     attachPage() {},
     detachPage() {},
     receive() {},
+    send: sender.send,
     undo: sender.undo,
-    redeliver: sender.flush,
+    // Posts what the hub has not had, else asks it to deliver again what it could not.
+    async redeliver() {
+      // Judged on the merged list: a send the hub did store is retried there, whatever was lost.
+      const { sends } = page.getSnapshot()
+      if (sends.some((s) => s.unsent)) return sender.flush()
+      await sender.redeliver(sends.filter((s) => s.state === "undelivered").map((s) => s.id))
+    },
   }
   const page = createPage({
     thread,
@@ -63,5 +78,10 @@ export function createWebPage(
   // Time passing makes a quiet thread stale with no write to say so: read again now and then.
   const tick = setInterval(() => void page.refresh(), STALE_RECHECK_MS)
   onCleanup(() => clearInterval(tick))
-  return { page, snapshot, opening, setFromShell }
+  return {
+    page,
+    snapshot,
+    opening,
+    fromShell: (change: Partial<Shell>) => setFromShell((held) => ({ ...held, ...change })),
+  }
 }

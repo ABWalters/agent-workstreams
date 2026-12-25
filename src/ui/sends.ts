@@ -7,10 +7,9 @@ import {
   pagePart,
   replyPart,
   type Sender,
-  type SenderState,
   unsentLine,
 } from "@threadwrangler/core"
-import { createSignal, onCleanup } from "solid-js"
+import { createSignal } from "solid-js"
 import { uploadsBlocked } from "./attachments.ts"
 import { goTo, movesInPlace, pageHref } from "./desk/route.ts"
 import { type Drafts, draftsFor } from "./drafts.ts"
@@ -52,20 +51,19 @@ export function senderFor(drafts: Drafts): Sender {
   return sender
 }
 
-export function createPageSender(drafts: Drafts, title: () => string, onSent: () => void) {
+// The open page hears of its thread's sends; the sender outlives it. Returns the post that records
+// the title the snackbar shows once the user has left the page.
+export function pageSender(drafts: Drafts, title: () => string, onSent: () => void) {
   const sender = senderFor(drafts)
+  const named = () => titles.set(drafts.thread, title())
   listeners.set(drafts.thread, () => {
-    titles.set(drafts.thread, title())
+    named()
     onSent()
   })
-  const [state, setState] = createSignal<SenderState>(sender.getSnapshot())
-  // The sender outlives the page: beside the list, pages come and go in one document.
-  onCleanup(sender.subscribe(() => setState(() => sender.getSnapshot())))
   return {
     ...sender,
-    state,
     send() {
-      titles.set(drafts.thread, title())
+      named()
       return sender.send()
     },
   }
