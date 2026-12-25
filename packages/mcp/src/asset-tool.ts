@@ -5,9 +5,12 @@ import type { Hub } from "@threadwrangler/rules"
 import { HubError } from "@threadwrangler/rules"
 import { z } from "zod"
 import { textResult } from "./card.ts"
+import { toolText } from "./guidance.ts"
 
 // The session-lease hook from server.ts: a call that names a thread renews the caller's lease.
 type Lease = (ctx: { mcpReq: { _meta?: Record<string, unknown> } }, thread: string) => void
+
+const param = (tool: "put_asset" | "get_asset", name: string) => toolText(tool).param(name)
 
 export function registerAssetTool(
   server: McpServer,
@@ -19,12 +22,11 @@ export function registerAssetTool(
   server.registerTool(
     "put_asset",
     {
-      description:
-        'Upload one picture (png, jpg, gif, webp or svg, up to 5 MB) to a thread as base64. It is checked like a file=: the bytes must be the type the name gives, and an SVG is made canonical. Returns the asset name; show it with <Image asset="…" alt="…" />. Use it when you cannot give the server a file path. Call help with topic "images".',
+      description: toolText("put_asset").description,
       inputSchema: z.object({
-        thread: z.string().describe("Thread id, for example billing-service."),
-        name: z.string().describe("The file name with its extension, such as shot.png."),
-        base64: z.string().describe("The file's bytes, base64 encoded."),
+        thread: z.string().describe(param("put_asset", "thread")),
+        name: z.string().describe(param("put_asset", "name")),
+        base64: z.string().describe(param("put_asset", "base64")),
       }),
     },
     async ({ thread, name, base64 }, ctx) => {
@@ -44,12 +46,11 @@ export function registerAssetTool(
   server.registerTool(
     "get_asset",
     {
-      description:
-        'Look at a picture the user attached to a response or a "start a thread" request. Pass thread (from get_responses, where each item lists its images) or request (from the wake message), and the asset name. Returns the image itself. Call help with topic "images".',
+      description: toolText("get_asset").description,
       inputSchema: z.object({
-        asset: z.string().describe("The asset name, such as 3fa9c1d20b7e.jpg."),
-        thread: z.string().optional().describe("The thread the response is on."),
-        request: z.string().optional().describe("The request id, for a picture sent with one."),
+        asset: z.string().describe(param("get_asset", "asset")),
+        thread: z.string().optional().describe(param("get_asset", "thread")),
+        request: z.string().optional().describe(param("get_asset", "request")),
       }),
     },
     async ({ asset, thread, request }, ctx) => {

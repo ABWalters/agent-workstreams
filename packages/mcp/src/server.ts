@@ -1,13 +1,14 @@
 // The MCP surface. Each HTTP request gets a fresh McpServer (stateless Streamable HTTP), so every
 // session shares the hub's files rather than a per-connection state. Tools are thin: they call the
 // hub and shape the reply. The owning OpenCode session arrives in request metadata, not an argument.
-// The rules and examples for agents live in help.ts; the tool descriptions point there.
+// The words an agent reads (instructions, descriptions, help) live in packages/guidance; see guidance.ts.
 import { McpServer } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
 import { STATES } from "@threadwrangler/contract"
+import type { ToolName } from "@threadwrangler/guidance"
 import type { Hub } from "@threadwrangler/rules"
-import { agentResponse, HubError, LIMITS } from "@threadwrangler/rules"
+import { agentResponse, HubError } from "@threadwrangler/rules"
 import { z } from "zod"
 import { registerAssetTool } from "./asset-tool.ts"
 import {
@@ -20,13 +21,16 @@ import {
   watchNeeds,
 } from "./card.ts"
 import { registerCleanupTools } from "./cleanup-tools.ts"
-import { findTopic, renderTopic, topicFor, topicNames } from "./help.ts"
+import { INSTRUCTIONS, PANEL_HINT, toolText } from "./guidance.ts"
+import { findTopics, overview, renderTopic, topicFor, topicNames } from "./help.ts"
 import { listenHint } from "./listen.ts"
 import { registerPanelTool } from "./panel-tool.ts"
 import { registerHubPrompts } from "./prompts.ts"
 import { remindOnReplies } from "./remind.ts"
 import type { SkillText } from "./skill-text.ts"
 import { logCalls, type ToolCall } from "./tool-log.ts"
+
+export { INSTRUCTIONS }
 
 export const SESSION_META = "ai.opencode/sessionID"
 
@@ -56,33 +60,14 @@ export type McpOptions = {
 
 export type Lease = (ctx: { mcpReq: { _meta?: Record<string, unknown> } }, thread: string) => void
 
-const Id = z.string().describe("Thread id, for example billing-service.")
-const Block = z.string().describe("Stable block id, for example progress or decision-c1.")
+// Parameter schemas. The descriptions come from each tool's file (see guidance.ts).
+const param = (tool: ToolName, name: string) => toolText(tool).param(name)
+const Id = (tool: ToolName) => z.string().describe(param(tool, "thread"))
+const Block = (tool: ToolName) => z.string().describe(param(tool, "id"))
 const After = z.string().nullable().optional()
+const Peek = (tool: ToolName) => z.boolean().optional().describe(param(tool, "peek"))
 
 const State = z.enum(STATES.filter((s) => s !== "finished") as [string, ...string[]])
-
-// The one line about routing, shared by the server instructions and the tools that read responses.
-const ROUTING =
-  "Answers go to one subscriber: the session working on the thread (it called the server in the last 15 min) if it subscribed, else the owner, else any subscriber. With none they wait on the page."
-
-const PEEK =
-  "With peek: true the call only reads: it does not renew your lease, so it does not take answers from the agent working on the thread. Use it to look at a thread you do not own."
-const Peek = z.boolean().optional().describe("Read without renewing the lease.")
-
-const PANEL_HINT = "Asked to show them beside the chat: open panel_url in the side panel."
-
-export const INSTRUCTIONS = `Threadwrangler: pages the user follows and answers. Never leave a question, decision or request only in chat: put it on a thread.
-
-Start a new thread when a request needs its own title, done, area, plan or decision, or starts with "also". Unsure? Split. Stay on a thread for its own goal.
-
-Answers arrive as an "answers" event: subscribe when you open a thread (help topic "listening"), read with get_responses. Images: get_asset. Nudges: help "nudges".
-
-Write GFM and enough to decide: help "markdown"; length limits: help "limits".
-
-Skills: "threads" (skill://threads/SKILL.md) and "thread-cleanup" (skill://thread-cleanup/SKILL.md); else use the prompts of the same names. Syntax and MDX rules: help.
-
-${ROUTING}`
 
 export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   const pageUrl = options.pageUrl ?? ((id: string) => `/thread/${encodeURIComponent(id)}`)
@@ -139,18 +124,20 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "help",
     {
-      description: `How to use Threadwrangler: the workflow, MDX blocks, asking the user, responses, images and diagrams, each with copyable examples. Call with a topic, or none to list them. Topics: ${topicNames()}.`,
+      description: toolText("help").description,
       inputSchema: z.object({
-        topic: z.string().optional().describe("A topic name from the description."),
+        topics: z.array(z.string()).optional().describe(param("help", "topics")),
       }),
     },
-    async ({ topic }) => {
-      if (!topic) return textResult(`Topics: ${topicNames()}. Call help with one of them.`)
-      const found = findTopic(topic)
-      if (!found) {
-        return { ...textResult(`No topic "${topic}". Topics: ${topicNames()}.`), isError: true }
+    async ({ topics }) => {
+      if (!topics || topics.length === 0) return textResult(overview())
+      const { found, missing } = findTopics(topics)
+      if (missing.length > 0) {
+        const names = missing.map((name) => `"${name}"`).join(", ")
+        const error = `No topic ${names}. Topics: ${topicNames()}.`
+        return { ...textResult(error), isError: true }
       }
-      return textResult(renderTopic(found))
+      return textResult(found.map(renderTopic).join("\n\n---\n\n"))
     },
   )
 
@@ -163,23 +150,12 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "create_thread",
     {
-      description:
-        'Create a thread owned by this session. Use a short title. Returns the page URL to give the user, and how to subscribe to the "answers" event that tells you when the user has answered.',
+      description: toolText("create_thread").description,
       inputSchema: z.object({
-        title: z
-          .string()
-          .describe(`Short human title, one line, at most ${LIMITS.title} characters.`),
-        id: z.string().optional().describe("Optional slug; generated from the title when omitted."),
-        summary: z
-          .string()
-          .optional()
-          .describe(`One line shown on Home, at most ${LIMITS.summary} characters.`),
-        request: z
-          .string()
-          .optional()
-          .describe(
-            'The request id from a "Please start a thread" message. Links the new thread to the user\'s message on Home.',
-          ),
+        title: z.string().describe(param("create_thread", "title")),
+        id: z.string().optional().describe(param("create_thread", "id")),
+        summary: z.string().optional().describe(param("create_thread", "summary")),
+        request: z.string().optional().describe(param("create_thread", "request")),
       }),
     },
     async (args, ctx) => {
@@ -194,8 +170,8 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "get_page",
     {
-      description: `Read a thread's blocks (ids, kinds, MDX) and state, so you can see what is there before editing. ${ROUTING} ${PEEK}`,
-      inputSchema: z.object({ thread: Id, peek: Peek }),
+      description: toolText("get_page").description,
+      inputSchema: z.object({ thread: Id("get_page"), peek: Peek("get_page") }),
     },
     async ({ thread, peek }, ctx) => {
       if (!peek) lease(ctx, thread)
@@ -206,9 +182,13 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "put_block",
     {
-      description:
-        'Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Message (an email or chat message to approve: help topic "messages"), Steps, Decision, Decisions, WorkInProgress, Status, Image, Html, and gherkin (requirements: help topic "requirements"), svg and mermaid fences; no import, export or {expressions}. Call help with topic "blocks" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.',
-      inputSchema: z.object({ thread: Id, id: Block, mdx: z.string(), after: After }),
+      description: toolText("put_block").description,
+      inputSchema: z.object({
+        thread: Id("put_block"),
+        id: Block("put_block"),
+        mdx: z.string(),
+        after: After,
+      }),
       _meta: CARD_UI,
     },
     async ({ thread, id, mdx, after }, ctx) => {
@@ -232,17 +212,18 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "put_blocks",
     {
-      description:
-        'Create or replace several blocks at once, in order, with the same MDX rules as put_block (call help with topic "blocks"). All or nothing: one bad block rejects the whole call. With reset: true, the page is first archived (its blocks and comments move to Earlier version) and then becomes exactly these blocks. Prefer reset when most of the page is stale.',
+      description: toolText("put_blocks").description,
       inputSchema: z.object({
-        thread: Id,
+        thread: Id("put_blocks"),
         blocks: z
-          .array(z.object({ id: Block, mdx: z.string() }))
-          .describe("The blocks, in page order."),
-        reset: z
-          .boolean()
-          .optional()
-          .describe("Archive every current block first, so the page becomes exactly these."),
+          .array(
+            z.object({
+              id: z.string().describe(param("put_blocks", "blocks.id")),
+              mdx: z.string(),
+            }),
+          )
+          .describe(param("put_blocks", "blocks")),
+        reset: z.boolean().optional().describe(param("put_blocks", "reset")),
       }),
       _meta: CARD_UI,
     },
@@ -267,9 +248,8 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "remove_block",
     {
-      description:
-        "Remove one block from a thread's page. It is archived with its comments (Earlier version), not deleted. Remove a block once it no longer applies rather than leaving a 'Done' or 'Superseded' stub.",
-      inputSchema: z.object({ thread: Id, id: Block }),
+      description: toolText("remove_block").description,
+      inputSchema: z.object({ thread: Id("remove_block"), id: Block("remove_block") }),
     },
     async ({ thread, id }, ctx) => {
       lease(ctx, thread)
@@ -281,12 +261,11 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "reply_to_comment",
     {
-      description:
-        "Answer the user inside one comment, where they will read it under the block. `comment` is the id of the comment's first message: the `id` of the comment in get_responses, or its `replyTo` when that is set. Then resolve_comments once it is addressed.",
+      description: toolText("reply_to_comment").description,
       inputSchema: z.object({
-        thread: Id,
-        comment: z.string().describe("The id of the comment's first message."),
-        text: z.string().describe("Plain text, up to 2000 characters."),
+        thread: Id("reply_to_comment"),
+        comment: z.string().describe(param("reply_to_comment", "comment")),
+        text: z.string().describe(param("reply_to_comment", "text")),
       }),
     },
     async ({ thread, comment, text }, ctx) => {
@@ -299,12 +278,11 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "resolve_comments",
     {
-      description:
-        "Resolve the comments you have addressed: on one block, or on the whole page when block is omitted. Call it after you have replaced or removed the block the comment was about.",
+      description: toolText("resolve_comments").description,
       inputSchema: z.object({
-        thread: Id,
-        block: Block.optional().describe("Only this block's comments; omit for the whole page."),
-        file: z.string().optional().describe("Only the comments on this attached file's path."),
+        thread: Id("resolve_comments"),
+        block: z.string().optional().describe(param("resolve_comments", "block")),
+        file: z.string().optional().describe(param("resolve_comments", "file")),
       }),
     },
     async ({ thread, block, file }, ctx) => {
@@ -319,8 +297,12 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "move_block",
     {
-      description: "Move a block to sit after another block, or to the top when after is null.",
-      inputSchema: z.object({ thread: Id, id: Block, after: z.string().nullable() }),
+      description: toolText("move_block").description,
+      inputSchema: z.object({
+        thread: Id("move_block"),
+        id: Block("move_block"),
+        after: z.string().nullable(),
+      }),
     },
     async ({ thread, id, after }, ctx) => {
       lease(ctx, thread)
@@ -332,10 +314,10 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "notify",
     {
-      description: "Append a short progress note to a thread. Shows on the page, not in chat.",
+      description: toolText("notify").description,
       inputSchema: z.object({
-        thread: Id,
-        text: z.string().describe(`One short note, at most ${LIMITS.notification} characters.`),
+        thread: Id("notify"),
+        text: z.string().describe(param("notify", "text")),
       }),
     },
     async ({ thread, text }, ctx) => {
@@ -348,15 +330,11 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "set_state",
     {
-      description:
-        "Set a thread to active, waiting (needs the user), or blocked. Use finish_thread to finish. A send from the user puts the thread with you until you write to it; open questions then show as waiting on them again.",
+      description: toolText("set_state").description,
       inputSchema: z.object({
-        thread: Id,
+        thread: Id("set_state"),
         state: State,
-        summary: z
-          .string()
-          .optional()
-          .describe(`Replace the one-line summary, at most ${LIMITS.summary} characters.`),
+        summary: z.string().optional().describe(param("set_state", "summary")),
       }),
     },
     async ({ thread, state, summary }, ctx) => {
@@ -371,8 +349,8 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "finish_thread",
     {
-      description: "Mark a thread finished. No page content needs writing for it.",
-      inputSchema: z.object({ thread: Id, summary: z.string().optional() }),
+      description: toolText("finish_thread").description,
+      inputSchema: z.object({ thread: Id("finish_thread"), summary: z.string().optional() }),
       _meta: CARD_UI,
     },
     async ({ thread, summary }, ctx) => {
@@ -386,11 +364,11 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
   server.registerTool(
     "get_responses",
     {
-      description: `Read the user's answers, done clicks, message approvals and comments, oldest first. Pass since = the last cursor to get only new ones; call help with topic "responses" for the fields. ${ROUTING} ${PEEK}`,
+      description: toolText("get_responses").description,
       inputSchema: z.object({
-        thread: z.string().optional().describe("Limit to one thread."),
-        since: z.string().optional().describe("Cursor from a previous call."),
-        peek: Peek,
+        thread: z.string().optional().describe(param("get_responses", "thread")),
+        since: z.string().optional().describe(param("get_responses", "since")),
+        peek: Peek("get_responses"),
       }),
     },
     async ({ thread, since, peek }, ctx) => {
@@ -414,7 +392,7 @@ function checked<T>(write: () => T): T {
   } catch (error) {
     if (error instanceof HubError && error.status === 400) {
       const message = error.message
-      throw new Error(`${message}\nSee help with topic "${topicFor(message)}".`)
+      throw new Error(`${message}\nSee help for topic "${topicFor(message)}".`)
     }
     throw error
   }

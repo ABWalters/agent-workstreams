@@ -7,7 +7,14 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!**/node_modules", "!**/dist", "!**/gui-experimental.cjs", "!**/design"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/gui-experimental.cjs",
+      "!**/design",
+      "!packages/guidance/text"
+    ]
   },
   "formatter": {
     "enabled": true,

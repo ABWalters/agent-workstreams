@@ -43,6 +43,7 @@ import {
   type Turn,
 } from "@threadwrangler/contract"
 import { TIDY_DEFAULTS } from "@threadwrangler/core"
+import { guide } from "@threadwrangler/guidance"
 import { askFingerprint, currentFingerprint } from "@threadwrangler/pages/fingerprint"
 import {
   ADVICE,
@@ -1371,12 +1372,12 @@ export class Hub<D extends DeskPort = DeskPort> {
     const holder = this.freshHolder(this.page(thread))
     const routes: { session: string; line: string }[] = []
     if (holder && holder !== owner) {
-      routes.push({ session: holder, line: ROUTE_SUBAGENT })
+      routes.push({ session: holder, line: routeLine("Subagent") })
     }
     if (owner) {
       routes.push({
         session: owner,
-        line: routes.length > 0 ? ROUTE_FALLBACK : ROUTE_MAIN,
+        line: routeLine(routes.length > 0 ? "Fallback" : "Main"),
       })
     }
     let wake: WakeResult = { delivered: false, reason: NO_OWNER }
@@ -2391,10 +2392,8 @@ function shortId(session: string): string {
 }
 
 // Where a batch went, said in the wake prompt so the session knows why it was woken.
-const ROUTE_SUBAGENT = "This batch was routed to the working subagent, which holds this thread."
-const ROUTE_MAIN = "This batch was routed to the main chat: no active subagent."
-const ROUTE_FALLBACK =
-  "This batch was routed to the main chat: the working subagent could not be woken."
+const routeLine = (name: "Subagent" | "Main" | "Fallback") =>
+  guide("hints/wake").item("Routes", name)
 
 // Adds the routing line under the prompt's first line.
 function withRoute(prompt: string, line: string): string {
@@ -2407,13 +2406,21 @@ const unreadFields = (left: number | null) =>
   left === null ? {} : left <= 0 ? { unread: true } : { unreadIn: left }
 
 function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string {
+  const wake = guide("hints/wake")
+  const pictures = items.some((i) => "images" in i && i.images?.length)
+    ? [wake.section("Pictures", { thread: page.id })]
+    : []
   const lines = [
-    `Threadwrangler: ${items.length} ${items.length === 1 ? "response" : "responses"} on "${page.title}" (${page.id}), batch ${batchId}.`,
+    wake.section("Head", {
+      count: items.length,
+      responses: items.length === 1 ? "response" : "responses",
+      title: page.title,
+      thread: page.id,
+      batch: batchId,
+    }),
     ...items.map((item, i) => `${i + 1}. ${item.line}`),
-    ...(items.some((i) => "images" in i && i.images?.length)
-      ? [`Read a picture with get_asset(thread "${page.id}", asset <name>).`]
-      : []),
-    `Read the page with get_page("${page.id}"); earlier replies come from get_responses (batch ${batchId}).`,
+    ...pictures,
+    wake.section("Read", { thread: page.id, batch: batchId }),
   ]
   return lines.join("\n")
 }

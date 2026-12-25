@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server"
 import type { Hub } from "@threadwrangler/rules"
 import { z } from "zod"
 import { textResult } from "./card.ts"
+import { toolText } from "./guidance.ts"
 import { sessionOf } from "./server.ts"
 
 export function registerPanelTool(
@@ -13,8 +14,7 @@ export function registerPanelTool(
   server.registerTool(
     "panel_url",
     {
-      description:
-        "The address of this session's side panel: its threads, answering, and starting a new one, in a narrow page. When the user asks to see them beside the chat, open this address in the host's side panel or built-in browser.",
+      description: toolText("panel_url").description,
       inputSchema: z.object({}),
     },
     async (_args, ctx) => {

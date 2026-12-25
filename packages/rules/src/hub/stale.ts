@@ -7,6 +7,7 @@ import {
   type ThreadState,
   type Turn,
 } from "@threadwrangler/contract"
+import { guide } from "@threadwrangler/guidance"
 
 // No agent write for this long, while the agent owns the turn, makes a thread stale.
 export const STALE_MINUTES = 30
@@ -51,13 +52,11 @@ export function staleOf(input: StaleInput): Stale | null {
 // What the agent is woken with. Short and imperative; it names the thread and the idle time and
 // offers exactly four ways to answer, so the agent does one of them and does not invent work.
 export function nudgeText(title: string, id: string, idleMinutes: number, auto = false): string {
-  return [
-    `Threadwrangler nudge: "${title}" (${id}) has had no update from you for ${idleWords(idleMinutes)}. ${auto ? "Say where it stands." : "The user asks where it stands."}`,
-    "Do exactly one:",
-    "1. The work is done: call finish_thread with a one-line summary.",
-    "2. The user must act: put an ActionRequired block on the page.",
-    "3. You are blocked or need an answer: put an Ask or Decision block on the page.",
-    "4. You are still working: call notify (or set_state) with one honest line of status.",
-    `Do not invent work. If you cannot continue it, say so with notify. Page: get_page("${id}").`,
-  ].join("\n")
+  const nudge = guide("hints/nudge")
+  return nudge.section("Text", {
+    title,
+    id,
+    idle: idleWords(idleMinutes),
+    lead: nudge.item("Lead", auto ? "Auto" : "Asked"),
+  })
 }

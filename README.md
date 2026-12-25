@@ -44,7 +44,7 @@ Answers go back to the agent's OpenCode session.
   (uploads a picture as base64), `remove_block`, `move_block`, `reply_to_comment`, `resolve_comments`, `notify`,
   `set_state`, `finish_thread`, `get_responses`, `attach_file` (see Attached files), `panel_url`, and the cleanup tools `rename_thread`,
   `archive_thread`, `unarchive_thread`, `delete_thread` (see Skills). `help` holds the
-  rules and copyable MDX examples (topics: `workflow`, `blocks`, `markdown`, `asking`, `responses`,
+  rules and copyable MDX examples (topics such as `start`, `work`, `markdown`, `asking`, `responses`,
   `images`, `svg`, `diagrams`). The server's instructions are a pointer to the skills and `help`.
   Results that show a thread carry its page URL (`THREADWRANGLER_PUBLIC_URL`).
 - **Side panel** at `/panel?to=<sessionID>`: Home for one session, 360 to 520 px wide, to keep beside

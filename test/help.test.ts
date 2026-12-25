@@ -4,7 +4,7 @@ import { createServer, type Server } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
-import { findTopic, INSTRUCTIONS, renderTopic, TOPICS, topicFor } from "@threadwrangler/mcp"
+import { allTopics, findTopic, INSTRUCTIONS, renderTopic, topicFor } from "@threadwrangler/mcp"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
 import { tempHub } from "./support.ts"
@@ -29,7 +29,7 @@ afterAll(() => rmSync(files, { recursive: true, force: true }))
 const materialize = (mdx: string) => mdx.replaceAll("/abs/path/to", files)
 
 describe("help examples pass the real validator", () => {
-  const cases = TOPICS.flatMap((topic) =>
+  const cases = allTopics().flatMap((topic) =>
     topic.examples.map((example) => [topic.name, example.title, example.mdx] as const),
   )
 
@@ -61,7 +61,7 @@ describe("the help text", () => {
 
   test("topic names are matched without case or spaces, and unknown ones are not found", () => {
     expect(findTopic(" Asking ")?.name).toBe("asking")
-    expect(findTopic(" Blocks ")?.name).toBe("blocks")
+    expect(findTopic(" Start ")?.name).toBe("start")
     expect(findTopic("nope")).toBeUndefined()
   })
 
@@ -69,7 +69,11 @@ describe("the help text", () => {
     expect(topicFor('block "x" line 2: <Ask> needs at least two <Option>s')).toBe("asking")
     expect(topicFor('block "x" line 1: <Image> needs exactly one of file= or svg=')).toBe("images")
     expect(topicFor('block "x" line 3: mermaid unknown diagram type')).toBe("diagrams")
-    expect(topicFor('block "x" line 1: <Steps> needs at least one <Step>')).toBe("blocks")
+    expect(topicFor('block "x" line 1: <Steps> needs at least one <Step>')).toBe("work")
+    expect(topicFor('block "x" line 2: gherkin a Scenario needs a Then step')).toBe("requirements")
+    expect(topicFor('block "x" line 1: <WorkInProgress> must be the whole block')).toBe("work")
+    expect(topicFor('block "x" line 1: <Decision> needs by=')).toBe("asking")
+    expect(topicFor('block "x" line 1: <Chart> is not an allowed component')).toBe("start")
   })
 
   test("the server instructions are short and point at help", () => {
@@ -112,15 +116,30 @@ describe("agents read help and page links over MCP", () => {
   test("help lists the topics, and returns one topic with its examples", async () => {
     const list = await client.callTool({ name: "help", arguments: {}, _meta: meta })
     expect(text(list)).toContain("asking")
-    const one = await client.callTool({ name: "help", arguments: { topic: "asking" }, _meta: meta })
+    const one = await client.callTool({
+      name: "help",
+      arguments: { topics: ["asking"] },
+      _meta: meta,
+    })
     expect(text(one)).toContain("<Ask question=")
     expect(one.isError).toBeFalsy()
+  })
+
+  test("one call reads several topics, in the order asked", async () => {
+    const both = await client.callTool({
+      name: "help",
+      arguments: { topics: ["limits", "asking"] },
+      _meta: meta,
+    })
+    const body = text(both)
+    expect(both.isError).toBeFalsy()
+    expect(body.indexOf("# Length limits")).toBeLessThan(body.indexOf("# Asking the user"))
   })
 
   test("an unknown topic is an error that lists the topics", async () => {
     const result = await client.callTool({
       name: "help",
-      arguments: { topic: "nope" },
+      arguments: { topics: ["nope"] },
       _meta: meta,
     })
     expect(result.isError).toBe(true)
@@ -143,7 +162,7 @@ describe("agents read help and page links over MCP", () => {
       _meta: meta,
     })
     expect(bad.isError).toBe(true)
-    expect(text(bad)).toContain('See help with topic "asking"')
+    expect(text(bad)).toContain('See help for topic "asking"')
   })
 
   test("a thread and an Ask return the page URL for the user", async () => {

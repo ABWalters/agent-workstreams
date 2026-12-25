@@ -24,6 +24,7 @@ The local server (`src/`, Bun) and the hosted one (`apps/cloudflare/`, Workers) 
 | Folder                                               | Holds                                 | May import                                                 |
 | :--------------------------------------------------- | :------------------------------------ | :--------------------------------------------------------- |
 | `packages/contract`                                  | wire types, HTTP routes, typed client | nothing                                                    |
+| `packages/guidance`                                  | agent text and its loader             | nothing                                                    |
 | `packages/pages`                                     | block checking and views, no runtime  | contract                                                   |
 | `packages/rules`                                     | the server and its storage ports      | contract, pages, core (`node:crypto`, `node:path`)         |
 | `packages/mcp`                                       | the shared MCP server and `answers`   | rules, contract, the MCP SDK, zod                          |
@@ -80,6 +81,9 @@ The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudfla
   that builds it (board, plan, key images, a README with the chosen direction; see
   `docs/design/README.md`). Keep it public-safe: sample data only.
 - A copied third-party file needs its licence text in `THIRD_PARTY_NOTICES.md`.
+- Agent-facing text (MCP instructions, help topics, tool descriptions, hub prompts and reminders) is
+  Markdown in `packages/guidance/text/`, with an index there. Edit the file, not the TypeScript
+  ([decision](docs/decisions/2026-12-25-agent-text-in-markdown.md)).
 - Never commit secrets, runtime data (`THREADWRANGLER_ROOT` contents) or `dist/`.
 
 ## Check
