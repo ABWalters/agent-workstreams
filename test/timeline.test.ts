@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { partsOf, timelineOf } from "@threadwrangler/core"
+import { partsOf, timelineOf, treeDiff } from "@threadwrangler/core"
 import { BlockError, describeBlock } from "@threadwrangler/pages/mdx"
 import { checkBlock } from "@threadwrangler/pages/write"
 
@@ -39,6 +39,15 @@ describe("a timeline fence", () => {
     const parts = [...partsOf(describeBlock("t", fence(TWO)).tree).values()]
     expect(parts.map((p) => p.anchor)).toContain("part:outcome:1:9:40")
     expect(parts.find((p) => p.anchor === "part:event:4:9:42")?.lead).toBe("9:42 Packing starts")
+  })
+
+  test("an event moved to the other column is marked", () => {
+    const diff = treeDiff(
+      read(TWO),
+      read(TWO.replace("9:40 | *Confirms* -> Cancelled |", "9:40 | | *Confirms* -> Cancelled")),
+    )
+    const moved = timelineOf(diff?.tree as never).rows[1]
+    expect(moved?.cells.map((c) => !!c.moment)).toEqual([true, true])
   })
 
   test("a write that does not parse is refused with the line", () => {

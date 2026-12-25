@@ -74,7 +74,11 @@ export function Requirements(props: Props) {
       {(step, i) => (
         <Piece node={step}>
           <p class="req-step" data-group={startsGroup(step, i()) ? "" : undefined}>
-            <span class="req-kw">{String(step.kw)}</span>{" "}
+            <span class="req-kw">
+              <Show when={step.was} fallback={String(step.kw)}>
+                <del>{String(step.was)}</del> <ins>{String(step.kw)}</ins>
+              </Show>
+            </span>{" "}
             <span class="req-text">{props.words(step)}</span>
           </p>
         </Piece>

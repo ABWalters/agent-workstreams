@@ -50,10 +50,16 @@ function diffNode(a: TreeNode, b: TreeNode, count: Count): TreeNode {
     return b
   }
   if (a.type !== b.type || !b.children || opaque(b)) throw new Opaque()
+  // A step's keyword is not among its words: a changed one is kept, to be shown struck out.
+  const was = a.kw !== b.kw ? { was: a.kw } : {}
+  if (a.kw !== b.kw) {
+    count.add++
+    count.del++
+  }
   const children = CONTAINERS.has(b.type)
     ? diffBlocks(a.children ?? [], b.children, b.type === "tableRow", count)
     : diffText(a.children ?? [], b.children, count)
-  return { ...b, children }
+  return { ...b, ...was, children }
 }
 
 // Leaves that are words or sit among them; any other leaf (a code block, a rule) and any component
@@ -76,7 +82,8 @@ function diffBlocks(a: TreeNode[], b: TreeNode[], cells: boolean, count: Count):
 
 // The same kind of node with at least a third of its words in common; higher is more alike.
 function likeness(a: TreeNode, b: TreeNode): number {
-  if (a.type !== b.type) return 0
+  // An event moved to the other column of a timeline is a removal and an addition.
+  if (a.type !== b.type || a.track !== b.track) return 0
   if (JSON.stringify(a) === JSON.stringify(b)) return 2
   const left = new Set(words(a))
   const right = words(b)

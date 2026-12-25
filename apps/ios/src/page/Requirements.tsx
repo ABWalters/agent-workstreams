@@ -35,7 +35,19 @@ function Step({ node, gap }: { node: TreeNode; gap: boolean }) {
   return (
     <Part node={node}>
       <View style={[styles.step, gap && styles.group]}>
-        <T style={styles.kw}>{n?.type === "reqStep" ? n.kw : ""}</T>
+        <T style={styles.kw}>
+          {n?.type !== "reqStep" ? (
+            ""
+          ) : n.was ? (
+            <>
+              <T style={[styles.kw, type.struck]}>{n.was}</T>
+              {"\n"}
+              <T style={[styles.kw, styles.added]}>{n.kw}</T>
+            </>
+          ) : (
+            n.kw
+          )}
+        </T>
         <View style={styles.grow}>
           <Words node={node} style={styles.text} />
         </View>
@@ -212,6 +224,7 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     color: color.mutedForeground,
   },
+  added: { textDecorationLine: "underline", color: color.agentInk },
   text: { fontSize: 15, lineHeight: 23 },
   tools: {
     flexDirection: "row",
