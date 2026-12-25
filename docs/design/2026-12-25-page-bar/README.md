@@ -10,3 +10,9 @@ and clear the space under its title. All content is invented.
 
 Also built: the iPad says the same on one line in its own bar, and the gap under the title is gone
 at every width.
+
+## Built
+
+The web page on a phone, with invented content.
+
+![Built web states](shots/built-web-phone.webp)
