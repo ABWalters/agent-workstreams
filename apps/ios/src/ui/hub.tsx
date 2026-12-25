@@ -77,6 +77,8 @@ export function createHub(
     reply,
     replies,
     origin,
+    // No more sends or writes: the server is gone from the list.
+    close: ports.close,
     session,
     hosted,
     // Opens Settings, where the servers are.
