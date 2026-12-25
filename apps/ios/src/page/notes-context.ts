@@ -2,6 +2,7 @@
 import type { BlockView, TreeNode } from "@threadwrangler/contract"
 import type { BlockPart, blockNotes, Section, SectionState } from "@threadwrangler/core"
 import { createContext, useContext } from "react"
+import type { PressableProps } from "react-native"
 
 export type BlockNotes = {
   block: BlockView
@@ -27,3 +28,6 @@ export const useNotes = () => useContext(Comments)
 
 // The anchor of the piece some words are in, when the block has pieces.
 export const PieceAnchor = createContext<string | undefined>(undefined)
+
+// The press of the piece some content is in, for what has to take the touch itself (Sideways.tsx).
+export const PiecePress = createContext<PressableProps | null>(null)
