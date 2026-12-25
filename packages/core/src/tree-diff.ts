@@ -77,6 +77,9 @@ function diffBlocks(a: TreeNode[], b: TreeNode[], cells: boolean, count: Count):
   })
 }
 
+// Nodes their parent has only one of: a reworded one is compared in place, never doubled.
+const SLOTS = new Set(["reqRuleTitle", "reqNote", "reqScenarioTitle"])
+
 // The same kind of node with at least a third of its words in common; higher is more alike.
 function likeness(a: TreeNode, b: TreeNode): number {
   if (a.type !== b.type) return 0
@@ -85,7 +88,7 @@ function likeness(a: TreeNode, b: TreeNode): number {
   const right = words(b)
   const shared = right.filter((w) => left.has(w)).length
   const score = (2 * shared) / (words(a).length + right.length || 1)
-  return score >= 0.34 ? score : 0
+  return score >= 0.34 ? score : SLOTS.has(a.type) ? 0.34 : 0
 }
 
 // The order-keeping pairing of two lists with the most likeness in total.

@@ -86,6 +86,14 @@ describe("a gherkin fence", () => {
     expect(scenario?.steps[0]).toMatchObject({ kw: "When", was: "Given" })
   })
 
+  test("a title reworded from scratch keeps both texts in the one title", () => {
+    const old = `${rule("Alpha")}\n${rule("Second")}\n${rule("Third")}`
+    const diff = treeDiff(read(fence(old)), read(fence(old.replace("Alpha", "Omega"))))
+    const [first] = requirementsOf(diff?.tree as never).rules
+    expect(JSON.stringify(first?.title)).toContain("Alpha")
+    expect(JSON.stringify(first?.title)).toContain("Omega")
+  })
+
   test("a changed step is marked in place and opens its scenario", () => {
     const diff = treeDiff(read(fence(rule("A"))), read(fence(rule("A", "the order is kept"))))
     expect(diff).not.toBeNull()
