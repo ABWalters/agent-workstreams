@@ -33,6 +33,13 @@ agent changes an approved message, you have to approve it again.
 
 Removed or replaced blocks move to **Earlier version**, with their comments.
 
+**Length:** short parts stay short. A question or decision is one line, and the one-line work status
+stays under 140 characters; the server refuses a longer one. A long text block is saved with a
+warning. A page over its soft limit of 20 live blocks or 12,000 characters of prose is also saved,
+with a warning to check that the page is up to date and on one topic. Code, diagrams, tables and
+collapsible detail do not count. To fix it, remove stale blocks or move a new topic into its own
+thread.
+
 ## The top of a page
 
 The bar says whose turn it is, with the owning session under it. Below it are the title and the
