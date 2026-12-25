@@ -26,6 +26,7 @@ import { MessageCard } from "../components/Message.tsx"
 import { Notification } from "../components/Notification.tsx"
 import { PartShell, type PartSlots } from "../components/Part.tsx"
 import { Alert, Details, FootnoteRef, Footnotes, Link } from "../components/Prose.tsx"
+import { Requirements } from "../components/Requirements.tsx"
 import { type FoldSlots, SectionShell } from "../components/Section.tsx"
 import { Steps } from "../components/Steps.tsx"
 import { authoredDisplay, Icon, Status } from "../components/ui.tsx"
@@ -258,6 +259,16 @@ function Plain(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.
         <Diagram
           svg={props.node.svg as string | undefined}
           source={String(props.node.value ?? "")}
+        />
+      </Match>
+      <Match when={props.node.type === "requirements"}>
+        <Requirements
+          node={props.node}
+          thread={props.ctx.thread}
+          block={props.ctx.block.id}
+          parts={props.ctx.parts}
+          folds={props.ctx.folds}
+          words={(node) => <Children node={node} ctx={props.ctx} />}
         />
       </Match>
       <Match when={props.node.type === "codeBlock"}>

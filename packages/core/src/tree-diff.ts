@@ -7,7 +7,17 @@ import type { TreeNode } from "@threadwrangler/contract"
 export type TreeDiff = { tree: TreeNode; heavy: boolean }
 
 // Nodes whose children are blocks of their own; every other parent holds running text.
-const CONTAINERS = new Set(["root", "list", "listItem", "table", "tableRow", "blockquote"])
+const CONTAINERS = new Set([
+  "root",
+  "list",
+  "listItem",
+  "table",
+  "tableRow",
+  "blockquote",
+  "requirements",
+  "reqRule",
+  "reqScenario",
+])
 // Above this many comparisons a pair of runs is shown as replaced, not compared word by word.
 const MAX_CELLS = 4_000_000
 // Pairing rows or items costs far more for each pair, so a long table is shown before and after.
@@ -37,10 +47,16 @@ function diffNode(a: TreeNode, b: TreeNode, count: Count): TreeNode {
     return b
   }
   if (a.type !== b.type || !b.children || opaque(b)) throw new Opaque()
+  // A step's keyword is not among its words: a changed one is kept, to be shown struck out.
+  const was = a.kw !== b.kw ? { was: a.kw } : {}
+  if (a.kw !== b.kw) {
+    count.add++
+    count.del++
+  }
   const children = CONTAINERS.has(b.type)
     ? diffBlocks(a.children ?? [], b.children, b.type === "tableRow", count)
     : diffText(a.children ?? [], b.children, count)
-  return { ...b, children }
+  return { ...b, ...was, children }
 }
 
 // Leaves that are words or sit among them; any other leaf (a code block, a rule) and any component
@@ -61,6 +77,9 @@ function diffBlocks(a: TreeNode[], b: TreeNode[], cells: boolean, count: Count):
   })
 }
 
+// Nodes their parent has only one of: a reworded one is compared in place, never doubled.
+const SLOTS = new Set(["reqRuleTitle", "reqNote", "reqScenarioTitle"])
+
 // The same kind of node with at least a third of its words in common; higher is more alike.
 function likeness(a: TreeNode, b: TreeNode): number {
   if (a.type !== b.type) return 0
@@ -69,7 +88,7 @@ function likeness(a: TreeNode, b: TreeNode): number {
   const right = words(b)
   const shared = right.filter((w) => left.has(w)).length
   const score = (2 * shared) / (words(a).length + right.length || 1)
-  return score >= 0.34 ? score : 0
+  return score >= 0.34 ? score : SLOTS.has(a.type) ? 0.34 : 0
 }
 
 // The order-keeping pairing of two lists with the most likeness in total.

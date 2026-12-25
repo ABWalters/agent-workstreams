@@ -17,6 +17,7 @@ import { PageText } from "./PageText.tsx"
 import { Part } from "./Part.tsx"
 import { Diagram } from "./Picture.tsx"
 import { Alert, Details, List } from "./Prose.tsx"
+import { Requirements } from "./Requirements.tsx"
 import { SectionView } from "./Section.tsx"
 import { Table } from "./Table.tsx"
 import { type } from "./text.ts"
@@ -143,6 +144,8 @@ function Node({ node, draw }: { node: TreeNode; draw: Draw }): ReactNode {
       if (n.name === "summary") return null
       if (n.name === "Notification") return inner
       return draw(node) ?? <Component node={node} draw={draw} />
+    case "requirements":
+      return <Requirements node={node} />
     case "codeBlock":
       return <CodeBlock node={n} />
     case "code":

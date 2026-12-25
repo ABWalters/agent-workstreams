@@ -207,10 +207,26 @@ text that differs from it: every edit is marked, and an edit taken back is not.
   change at the top; the count opens the list with "Mark all read" and "Mark unread". At zero it says
   "All read", then leaves. It hides under the keyboard or a sheet. A finished page has no marks.
 
+## Requirements
+
+A ` ```gherkin ` fence, set as type to be read, not as a file: no card, no sign-off, no
+progress ([board](docs/design/2026-12-25-requirements/README.md)).
+
+- **Rule** is a serif headline, its note muted under it. **Scenario** is a semibold line.
+- **Steps** have their keyword small and muted in a right-aligned 46px column, so the sentences
+  make one straight edge and wrap under themselves. A new Given, When or Then adds a little air.
+  Bold marks only what sets a scenario apart.
+- **Long** (three rules or more): a count with "Open all", and each scenario folded to its name and
+  its first Then, between hairlines. One being commented on or with marked changes stays open.
+- **Wide** (the block is 600px or more): the rule hangs in a column of its own.
+- Each rule, note, scenario and step is a piece that takes comments. Pictures and context are
+  ordinary blocks and Markdown around it, never drawn inside it.
+
 ## Commenting (GitHub's placement and flow)
 
 The target is a **piece** of a block: a heading, paragraph, list item, table, code fence, diff,
-quote, callout, collapsible section, diagram, picture or card. A block of one piece is its own target.
+quote, callout, collapsible section, diagram, picture, card, or a requirement's rule, scenario or
+step. A block of one piece is its own target.
 
 1. Hover a piece: a "+" appears in the left gutter beside it (the innermost piece only).
 2. Click the "+" or select text: a popover opens under the piece with the comment box (selection

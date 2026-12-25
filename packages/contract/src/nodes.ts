@@ -33,6 +33,15 @@ export type PageNode =
     }
   | { type: "diffBlock"; n: number; title?: string; fold: string[]; files: DiffFileView[] }
   | { type: "mermaid"; value: string; svg: string }
+  // A ```gherkin fence, set as requirements: rules, their scenarios, their steps.
+  | Parent<"requirements">
+  | Parent<"reqRule">
+  | Parent<"reqRuleTitle">
+  | Parent<"reqNote">
+  | Parent<"reqScenario">
+  | Parent<"reqScenarioTitle">
+  // `was` is added by a client's diff, when the keyword changed.
+  | (Parent<"reqStep"> & { kw: string; was?: string })
   // The fence inside a <Message>, kept as written.
   | (Leaf<"code"> & { lang?: string | null })
   | Leaf<"text">
@@ -71,6 +80,13 @@ const TYPES: Record<NodeType, true> = {
   codeBlock: true,
   diffBlock: true,
   mermaid: true,
+  requirements: true,
+  reqRule: true,
+  reqRuleTitle: true,
+  reqNote: true,
+  reqScenario: true,
+  reqScenarioTitle: true,
+  reqStep: true,
   code: true,
   text: true,
   inlineCode: true,

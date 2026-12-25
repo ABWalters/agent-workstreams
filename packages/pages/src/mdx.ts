@@ -17,6 +17,7 @@ import { componentLimit, type Written } from "./limits.ts"
 import { renderDiagram } from "./mermaid.ts"
 import { contentProblem, MESSAGE_LIMITS } from "./message-text.ts"
 import { parseMdx } from "./parse.ts"
+import { parseRequirements, RequirementsError } from "./requirements.ts"
 import { canonicalSvg } from "./svg.ts"
 
 export class BlockError extends Error {
@@ -258,6 +259,10 @@ export function describeBlock(
       checkSvgFence(block, node)
       return
     }
+    // A read leaves a fence it cannot draw as code, so a stored block always loads.
+    if (node.type === "code" && node.lang === "gherkin") {
+      if (checkRequirements(block, node, opts.limits === true)) return
+    }
     if (node.type === "code") {
       fenceNode(node as never, ++fences, (line, message) => {
         throw new BlockError(block, line, message)
@@ -424,6 +429,25 @@ function checkDiagram(block: string, node: Mdx) {
   }
   node.type = "mermaid"
   node.svg = rendered.svg
+}
+
+// A fenced gherkin block becomes a "requirements" tree. A write rejects one that does not parse.
+function checkRequirements(block: string, node: Mdx, writing: boolean): boolean {
+  const start = node.position?.start.line ?? 0
+  try {
+    if (node.meta?.trim()) throw new RequirementsError(0, "takes no options after the word")
+    const tree = parseRequirements(node.value ?? "")
+    node.type = tree.type
+    node.children = tree.children as Mdx[]
+    delete node.value
+    delete node.lang
+    delete node.meta
+    return true
+  } catch (error) {
+    if (!(error instanceof RequirementsError)) throw error
+    if (!writing) return false
+    throw new BlockError(block, start + error.line, `gherkin ${error.message}`)
+  }
 }
 
 function fail(block: string, node: Mdx, message: string): never {
