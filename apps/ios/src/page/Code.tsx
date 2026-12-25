@@ -3,13 +3,14 @@
 import { codeAnchor, type PageNode, type Tok } from "@threadwrangler/contract"
 import { isShell, lineText, readShell, withoutPrompt } from "@threadwrangler/core"
 import { type ReactNode, useRef, useState } from "react"
-import { Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from "react-native"
+import { Pressable, StyleSheet, Text, View, type ViewInstance } from "react-native"
 import { copyText } from "../ui/copy.ts"
 import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 import { useNotes } from "./notes-context.ts"
+import { Sideways } from "./Sideways.tsx"
 import { mono, type } from "./text.ts"
 
 const FOLD_OVER = 400
@@ -121,37 +122,35 @@ export function CodeBlock({ node }: { node: Extract<PageNode, { type: "codeBlock
       theme={theme}
       copy={() => shell?.copy || node.lines.map(lineText).join("\n")}
     >
-      <ScrollView horizontal contentContainerStyle={styles.scroll}>
-        <View style={styles.grow}>
-          {shown.map((toks, i) => {
-            const no = node.start + i
-            const line = shell?.lines[i]
-            const gutter = line ? (line.kind === "cmd" ? "$" : " ") : String(no)
-            const quiet = line?.kind === "out" || line?.kind === "comment"
-            return (
-              <View
-                key={no}
-                style={[
-                  styles.row,
-                  hl.has(no) && styles.marked,
-                  notes?.commented.has(codeAnchor(node.n, no)) && styles.commented,
-                ]}
+      <Sideways contentContainerStyle={styles.scroll} contentStyle={styles.grow}>
+        {shown.map((toks, i) => {
+          const no = node.start + i
+          const line = shell?.lines[i]
+          const gutter = line ? (line.kind === "cmd" ? "$" : " ") : String(no)
+          const quiet = line?.kind === "out" || line?.kind === "comment"
+          return (
+            <View
+              key={no}
+              style={[
+                styles.row,
+                hl.has(no) && styles.marked,
+                notes?.commented.has(codeAnchor(node.n, no)) && styles.commented,
+              ]}
+            >
+              <LineNumber
+                anchor={codeAnchor(node.n, no)}
+                text={lineText(toks)}
+                label={`Comment on line ${no}`}
               >
-                <LineNumber
-                  anchor={codeAnchor(node.n, no)}
-                  text={lineText(toks)}
-                  label={`Comment on line ${no}`}
-                >
-                  {gutter}
-                </LineNumber>
-                <Text selectable style={[styles.code, { color: quiet ? theme.dim : theme.ink }]}>
-                  <Toks toks={line ? withoutPrompt(toks, line.skip) : toks} theme={theme} />
-                </Text>
-              </View>
-            )
-          })}
-        </View>
-      </ScrollView>
+                {gutter}
+              </LineNumber>
+              <Text selectable style={[styles.code, { color: quiet ? theme.dim : theme.ink }]}>
+                <Toks toks={line ? withoutPrompt(toks, line.skip) : toks} theme={theme} />
+              </Text>
+            </View>
+          )
+        })}
+      </Sideways>
       {!all && (
         <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={styles.more}>
           <T style={[type.caption, { color: theme.kw }]}>Show all {node.lines.length} lines</T>

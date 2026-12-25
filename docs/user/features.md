@@ -99,9 +99,10 @@ appeared after 15 minutes, so you can try again.
 
 The app draws a thread itself: text, code, diffs, diagrams, pictures, previews, cards and attached
 files, with Send and Undo. Tap a paragraph, list item, card or a code line's number to comment on
-it. With VoiceOver, each piece has its own comment button. Sections close, changes are marked and
-can be read back, and earlier versions of the page open in the app. Your own answer to a question
-takes pictures and dictation. A quiet page offers **Nudge**, and a snoozed or archived one says so in the bar.
+it. A wide table, code or diff scrolls sideways; a drag is not a tap. With VoiceOver, each piece has
+its own comment button. Sections close, changes are marked and can be read back, and earlier
+versions of the page open in the app. Your own answer to a question takes pictures and dictation. A
+quiet page offers **Nudge**, and a snoozed or archived one says so in the bar.
 In your own build, select words in a paragraph to **Comment** on them or **Quote in reply**. Expo
 Go cannot do this.
 

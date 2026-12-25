@@ -1,9 +1,10 @@
 // A table with columns as wide as their longest cell, within limits. A wide one scrolls sideways.
 import type { Align, TreeNode } from "@threadwrangler/contract"
-import { ScrollView, StyleSheet, View } from "react-native"
+import { StyleSheet, View } from "react-native"
 import { color } from "../ui/theme.ts"
 import { Inline } from "./Inline.tsx"
 import { PageText } from "./PageText.tsx"
+import { Sideways } from "./Sideways.tsx"
 import { type } from "./text.ts"
 
 const MIN = 64
@@ -25,25 +26,23 @@ export function Table({ node }: { node: TreeNode }) {
     return Math.min(MAX, Math.max(MIN, longest * CHAR + PAD))
   })
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator style={styles.table}>
-      <View>
-        {rows.map((row, r) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is what it is
-          <View key={r} style={styles.row}>
-            {(row.children ?? []).map((cell, c) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a cell's place is what it is
-              <View key={c} style={[styles.cell, { width: widths[c] ?? MIN }]}>
-                <PageText
-                  style={[type.small, r === 0 && type.bold, { textAlign: align[c] ?? "left" }]}
-                >
-                  <Inline nodes={cell.children ?? []} />
-                </PageText>
-              </View>
-            ))}
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+    <Sideways style={styles.table}>
+      {rows.map((row, r) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is what it is
+        <View key={r} style={styles.row}>
+          {(row.children ?? []).map((cell, c) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a cell's place is what it is
+            <View key={c} style={[styles.cell, { width: widths[c] ?? MIN }]}>
+              <PageText
+                style={[type.small, r === 0 && type.bold, { textAlign: align[c] ?? "left" }]}
+              >
+                <Inline nodes={cell.children ?? []} />
+              </PageText>
+            </View>
+          ))}
+        </View>
+      ))}
+    </Sideways>
   )
 }
 

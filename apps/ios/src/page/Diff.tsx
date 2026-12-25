@@ -8,11 +8,12 @@ import {
 } from "@threadwrangler/contract"
 import { type DiffRun, diffMarks, diffStartsOpen, lineText } from "@threadwrangler/core"
 import { useState } from "react"
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
+import { Pressable, StyleSheet, Text, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { styles as code, Frame, LineNumber, Toks } from "./Code.tsx"
 import { useNotes } from "./notes-context.ts"
+import { Sideways } from "./Sideways.tsx"
 import { mono, type } from "./text.ts"
 
 export function DiffBlock({ node }: { node: Extract<PageNode, { type: "diffBlock" }> }) {
@@ -67,28 +68,26 @@ function File({ file, n, start }: { file: DiffFileView; n: number; start: boolea
         <T style={[type.caption, { color: color.destructive }]}>−{file.dels}</T>
       </Pressable>
       {open && (
-        <ScrollView horizontal contentContainerStyle={code.scroll}>
-          <View style={code.grow}>
-            {file.hunks.map((hunk) => {
-              const marks = diffMarks(hunk.rows)
-              return (
-                <View key={hunk.header}>
-                  {file.hunks.length > 1 && <Text style={styles.hunk}>{hunk.header}</Text>}
-                  {hunk.rows.map((row, i) => (
-                    <Row
-                      // biome-ignore lint/suspicious/noArrayIndexKey: a hunk's rows keep their order
-                      key={i}
-                      row={row}
-                      parts={marks.get(row)}
-                      anchor={diffAnchor(n, file.path, row.k === "d" ? -(row.o ?? 0) : row.n)}
-                    />
-                  ))}
-                </View>
-              )
-            })}
-            {file.hunks.length === 0 && <Text style={styles.hunk}>No line changes.</Text>}
-          </View>
-        </ScrollView>
+        <Sideways contentContainerStyle={code.scroll} contentStyle={code.grow}>
+          {file.hunks.map((hunk) => {
+            const marks = diffMarks(hunk.rows)
+            return (
+              <View key={hunk.header}>
+                {file.hunks.length > 1 && <Text style={styles.hunk}>{hunk.header}</Text>}
+                {hunk.rows.map((row, i) => (
+                  <Row
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a hunk's rows keep their order
+                    key={i}
+                    row={row}
+                    parts={marks.get(row)}
+                    anchor={diffAnchor(n, file.path, row.k === "d" ? -(row.o ?? 0) : row.n)}
+                  />
+                ))}
+              </View>
+            )
+          })}
+          {file.hunks.length === 0 && <Text style={styles.hunk}>No line changes.</Text>}
+        </Sideways>
       )}
     </View>
   )
