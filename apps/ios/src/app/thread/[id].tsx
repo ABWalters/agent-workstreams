@@ -4,7 +4,7 @@
 import { isThreadId } from "@threadwrangler/contract"
 import { seeBack } from "@threadwrangler/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ActionSheetIOS, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { pageMenu } from "../../dashboard/actions.ts"
@@ -40,8 +40,11 @@ function useServerOf(id: string, server?: string, from?: string): string | null 
   const only = having.length === 1 ? having[0] : usable.length === 1 ? usable[0] : undefined
   const found = named ?? (waiting ? undefined : only)
   const ask = !named && !waiting && !found
+  // The sheet opens once; `having` is a new list on every render.
+  const asked = useRef(false)
   useEffect(() => {
-    if (!ask) return
+    if (!ask || asked.current) return
+    asked.current = true
     if (having.length === 0) return home()
     ActionSheetIOS.showActionSheetWithOptions(
       {
@@ -55,7 +58,7 @@ function useServerOf(id: string, server?: string, from?: string): string | null 
         else home()
       },
     )
-  }, [ask])
+  }, [ask, having])
   return found?.server.origin ?? null
 }
 
