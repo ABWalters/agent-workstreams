@@ -10,6 +10,7 @@ import { color, font } from "../theme.ts"
 import { choose } from "./choose.ts"
 import { DeviceSection } from "./DeviceSection.tsx"
 import { Headline } from "./Headline.tsx"
+import { HubSection } from "./HubSection.tsx"
 import { KeyScreen } from "./KeyScreen.tsx"
 import { Languages } from "./Languages.tsx"
 import { PauseUntil } from "./PauseUntil.tsx"
@@ -64,21 +65,10 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const title = typeof screen === "object" ? "Quiet hours" : TITLES[screen]
   const back = () => (screen === "main" ? onClose() : setScreen("main"))
 
-  const where = (
-    <Section title="Hub">
-      <Row
-        label={hub.origin.replace(/^https:\/\//, "")}
-        note={off || home.offline ? "Not connected" : "Connected"}
-      />
-      <Row label="Change hub" onPress={() => void hub.change()} />
-      {hub.hosted && <Row label="Sign out" onPress={() => void hub.signOut()} />}
-    </Section>
-  )
-
   const main = () => (
     <>
       {!hub.hosted && shared()}
-      {where}
+      <HubSection connected={!off && !home.offline} />
       <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
     </>
   )

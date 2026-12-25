@@ -101,8 +101,11 @@ Unlike the web page, the app has no marker at the screen's edge for blocks that 
 outline of a long file and no animation for new blocks. Settings → turn **Native page** off to get
 the web page back.
 
-The app also connects to a hosted hub: it asks you to sign in with an emailed code. There it has no
-Start a thread, dictation, picture attachments, notifications, settings or web page view yet.
+The app also connects to a hosted hub. A build that names an official hub opens on **Sign in**;
+**Use my own hub** takes an address instead. You sign in on the hub's own page with an emailed code.
+Settings shows the hub, **Change** switches between hubs, and **Sign out** ends the sign-in on this
+device. A hosted hub has no Start a thread, dictation, picture attachments, notifications, settings
+or web page view yet.
 
 ## Notifications
 

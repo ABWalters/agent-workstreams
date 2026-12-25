@@ -59,7 +59,7 @@ export async function lastCode(): Promise<string> {
     if (!last) throw new Error("no mail yet")
     return last
   })
-  return mail.text.replace("Code: ", "")
+  return /\b\d{6}\b/.exec(mail.text)?.[0] ?? ""
 }
 
 export async function signIn(extra: Record<string, string> = {}) {
@@ -149,9 +149,10 @@ async function oauthFlow(client: OAuthClient) {
   const start = await browser()(`/api/auth/oauth2/authorize?${query}`)
   const login = new URL(start.headers.get("location") ?? "", ORIGIN)
   const { go, response } = await signIn({ oauth_query: login.search.slice(1) })
-  // A client approved before goes straight back with its code.
+  // A client approved before goes straight back with its code; the app is asked every time.
   let next = new URL(((await response.json()) as { url: string }).url, ORIGIN)
-  if (!next.searchParams.has("code")) {
+  const asked = !next.searchParams.has("code")
+  if (asked) {
     const accepted = await go(
       "/api/auth/oauth2/consent",
       post({ accept: true, oauth_query: next.search.slice(1) }),
@@ -191,7 +192,7 @@ async function oauthFlow(client: OAuthClient) {
         resource: client.resource,
       }).toString(),
     })
-  return { token: body.access_token, owner: go, grant: body, refresh }
+  return { token: body.access_token, owner: go, grant: body, refresh, asked }
 }
 
 export async function mcpClient(token: string) {

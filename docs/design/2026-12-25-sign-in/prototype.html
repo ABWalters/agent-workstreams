@@ -1,0 +1,20 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in prototype</title>
+<link rel="stylesheet" href="ui.css"><style>
+body{margin:0;background:#fff;color:var(--ink);font:400 15px/1.5 var(--sans)}
+main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:40px;padding:28px 32px 48px;max-width:1500px;margin:auto}
+h1{font:500 28px/1.15 var(--serif);margin:0 0 4px}a{color:inherit;text-underline-offset:3px}
+fieldset{border:0;padding:0;margin:22px 0 0}legend{font-weight:600;padding:0;margin-bottom:6px}
+.opt{display:block;width:100%;text-align:left;font:inherit;color:var(--mut);border:0;background:none;padding:7px 12px;border-radius:10px;cursor:pointer;min-height:38px}
+.opt[aria-pressed=true]{background:var(--fill);color:var(--ink);font-weight:600}.opt:disabled{opacity:.4}
+.opt:focus-visible{outline:2px solid var(--ag)}
+#tip{margin:22px 0 0;padding:14px 0 0;border-top:1px solid var(--bd);color:var(--mut)}#tip b{color:var(--ink)}
+#stage{display:grid;justify-items:center;align-content:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:16px 14px 40px;gap:18px}#stage{order:-1}.opts-in{display:flex;flex-wrap:wrap;gap:4px}.opt{width:auto}}
+</style>
+<main><div><h1>Sign-in prototype</h1><a href="board.html">Back to the board</a>
+<fieldset><legend>Flow</legend><div class="opts-in" id="flow"></div></fieldset>
+<fieldset><legend>Where</legend><div class="opts-in" id="dev"></div></fieldset>
+<fieldset><legend>Start from</legend><div class="opts-in" id="from"></div></fieldset>
+<fieldset><legend>Make it go wrong</legend><div class="opts-in" id="bad"></div></fieldset>
+<p id="tip"></p></div><div id="stage"></div></main>
+<script src="screens.js"></script><script src="prototype.js"></script></html>

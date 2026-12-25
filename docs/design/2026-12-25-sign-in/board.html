@@ -1,0 +1,102 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signing in to a hub</title>
+<link rel="stylesheet" href="ui.css"><style>
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+main{width:min(100%,1320px);margin:auto;padding:56px 32px 96px}
+h1,.s>h2{font-family:var(--serif);font-weight:500;letter-spacing:-.016em;margin:0;text-wrap:balance}
+h1{font-size:46px;line-height:1.08}.s>h2{font-size:32px;line-height:1.15}
+.intro{max-width:740px}.intro p{margin:16px 0 0}
+.go{display:inline-flex;align-items:center;height:48px;border-radius:99px;background:var(--pri);color:var(--onpri);font-weight:600;padding:0 24px;text-decoration:none;margin-top:24px}
+a{color:inherit;text-underline-offset:3px}a:focus-visible{outline:2px solid var(--ag);outline-offset:3px}
+.s{margin-top:84px}.s>p{max-width:720px;margin:10px 0 0;color:var(--mut)}
+.flow{margin-top:48px}.flow h3,.gh{font:500 24px/1.25 var(--serif);margin:0}.flow h3 span{font:600 13px/1 var(--sans);background:var(--pri);color:#fff;border-radius:99px;padding:5px 11px;margin-left:10px;vertical-align:4px}
+.flow p{margin:4px 0 0;max-width:760px;color:var(--mut)}
+.strip,.grid{display:flex;flex-wrap:wrap;gap:28px 24px;margin-top:22px;align-items:flex-start}
+.gh{margin-top:52px}
+figure{margin:0}figure>div{pointer-events:none}
+figcaption{font-size:14.5px;line-height:1.42;color:var(--mut);margin-top:10px}figcaption b{display:block;color:var(--ink);font-weight:600}
+.tw{overflow-x:auto;margin-top:24px}table{border-collapse:collapse;width:100%;min-width:820px;font-size:15.5px;line-height:1.45}
+th{text-align:left;font-weight:600;padding:10px 20px 10px 0;border-bottom:1px solid var(--ink)}td{vertical-align:top;padding:12px 20px 12px 0;border-bottom:1px solid var(--bd)}td:first-child{font-weight:600;white-space:nowrap}
+.k{white-space:nowrap;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px 56px;margin-top:14px}.two h3{font:600 18px/1.3 var(--sans);margin:18px 0 6px}.two ul,.qs{margin:0;padding-left:20px}.two li,.qs li{margin:8px 0}.qs{max-width:760px;margin-top:14px}
+.mail{border:1px solid var(--bds);border-radius:14px;padding:20px 22px;max-width:460px;font-size:16px;margin-top:22px}.mail b{font-weight:600}.mail p{margin:12px 0 0}.mail .n{font:600 28px/1.2 var(--sans);letter-spacing:.06em}
+@media(max-width:760px){main{padding:32px 16px 72px}.grid{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px}h1{font-size:36px}.two{grid-template-columns:1fr}.strip{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px}.s{margin-top:64px}}
+</style>
+<main>
+<div class="intro"><h1>Signing in to a hub</h1>
+<p>Build flow 2: an emailed code the first time, then a passkey. The hub’s sign-in, code and consent pages stay HTML. The app draws only what surrounds them: choosing a hub, settings, switching and signing out.</p>
+<p>The app starts on the official hub: tap Sign in, with no address to see or type. “Use my own hub” sits below it, for a hub on your own computer, tailnet or Cloudflare.</p>
+<p>HTML serves both. iOS allows passkeys inside an app only for addresses built into it, so native ones could cover the official hub but not your own. The system’s sign-in sheet covers any hub, and runs the bot check.</p>
+<a class="go" href="prototype.html">Open the prototype</a></div>
+
+<section class="s"><h2>Three flows</h2><p>Each strip shows a first sign-in on the iPhone, then what a later one looks like. A sign-in lasts at most 90 days, or 14 unused.</p>
+<div class="flow"><h3>1. Email code only</h3><p>Today’s flow with proper pages. The least to build, but every sign-in waits for an email.</p><div class="strip" id="f1"></div></div>
+<div class="flow"><h3>2. Passkey, with a code the first time <span>Recommended</span></h3><p>One extra question after the first code. Later sign-ins are three taps, with no email and no bot check. The code stays as the way back in.</p><div class="strip" id="f2"></div></div>
+<div class="flow"><h3>3. All in the app</h3><p>Smoothest to look at, weakest underneath. The bot check still needs a web view, passkeys work for the official hub but not your own, and the web pages must exist anyway for agents and computers.</p><div class="strip" id="f3"></div></div></section>
+
+<section class="s"><h2>HTML or React Native, screen by screen</h2>
+<div class="tw"><table><tr><th>Screen</th><th>Draw it in</th><th>Why</th></tr>
+<tr><td>Choose a hub</td><td class="k">React Native</td><td>The official hub is the default. Your own is one tap away, and there is no page to load until you name it.</td></tr>
+<tr><td>Email and bot check</td><td class="k">HTML</td><td>Turnstile runs only in a browser. In React Native it would sit in a web view, with the rest of the screen drawn around it.</td></tr>
+<tr><td>Code entry</td><td class="k">HTML</td><td>Safari offers codes from Apple Mail to a field marked <code>one-time-code</code>. A native field would work too, but needs its own sign-in route on the hub.</td></tr>
+<tr><td>Passkey</td><td class="k">HTML</td><td>The system sheet handles passkeys for any hub. Native could do the official hub only, with its domain in the build, a file on the hub and a third-party module.</td></tr>
+<tr><td>Agent consent</td><td class="k">HTML</td><td>It opens from an agent on any device, often with no app installed.</td></tr>
+<tr><td>Settings, switch, sign out</td><td class="k">React Native</td><td>These act on this phone’s own keychain. Passkeys and agents belong to the hub, so that row opens the hub’s page.</td></tr>
+<tr><td>Sign-in ended</td><td class="k">Both</td><td>The app shows its own screen. The web shows a bar where Send is, so the page and the draft stay put.</td></tr></table></div>
+<p>The rule behind it: <a href="https://www.rfc-editor.org/rfc/rfc8252#section-8.12">RFC 8252</a> says native apps must not use an embedded web view for OAuth, because the app could read the credential. The sign-in sheet being built now already follows it. HTML pages also change with a hub deploy, without an app update.</p></section>
+
+<section class="s"><h2>The recommended screens</h2>
+<h3 class="gh">First run, in the app</h3><div class="grid" id="g1"></div>
+<h3 class="gh">The hub’s pages, on a phone</h3><div class="grid" id="g2"></div>
+<h3 class="gh">When something goes wrong</h3><div class="grid" id="g3"></div>
+<h3 class="gh">An agent asks</h3><div class="grid" id="g4"></div>
+<h3 class="gh">Signed in, switching, signing out, sign-in ended</h3><div class="grid" id="g5"></div>
+<h3 class="gh">On a computer</h3><div class="grid" id="g6"></div>
+<h3 class="gh">The email</h3><div class="mail"><b>Your Threadwrangler sign-in code</b><p>Your sign-in code is</p><p class="n">482913</p><p>It works for 5 minutes. Enter it only on the page where you asked for it. If you did not ask for it, ignore this email. Nobody can sign in without it.</p></div></section>
+
+<section class="s"><h2>What it takes</h2><div class="two">
+<div><h3>Passkeys</h3><ul>
+<li>Better Auth has <a href="https://better-auth.com/docs/plugins/passkey">an official plugin</a>, <code>@better-auth/passkey</code>, released at the hub’s version (1.7.31). It needs one new table and its routes added to the hub’s allow-list.</li>
+<li>Reading its source, a passkey sign-in carries on into the OAuth request just as a code does. Not run yet.</li>
+<li>Adding one needs a sign-in from the last day, so the offer comes straight after the code.</li>
+<li>A passkey belongs to the hub’s address. Move the hub and you start again with a code.</li></ul>
+<h3>The iPhone app</h3><ul>
+<li>Flow 2 needs no associated domains and no new build. <a href="https://passkeys.dev/docs/reference/ios/">The system sheet</a> supports passkeys as Safari does. Check it once on a real iPhone, in the private session the app uses.</li>
+<li>Flow 3 needs <a href="https://developer.apple.com/documentation/authenticationservices/connecting-to-a-service-with-passkeys">associated domains</a> for the official hub, a matching file on it, a native module and a new build. Your own hub would still use the sheet.</li>
+<li>The official address comes from the build’s settings, so it stays out of the public repo. iOS still shows the domain at the top of its sheet; an app cannot hide that.</li>
+<li>The app accepts only https addresses today. <code>localhost</code> means the phone itself, so it helps only in a simulator and needs that rule relaxed.</li></ul></div>
+<div><h3>Changes on the hub</h3><ul>
+<li>Today a hub has one owner, and anyone else’s code request is silently ignored. If the official hub is for other people too, it needs accounts and sign-up first.</li>
+<li>Style both pages, and let their security policy load the styles and fonts.</li>
+<li>Show “Use a passkey” first once the owner has one. With one owner, the page can know this before anyone types an address. With several, show both choices to everyone.</li>
+<li>Skip consent for the app only when the person signed in for that very request. Otherwise still ask: another app could pose as this one.</li>
+<li>Agent names come from a fixed list of four clients, not from what the client says.</li>
+<li>Sign-ins is a new page. Today the only way to disconnect is a command that signs everyone out.</li></ul>
+<h3>Kept as it is</h3><ul>
+<li>The hub answers every address the same way, so the page says “if”. It counts tries and minutes itself, and the hub never says which rule failed.</li>
+<li>5-minute codes, three tries, one email a minute, five an hour.</li></ul></div></div></section>
+
+<section class="s"><h2>Questions</h2><ol class="qs">
+<li><b>Who may sign in to the official hub?</b> If only you, nothing changes. If anyone, accounts and sign-up come before this default ships.</li>
+<li><b>Flow 2, in two steps?</b> I suggest styled pages and codes first, then passkeys. Nothing in the first step is thrown away.</li>
+<li><b>Can the app skip the consent page?</b> I suggest yes, under the rule above. It saves a step on every sign-in.</li>
+<li><b>Is the Sign-ins page in scope now?</b> I suggest it follows with passkeys, because a passkey needs somewhere to be removed.</li></ol></section>
+</main>
+<script src="screens.js"></script><script>
+const put = (id, z, list) => {
+  document.getElementById(id).innerHTML = list.map(([name, s, title, text, w]) => {
+    const wide = s.desk || ["account", "expiredWeb", "webhome"].includes(name)
+    const zoom = wide ? w ?? 0.55 : z
+    return `<figure style="width:${(wide ? 1120 : 390) * zoom}px;flex:none;max-width:none"><div inert class="still" style="zoom:${zoom}">${S[name](s)}</div><figcaption><b>${title}</b>${text ?? ""}</figcaption></figure>`
+  }).join("")
+}
+const mail = { email: MAIL }
+put("f1", 0.52, [["welcome", {}, "Tap Sign in"], ["email", mail, "Ask for a code"], ["code", { wait: 48 }, "Tap the suggested code"], ["home", {}, "In"], ["code", { wait: 52 }, "Later", "The same again, email included"]])
+put("f2", 0.52, [["welcome", {}, "Tap Sign in"], ["email", mail, "Ask for a code"], ["code", { wait: 48 }, "Tap the suggested code"], ["offer", {}, "Offered once", "“Not now” goes straight in"], ["use", {}, "Later", "One button, then Face ID"]])
+put("f3", 0.52, [["welcome", {}, "Tap Sign in"], ["nEmail", { bot: "ok" }, "Ask for a code", "The check is a web view"], ["nCode", {}, "Tap the suggested code"], ["home", {}, "In"], ["nPass", {}, "Later", "Official hub only"]])
+put("g1", 0.58, [["welcome", {}, "The default", "Goes straight to the official hub’s sign-in."], ["hub", { show: 1 }, "Your own hub", "One field. The app asks the address which kind it is."], ["local", {}, "On your own computer", "Said once, because nothing guards it."], ["hosted", { own: 1 }, "On your own Cloudflare", "The sheet opens by itself. This shows if it is closed."], ["hub", { hub: "threads.exmaple.org", err: 1 }, "Nothing there", "The address stays, ready to fix."]])
+put("g2", 0.74, [["email", mail, "Email", "The bot check is invisible until it needs a person."], ["code", { wait: 48 }, "Code", "One real field drawn as six, so autofill and paste work. The sixth digit signs in."], ["offer", {}, "Passkey offer", "After a code sign-in, if there is no passkey."], ["passkey", {}, "Signing in again", "No email field and no bot check."]])
+put("g3", 0.74, [["email", { ...mail, bot: "ask" }, "The bot check asks", "Cloudflare draws this box."], ["email", { ...mail, bot: "blocked" }, "The bot check is blocked"], ["code", { err: "wrong", left: 2, wait: 31 }, "Wrong code", "The field clears, ready for the next try."], ["code", { err: "old", code: "" }, "Expired", "One way on. After three wrong tries it looks the same."], ["code", { err: "many" }, "Too many requests", "The hourly email limit stays silent, so the hub gives nothing away."], ["passkey", { err: 1 }, "Passkey cancelled"]])
+put("g4", 0.74, [["consent", { desk: 1 }, "Consent on a computer", "Who identifies it, where it goes back to, what it can do, and when it ends.", 0.7], ["consent", { agent: 1 }, "On a phone", "Here from Claude, in Safari."], ["connected", { desk: 1 }, "If the agent has no page of its own", "Otherwise you land back in the agent.", 0.5]])
+put("g5", 0.74, [["settings", {}, "Settings", "The official hub goes by name, not address."], ["switch", {}, "Switch hub", "Your own hubs show their address."], ["settings", { out: 1 }, "Sign out", "This phone only."], ["hosted", { ended: 1 }, "Sign-in ended", "Says why, and that nothing typed is lost."]])
+put("g6", 0.55, [["email", { ...mail, desk: 1 }, "Email"], ["code", { desk: 1, code: "482", wait: 48 }, "Code"], ["passkey", { desk: 1 }, "Signing in again", "The same passkey, from your password manager."], ["expiredWeb", {}, "Sign-in ended while a page is open", "The bar takes the composer’s place. After signing in you are back here."], ["account", {}, "Sign-ins", "New: passkeys, agents and devices, each with a way out."]])
+</script></html>

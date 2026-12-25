@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { parseHubs, remember } from "../src/logic/hubs.ts"
+import { hubName, hubNote, lastDay, listed, parseHubs, remember } from "../src/logic/hubs.ts"
 import { authorizeUrl, codeFrom, isHostedDocument, type Tokens } from "../src/logic/oauth.ts"
 import { createSession, type Post } from "../src/logic/session.ts"
 
@@ -115,4 +115,23 @@ test("hubs are remembered latest first, and only a hub's own document marks it h
   expect(parseHubs("nonsense")).toEqual([])
   expect(isHostedDocument(HUB, { client_id: `${HUB}/oauth/app-client.json` })).toBe(true)
   expect(isHostedDocument(HUB, {})).toBe(false)
+})
+
+test("the official hub goes by name and comes first; a sign-in keeps its first day", async () => {
+  const own = { origin: "https://own.example.com", hosted: false }
+  expect(hubName(HUB, HUB)).toBe("Official hub")
+  expect(hubName(own.origin, HUB)).toBe("own.example.com")
+  expect(listed([own, { origin: HUB, hosted: true }], HUB).map((h) => h.origin)).toEqual([
+    HUB,
+    own.origin,
+  ])
+  expect(listed([own], null)).toEqual([own])
+  expect(hubNote(own, HUB, false)).toBe("Your own, no sign-in")
+  expect(hubNote({ origin: HUB, hosted: true }, HUB, true)).toBe("Signed in")
+  expect(lastDay(Date.UTC(2026, 11, 25, 12))).toBe("25 March")
+
+  const { session, saved } = setup(null)
+  await session.signIn(stale)
+  await session.headers(`${HUB}/a`)
+  expect(saved()).toMatchObject({ refresh: "r1", since: NOW })
 })

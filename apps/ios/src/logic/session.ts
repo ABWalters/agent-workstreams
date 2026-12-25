@@ -54,8 +54,8 @@ export function createSession(origin: string, vault: Vault, post: Post, now = Da
     const next = res?.ok ? readTokens(await res.json().catch(() => null), now()) : null
     if (mine !== generation) return
     if (next) {
-      tokens = next
-      await vault.save(next).catch(() => {})
+      tokens = from.since === undefined ? next : { ...next, since: from.since }
+      await vault.save(tokens).catch(() => {})
     } else if (res && REFUSED.has(res.status)) await end()
   }
   // `stale` is a token the hub just refused: renewed unless that already happened.
@@ -81,10 +81,12 @@ export function createSession(origin: string, vault: Vault, post: Post, now = Da
   return {
     origin,
     signedIn: async () => !!(await load()),
+    // When the owner signed in here, if signed in.
+    since: async () => (await load())?.since,
     async signIn(next: Tokens) {
       generation++
-      tokens = next
-      await vault.save(next)
+      tokens = { ...next, since: now() }
+      await vault.save(tokens)
     },
     async signOut() {
       const have = await load()

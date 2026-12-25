@@ -16,10 +16,23 @@ fallback goes later ([plan](../../docs/plans/2026-12-24-native-page.md)).
 
 ## A hosted hub
 
-Type its address as for any hub. The app sees that it is [hosted](../cloudflare/README.md) and asks
-you to sign in: the hub's pages open in the system's sign-in browser, you enter the emailed code and
-allow the app. The tokens stay in this device's keychain, for at most 90 days (14 without use).
-Settings → **Change hub** switches hubs and keeps each sign-in; **Sign out** ends it.
+A build can name an **official hub**: then the first screen is just **Sign in**, with no address to
+type, and **Use my own hub** below it. Without one the app asks for an address. Either way it sees
+whether the hub is [hosted](../cloudflare/README.md): the hub's own pages open in the system's
+sign-in browser, you enter the emailed code, and the app opens. The tokens stay in this device's
+keychain, for at most 90 days (14 without use). Settings → **Change** switches hubs and keeps each
+sign-in; **Sign out** ends it.
+
+The official address is `EXPO_PUBLIC_HUB_URL`, from your shell or the EAS environment, never the
+repo. It is inlined into the JavaScript, so setting it needs no new build. For published updates
+and builds, set it in each environment:
+
+```bash
+for env in development preview production; do
+  tools/eas/node_modules/.bin/eas env:set --environment $env --visibility plaintext \
+    --name EXPO_PUBLIC_HUB_URL --value https://hub.example.com
+done
+```
 
 Not on a hosted hub yet, so the app hides them: Start a thread, dictation, attaching pictures,
 notifications, quiet times and voice settings, and the web page view.
@@ -33,8 +46,8 @@ Install Expo Go from the App Store. It runs
 is on SDK 58, so it stops opening once the store version moves on, until the app is upgraded.
 
 You need a free Expo account, and the hub reachable from the phone over **https** (with that host
-name in `THREADWRANGLER_ALLOWED_HOSTS`). Sign in to the same account in Expo Go. On first launch, type
-the hub's address.
+name in `THREADWRANGLER_ALLOWED_HOSTS`). Sign in to the same account in Expo Go. On first launch, sign in
+or type your hub's address.
 
 What differs from your own build:
 

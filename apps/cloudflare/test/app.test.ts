@@ -69,6 +69,48 @@ test("only the app's client may ask for its scope or audience", async () => {
   expect((await ask(app, "app hub", appResource(ORIGIN))).status).toBe(400)
 })
 
+const query = (over: Record<string, string> = {}) =>
+  new URLSearchParams({
+    response_type: "code",
+    client_id: appClientId(ORIGIN),
+    redirect_uri: APP_REDIRECT,
+    scope: "app offline_access",
+    resource: appResource(ORIGIN),
+    state: "s",
+    code_challenge: "a".repeat(43),
+    code_challenge_method: "S256",
+    ...over,
+  })
+
+test("the app is asked right after its sign-in, every time; an agent only once", async () => {
+  expect((await appToken()).asked).toBe(true)
+  expect((await appToken()).asked).toBe(true)
+  await agentToken()
+  expect((await agentToken()).asked).toBe(false)
+})
+
+test("a browser already signed in is asked, whatever was approved before", async () => {
+  const { owner } = await appToken()
+  for (let i = 0; i < 2; i++) {
+    const res = await owner(`/api/auth/oauth2/authorize?${query()}`)
+    const to = new URL(res.headers.get("location") ?? "", ORIGIN)
+    expect([res.status, to.pathname]).toEqual([302, "/consent"])
+    const page = await (await owner(to.pathname + to.search)).text()
+    expect(page).toContain("Let the Threadwrangler app in?")
+  }
+})
+
+test("the sign-in pages load their own fonts and name who asks", async () => {
+  const font = await browser()("/fonts/serif.woff2")
+  expect(font.headers.get("content-type")).toBe("font/woff2")
+  const login = await (await browser()(`/login?${query()}`)).text()
+  expect(login).toContain("To the app on your phone.")
+  const claude = query({ client_id: "https://claude.ai/oauth/claude-code-client-metadata" })
+  const consent = await (await browser()(`/consent?${claude}`)).text()
+  expect(consent).toContain("Let Claude Code in?")
+  expect(consent).toContain("Identified by <b>claude.ai</b>")
+})
+
 test("signing out ends the app's refresh token", async () => {
   const { grant, refresh } = await appToken()
   const revoked = await browser()("/api/auth/oauth2/revoke", {
