@@ -25,7 +25,6 @@ import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
   useDerivedValue,
-  useFrameCallback,
   useReducedMotion,
   useSharedValue,
   withDelay,
@@ -37,6 +36,7 @@ import { T } from "./kit.tsx"
 import { Orb, TINT_HEX } from "./Orb.tsx"
 import { useOrbId } from "./servers.tsx"
 import { color, font } from "./theme.ts"
+import { useLapClock } from "./useLapClock.ts"
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 const TRACK = "#e0e0e4"
@@ -73,20 +73,13 @@ export function PageLoader({ id, title, opening, onRetry, onChange, onGone }: Pr
   const words = openingWords(phase)
 
   // The first lap's clock, and the way through stopping or leaving.
-  const clock = useSharedValue(0)
+  const run = moving && !reduced
+  const clock = useLapClock(run)
   const leave = useSharedValue(0)
   const cover = useSharedValue(1)
-  const frames = useFrameCallback((info) => {
-    clock.value = info.timeSinceFirstFrame
-  }, false)
   useEffect(() => {
-    const run = moving && !reduced
-    if (run) {
-      clock.value = 0
-      leave.value = 0
-    }
-    frames.setActive(run)
-  }, [moving, reduced, frames, clock, leave])
+    if (run) leave.value = 0
+  }, [run, leave])
   useEffect(() => {
     if (failed) leave.value = withTiming(1, { duration: STOP_MS, easing: Easing.linear })
     if (!ready) return
