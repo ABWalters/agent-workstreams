@@ -6,7 +6,6 @@ import {
   parseHubAddress,
   pushed,
   threadFromLink,
-  threadOfUrl,
 } from "../src/logic/links.ts"
 import { follow } from "../src/page/links.ts"
 
@@ -105,7 +104,5 @@ describe("links", () => {
     expect(pushed({ ref: "home", server: "abc123" })).toBe("home")
     expect(pushed({ ref: "../api" })).toBeNull()
     expect(pushed(null)).toBeNull()
-    expect(threadOfUrl("https://a.example.com/thread/my-work")).toBe("my-work")
-    expect(threadOfUrl("https://a.example.com/")).toBeNull()
   })
 })

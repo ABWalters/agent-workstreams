@@ -58,7 +58,10 @@ function createApp() {
       }
       return found
     },
-    drop: (origin: string) => void hubs.delete(origin),
+    drop(origin: string) {
+      hubs.get(origin)?.close()
+      hubs.delete(origin)
+    },
   }
 }
 
@@ -215,6 +218,8 @@ export function ServersProvider(props: {
       async remove(origin) {
         const entry = entries.find((e) => e.server.origin === origin)
         if (!entry) return
+        // Before anything else: a queued message must not go out after this.
+        entry.hub.close()
         if (entry.server.hosted) await entry.hub.session?.signOut()
         else await forgotten.forget(origin)
         commit(removeServer(latest.current, origin))

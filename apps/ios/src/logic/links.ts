@@ -44,12 +44,6 @@ export function pushed(data: unknown): Pushed | "home" | null {
   return typeof server === "string" && SERVER_ID.test(server) ? { ref, server } : { ref }
 }
 
-// The thread a server's /p/<ref> address led to.
-export function threadOfUrl(url: string): string | null {
-  const found = toUrl(url)?.pathname.match(/^\/thread\/([^/]+)$/)?.[1]
-  return found && isThreadId(found) ? found : null
-}
-
 export type Decision = "allow" | "external" | "deny"
 
 // A page the hub serves to people: its own origin, but not an asset or API answer, which may hold
