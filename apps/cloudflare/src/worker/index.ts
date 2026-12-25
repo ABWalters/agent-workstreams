@@ -1,31 +1,34 @@
 // Wiring only: builds the adapters from the environment and picks one per path.
 import { waitUntil } from "cloudflare:workers"
 import { APP_CLIENT_PATH, appClientDocument, appClientId } from "../auth/app-client.ts"
-import { type Auth, createAuth, isOwnerEmail } from "../auth/auth.ts"
+import { type Auth, createAuth } from "../auth/auth.ts"
 import { cloudflareSender } from "../auth/cloudflare-sender.ts"
 import { devSender } from "../auth/dev-sender.ts"
-import { sessionOwner, withAgent, withApp } from "../auth/identity.ts"
+import { sessionAccount, withAgent, withApp } from "../auth/identity.ts"
+import { mayUse } from "../auth/may-use.ts"
 import { type SendGuard, serveAuth } from "../auth/surface.ts"
 import { passedTurnstile, TURNSTILE_ACTION, TURNSTILE_HEADER } from "../auth/turnstile.ts"
 import { createApi } from "../http/app.ts"
 import { capBody, endStreamAt, secured } from "../http/limits.ts"
 import { consentPage, loginPage } from "../ui/pages.ts"
+import { COPY_PATH, copyOldHub } from "./copy.ts"
 import type { Env } from "./env.ts"
 import { font } from "./fonts.ts"
-import { type HubObject, PRINCIPAL_HEADER } from "./hub-object.ts"
+import { PRINCIPAL_HEADER } from "./hub-object.ts"
+import { hubOf, sendsHub } from "./hubs.ts"
 import { isFile, isPage, viewerPage } from "./viewer.ts"
 
 export { HubObject } from "./hub-object.ts"
 
-function sendGuard(env: Env, stub: DurableObjectStub<HubObject>): SendGuard {
+function sendGuard(env: Env): SendGuard {
   return {
     // Only the dev environment may run without the check.
     human: async (request) =>
       env.TURNSTILE_SECRET
         ? passedTurnstile(request, env.TURNSTILE_SECRET, env.PUBLIC_ORIGIN)
         : __DEV_SENDER__,
-    isOwner: (email) => isOwnerEmail(env, email),
-    takeSend: async (owner) => stub.takeSend(owner),
+    mayUse: (email) => mayUse(env, { email }),
+    takeSend: async (allowed) => sendsHub(env).takeSend(allowed),
   }
 }
 
@@ -49,6 +52,7 @@ const ROUTES_SERVED: [RegExp, string[], number][] = [
   [/^\/mcp$/, ["GET", "POST", "DELETE"], 1024 * 1024],
   [/^\/api\//, ["GET", "POST", "DELETE"], 64 * 1024],
   [/^\/events$/, ["GET"], 0],
+  [/^\/admin\/copy-old-hub$/, ["POST"], 0],
   [/^\/oauth\/app-client\.json$/, ["GET"], 0],
   // The viewer's pages, and its files (public code; the hashed ones may be cached).
   [/^\/(login|consent|thread\/[a-z0-9-]{1,48})?$/, ["GET"], 0],
@@ -86,48 +90,49 @@ async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
   const path = url.pathname
   const auth = await authFor(env)
-  const stub = env.HUB.get(env.HUB.idFromName("hub"))
 
   if (path.startsWith("/api/auth/") || path.startsWith("/.well-known/")) {
-    return serveAuth(auth, request, sendGuard(env, stub))
+    return serveAuth(auth, request, sendGuard(env))
   }
-  // A request the Worker has checked, handed to the Durable Object.
-  const toHub = (checked: Request, principal: string) => {
+  // A request the Worker has checked, handed to the account's Durable Object.
+  const toHub = (checked: Request, account: string, principal = "owner") => {
     const forwarded = new Request(checked)
     forwarded.headers.set(PRINCIPAL_HEADER, principal)
-    return stub.fetch(forwarded)
+    return hubOf(env, account).fetch(forwarded)
   }
   if (path === "/mcp") {
     // A browser page on another origin cannot drive MCP.
     const origin = request.headers.get("origin")
     if (origin && origin !== env.PUBLIC_ORIGIN) return new Response("Forbidden", { status: 403 })
-    return withAgent(auth, env, async (authorized, principal, endsAt) => {
+    return withAgent(auth, env, async (authorized, account, endsAt) => {
       const forwarded = new Request(authorized)
       forwarded.headers.delete("authorization")
-      return endStreamAt(await toHub(forwarded, principal), endsAt)
+      return endStreamAt(await toHub(forwarded, account, account), endsAt)
     })(request)
   }
+  if (path === COPY_PATH) return copyOldHub(env, request)
   if (path === APP_CLIENT_PATH) return Response.json(appClientDocument(env.PUBLIC_ORIGIN))
   // The app sends a token instead of a cookie. No cookie is a fallback for a bad one.
   const viewerApi = path === "/events" || path.startsWith("/api/")
   if (viewerApi && request.headers.has("authorization")) {
-    return withApp(auth, env, async (authorized, _principal, endsAt) => {
+    return withApp(auth, env, async (authorized, account, endsAt) => {
       const forwarded = new Request(authorized)
       forwarded.headers.delete("authorization")
       forwarded.headers.delete("cookie")
-      return endStreamAt(await toHub(forwarded, "owner"), endsAt)
+      return endStreamAt(await toHub(forwarded, account), endsAt)
     })(request)
   }
   if (path === "/events") {
-    if (!(await sessionOwner(auth, env, request))) return new Response("Sign in", { status: 401 })
+    const account = await sessionAccount(auth, env, request)
+    if (!account) return new Response("Sign in", { status: 401 })
     const forwarded = new Request(request)
     forwarded.headers.delete("cookie")
-    return toHub(forwarded, "owner")
+    return toHub(forwarded, account)
   }
   if (path.startsWith("/api/")) {
-    const owner = (incoming: Request) => sessionOwner(auth, env, incoming)
-    const hub = (checked: Request) => toHub(checked, "owner")
-    return createApi({ hub, owner, origin: env.PUBLIC_ORIGIN }).fetch(request)
+    const account = (incoming: Request) => sessionAccount(auth, env, incoming)
+    const hub = (checked: Request, id: string) => toHub(checked, id)
+    return createApi({ hub, account, origin: env.PUBLIC_ORIGIN }).fetch(request)
   }
   if (path.startsWith("/fonts/")) return font(path)
   if (path === "/login") {
@@ -140,7 +145,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
   if (isFile(path)) return env.ASSETS.fetch(request)
   if (isPage(path)) {
-    if (await sessionOwner(auth, env, request)) return viewerPage(env.ASSETS, env.PUBLIC_ORIGIN)
+    if (await sessionAccount(auth, env, request)) return viewerPage(env.ASSETS, env.PUBLIC_ORIGIN)
     return Response.redirect(`${env.PUBLIC_ORIGIN}/login`, 302)
   }
   return new Response("Not found", { status: 404 })

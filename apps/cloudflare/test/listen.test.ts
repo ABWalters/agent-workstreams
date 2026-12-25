@@ -1,13 +1,11 @@
 // A hosted subscription lapses when it stops asking, and must be heard again when it resumes.
 import { runInDurableObject } from "cloudflare:test"
-import { env } from "cloudflare:workers"
 import type { Hub } from "@threadwrangler/rules"
 import { expect, test, vi } from "vitest"
-import { agentToken, mcpClient } from "./support.ts"
+import { agentToken, hubFor, mcpClient } from "./support.ts"
 
-const object = () => env.HUB.get(env.HUB.idFromName("hub"))
-const inHub = <T>(work: (hub: Hub) => T | Promise<T>) =>
-  runInDurableObject(object(), (instance) => work((instance as unknown as { hub: Hub }).hub))
+const inHub = async <T>(work: (hub: Hub) => T | Promise<T>) =>
+  runInDurableObject(await hubFor(), (instance) => work((instance as unknown as { hub: Hub }).hub))
 
 test("a polling subscription that resumes after a gap hears replies again", {
   timeout: 30_000,
@@ -22,7 +20,7 @@ test("a polling subscription that resumes after a gap hears replies again", {
   })
   const listening = () => inHub((hub) => hub.listenersOf("gap").length)
   await vi.waitFor(async () => expect(await listening()).toBe(1))
-  await runInDurableObject(object(), (_instance, state) => {
+  await runInDurableObject(await hubFor(), (_instance, state) => {
     state.storage.sql.exec("UPDATE listeners SET seen_at = 0")
   })
   // Any request notices the lapse; the next poll must put the listener back.

@@ -15,7 +15,14 @@ state never go in the repo.
   { "publicOrigin": "https://<name>.<subdomain>.workers.dev", "ownerEmail": "you@example.com" }
   ```
 
-  `turnstileDomains` is optional: list every host the widget serves. It replaces the widget's list.
+  Optional:
+  - `turnstileDomains`: every host the widget serves. It replaces the widget's list.
+  - `domain`: a custom domain for the Worker, e.g. `hub.example.com`, in a zone of the same
+    account. `publicOrigin` must be `https://` and that name. Sign-in works only there.
+  - `workersDev`: `false` turns the `workers.dev` address off.
+  - `jurisdiction`: `"eu"` (or `"fedramp"`) keeps the auth database and each account's hub there.
+    It does not restrict where the Worker runs, or cover the sign-in mail.
+  - `copyToken`: offers the [one-time copy](#one-time-copy-to-per-account-hubs).
 - Credentials with rights to Workers, D1 and Turnstile: an `alchemy login` profile, or `CI=true`
   with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 
@@ -38,6 +45,52 @@ wrangler secret put EMAIL_FROM --name threadwrangler   # an address on your mail
 ```
 
 Alchemy leaves secrets it did not upload alone, so redeploys and adoption keep them.
+
+## One-time copy to per-account hubs
+
+Each account now has its own Durable Object. A hub deployed before this has all its threads in one
+object, which **the new code does not read**: until you copy, the hub looks empty. Nothing is
+deleted, and the old object is only read. Stop your agents until the copy is done, because what
+they write before it lands in the new hub and makes the copy refuse.
+
+1. Back up: `wrangler d1 export threadwrangler-auth --remote --output auth-backup.sql` (keep it
+   private), and the Alchemy state folder.
+2. In `deploy.json` set `"copyToken"` to `openssl rand -hex 32`, plus `jurisdiction` and `domain` if you want them
+   now. Changing the jurisdiction later reaches empty hubs, and no step here copies those. With a new
+   domain, add it to `turnstileDomains` if you set that.
+3. Run `plan`, then `deploy:hub`. With a jurisdiction the plan creates a second database,
+   `threadwrangler-auth-eu`, and drops the first from the stack without deleting it (it is
+   retained). Stop if the plan would delete a database or the Worker.
+4. With a new `publicOrigin`: add the mail domain to Email Sending and update `EMAIL_FROM`.
+5. Auth data. A new `publicOrigin` ends every session and token, which were issued for the old one,
+   and the next sign-in makes your user and account again: there is nothing to copy. With the same
+   origin and a new database, either sign in again (agents and the app too) or, before anyone
+   signs in, copy the rows:
+
+   ```sh
+   wrangler d1 export threadwrangler-auth --remote --no-schema --output auth.sql \
+     $(for t in user jwks oauthClient oauthResource oauthClientResource session \
+       oauthRefreshToken oauthConsent hub_account; do printf -- '--table %s ' $t; done)
+   sed -i 's/^INSERT INTO/INSERT OR REPLACE INTO/' auth.sql
+   wrangler d1 execute threadwrangler-auth-eu --remote --file auth.sql && rm auth.sql
+   ```
+
+   Leave out `hub_account` if the old database has no such table. These commands need a copy of
+   `wrangler.jsonc` (`-c`) that names both databases with their ids.
+6. Send the token, after step 5 and before using the hub:
+
+   ```sh
+   curl -X POST -H "authorization: Bearer $COPY_TOKEN" "$ORIGIN/admin/copy-old-hub"
+   ```
+
+   It answers with the rows copied and the row counts of the old and new hub, per table. If it stops
+   part way, run it again. Once done it answers 409, with the counts.
+7. Check your threads, pictures and archives. Then remove `copyToken` and deploy again.
+8. With a new origin, point the app (`EXPO_PUBLIC_HUB_URL`) and each agent's MCP address at it.
+
+Back out before step 7 is trusted by deploying the previous commit with the previous `deploy.json`:
+the old database and object are as they were, without anything written since. If the stack had
+dropped the first database, add `--adopt` so it is found again.
 
 ## Adopting a Worker that wrangler deployed
 

@@ -1,12 +1,14 @@
-// The one Durable Object: it holds the hub's SQLite and runs the shared hub over it, so the rules,
-// the data, MCP and the live stream live together. Only the Worker can reach it, and it has
-// checked the caller. An alarm ends holds and snoozes that a timer lost to eviction would have.
+// An account's Durable Object: it holds that hub's SQLite and runs the shared hub over it, so the
+// rules, the data, MCP and the live stream live together. Only the Worker can reach it, and it has
+// checked the caller and picked the account. An alarm ends holds and snoozes that a timer lost to eviction would have.
 import { DurableObject } from "cloudflare:workers"
 import { BatchError, type DeskPort, Hub, HubError } from "@threadwrangler/rules"
 import { createHubMcp } from "../mcp/server.ts"
+import { copyHub, countRows, readRows } from "../storage/copy-hub.ts"
 import { sendBudget } from "../storage/send-budget.ts"
 import { sqliteListeners, sqliteStore } from "../storage/sqlite-store.ts"
 import type { Env } from "./env.ts"
+import { oldHub } from "./hubs.ts"
 import { prompts, readCard } from "./mcp-files.ts"
 import { serveApi } from "./serve-api.ts"
 import { changeStream } from "./stream.ts"
@@ -68,6 +70,22 @@ export class HubObject extends DurableObject<Env> {
     } finally {
       await this.arm()
     }
+  }
+
+  // The one-time copy: this account's object pulls, the old hub's only reads.
+  async copyOldHub() {
+    const old = oldHub(this.env)
+    const copied = await copyHub(this.ctx.storage, (table, after) => old.readRows(table, after))
+    await this.arm()
+    return copied
+  }
+
+  countRows() {
+    return countRows(this.ctx.storage.sql)
+  }
+
+  readRows(table: string, after: number) {
+    return readRows(this.ctx.storage.sql, table, after)
   }
 
   // A stranger's request asks too, and records nothing, so both take the same path.

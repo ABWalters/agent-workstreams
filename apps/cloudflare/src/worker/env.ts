@@ -5,6 +5,11 @@ export type Env = AuthEnv & {
   HUB: DurableObjectNamespace<HubObject>
   // How long a reply is held before an agent hears of it (default 5000).
   HOLD_MS?: string
+  // Keeps accounts' hubs inside one jurisdiction ("eu"). Never set it on a hub with data without
+  // copying: the same account then names a different, empty object.
+  HUB_JURISDICTION?: DurableObjectJurisdiction
+  // A random token that offers the one-time copy of the hub from before accounts.
+  COPY_OLD_HUB?: string
   // The built viewer.
   ASSETS: Fetcher
   // The send-code form's human check. Required in production.
@@ -28,6 +33,8 @@ declare global {
       BETTER_AUTH_SECRET: string
       OWNER_EMAIL: string
       HOLD_MS?: string
+      HUB_JURISDICTION?: DurableObjectJurisdiction
+      COPY_OLD_HUB?: string
       ASSETS: Fetcher
       TURNSTILE_SITE_KEY?: string
       TURNSTILE_SECRET?: string

@@ -4,6 +4,7 @@ import { env, exports } from "cloudflare:workers"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { EventsClientExtension } from "@modelcontextprotocol/client/ext/events"
 import { vi } from "vitest"
+import { accountOf } from "../src/auth/account.ts"
 import { APP_REDIRECT, appClientId, appResource } from "../src/auth/app-client.ts"
 import { outbox } from "../src/auth/dev-sender.ts"
 
@@ -47,9 +48,13 @@ export const askCode = (go: ReturnType<typeof browser>, email: string, human = "
   return go("/api/auth/email-otp/send-verification-otp", init)
 }
 
+// The Durable Object of an address's account.
+export const hubFor = async (email: string = env.OWNER_EMAIL) =>
+  env.HUB.get(env.HUB.idFromName(await accountOf(env.DB, email)))
+
 // As if the earlier mails to the owner were long ago.
 export const freshBudget = () =>
-  runInDurableObject(env.HUB.get(env.HUB.idFromName("hub")), (_, state) => {
+  runInDurableObject(env.HUB.get(env.HUB.idFromName("sends")), (_, state) => {
     state.storage.sql.exec("DELETE FROM code_sends")
   })
 
