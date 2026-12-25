@@ -76,7 +76,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   const [height, setHeight] = useState(0)
   const [covered, setCovered] = useState(true)
   const uncover = useCallback(() => setCovered(false), [])
-  const pill = useSendPill(id)
+  const sent = useSendPill(id)
 
   // A jump follows its block while the page still moves (folds open above it), until a drag.
   const scroll = useRef<ScrollViewInstance>(null)
@@ -301,7 +301,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
         <ComposerDock
           reply={reply}
           shown={shown}
-          snack={pill && <SendSnack pill={pill} here={id} />}
+          snack={sent && <SendSnack {...sent} />}
           onHeight={setHeight}
           onHome={onHome}
           onPage={onPage}

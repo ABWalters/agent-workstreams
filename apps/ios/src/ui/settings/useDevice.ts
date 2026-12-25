@@ -3,7 +3,14 @@
 import { AudioModule } from "expo-audio"
 import { useCallback, useEffect, useState } from "react"
 import { AppState } from "react-native"
-import { type Permission, permission, turnedOff, turnOff, turnOn } from "../../native/push.ts"
+import {
+  type Notifying,
+  type Permission,
+  permission,
+  turnedOff,
+  turnOff,
+  turnOn,
+} from "../../native/push.ts"
 
 export type Device = { push: Permission; off: boolean; mic: Permission }
 
@@ -16,7 +23,7 @@ async function read(): Promise<Device> {
   }
 }
 
-export function useDevice(origin: string, failed: (why: string) => void) {
+export function useDevice(servers: Notifying[], failed: (why: string) => void) {
   const [device, setDevice] = useState<Device | null>(null)
   const refresh = useCallback(() => void read().then(setDevice), [])
   useEffect(() => {
@@ -28,7 +35,7 @@ export function useDevice(origin: string, failed: (why: string) => void) {
   }, [refresh])
   const set = async (on: boolean) => {
     try {
-      await (on ? turnOn(origin) : turnOff(origin))
+      await (on ? turnOn(servers) : turnOff(servers))
     } catch (error) {
       failed((error as Error).message)
     }

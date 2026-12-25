@@ -4,12 +4,20 @@ import { archivedLine, backWhen, rowModel } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Pill, T } from "../ui/kit.tsx"
 import { Orb } from "../ui/Orb.tsx"
+import { useOrbId } from "../ui/servers.tsx"
 import { color, font } from "../ui/theme.ts"
+import { type From, FromLabel } from "./From.tsx"
 
-type Props = { entry: HomeEntry; selected?: boolean; onOpen: (id: string) => void }
+type Props = {
+  entry: HomeEntry
+  selected?: boolean
+  onOpen: (id: string) => void
+  from?: From | undefined
+}
 
-export function AwayCard({ entry, selected, onOpen }: Props) {
+export function AwayCard({ entry, selected, onOpen, from }: Props) {
   const w = entry.thread
+  const orb = useOrbId(w.id)
   const needs = w.snoozed ? rowModel(entry).needs : null
   const line = w.snoozed ? backWhen(w.snoozed) : w.archived ? archivedLine(w.archived) : ""
   return (
@@ -18,7 +26,7 @@ export function AwayCard({ entry, selected, onOpen }: Props) {
       onPress={() => onOpen(w.id)}
       style={[styles.card, selected && styles.selected]}
     >
-      <Orb id={w.id} />
+      <Orb id={orb} />
       <View style={styles.body}>
         <T style={styles.title} numberOfLines={1}>
           {w.title}
@@ -26,9 +34,10 @@ export function AwayCard({ entry, selected, onOpen }: Props) {
         <T style={styles.line} numberOfLines={2}>
           {line}
         </T>
-        {!!needs && (
+        {(!!needs || from) && (
           <View style={styles.chips}>
-            <Pill text={needs} />
+            {!!needs && <Pill text={needs} />}
+            {from && <FromLabel from={from} />}
           </View>
         )}
       </View>

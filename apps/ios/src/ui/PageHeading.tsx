@@ -3,6 +3,7 @@
 import type { PageHead } from "@threadwrangler/core"
 import { StyleSheet, View } from "react-native"
 import { Dot, Icon, T } from "./kit.tsx"
+import type { useServers } from "./servers.tsx"
 import { color, font } from "./theme.ts"
 
 // Two lines must still fit the bar's 44 points at large text sizes.
@@ -16,14 +17,30 @@ function Mark({ tone }: { tone: PageHead["tone"] }) {
   return <Dot tone={ink} />
 }
 
-export function PageHeading(props: { head: PageHead; width?: number; wide?: boolean }) {
+// The server's name, for the bar, once there is more than one.
+export function serverName(
+  { entries, entry }: ReturnType<typeof useServers>,
+  origin: string,
+): { server?: string } {
+  const name = entries.length > 1 ? entry(origin)?.server.name : undefined
+  return name ? { server: name } : {}
+}
+
+export function PageHeading(props: {
+  head: PageHead
+  width?: number
+  wide?: boolean
+  server?: string
+}) {
   const { head, wide } = props
-  const session = wide ? head.owner : [head.session, head.sessionState].filter(Boolean).join(" · ")
+  const session = [props.server, ...(wide ? [head.owner] : [head.session, head.sessionState])]
+    .filter(Boolean)
+    .join(" · ")
   return (
     <View
       accessible
       accessibilityRole="header"
-      accessibilityLabel={[head.since, head.owner].join(", ")}
+      accessibilityLabel={[head.since, props.server, head.owner].filter(Boolean).join(", ")}
       style={[styles.box, wide && styles.wide, props.width ? { width: props.width } : null]}
     >
       <View style={styles.line}>

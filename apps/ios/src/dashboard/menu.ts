@@ -1,24 +1,30 @@
 // The ⋯ menu of Home and the unread activity the bell counts.
-import { activityRows, markAllSeen } from "@threadwrangler/core"
+import { type ActivityRow, activityRows, markAllSeen } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { ActionSheetIOS } from "react-native"
-import type { Hub } from "../ui/hub.tsx"
+import type { useServers } from "../ui/servers.tsx"
 
-export function homeMenu(hub: Hub, settings: () => void = () => router.push("/settings")) {
-  const state = hub.home.getSnapshot()
+type Servers = ReturnType<typeof useServers>
+
+// Each server is told about its own threads.
+export function markSeen(servers: Servers, rows: ActivityRow[]): void {
+  for (const { server, hub } of servers.entries) {
+    const own = rows.filter((row) => row.server === server.origin)
+    if (!own.some((row) => row.unread)) continue
+    void markAllSeen(hub.ports.transport, own).then(hub.home.refresh, (error: Error) =>
+      servers.notices.notify({ text: error.message }),
+    )
+  }
+}
+
+export function homeMenu(servers: Servers, settings: () => void = () => router.push("/settings")) {
+  const state = servers.home.getSnapshot()
   const items: [string, () => void][] = [
-    ["Snoozed", () => hub.home.navigate("#snoozed")],
-    ["Archived", () => hub.home.navigate("#archived")],
-    [
-      "Mark all seen",
-      () =>
-        void markAllSeen(hub.ports.transport, activityRows(state.all)).then(
-          hub.home.refresh,
-          (error: Error) => hub.notices.notify({ text: error.message }),
-        ),
-    ],
+    ["Snoozed", () => servers.home.navigate("#snoozed")],
+    ["Archived", () => servers.home.navigate("#archived")],
+    ["Mark all seen", () => markSeen(servers, activityRows(state.all))],
+    ["Settings", settings],
   ]
-  items.push(["Settings", settings])
   ActionSheetIOS.showActionSheetWithOptions(
     { options: [...items.map(([label]) => label), "Cancel"], cancelButtonIndex: items.length },
     (index) => items[index]?.[1](),

@@ -1,26 +1,82 @@
-// Offline, loading and empty.
+// Offline and signed-out servers, loading and empty.
 import { clock, type HomeSnapshot } from "@threadwrangler/core"
+import { router } from "expo-router"
+import type { SFSymbol } from "expo-symbols"
+import type { ReactNode } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
+import { useServers, useServersHome } from "../ui/servers.tsx"
+import { useSignIn } from "../ui/signin/useSignIn.ts"
 import { color, font } from "../ui/theme.ts"
 
-export function Offline({ state }: { state: HomeSnapshot }) {
-  const hub = useHub()
-  if (!state.offline) return null
+// What the list cannot show as it should, one line each, above it.
+export function Banners() {
+  const servers = useServers()
+  const state = useServersHome()
+  const { down } = state
+  const [first] = down
+  // The app cannot see whether the tailnet is on: a guess from which servers are gone.
+  const own = down.every((d) => !servers.entry(d.origin)?.server.hosted)
+  const read = Math.max(0, ...down.map((d) => d.readAt ?? 0))
+  const title =
+    down.length === 1 ? `${first?.name} is offline` : `${down.length} servers are offline`
+  return (
+    <>
+      {first && (
+        <Banner
+          icon="wifi.slash"
+          title={title}
+          note={[
+            own ? "Is your tailnet on?" : "Check the network.",
+            read ? `Showing ${clock(new Date(read).toISOString())}.` : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          {!read && <Link label="Settings" onPress={() => router.push("/settings")} />}
+          <Link label="Retry" onPress={servers.home.refresh} />
+        </Banner>
+      )}
+      {state.signedOut.map((s) => (
+        <SignedOut key={s.origin} origin={s.origin} name={s.name} />
+      ))}
+      {state.outdatedServers.map((s) => (
+        <Banner
+          key={s.origin}
+          icon="arrow.up.circle"
+          title={`Update ${s.name}`}
+          note="This app needs a newer server. Update the server, then try again."
+        >
+          <Link label="Retry" onPress={servers.home.refresh} />
+        </Banner>
+      ))}
+    </>
+  )
+}
+
+function SignedOut({ origin, name }: { origin: string; name: string }) {
+  const servers = useServers()
+  const { busy, error, start } = useSignIn(origin, () => servers.signedIn(origin))
+  return (
+    <Banner
+      icon="key"
+      title="Your sign-in ended"
+      note={error ?? `${name}. Its threads are hidden.`}
+    >
+      <Link label="Sign in" onPress={() => !busy && void start()} />
+    </Banner>
+  )
+}
+
+function Banner(props: { icon: SFSymbol; title: string; note: string; children: ReactNode }) {
   return (
     <View style={styles.offline} accessibilityRole="alert">
-      <Icon name="wifi.slash" size={18} />
+      <Icon name={props.icon} size={18} />
       <View style={styles.grow}>
-        <T style={styles.bold}>Can't reach the server</T>
-        <T style={styles.small}>
-          {state.readAt
-            ? `Showing what was here at ${clock(new Date(state.readAt).toISOString())}`
-            : "Check the network, or the address."}
-        </T>
+        <T style={styles.bold}>{props.title}</T>
+        <T style={styles.small}>{props.note}</T>
       </View>
-      {!state.readAt && <Link label="Address" onPress={() => void hub.change()} />}
-      <Link label="Retry" onPress={hub.home.refresh} />
+      {props.children}
     </View>
   )
 }
@@ -54,7 +110,7 @@ const EMPTY = {
 }
 
 export function Empty({ state }: { state: HomeSnapshot }) {
-  const hub = useHub()
+  const { home } = useServers()
   const view = state.awayView ?? state.tab
   const moving = state.counts.moving
   return (
@@ -63,7 +119,7 @@ export function Empty({ state }: { state: HomeSnapshot }) {
         {!state.awayView && state.nothingHere ? state.nothingHere : EMPTY[view]}
       </T>
       {view === "needs" && moving > 0 && (
-        <Link label={`See ${moving} with agent ›`} onPress={() => hub.home.navigate("#moving")} />
+        <Link label={`See ${moving} with agent ›`} onPress={() => home.navigate("#moving")} />
       )}
     </View>
   )

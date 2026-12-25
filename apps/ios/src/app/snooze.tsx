@@ -6,10 +6,19 @@ import { StyleSheet, View } from "react-native"
 import { shelve } from "../dashboard/actions.ts"
 import { useHub } from "../ui/hub.tsx"
 import { Button } from "../ui/kit.tsx"
+import { HubScope } from "../ui/servers.tsx"
 import { color } from "../ui/theme.ts"
 
 export default function Snooze() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, server } = useLocalSearchParams<{ id: string; server: string }>()
+  return (
+    <HubScope server={server}>
+      <Wheel id={id} />
+    </HubScope>
+  )
+}
+
+function Wheel({ id }: { id: string }) {
   const hub = useHub()
   const [at, setAt] = useState(() => new Date(Date.now() + 3_600_000))
   const save = async () => {

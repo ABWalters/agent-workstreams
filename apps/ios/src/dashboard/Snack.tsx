@@ -3,23 +3,24 @@
 import { NOTICE_MS } from "@threadwrangler/core"
 import { useEffect } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import { useHub, useStore } from "../ui/hub.tsx"
+import { useStore } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
+import { useServers } from "../ui/servers.tsx"
 import { color, font } from "../ui/theme.ts"
 import { Ring } from "./Ring.tsx"
 import { SendSnack, useSendPill } from "./SendSnack.tsx"
 
 // `sends` is false where the page's composer shows them.
 export function Snack({ here = null, sends = true }: { here?: string | null; sends?: boolean }) {
-  const hub = useHub()
-  const pill = useSendPill(here)
-  const notice = useStore(hub.notices)[0]
+  const { notices } = useServers()
+  const sent = useSendPill(here)
+  const notice = useStore(notices)[0]
   useEffect(() => {
     if (!notice) return
-    const timer = setTimeout(() => hub.notices.dismiss(notice.id), NOTICE_MS)
+    const timer = setTimeout(() => notices.dismiss(notice.id), NOTICE_MS)
     return () => clearTimeout(timer)
-  }, [notice, hub])
-  if (sends && pill && !notice?.undo) return <SendSnack pill={pill} here={here} />
+  }, [notice, notices])
+  if (sends && sent && !notice?.undo) return <SendSnack {...sent} />
   if (!notice) return null
   return (
     <View style={styles.snack} accessibilityRole="alert">
@@ -31,7 +32,7 @@ export function Snack({ here = null, sends = true }: { here?: string | null; sen
           hitSlop={12}
           onPress={() => {
             notice.action?.run()
-            hub.notices.dismiss(notice.id)
+            notices.dismiss(notice.id)
           }}
         >
           <T style={[styles.text, styles.action]}>{notice.action.label}</T>

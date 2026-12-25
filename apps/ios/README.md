@@ -7,7 +7,7 @@ it sends them, with pictures, dictation, Undo and Retry, over a saved outbox. A 
 else of the server opens the native screen; other links open in the browser. Settings (⋯ → Settings)
 holds quiet times, notifications, voice and agent timings. iOS asks for notification permission only
 when you turn notifications on there. They are off until then on the device. Also haptics, push
-notices and `threadwrangler://thread/<id>` links. It is its own package: the server's install, build and
+notices and `threadwrangler://thread/<id>` links (or `thread/<server id>/<id>`). It is its own package: the server's install, build and
 `mise run ci` never touch it. It runs in Expo Go (no Apple account) or as your own build through
 TestFlight.
 
@@ -20,8 +20,8 @@ A build can name an **official server**: then the first screen is just **Sign in
 type, and **Use my own server** below it. Without one the app asks for an address. Either way it sees
 whether the server is [hosted](../cloudflare/README.md): the server's own pages open in the system's
 sign-in browser, you enter the emailed code, and the app opens. The tokens stay in this device's
-keychain, for at most 90 days (14 without use). Settings → **Change** switches servers and keeps each
-sign-in; **Sign out** ends it.
+keychain, for at most 90 days (14 without use). Settings → **Add a server** keeps the others, and
+Home shows them together; **Sign out**, on a server’s page, ends its sign-in.
 
 The official address is `EXPO_PUBLIC_HUB_URL`, from your shell or the EAS environment, never the
 repo. It is inlined into the JavaScript, so setting it needs no new build. For published updates

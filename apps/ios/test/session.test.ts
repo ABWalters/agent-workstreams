@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
-import { hubName, hubNote, lastDay, listed, parseHubs, remember } from "../src/logic/hubs.ts"
 import { authorizeUrl, codeFrom, isHostedDocument, type Tokens } from "../src/logic/oauth.ts"
 import { createSession, type Post } from "../src/logic/session.ts"
+import { lastDay } from "../src/logic/sign-in.ts"
 
 const HUB = "https://hub.example.com"
 const NOW = 1_000_000
@@ -107,27 +107,12 @@ test("the request asks for the app's scope and audience, and takes only its own 
   expect(() => codeFrom("threadwrangler://oauth/callback?state=s1", HUB, "s1")).toThrow()
 })
 
-test("hubs are remembered latest first, and only a hub's own document marks it hosted", () => {
-  const a = { origin: "https://a.example.com", hosted: false }
-  const b = { origin: "https://b.example.com", hosted: true }
-  expect(remember(remember([a], b), a)).toEqual([a, b])
-  expect(parseHubs(JSON.stringify([a, { origin: 1 }]))).toEqual([a])
-  expect(parseHubs("nonsense")).toEqual([])
+test("only a server's own document marks it hosted", () => {
   expect(isHostedDocument(HUB, { client_id: `${HUB}/oauth/app-client.json` })).toBe(true)
   expect(isHostedDocument(HUB, {})).toBe(false)
 })
 
-test("the official hub goes by name and comes first; a sign-in keeps its first day", async () => {
-  const own = { origin: "https://own.example.com", hosted: false }
-  expect(hubName(HUB, HUB)).toBe("Official server")
-  expect(hubName(own.origin, HUB)).toBe("own.example.com")
-  expect(listed([own, { origin: HUB, hosted: true }], HUB).map((h) => h.origin)).toEqual([
-    HUB,
-    own.origin,
-  ])
-  expect(listed([own], null)).toEqual([own])
-  expect(hubNote(own, HUB, false)).toBe("Your own, no sign-in")
-  expect(hubNote({ origin: HUB, hosted: true }, HUB, true)).toBe("Signed in")
+test("a sign-in keeps its first day", async () => {
   expect(lastDay(Date.UTC(2026, 11, 25, 12))).toBe("25 March")
 
   const { session, saved } = setup(null)

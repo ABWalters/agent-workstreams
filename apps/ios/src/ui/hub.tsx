@@ -1,7 +1,7 @@
-// The connected hub: its address and the core's controllers, shared by every screen.
+// One server: its address and the core's controllers. Screens about one thread use that server's,
+// through `useHub` inside its scope.
 import {
   createHome,
-  createNotices,
   createNudger,
   createReply,
   createRequestActions,
@@ -10,16 +10,19 @@ import {
   createStart,
   createStore,
   createTray,
+  type Notices,
   type Reply,
+  type SavedServer,
   type Store,
 } from "@threadwrangler/core"
 import * as Haptics from "expo-haptics"
+import { router } from "expo-router"
 import {
   createContext,
-  type ReactNode,
+  useCallback,
   useContext,
   useEffect,
-  useMemo,
+  useRef,
   useSyncExternalStore,
 } from "react"
 import { AppState } from "react-native"
@@ -27,19 +30,20 @@ import type { Session } from "../logic/session.ts"
 import { createPorts } from "../native/ports.ts"
 import { register } from "../native/push.ts"
 
-const NATIVE_PAGE = "native-page"
-
-function createHub(origin: string, session: Session | null) {
+export function createHub(
+  origin: string,
+  session: Session | null,
+  // One for the whole app: there is one snackbar and one way to draw a page.
+  shared: { notices: Notices; nativePage: Store<boolean> },
+) {
   const ports = createPorts(origin, session)
-  // A hosted hub has no web view (it wants a browser session), and lacks what the app hides.
+  // A hosted server has no web view (it wants a browser session), and lacks what the app hides.
   const hosted = !!session
-  const home = createHome(ports, { search: "", hash: "" })
+  // The last reading is kept, to show it while the server cannot be reached.
+  const home = createHome(ports, { search: "", hash: "" }, undefined, null, { keep: true })
   // Every send, for the snackbar on whatever screen is up.
   const tray = createTray(ports.storage)
   const start = createStart(ports, { tray, retryMs: 5000 })
-  const notices = createNotices()
-  // The app draws pages itself. Settings can switch this device back to the web ones, stored as "".
-  const nativePage = createStore(hosted || ports.storage.get(NATIVE_PAGE) !== "")
   // One composer for each thread opened, so a send goes on when its page is left.
   const replies = new Map<string, Reply>()
   const reply = (thread: string) => {
@@ -66,20 +70,22 @@ function createHub(origin: string, session: Session | null) {
     }
     void start.flush()
   }
+  const { notices } = shared
   return {
     tray,
     resume,
     reply,
     replies,
     origin,
+    // No more sends or writes: the server is gone from the list.
+    close: ports.close,
     session,
     hosted,
+    // Opens Settings, where the servers are.
+    change: async () => router.push("/settings"),
     ports,
-    nativePage,
-    setNativePage(on: boolean) {
-      ports.storage.set(NATIVE_PAGE, on ? "on" : "")
-      nativePage.set(on)
-    },
+    // Hosted pages are always native.
+    nativePage: hosted ? createStore(true) : shared.nativePage,
     home,
     start,
     notices,
@@ -87,24 +93,16 @@ function createHub(origin: string, session: Session | null) {
     requests: createRequestActions(ports.transport, notices),
     nudge: createNudger(ports.transport),
     settings: createSettings(ports, notices),
-    // The thread open beside the list on a wide screen.
-    selection: createStore<string | null>(null),
   }
 }
 
-type Leave = { change: () => Promise<void>; signOut: () => Promise<void> }
+export type Hub = ReturnType<typeof createHub>
 
-export type Hub = ReturnType<typeof createHub> & Leave
-
-const Context = createContext<Hub | null>(null)
-
-export function HubProvider(
-  props: Leave & { origin: string; session: Session | null; children: ReactNode },
-) {
-  const hub = useMemo(() => createHub(props.origin, props.session), [props.origin, props.session])
+// Keeps one signed-in server current while it is mounted.
+export function Live({ hub, server }: { hub: Hub; server: SavedServer }) {
   useEffect(() => hub.home.start(), [hub])
   useEffect(() => hub.resume(), [hub])
-  // While the app is in front the hub holds "needs you" notifications.
+  // While the app is in front the server holds "needs you" notifications.
   useEffect(() => {
     if (hub.hosted) return
     const report = () => {
@@ -118,11 +116,12 @@ export function HubProvider(
       listening.remove()
     }
   }, [hub])
-  // Each time the app is opened the hub learns this device's zone and whether it wants pushes.
+  // Each time the app is opened the server learns this device's zone and whether it wants pushes.
+  const { origin, name, push } = server
   useEffect(() => {
     if (hub.hosted) return
     const follow = () => {
-      void register(hub.origin)
+      void register({ origin, name, push })
       void hub.settings.followZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
     }
     follow()
@@ -130,7 +129,7 @@ export function HubProvider(
       if (state === "active") follow()
     })
     return () => listening.remove()
-  }, [hub])
+  }, [hub, origin, name, push])
   useEffect(() => {
     const listening = AppState.addEventListener("change", (state) => {
       // Back: finish what could not be. Put away: write what was typed.
@@ -141,19 +140,38 @@ export function HubProvider(
     })
     return () => listening.remove()
   }, [hub])
-  const value = useMemo(
-    () => ({ ...hub, change: props.change, signOut: props.signOut }),
-    [hub, props.change, props.signOut],
-  )
-  return <Context.Provider value={value}>{props.children}</Context.Provider>
+  return null
 }
 
+export const HubContext = createContext<Hub | null>(null)
+
 export function useHub(): Hub {
-  const hub = useContext(Context)
+  const hub = useContext(HubContext)
   if (!hub) throw new Error("no server")
   return hub
 }
 
 export function useStore<T>(store: Store<T>): T {
   return useSyncExternalStore(store.subscribe, store.getSnapshot)
+}
+
+// One snapshot of each store. `stores` must keep its identity while the servers do.
+export function useEach<T>(stores: Store<T>[]): T[] {
+  const last = useRef<T[]>([])
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const stops = stores.map((s) => s.subscribe(listener))
+      return () => {
+        for (const stop of stops) stop()
+      }
+    },
+    [stores],
+  )
+  return useSyncExternalStore(subscribe, () => {
+    const next = stores.map((s) => s.getSnapshot())
+    if (next.length !== last.current.length || next.some((v, i) => v !== last.current[i])) {
+      last.current = next
+    }
+    return last.current
+  })
 }

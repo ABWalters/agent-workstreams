@@ -10,7 +10,7 @@ import { useHub, useStore } from "./hub.tsx"
 import { Button, Icon, T } from "./kit.tsx"
 import { color, font } from "./theme.ts"
 
-export function StartForm({ onPick }: { onPick: () => void }) {
+export function StartForm({ onPick, server }: { onPick: () => void; server?: string }) {
   const hub = useHub()
   const state = useStore(hub.start)
   const { chosen, ended } = state
@@ -54,8 +54,9 @@ export function StartForm({ onPick }: { onPick: () => void }) {
           </T>
           {chosen && (
             <T style={styles.meta}>
-              {chosen.project || "no folder"}
-              {state.fromDefault ? " · last used" : ""}
+              {[server, chosen.project || "no folder", state.fromDefault && "last used"]
+                .filter(Boolean)
+                .join(" · ")}
             </T>
           )}
         </View>

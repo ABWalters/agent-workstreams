@@ -1,4 +1,4 @@
-// Your own hub: one address. The app asks the address which kind of hub it is.
+// Your own server: one address. The app asks the address which kind of server it is.
 import { useState } from "react"
 import { StyleSheet, TextInput, View } from "react-native"
 import { parseHubAddress } from "../../logic/links.ts"
@@ -10,9 +10,11 @@ import { Action, Screen, Title } from "./kit.tsx"
 type Props = {
   onFound: (origin: string, kind: "hosted" | "local") => void
   onBack?: (() => void) | undefined
+  // No server yet: otherwise this adds to those there are.
+  first: boolean
 }
 
-export function OwnHub({ onFound, onBack }: Props) {
+export function OwnServer({ onFound, onBack, first }: Props) {
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
@@ -32,7 +34,11 @@ export function OwnHub({ onFound, onBack }: Props) {
       onBack={onBack}
       foot={<Action label={label} off={!origin || busy} onPress={() => void connect()} />}
     >
-      <Title>Where is your own server?</Title>
+      {first ? (
+        <Title>Where is your own server?</Title>
+      ) : (
+        <Title then="The others stay.">Add a server.</Title>
+      )}
       <View style={styles.field}>
         <T style={styles.label}>Server address</T>
         <TextInput

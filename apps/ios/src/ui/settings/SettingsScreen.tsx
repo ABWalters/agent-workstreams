@@ -6,186 +6,88 @@ import { useEffect, useState } from "react"
 import { Platform, ScrollView, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../hub.tsx"
 import { IconButton, T } from "../kit.tsx"
+import { HubScope, useServers } from "../servers.tsx"
 import { color, font } from "../theme.ts"
 import { choose } from "./choose.ts"
 import { DeviceSection } from "./DeviceSection.tsx"
 import { Headline } from "./Headline.tsx"
-import { HubSection } from "./HubSection.tsx"
 import { KeyScreen } from "./KeyScreen.tsx"
 import { Languages } from "./Languages.tsx"
 import { PauseUntil } from "./PauseUntil.tsx"
-import { Row, styles as rows, Section, SwitchRow } from "./pieces.tsx"
-import { QuietSection } from "./QuietSection.tsx"
-import { SharedSections } from "./SharedSections.tsx"
-import { useDevice } from "./useDevice.ts"
+import { ServerList } from "./ServerList.tsx"
+import { ServerScreen } from "./ServerScreen.tsx"
+import { type Device, useDevice } from "./useDevice.ts"
 import { WindowEditor } from "./WindowEditor.tsx"
 
-type Screen = "main" | "key" | "languages" | "pause" | { window: number }
+// A server's own page, or one of its sub-screens. `home` is where Back goes from a sub-screen
+// opened from the main page.
+type Sub = "key" | "languages" | "pause" | { window: number }
+type Screen = "main" | { server: string; sub?: Sub; home?: boolean }
 
-const TITLES = { main: "Settings", key: "OpenAI key", languages: "Languages", pause: "Pause" }
+const TITLES = { key: "OpenAI key", languages: "Languages", pause: "Pause" }
 
 // How often the headline is worked out again while the screen is open.
 const TICK_MS = 15_000
 
+const DEVICE = Platform.OS === "ios" && Platform.isPad ? "iPad" : "iPhone"
+
 export function SettingsScreen({ onClose }: { onClose: () => void }) {
-  const hub = useHub()
-  const state = useStore(hub.settings)
-  const home = useStore(hub.home)
-  const native = useStore(hub.nativePage)
-  const { device, set, askMic } = useDevice(hub.origin, (text) => hub.notices.notify({ text }))
+  const servers = useServers()
+  const { entries } = servers
+  const native = useStore(servers.nativePage)
   const [screen, setScreen] = useState<Screen>("main")
   const [now, setNow] = useState(() => Date.now())
-  const name = Platform.OS === "ios" && Platform.isPad ? "iPad" : "iPhone"
-  const { data, status } = state
-  const off = status === "offline"
-  const save = hub.settings.save
-
-  useEffect(() => (hub.hosted ? undefined : hub.settings.connect()), [hub])
+  const local = entries.filter((e) => !e.hub.hosted)
+  const { device, set } = useDevice(
+    local.map((e) => e.server),
+    (text) => servers.notices.notify({ text }),
+  )
+  // The one whose notifications the headline speaks of.
+  const first = local[0]?.server.origin
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), TICK_MS)
     return () => clearInterval(timer)
   }, [])
-  // What the hub said last may have ended a quiet time since.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: new data means a new now
-  useEffect(() => setNow(Date.now()), [data])
 
-  const pause = (at: Date) => void save({ pauseUntil: at.toISOString() })
-  const choosePause = () =>
-    choose("Pause on all devices", [
-      ...pauseTimes(new Date()).map((t): [string, () => void] => [t.label, () => pause(t.at)]),
-      ["Pick a time…", () => setScreen("pause")],
-    ])
-  const act = (action: Words["actions"][number]["id"]) => {
-    if (action === "pause" || action === "change") choosePause()
-    else if (action === "resume") void save({ pauseUntil: null })
-    else void save({ skip: action === "skip" })
+  const open = screen === "main" ? undefined : servers.entry(screen.server)
+  const sub = screen === "main" ? undefined : screen.sub
+  const title = !open
+    ? "Settings"
+    : typeof sub === "object"
+      ? "Quiet hours"
+      : sub
+        ? TITLES[sub]
+        : open.server.name
+  const back = () => {
+    if (screen === "main") return onClose()
+    setScreen(screen.sub && !screen.home ? { server: screen.server } : "main")
   }
 
-  const window = typeof screen === "object" ? data?.settings.windows[screen.window] : undefined
-  const title = typeof screen === "object" ? "Quiet hours" : TITLES[screen]
-  const back = () => (screen === "main" ? onClose() : setScreen("main"))
-
-  const main = () => (
+  const main = (
     <>
-      {!hub.hosted && shared()}
-      <HubSection connected={!off && !home.offline} />
-      <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
-    </>
-  )
-
-  // What only a local hub has.
-  const shared = () => (
-    <>
-      <Headline
-        state={state}
-        device={device}
-        name={name}
-        now={now}
-        retry={() => void hub.settings.load()}
-        turnOn={() => void set(true)}
-        act={act}
-      />
-      {status === "old" && (
-        <T style={rows.meta}>
-          Your server is too old for quiet times and pauses. Update the server to use them.
-        </T>
-      )}
-      {data && status !== "old" && (
-        <>
-          <QuietSection
-            settings={data.settings}
+      {first && (
+        <HubScope server={first}>
+          <MainHeadline
             now={now}
-            name={name}
-            off={off}
-            save={save}
-            edit={(index) => setScreen({ window: index })}
+            device={device}
+            turnOn={() => void set(true)}
+            pause={() => setScreen({ server: first, sub: "pause", home: true })}
           />
-          <Section title="Notify me when" off={off}>
-            <SwitchRow
-              label="An agent needs you"
-              note="It asks or is blocked. At most one notification every 30 minutes, none while you use the app."
-              on={data.settings.notify.needs}
-              onChange={(needs) => void save({ notify: { needs } })}
-            />
-            <SwitchRow
-              label="A thread finishes"
-              on={data.settings.notify.finished}
-              onChange={(finished) => void save({ notify: { finished } })}
-            />
-          </Section>
-        </>
+        </HubScope>
       )}
+      <ServerList open={(server) => setScreen({ server })} />
       {device && (
         <DeviceSection
           device={device}
-          name={name}
-          origin={hub.origin}
-          offline={off}
-          canTest={status === "ok"}
-          set={(on) => void set(on).then(hub.settings.load)}
-          settings={hub.settings}
+          name={DEVICE}
+          set={(on) => void set(on)}
+          native={native}
+          setNative={servers.setNativePage}
         />
       )}
-      {data && device && status !== "old" && (
-        <SharedSections
-          data={data}
-          device={device}
-          name={name}
-          off={off}
-          save={save}
-          openKey={() => setScreen("key")}
-          openLanguages={() => setScreen("languages")}
-          askMic={() => void askMic()}
-        />
-      )}
-      <Section title="Pages">
-        <SwitchRow
-          label="Native page"
-          note="Draws a thread without a web view. Turn off to use the web page instead."
-          on={native}
-          onChange={hub.setNativePage}
-        />
-      </Section>
+      <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
     </>
   )
-
-  const content = () => {
-    if (screen === "main" || !data) return main()
-    if (screen === "key") return <KeyScreen voice={data.voiceKey} settings={hub.settings} />
-    if (screen === "languages") {
-      return (
-        <Languages
-          picked={data.settings.languages}
-          change={(languages) => void save({ languages })}
-        />
-      )
-    }
-    if (screen === "pause") {
-      return (
-        <PauseUntil
-          pick={(at) => {
-            pause(at)
-            setScreen("main")
-          }}
-        />
-      )
-    }
-    if (!window) return main()
-    const windows = data.settings.windows
-    return (
-      <WindowEditor
-        key={screen.window}
-        window={window}
-        change={(next) =>
-          void save({ windows: windows.map((w, i) => (i === screen.window ? next : w)) })
-        }
-        remove={() => {
-          void save({ windows: windows.filter((_, i) => i !== screen.window) })
-          setScreen("main")
-        }}
-      />
-    )
-  }
 
   return (
     <View style={styles.screen}>
@@ -202,9 +104,125 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
-        {content()}
+        {screen !== "main" && open ? (
+          <HubScope key={screen.server} server={screen.server}>
+            <OfServer
+              sub={screen.sub}
+              now={now}
+              go={(sub) => setScreen({ server: screen.server, ...(sub ? { sub } : {}) })}
+              done={() => back()}
+              removed={() => setScreen("main")}
+            />
+          </HubScope>
+        ) : (
+          main
+        )}
       </ScrollView>
     </View>
+  )
+}
+
+// Reads a server's settings while they show, and keeps them current.
+function useConnected() {
+  const hub = useHub()
+  useEffect(() => (hub.hosted ? undefined : hub.settings.connect()), [hub])
+  return { hub, state: useStore(hub.settings) }
+}
+
+function MainHeadline(props: {
+  now: number
+  device: Device | null
+  turnOn: () => void
+  pause: () => void
+}) {
+  const { hub, state } = useConnected()
+  const [now, setNow] = useState(props.now)
+  // What the server said last may have ended a quiet time since.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new data means a new now
+  useEffect(() => setNow(Date.now()), [state.data, props.now])
+  const save = hub.settings.save
+  const choosePause = () =>
+    choose("Pause on all devices", [
+      ...pauseTimes(new Date()).map((t): [string, () => void] => [
+        t.label,
+        () => void save({ pauseUntil: t.at.toISOString() }),
+      ]),
+      ["Pick a time…", props.pause],
+    ])
+  const act = (action: Words["actions"][number]["id"]) => {
+    if (action === "pause" || action === "change") choosePause()
+    else if (action === "resume") void save({ pauseUntil: null })
+    else void save({ skip: action === "skip" })
+  }
+  return (
+    <Headline
+      state={state}
+      device={props.device}
+      name={DEVICE}
+      now={now}
+      retry={() => void hub.settings.load()}
+      turnOn={props.turnOn}
+      act={act}
+    />
+  )
+}
+
+function OfServer(props: {
+  sub: Sub | undefined
+  now: number
+  go: (sub?: Sub) => void
+  done: () => void
+  removed: () => void
+}) {
+  const { hub, state } = useConnected()
+  const { data } = state
+  const { sub } = props
+  const save = hub.settings.save
+  const page = (
+    <ServerScreen
+      name={DEVICE}
+      now={props.now}
+      openKey={() => props.go("key")}
+      openLanguages={() => props.go("languages")}
+      editWindow={(window) => props.go({ window })}
+      removed={props.removed}
+    />
+  )
+  if (sub === undefined || !data) return page
+  if (sub === "key") return <KeyScreen voice={data.voiceKey} settings={hub.settings} />
+  if (sub === "languages") {
+    return (
+      <Languages
+        picked={data.settings.languages}
+        change={(languages) => void save({ languages })}
+      />
+    )
+  }
+  if (sub === "pause") {
+    return (
+      <PauseUntil
+        pick={(at) => {
+          void save({ pauseUntil: at.toISOString() })
+          props.done()
+        }}
+      />
+    )
+  }
+  const windows = data.settings.windows
+  const window = windows[sub.window]
+  if (!window) return page
+  return (
+    <WindowEditor
+      key={sub.window}
+      window={window}
+      change={(next) =>
+        void save({ windows: windows.map((w, i) => (i === sub.window ? next : w)) })
+      }
+      remove={() => {
+        void save({ windows: windows.filter((_, i) => i !== sub.window) })
+        props.done()
+      }}
+    />
   )
 }
 
