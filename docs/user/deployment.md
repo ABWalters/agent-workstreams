@@ -21,6 +21,10 @@ A hosted hub can use your own domain and keep its stored data in the EU. Each ac
 are kept apart. **Upgrading a hub deployed before this:** it looks empty until you run the
 [one-time copy](../../infra/cloudflare/README.md#one-time-copy-to-per-account-hubs).
 
+**Moving to a hosted hub:** you can
+[bring your unfinished threads](../../apps/cloudflare/README.md#bring-threads-over-from-a-local-hub)
+with you.
+
 ## Sign-in and security
 
 **Local has no sign-in.** Anyone who can reach the port can read every page, answer for you and

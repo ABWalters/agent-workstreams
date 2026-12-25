@@ -56,6 +56,20 @@ export function storeImage(save: Save, label: string, bytes: Buffer, ext: string
   return checkedStore(save, label, bytes, ext)
 }
 
+// Keeps an asset another hub stored: the bytes must be what its name says.
+export function storeNamed(save: Save, name: string, base64: string): void {
+  if (!ASSET_NAME.test(name)) throw new HubError(`"${name}" is not an asset name`)
+  const bytes = Buffer.from(base64, "base64")
+  if (bytes.length > MAX_BYTES) throw new HubError(`"${name}" is over 5 MB`)
+  const ext = extname(name)
+  const same: Save = (kept, keptExt, keptName) => {
+    if (keptName !== name) throw new HubError(`"${name}" does not match its content`)
+    return save(kept, keptExt, keptName)
+  }
+  if (IMAGE_TYPES.has(ext)) storeImage(same, name, bytes, ext)
+  else checkedStore(same, name, bytes, ext)
+}
+
 export function checkedStore(save: Save, label: string, bytes: Buffer, ext: string): string {
   if (!matchesType(ext, bytes)) {
     throw new HubError(`"${label}" is not a real ${ext.slice(1).toUpperCase()} file`)

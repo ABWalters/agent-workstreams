@@ -9,12 +9,14 @@ export type ApiDeps = {
   // The account of a browser request's session, or null.
   account: (request: Request) => Promise<string | null>
   origin: string
+  // The largest body, where it is not the usual 64 KB.
+  limit?: number
 }
 
-export function createApi({ hub, account, origin }: ApiDeps) {
+export function createApi({ hub, account, origin, limit = 64 * 1024 }: ApiDeps) {
   const app = new Hono<{ Variables: { account: string } }>()
 
-  app.use("*", bodyLimit({ maxSize: 64 * 1024 }))
+  app.use("*", bodyLimit({ maxSize: limit }))
   app.use("*", async (c, next) => {
     const who = await account(c.req.raw)
     if (!who) return c.json({ error: "sign in first" }, 401)

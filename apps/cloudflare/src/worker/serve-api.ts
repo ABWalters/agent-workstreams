@@ -2,6 +2,7 @@
 // thread. The Worker has already checked the session and the origin.
 import { type Hub, HubError, hubRoute } from "@threadwrangler/rules"
 import type { SqliteStore } from "../storage/sqlite-store.ts"
+import { IMPORT_PREFIX, serveImport, type Transaction } from "./import.ts"
 
 const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
@@ -59,7 +60,15 @@ function asset(store: SqliteStore, ref: string | undefined): Response {
   })
 }
 
-export async function serveApi(hub: Hub, store: SqliteStore, request: Request): Promise<Response> {
+export async function serveApi(
+  hub: Hub,
+  store: SqliteStore,
+  transaction: Transaction,
+  request: Request,
+): Promise<Response> {
+  if (new URL(request.url).pathname.startsWith(IMPORT_PREFIX)) {
+    return serveImport(store, transaction, request)
+  }
   const parts = new URL(request.url).pathname.split("/").slice(2).map(decodeURIComponent)
   if (parts.length === 1 && parts[0] === "threads") {
     if (request.method === "GET") {
