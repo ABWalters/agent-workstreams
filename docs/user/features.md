@@ -126,7 +126,11 @@ Settings → **Add a server** keeps the ones you have. Each gets a name of your 
   threads are hidden until you sign in; what you had typed stays on the device.
 - A thread link may name the server, `threadwrangler://thread/<server id>/<thread id>`. Without it
   the app asks when two servers have that thread.
-- Removing a server forgets its drafts and unsent messages on this device.
+- Quiet hours and Pause are one setting, written to every server. An offline one gets it when it is
+  back. Where servers differ, Settings asks which to use. What to be told about is set per server,
+  and each server may notify once in 30 minutes.
+- Removing a server forgets its drafts and unsent messages on this device. If it cannot be reached,
+  the app keeps telling it to stop notifying each time you open it.
 
 ## Notifications
 

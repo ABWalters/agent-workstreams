@@ -3,9 +3,12 @@
 import type { SettingsPatch, SettingsResponse } from "@threadwrangler/contract"
 import type { StoragePort } from "./ports.ts"
 
-type Quiet = Pick<SettingsPatch, "quietDays" | "windows" | "pauseUntil" | "after">
+type Quiet = Pick<
+  SettingsPatch,
+  "quietDays" | "windows" | "pauseUntil" | "after" | "zoneMode" | "deviceZone"
+>
 
-const FIELDS = ["quietDays", "windows", "pauseUntil", "after"] as const
+const FIELDS = ["quietDays", "windows", "pauseUntil", "after", "zoneMode", "deviceZone"] as const
 const KEY = "quiet-pending"
 
 export type QuietServer = {

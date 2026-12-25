@@ -13,6 +13,7 @@ import {
   type Notices,
   type Reply,
   type SavedServer,
+  type SharedQuiet,
   type Store,
 } from "@threadwrangler/core"
 import * as Haptics from "expo-haptics"
@@ -97,7 +98,29 @@ export function createHub(
 export type Hub = ReturnType<typeof createHub>
 
 // Keeps one signed-in server current while it is mounted.
-export function Live({ hub, server }: { hub: Hub; server: SavedServer }) {
+export const quietServer = ({ origin, settings }: Hub) => ({
+  origin,
+  data: () => settings.getSnapshot().data,
+  put: settings.put,
+})
+
+export function Live(props: { hub: Hub; server: SavedServer; quiet: SharedQuiet }) {
+  const { hub, server, quiet } = props
+  // A quiet setting it has not had yet goes as soon as it answers.
+  useEffect(() => {
+    if (hub.hosted) return
+    let sending = false
+    const send = () => {
+      const home = hub.home.getSnapshot()
+      if (sending || home.offline || !home.read || !quiet.waiting(hub.origin)) return
+      sending = true
+      void quiet.flush(quietServer(hub)).finally(() => {
+        sending = false
+      })
+    }
+    send()
+    return hub.home.subscribe(send)
+  }, [hub, quiet])
   useEffect(() => hub.home.start(), [hub])
   useEffect(() => hub.resume(), [hub])
   // While the app is in front the server holds "needs you" notifications.
