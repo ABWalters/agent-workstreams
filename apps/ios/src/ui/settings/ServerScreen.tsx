@@ -1,10 +1,9 @@
 // One server's own settings: what it is called, what it may notify about, what it keeps, and
 // removing it.
-import { addressName, clock, NAME_MAX } from "@threadwrangler/core"
+import { clock, hostOf } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
-import { Alert, View } from "react-native"
+import { View } from "react-native"
 import { lastDay } from "../../logic/sign-in.ts"
-import { OFFICIAL } from "../../native/official.ts"
 import { pushToken, register } from "../../native/push.ts"
 import { useHub, useStore } from "../hub.tsx"
 import { T } from "../kit.tsx"
@@ -12,6 +11,7 @@ import { useServers, useServersHome } from "../servers.tsx"
 import { Action, BottomSheet, styles } from "../signin/kit.tsx"
 import { useSignIn } from "../signin/useSignIn.ts"
 import { notifying } from "./DeviceSection.tsx"
+import { NameField } from "./NameField.tsx"
 import { Row, styles as rows, Section, SwitchRow } from "./pieces.tsx"
 import { stateNote } from "./ServerList.tsx"
 import { SharedSections } from "./SharedSections.tsx"
@@ -25,36 +25,27 @@ export function ServerScreen(props: {
 }) {
   const { origin, hosted, session, settings, notices } = useHub()
   const servers = useServers()
-  const server = servers.entry(origin)?.server
+  const entry = servers.entry(origin)
+  const server = entry?.server
   const state = useServersHome().servers.find((s) => s.origin === origin)
   const { data, status } = useStore(settings)
   const { device, askMic } = useDevice([], (text) => notices.notify({ text }))
-  if (!server) return null
+  if (!entry || !server) return null
   const off = status === "offline"
   const save = settings.save
-  const rename = () =>
-    Alert.prompt(
-      "Name",
-      "Shown on its threads and notifications.",
-      (text) => {
-        const name = text.trim().slice(0, NAME_MAX)
-        if (name) servers.rename(origin, name)
-      },
-      "plain-text",
-      server.name,
-    )
   const sign = hosted ? "You sign in with your email." : "Your own, no sign-in."
   return (
     <>
-      <Section title="Server">
-        <Row label="Name" value={server.name} onPress={rename} />
-        <Row
-          label={addressName(origin, OFFICIAL)}
-          note={[origin === OFFICIAL ? "" : sign, state && `${stateNote(state)}.`]
-            .filter(Boolean)
-            .join(" ")}
-        />
-      </Section>
+      <NameField origin={origin} given={server.name} device={props.name} />
+      <View style={rows.section}>
+        <Row label="Address" note={hostOf(origin)} />
+        {state && (
+          <Row
+            label={stateNote(state)}
+            {...(entry.label.sign === "official" ? {} : { note: sign })}
+          />
+        )}
+      </View>
       {hosted && session && <SignIn origin={origin} name={props.name} />}
       {!hosted && (
         <>
@@ -100,7 +91,7 @@ export function ServerScreen(props: {
           )}
         </>
       )}
-      <Remove server={origin} name={server.name} device={props.name} removed={props.removed} />
+      <Remove server={origin} name={entry.label.name} device={props.name} removed={props.removed} />
     </>
   )
 }
@@ -108,11 +99,11 @@ export function ServerScreen(props: {
 // A test reaches only this device.
 function Test() {
   const { origin, settings } = useHub()
-  const server = useServers().entry(origin)?.server
+  const entry = useServers().entry(origin)
   const [sent, setSent] = useState<string | null>(null)
   const test = async () => {
     try {
-      if (server) await register(server)
+      if (entry) await register({ ...entry.server, name: entry.label.name })
       const failed = await settings.testPush(await pushToken())
       const at = clock(new Date().toISOString())
       setSent(failed ?? `Sent at ${at}. Did it not appear? Check Focus in iOS.`)

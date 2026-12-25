@@ -136,7 +136,13 @@ or web page view yet.
 
 ## Several servers in the iOS app
 
-Settings → **Add a server** keeps the ones you have. Each gets a name of your choice.
+Settings → **Add a server** keeps the ones you have.
+
+A server is shown the same way everywhere: a computer for your own, a cloud for your own on
+Cloudflare, then its name. The official server is the Threadwrangler mark alone on cards and in a
+thread's bar. To rename one, open it in Settings and type in **Name** (up to 24 characters). The name
+is kept on this device. Leave it empty for the name from the address: `garden-shed.example.net`
+reads "Garden shed".
 
 - Home is one list, newest first. A card names its server while more than one shows. The filter
   button shows one server, and on it chosen sessions. Previous, Next and the **Next** under the reply box

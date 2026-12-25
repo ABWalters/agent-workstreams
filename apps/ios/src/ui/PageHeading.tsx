@@ -3,6 +3,7 @@
 import type { PageHead } from "@threadwrangler/core"
 import { StyleSheet, View } from "react-native"
 import { Dot, Icon, T } from "./kit.tsx"
+import { ServerBadge } from "./ServerBadge.tsx"
 import type { useServers } from "./servers.tsx"
 import { color, font } from "./theme.ts"
 
@@ -17,30 +18,30 @@ function Mark({ tone }: { tone: PageHead["tone"] }) {
   return <Dot tone={ink} />
 }
 
-// The server's name, for the bar, once there is more than one.
-export function serverName(
+// The server, for the bar, once there is more than one.
+export function headingServer(
   { entries, entry }: ReturnType<typeof useServers>,
   origin: string,
-): { server?: string } {
-  const name = entries.length > 1 ? entry(origin)?.server.name : undefined
-  return name ? { server: name } : {}
+): { server?: { origin: string; name: string } } {
+  const found = entries.length > 1 ? entry(origin) : undefined
+  return found ? { server: { origin, name: found.label.name } } : {}
 }
 
 export function PageHeading(props: {
   head: PageHead
   width?: number
   wide?: boolean
-  server?: string
+  server?: { origin: string; name: string }
 }) {
   const { head, wide } = props
-  const session = [props.server, ...(wide ? [head.owner] : [head.session, head.sessionState])]
+  const session = (wide ? [head.owner] : [head.session, head.sessionState])
     .filter(Boolean)
     .join(" · ")
   return (
     <View
       accessible
       accessibilityRole="header"
-      accessibilityLabel={[head.since, props.server, head.owner].filter(Boolean).join(", ")}
+      accessibilityLabel={[head.since, props.server?.name, head.owner].filter(Boolean).join(", ")}
       style={[styles.box, wide && styles.wide, props.width ? { width: props.width } : null]}
     >
       <View style={styles.line}>
@@ -53,13 +54,16 @@ export function PageHeading(props: {
           {wide && head.time ? `${head.status} · ${head.time}` : head.status}
         </T>
       </View>
-      <T
-        numberOfLines={1}
-        maxFontSizeMultiplier={SCALE}
-        style={[styles.session, wide && styles.grow]}
-      >
-        {session}
-      </T>
+      <View style={[styles.under, wide && styles.grow]}>
+        {props.server && (
+          <View style={[styles.server, wide ? styles.serverWide : styles.serverNarrow]}>
+            <ServerBadge server={props.server.origin} size="bar" />
+          </View>
+        )}
+        <T numberOfLines={1} maxFontSizeMultiplier={SCALE} style={[styles.session, styles.grow]}>
+          {session}
+        </T>
+      </View>
     </View>
   )
 }
@@ -78,4 +82,8 @@ const styles = StyleSheet.create({
   needs: { color: color.agentInk },
   session: { fontSize: 12, lineHeight: 16, color: color.mutedForeground },
   grow: { flex: 1 },
+  under: { flexDirection: "row", alignItems: "center", gap: 6 },
+  server: { flexDirection: "row", flexShrink: 1 },
+  serverNarrow: { maxWidth: "62%" },
+  serverWide: { maxWidth: 240 },
 })

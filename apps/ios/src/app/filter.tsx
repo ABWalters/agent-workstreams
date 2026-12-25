@@ -1,8 +1,10 @@
 // Which server Home shows, and on it which main chats' threads.
 import { lastSegment, toggleSession } from "@threadwrangler/core"
 import { router } from "expo-router"
+import type { ReactNode } from "react"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { Button, Icon, T } from "../ui/kit.tsx"
+import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
 import { color, font } from "../ui/theme.ts"
 
@@ -32,8 +34,7 @@ export default function Filter() {
               key={s.origin}
               radio
               checked={state.server === s.origin}
-              title={s.name}
-              note={threads(s.threads)}
+              title={<ServerBadge server={s.origin} size="row" full />}
               count={s.needsYou}
               onPress={() => home.chooseServer(state.server === s.origin ? null : s.origin)}
             />
@@ -44,7 +45,10 @@ export default function Filter() {
         <>
           {entries.length > 1 && (
             <T accessibilityRole="header" style={styles.heading}>
-              Sessions <T style={[styles.heading, styles.muted]}>on {one.name}</T>
+              Sessions{" "}
+              <T style={[styles.heading, styles.muted]}>
+                on {entries.find((e) => e.server.origin === one.origin)?.label.name}
+              </T>
             </T>
           )}
           {one.sessions.map((s) => (
@@ -70,8 +74,8 @@ export default function Filter() {
 function Check(props: {
   checked: boolean
   radio?: boolean
-  title: string
-  note: string
+  title: ReactNode
+  note?: string
   count: number
   onPress: () => void
 }) {
@@ -88,8 +92,8 @@ function Check(props: {
         size={24}
       />
       <View style={styles.grow}>
-        <T numberOfLines={2}>{props.title}</T>
-        <T style={styles.meta}>{props.note}</T>
+        {typeof props.title === "string" ? <T numberOfLines={2}>{props.title}</T> : props.title}
+        {!!props.note && <T style={styles.meta}>{props.note}</T>}
       </View>
       {props.count > 0 && <T style={styles.meta}>{needs(props.count)}</T>}
     </Pressable>

@@ -3,6 +3,7 @@ import { DAY_NAMES } from "@threadwrangler/core"
 import type { ReactNode } from "react"
 import { Pressable, StyleSheet, Switch, View } from "react-native"
 import { Icon, T } from "../kit.tsx"
+import { ServerBadge } from "../ServerBadge.tsx"
 import { color, font } from "../theme.ts"
 
 export function Section(props: {
@@ -35,10 +36,14 @@ function Label({ label, note, ink }: { label: string; note?: string; ink?: strin
 
 export function Row(props: {
   label: string
+  // A server, drawn by its badge where the label would be.
+  server?: string
   note?: string
   value?: string
   onPress?: () => void
   danger?: boolean
+  // A button of its own at the end of the row.
+  action?: { label: string; onPress: () => void }
 }) {
   return (
     <Pressable
@@ -47,13 +52,27 @@ export function Row(props: {
       onPress={props.onPress}
       style={styles.row}
     >
-      <Label
-        label={props.label}
-        {...(props.note ? { note: props.note } : {})}
-        {...(props.danger ? { ink: color.destructive } : {})}
-      />
+      {props.server ? (
+        <View style={styles.grow}>
+          <View style={styles.server}>
+            <ServerBadge server={props.server} size="row" full />
+          </View>
+          {props.note ? <T style={[styles.meta, styles.under]}>{props.note}</T> : null}
+        </View>
+      ) : (
+        <Label
+          label={props.label}
+          {...(props.note ? { note: props.note } : {})}
+          {...(props.danger ? { ink: color.destructive } : {})}
+        />
+      )}
       {props.value ? <T style={styles.value}>{props.value}</T> : null}
-      {props.onPress && !props.danger ? (
+      {props.action ? (
+        <Pressable accessibilityRole="button" onPress={props.action.onPress} hitSlop={12}>
+          <T style={styles.action}>{props.action.label}</T>
+        </Pressable>
+      ) : null}
+      {props.onPress && !props.danger && !props.action ? (
         <Icon name="chevron.right" size={13} tint={color.mutedForeground} />
       ) : null}
     </Pressable>
@@ -164,6 +183,10 @@ export const styles = StyleSheet.create({
     borderBottomColor: color.border,
   },
   grow: { flex: 1 },
+  server: { flexDirection: "row" },
+  // In line with the name, past the sign.
+  under: { marginLeft: 32 },
+  action: { fontFamily: font.bold },
   label: { fontFamily: font.medium },
   meta: { fontSize: 13, color: color.mutedForeground },
   value: { color: color.mutedForeground, maxWidth: 190 },

@@ -1,0 +1,36 @@
+/* The badge. The name shrinks first; the sign and the state never do. */
+.bd{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;color:var(--mut);font:400 13px/18px H;white-space:nowrap}
+.bd .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bd .stt{flex:none;color:var(--ink);font-weight:500}
+.bd.at-card .nm{max-width:132px}
+.bd.bare{color:var(--ink)}
+.ft .bd{margin-left:auto;flex:0 1 auto}.ft .pill{flex:none}
+.bd.at-bar{font-size:12px;line-height:16px;gap:4px}.bd.at-bar .nm{color:var(--ink);font-weight:500}
+.bd.at-row{display:flex;gap:12px;min-height:0;padding:0;border:0;color:var(--ink);font:500 15px/21px H}
+.bd.at-say{flex:0 1 auto;font:600 15px/21px H;color:var(--ink)}
+.tile{display:inline-grid;place-items:center;flex:none;background:#fff;border:1px solid var(--bds);color:var(--ink);font-style:normal;font-weight:600;line-height:1}
+.tile.ofc{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
+/* B sits in a grey tag on cards and meta lines, and is plain in a row of its own. */
+.bd.B.at-card{height:24px;padding:0 9px 0 8px;border-radius:12px;background:var(--fill);color:#5a5d65}
+.meta{display:flex;align-items:center;gap:5px;min-width:0;margin-top:1px;color:var(--mut);font-size:13px;line-height:18px}
+.meta .rest{flex:none}.meta .bd .nm{max-width:none}.meta .bd.B{margin:2px 0}
+/* The phone's bar: the app leaves the title 142 pt at 390 and 112 pt at 360. */
+.nav.thr{gap:0;justify-content:space-between}.nav.thr .hd{flex:none;width:142px}
+.b2{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;line-height:16px;color:var(--mut);white-space:nowrap}
+.b2 .bd{flex:0 1 auto;max-width:62%}.b2 .bd.bare{flex:none}
+.b2 .ses{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pane .b2{font-size:13px;gap:10px;flex:1}.pane .b2 .bd{max-width:240px;font-size:13px}.pane .hd .a{flex:none}
+.bars{display:grid;gap:12px;margin-top:10px;padding-top:18px;border-top:1px solid var(--bd)}.bars .nav{position:static;padding:0}
+.wt{display:flex;gap:4px;min-width:0}.wt b{flex:none}
+.row.nb{border:0;min-height:52px}.row .und{margin-left:32px}.row .und.C{margin-left:37px}
+.btns{display:grid;gap:10px}.sheet>*,.sheet .sec{min-width:0}
+.gh2{min-height:36px;display:flex;align-items:center;min-width:0}.gh2 .bd.at-row{font:500 21px/28px N,serif;gap:9px}
+.srch{height:44px;border:1px solid var(--bds);border-radius:12px;padding:0 14px;line-height:42px;color:var(--mut)}
+.typed{font-size:17px;line-height:25px;min-height:150px}.tl{display:flex;align-items:center;gap:20px}.tl .b{margin-left:auto}
+.nmf{display:grid;gap:20px}.fld span.f{display:flex;align-items:center;gap:10px;padding:0 14px;line-height:21px}
+.fld u{text-decoration:none}.fld .m{font-weight:400}.car{width:2px;height:22px;background:var(--ag);margin-left:-9px}
+.clr{margin-left:auto;width:20px;height:20px;border-radius:50%;background:#8b8e95;color:#fff;display:grid;place-items:center}
+.syms{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}.syms i{height:42px;border-radius:12px;display:grid;place-items:center;color:var(--mut)}
+.syms .y{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.w360 .phone{width:360px;height:780px}.w360 .nav.thr .hd{width:112px}
+.list,.side .in,.sheet,.nmf{grid-template-columns:minmax(0,1fr)}

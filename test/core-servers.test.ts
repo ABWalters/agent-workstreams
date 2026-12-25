@@ -74,10 +74,24 @@ describe("the saved list", () => {
       { origin: A, hosted: false },
       { nonsense: 1 },
     ])
-    expect(parseServers(old, OFFICIAL).map((s) => [s.name, s.push])).toEqual([
-      ["Official server", true],
-      ["a.example.com", true],
+    expect(parseServers(old).map((s) => [s.name, s.push])).toEqual([
+      ["", true],
+      ["", true],
     ])
+  })
+
+  test("an address an older version saved as the name is no name", () => {
+    const old = JSON.stringify([
+      { origin: OFFICIAL, hosted: true, name: "Official server" },
+      { origin: A, hosted: false, name: "a.example.com" },
+      { origin: B, hosted: false, name: "Studio" },
+    ])
+    expect(parseServers(old).map((s) => s.name)).toEqual(["", "", "Studio"])
+  })
+
+  test("a server added again without a name keeps the one it had", () => {
+    const named: SavedServer = { origin: A, hosted: false, name: "Studio", push: true }
+    expect(addServer([named], { ...named, name: "" })[0]?.name).toBe("Studio")
   })
 
   test("adding keeps the others; the same server at another address is not doubled", () => {

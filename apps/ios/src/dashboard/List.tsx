@@ -45,7 +45,7 @@ export function List({ open, onOpen }: Props) {
   const fresh = away ? [] : state.fresh
   const from = (server: string) => {
     const found = state.named && state.servers.find((s) => s.origin === server)
-    return found ? { name: found.name, offline: found.state === "offline" } : undefined
+    return found ? { server, offline: found.state === "offline" } : undefined
   }
   const card = (entry: ServerEntry) => ({
     entry,

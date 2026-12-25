@@ -1,0 +1,82 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One badge for every server</title>
+<link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="badge.css"><style>
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100%,1320px);margin:auto;padding:56px 32px 96px}
+h1,.s>h2{font-family:N,serif;font-weight:500;letter-spacing:-.016em;margin:0;text-wrap:balance}
+h1{font-size:46px;line-height:1.08}.s>h2{font-size:32px;line-height:1.15}
+.s>h2 span{font:600 13px/1 H;background:var(--pri);color:#fff;border-radius:99px;padding:6px 12px;margin-left:12px;vertical-align:7px;letter-spacing:0;white-space:nowrap}
+.intro{max-width:740px}.intro p{margin:16px 0 0}
+.s{margin-top:80px}.s>p{max-width:740px;margin:10px 0 0;color:var(--mut)}.s>h3{font:600 17px/24px H;margin:36px 0 0}
+.strip{display:flex;gap:24px;margin:20px -32px 0;padding:0 32px 14px;overflow-x:auto;align-items:flex-start}
+figure{margin:0;flex:none}figcaption{font-size:15px;line-height:1.42;color:var(--mut);margin-top:12px;max-width:350px}figcaption b{display:block;color:var(--ink);font-weight:600}
+.tw{overflow-x:auto;margin-top:24px}table{border-collapse:collapse;width:100%;min-width:820px;font-size:15.5px;line-height:1.45}
+th{text-align:left;font-weight:600;padding:10px 20px 10px 0;border-bottom:1px solid var(--ink)}td{vertical-align:middle;padding:12px 20px 12px 0;border-bottom:1px solid var(--bd)}td:first-child{font-weight:600;white-space:nowrap}
+ul.k,ol.k{max-width:760px;margin:16px 0 0;padding-left:22px}.k li{margin:10px 0}
+.sp1 .bd{vertical-align:middle}.sp1 .lim{display:flex;width:190px}.sp1 .hd{width:112px}
+.icons{display:flex;flex-wrap:wrap;gap:22px 34px;margin-top:24px}.icons div{display:grid;gap:8px;font-size:14px;line-height:1.35;color:var(--mut)}.icons span{display:flex;align-items:center;gap:14px;height:32px;color:var(--ink)}
+code{font-size:.9em;background:var(--fill);border-radius:5px;padding:1px 5px}
+@media(max-width:860px){main{padding:32px 16px 72px}h1{font-size:36px}.s{margin-top:60px}.strip{margin-inline:-16px;padding-inline:16px}}
+</style>
+<main>
+<div class="intro"><h1>One badge for every server</h1>
+<p>Today a server is drawn four ways: a rack icon with a name, plain text, a row label and a heading. Here one badge draws it everywhere. The official server is just our mark on cards and in the bar. Your own servers show a name that you can change.</p>
+<p><b>Recommended: A.</b> It adds the least to each card, and you can read every server without learning a sign. The servers and threads here are invented.</p></div>
+
+<section class="s sp1"><h2>The badge, side by side</h2><div class="tw"><table id="spec"></table></div></section>
+
+<section class="s" id="A"><h2>A. Sign and name <span>Recommended</span></h2><p>The sign says what kind of server it is: our mark, a computer, or a cloud. No box around it, so “needs you” stays the loudest thing on the card. Its weak spot is a small phone’s bar, where a long name and the session are both cut.</p></section>
+<section class="s" id="B"><h2>B. Tag with your own symbol</h2><p>You choose a symbol when you name the server. In a thread’s bar the symbol stands alone, which gives the session more room. It is one more thing to set up, and one more pill on each card.</p></section>
+<section class="s" id="C"><h2>C. Letter tile</h2><p>The first letter, in a tile. Nothing to choose, and it stands alone in the bar. Two servers that start with the same letter look the same there.</p></section>
+
+<section class="s"><h2>On iPad</h2><p>The same badge, shown with A. The list is about as wide as a phone, so cards keep the same limits. The page’s bar has room, so the name may take 240 points before it is cut.</p><div class="strip" id="pad"></div></section>
+
+<section class="s"><h2>Signs we could use</h2><p>All are SF Symbols, which the app draws already with <code>expo-symbols</code>. The mocks use similar outlines. Our mark is four circles and three lines, drawn with <code>react-native-svg</code>.</p><div class="icons" id="icons"></div></section>
+
+<section class="s"><h2>Names</h2>
+<ul class="k">
+<li><b>Renaming moves into the page.</b> The app can already rename a server, but only behind a row that opens a system prompt. A field at the top of the server’s settings replaces it. It saves on Return, or when you leave.</li>
+<li><b>Kept on this device.</b> Your iPhone and iPad can use different names. The server itself is not renamed. Notifications to this device use the new name.</li>
+<li><b>Before you name it,</b> the name comes from the address: <code>studio.example.net</code> gives “Studio”, and <code>garden-shed.example.net</code> gives “Garden shed”. A general first word such as <code>www</code>, <code>app</code> or <code>threads</code> is skipped. An IP address stays as it is. A second “Studio” becomes “Studio 2”.</li>
+<li><b>Never the full address on a card.</b> A server saved by an older version still shows its whole address. It gets the short name too. The address stays in its settings.</li>
+<li><b>Empty means the default.</b> Clear the field and the name from the address returns. Name the official server and its name shows beside our mark.</li>
+<li><b>Up to 24 characters.</b> Today it is 40. The end is cut with “…” where space runs out: at 132 points on a card and at 62% of the line in a phone’s bar. The sign and “offline” are never cut. VoiceOver reads the full name.</li>
+<li><b>Where you choose a server, it always has a name.</b> The filter, settings and new thread say “Official server” beside the mark.</li>
+<li><b>With one server,</b> or while one is filtered, cards show no badge, as now.</li>
+</ul></section>
+
+<section class="s"><h2>Questions for you</h2><ol class="k">
+<li>A, B or C?</li>
+<li>Is our mark alone clear enough for the official server on cards and in the bar?</li>
+<li>Should names stay on each device, or follow you to your other devices? The mocks keep them on the device.</li></ol></section>
+</main>
+<script src="screens.js"></script><script>
+const $ = (id) => document.getElementById(id)
+const CAP = {
+  home: ["Home", "The long name ends in “…”. The official server is its mark."],
+  thread: ["A thread", "The real width of the bar’s title, on all four servers."],
+  filter: ["Filter", "Every server has its name here."],
+  settings: ["Settings", "The state is under the name."],
+  rename: ["One server", "The name is a field, and the address is below it."],
+  start: ["Start a thread", "The session, then its server."],
+  pick: ["Choose a session", "The same badge in the rows and headings."],
+  trouble: ["Offline and signed out", "The name gives way before “is offline” does."],
+  alloff: ["Everything offline", "Every card says so, also the official server."],
+}
+const RENAME = { B: "The name, then the symbol." }
+const ROWS = [
+  ["Your own", () => badge("st")], ["Official", () => badge("of")], ["Your own, on Cloudflare", () => badge("no")],
+  ["Long name", () => `<span class="lim">${badge("gr")}</span>`],
+  ["Offline", () => `<span class="lim">${badge("gr", { down: 1 })}</span>`], ["Official, offline", () => badge("of", { down: 1 })],
+  ["In a 360 pt phone’s bar", () => head("gr", "Garden plan")],
+  ["In a list", () => badge("st", { size: "row", full: 1 })], ["Official, in a list", () => badge("of", { size: "row", full: 1 })],
+]
+$("spec").innerHTML = `<tr><th></th><th>A. Sign and name</th><th>B. Tag with your symbol</th><th>C. Letter tile</th></tr>${ROWS.map(([t, f]) => `<tr><td>${t}</td>${["A", "B", "C"].map((v) => { V = v; return `<td><div class="ui" style="border:0;border-radius:0;overflow:visible">${f()}</div></td>` }).join("")}</tr>`).join("")}`
+for (const v of ["A", "B", "C"]) {
+  V = v
+  for (const w of [390, 360]) $(v).insertAdjacentHTML("beforeend", `<h3>${w} points wide</h3><div class="strip w${w}">${Object.keys(CAP).map((k) => `<figure id="${v}-${k}-${w}">${F[k]()}<figcaption><b>${CAP[k][0]}</b>${(k === "rename" && RENAME[v]) || CAP[k][1]}</figcaption></figure>`).join("")}</div>`)
+}
+V = "A"
+$("pad").innerHTML = `<figure id="A-pad">${F.pad()}</figure>`
+const SY = [["rack", "server.rack", "Today. Reads as a list at 13 pt."], ["desktop", "desktopcomputer", "A: your own"], ["cloud", "cloud", "A: your own, on Cloudflare"], ["hammer", "hammer", "B"], ["house", "house", "B"], ["briefcase", "briefcase", "B"], ["leaf", "leaf", "B"], ["book", "book.closed", "B"], ["laptop", "laptopcomputer", "B"], ["terminal", "terminal", "B"]]
+$("icons").innerHTML = `<div><span>${mark(14)}${mark(26)}</span><b style="color:var(--ink);font-weight:500">Our mark</b>Official, in all three</div>` + SY.map(([n, s, t]) => `<div><span>${ic(n, 13, 2.2)}${ic(n, 24, 1.9)}</span><b style="color:var(--ink);font-weight:500">${s}</b>${t}</div>`).join("")
+</script></html>

@@ -5,6 +5,7 @@ import type { SFSymbol } from "expo-symbols"
 import type { ReactNode } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
+import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
 import { useSignIn } from "../ui/signin/useSignIn.ts"
 import { color, font } from "../ui/theme.ts"
@@ -19,7 +20,11 @@ export function Banners() {
   const own = down.every((d) => !servers.entry(d.origin)?.server.hosted)
   const read = Math.max(0, ...down.map((d) => d.readAt ?? 0))
   const title =
-    down.length === 1 ? `${first?.name} is offline` : `${down.length} servers are offline`
+    down.length === 1 && first ? (
+      <Said server={first.origin} rest="is offline" />
+    ) : (
+      `${down.length} servers are offline`
+    )
   return (
     <>
       {first && (
@@ -38,13 +43,13 @@ export function Banners() {
         </Banner>
       )}
       {state.signedOut.map((s) => (
-        <SignedOut key={s.origin} origin={s.origin} name={s.name} />
+        <SignedOut key={s.origin} origin={s.origin} />
       ))}
       {state.outdatedServers.map((s) => (
         <Banner
           key={s.origin}
           icon="arrow.up.circle"
-          title={`Update ${s.name}`}
+          title={<Said server={s.origin} rest="needs an update" />}
           note="This app needs a newer server. Update the server, then try again."
         >
           <Link label="Retry" onPress={servers.home.refresh} />
@@ -54,26 +59,36 @@ export function Banners() {
   )
 }
 
-function SignedOut({ origin, name }: { origin: string; name: string }) {
+// A sentence about a server, which starts with its name.
+function Said({ server, rest }: { server: string; rest: string }) {
+  return (
+    <View style={styles.said}>
+      <ServerBadge server={server} size="say" full />
+      <T style={styles.bold}> {rest}</T>
+    </View>
+  )
+}
+
+function SignedOut({ origin }: { origin: string }) {
   const servers = useServers()
   const { busy, error, start } = useSignIn(origin, () => servers.signedIn(origin))
   return (
     <Banner
       icon="key"
-      title="Your sign-in ended"
-      note={error ?? `${name}. Its threads are hidden.`}
+      title={<Said server={origin} rest="signed out" />}
+      note={error ?? "Its threads are hidden."}
     >
       <Link label="Sign in" onPress={() => !busy && void start()} />
     </Banner>
   )
 }
 
-function Banner(props: { icon: SFSymbol; title: string; note: string; children: ReactNode }) {
+function Banner(props: { icon: SFSymbol; title: ReactNode; note: string; children: ReactNode }) {
   return (
     <View style={styles.offline} accessibilityRole="alert">
       <Icon name={props.icon} size={18} />
       <View style={styles.grow}>
-        <T style={styles.bold}>{props.title}</T>
+        {typeof props.title === "string" ? <T style={styles.bold}>{props.title}</T> : props.title}
         <T style={styles.small}>{props.note}</T>
       </View>
       {props.children}
@@ -135,6 +150,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.muted,
   },
   grow: { flex: 1 },
+  said: { flexDirection: "row" },
   bold: { fontFamily: font.bold },
   small: { fontSize: 13, color: color.mutedForeground },
   muted: { color: color.mutedForeground, lineHeight: 22 },

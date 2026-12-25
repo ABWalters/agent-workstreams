@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { Head } from "../page/NativeThread.tsx"
 import { useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
-import { PageHeading, serverName } from "../ui/PageHeading.tsx"
+import { headingServer, PageHeading } from "../ui/PageHeading.tsx"
 import { HubScope, useServers, useServersHome } from "../ui/servers.tsx"
 import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
 import { ThreadPage } from "../ui/ThreadPage.tsx"
@@ -124,7 +124,7 @@ export function Wide() {
                 />
               )}
               {head ? (
-                <PageHeading head={head} wide {...serverName(servers, open.server)} />
+                <PageHeading head={head} wide {...headingServer(servers, open.server)} />
               ) : (
                 <View style={styles.grow} />
               )}

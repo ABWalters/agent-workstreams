@@ -4,15 +4,15 @@ import { archivedLine, backWhen, rowModel } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Pill, T } from "../ui/kit.tsx"
 import { Orb } from "../ui/Orb.tsx"
+import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useOrbId } from "../ui/servers.tsx"
 import { color, font } from "../ui/theme.ts"
-import { type From, FromLabel } from "./From.tsx"
 
 type Props = {
   entry: HomeEntry
   selected?: boolean
   onOpen: (id: string) => void
-  from?: From | undefined
+  from?: { server: string; offline: boolean } | undefined
 }
 
 export function AwayCard({ entry, selected, onOpen, from }: Props) {
@@ -37,7 +37,11 @@ export function AwayCard({ entry, selected, onOpen, from }: Props) {
         {(!!needs || from) && (
           <View style={styles.chips}>
             {!!needs && <Pill text={needs} />}
-            {from && <FromLabel from={from} />}
+            {from && (
+              <View style={styles.from}>
+                <ServerBadge server={from.server} offline={from.offline} />
+              </View>
+            )}
           </View>
         )}
       </View>
@@ -46,6 +50,8 @@ export function AwayCard({ entry, selected, onOpen, from }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // Takes what the pills leave, so a long name is cut before the line wraps.
+  from: { flex: 1, minWidth: 100, flexDirection: "row", justifyContent: "flex-end" },
   card: {
     flexDirection: "row",
     gap: 12,

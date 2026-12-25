@@ -46,11 +46,10 @@ export default function Start() {
         <SessionList
           servers={offered.map((e) => ({
             origin: e.server.origin,
-            name: e.server.name,
             sessions: starts[can.indexOf(e)]?.sessions ?? [],
           }))}
           without={
-            retry ? [] : servers.entries.filter((e) => e.hub.hosted).map((e) => e.server.name)
+            retry ? [] : servers.entries.filter((e) => e.hub.hosted).map((e) => e.server.origin)
           }
           onPick={async (server, s) => {
             const hub = can.find((e) => e.server.origin === server)?.hub
@@ -77,7 +76,7 @@ export default function Start() {
       ) : (
         <HubScope key={origin} server={origin}>
           <StartForm
-            {...(servers.entries.length > 1 ? { server: current.server.name } : {})}
+            {...(servers.entries.length > 1 ? { server: origin } : {})}
             onPick={() => setPicking(true)}
           />
         </HubScope>

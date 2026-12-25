@@ -18,10 +18,11 @@ export function ServerList({ open }: { open: (server: string) => void }) {
   const { servers } = useServersHome()
   return (
     <Section title="Servers">
-      {entries.map(({ server }) => {
+      {entries.map(({ server, label }) => {
         const state = servers.find((s) => s.origin === server.origin)
         const row = {
-          label: server.name,
+          label: label.name,
+          server: server.origin,
           note: state ? stateNote(state) : "",
           onPress: () => open(server.origin),
         }
@@ -36,13 +37,22 @@ export function ServerList({ open }: { open: (server: string) => void }) {
   )
 }
 
-function SignedOut(props: { origin: string; label: string; note: string; onPress: () => void }) {
+function SignedOut(props: {
+  origin: string
+  server: string
+  label: string
+  note: string
+  onPress: () => void
+}) {
   const servers = useServers()
   const { error, start } = useSignIn(props.origin, () => servers.signedIn(props.origin))
   return (
-    <>
-      <Row label={props.label} note={error ?? props.note} onPress={props.onPress} />
-      <Row label={`Sign in to ${props.label}`} onPress={() => void start()} />
-    </>
+    <Row
+      label={props.label}
+      server={props.server}
+      note={error ?? props.note}
+      onPress={props.onPress}
+      action={{ label: "Sign in", onPress: () => void start() }}
+    />
   )
 }

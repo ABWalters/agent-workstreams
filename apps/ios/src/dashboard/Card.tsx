@@ -7,16 +7,16 @@ import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, Pill, T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { Orb } from "../ui/Orb.tsx"
+import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useOrbId } from "../ui/servers.tsx"
 import { color, font, shadow } from "../ui/theme.ts"
-import { type From, FromLabel } from "./From.tsx"
 
 type Props = {
   entry: HomeEntry
   selected?: boolean
   onOpen: (id: string) => void
   // Which server it is from, while more than one shows.
-  from?: From | undefined
+  from?: { server: string; offline: boolean } | undefined
 }
 
 export function Card({ entry, selected, onOpen, from }: Props) {
@@ -52,7 +52,11 @@ export function Card({ entry, selected, onOpen, from }: Props) {
             {card.isNew && <Pill text="New" />}
             {!!card.updated && <Pill text={card.updated} />}
             {!!card.needs && <Pill text={card.needs} />}
-            {from && <FromLabel from={from} />}
+            {from && (
+              <View style={styles.from}>
+                <ServerBadge server={from.server} offline={from.offline} />
+              </View>
+            )}
           </View>
         )}
         {back && (
@@ -75,6 +79,8 @@ export function Card({ entry, selected, onOpen, from }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // Takes what the pills leave, so a long name is cut before the line wraps.
+  from: { flex: 1, minWidth: 100, flexDirection: "row", justifyContent: "flex-end" },
   unsent: { color: color.destructive },
   card: {
     flexDirection: "row",
