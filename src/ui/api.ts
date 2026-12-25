@@ -11,6 +11,7 @@ import type {
   NudgeView,
   PageChanges,
   PageSession,
+  PictureSizes,
   SentSend,
   Stale,
   Stopped,
@@ -35,6 +36,7 @@ export type View = {
   nudges: NudgeView[]
   session: PageSession | null
   files?: FileEntry[]
+  sizes?: PictureSizes
 }
 
 export function getArchive(thread: string, archive: string): Promise<ArchiveView> {

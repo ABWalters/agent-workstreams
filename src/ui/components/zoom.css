@@ -10,6 +10,78 @@
 .zoomable > img {
   display: block;
 }
+/* A picture on its way holds its space, quietly. With no size from the server, a small box does. */
+.zoomable[data-state="loading"] > img,
+.zoomable[data-state="failed"] > img {
+  background: var(--muted);
+  color: transparent;
+}
+.zoomable:not([data-sized]):not([data-state="ready"]) {
+  min-width: min(100%, 16rem);
+  min-height: 9rem;
+}
+.zoomable:not([data-state="ready"]) .zoom-open {
+  display: none;
+}
+.picture-wait,
+.picture-failed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0 0.5rem;
+  font-size: var(--text-small);
+  color: var(--muted-foreground);
+}
+.zoomable[data-state="failed"] > img {
+  visibility: hidden;
+}
+.picture-failed {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+.picture-wait {
+  pointer-events: none;
+  /* A quick picture shows no spinner. */
+  animation: picture-show 0.2s 0.3s both;
+}
+.picture-wait svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.picture-hand {
+  stroke: var(--foreground);
+  stroke-dasharray: 25 100;
+  transform-origin: 9px 9px;
+}
+.picture-failed button {
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--foreground);
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .picture-hand {
+    animation: picture-spin 2.8s linear infinite;
+  }
+}
+@keyframes picture-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes picture-show {
+  from {
+    opacity: 0;
+  }
+}
 @media (pointer: fine) {
   .zoomable > img {
     cursor: zoom-in;

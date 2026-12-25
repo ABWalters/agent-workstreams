@@ -1,4 +1,5 @@
 // What is refused, capped or added before and after anything else looks at a request.
+import { PICTURE_CACHE } from "@threadwrangler/rules"
 
 // Reads at most `max` bytes. Returns null for a larger body.
 export async function capBody(request: Request, max: number): Promise<Request | null> {
@@ -19,7 +20,9 @@ export function secured(response: Response, cacheable: boolean): Response {
   out.headers.set("x-content-type-options", "nosniff")
   out.headers.set("strict-transport-security", "max-age=31536000")
   out.headers.set("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=()")
-  if (!cacheable) out.headers.set("cache-control", "no-store")
+  // A stored picture says for itself how long the owner's browser may keep it.
+  const picture = out.headers.get("cache-control") === PICTURE_CACHE
+  if (!cacheable && !picture) out.headers.set("cache-control", "no-store")
   return out
 }
 

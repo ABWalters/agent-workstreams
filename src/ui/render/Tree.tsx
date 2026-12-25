@@ -237,6 +237,7 @@ function Plain(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.
       <Match when={props.node.type === "image"}>
         <Image
           src={props.ctx.assetUrl(String(props.node.asset ?? ""))}
+          name={String(props.node.asset ?? "")}
           alt={String(props.node.alt ?? "")}
         />
       </Match>
@@ -374,6 +375,7 @@ function Plain(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.
           <Match when={props.node.name === "Image"}>
             <Image
               src={imageSrc(attr("file") ?? attr("asset"), props.ctx.assetUrl)}
+              name={attr("file") ?? attr("asset")}
               svg={attr("svg")}
               alt={attr("alt")}
             />

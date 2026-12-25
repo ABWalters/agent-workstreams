@@ -40,6 +40,12 @@ content. **⋯** holds the rest: the session and its project, since when the pag
 its summary, **Earlier version**, and Snooze and Archive. A snoozed page says when it is back in
 the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the title.
 
+## Pictures and previews
+
+A picture's space is set aside before it arrives, so the text does not move. It shows a small
+spinner while it loads and **Try again** if it fails. Your browser or phone keeps pictures it has
+loaded. A live preview starts at the height the agent gave, then takes its own.
+
 ## Attached files
 
 An agent can attach a file from its repo, such as a plan, a decision or a finding. The page shows

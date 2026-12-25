@@ -11,7 +11,9 @@ import {
   BatchError,
   HubError,
   hubRoute,
+  IMAGE_TYPES,
   isThreadId,
+  PICTURE_CACHE,
   UPLOAD_LIMIT,
   upload,
 } from "@threadwrangler/rules"
@@ -253,6 +255,7 @@ function asset(res: ServerResponse, path: string | undefined) {
     "content-type": TYPES[ext] ?? "application/octet-stream",
     "content-security-policy": ASSET_CSP,
     "x-content-type-options": "nosniff",
+    ...(IMAGE_TYPES.has(ext) ? { "cache-control": PICTURE_CACHE } : {}),
   })
   createReadStream(path).pipe(res)
 }

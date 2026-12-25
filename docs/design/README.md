@@ -45,6 +45,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 | 2026-12-21 | [GFM Markdown in blocks](2026-12-21-gfm-markdown/README.md) | Render GitHub-flavoured Markdown in the viewer. |
 | 2026-12-21 | [Home opens on Needs you](2026-12-21-home-needs-you/README.md) | Home opens on the Needs you tab. |
 | 2026-12-22 | [What changed since you last read](2026-12-22-read-changes/README.md) | A, margin bar and badge line, without the bar's drain. |
+| 2026-12-25 | [Picture loading](2026-12-25-picture-loading/README.md) | Space reserved, a quiet spinner, Try again. |
 
 ## Adding a board
 

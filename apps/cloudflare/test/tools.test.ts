@@ -62,6 +62,9 @@ test("an agent works a page through, and a nudge reaches its subscription", {
   expect(picture[1]?.data).toBe(PNG)
   const served = await owner(`/api/threads/tools/assets/${name}`)
   expect(served.headers.get("content-security-policy")).toContain("sandbox")
+  expect(served.headers.get("cache-control")).toBe("private, max-age=31536000, immutable")
+  const page = (await (await owner("/api/threads/tools")).json()) as { sizes: object }
+  expect(page.sizes).toEqual({ [name]: { width: 1, height: 1 } })
   expect((await served.arrayBuffer()).byteLength).toBeGreaterThan(0)
   const comment = { items: [{ kind: "comment", block: "two", text: "Why?" }] }
   expect((await owner("/api/threads/tools/batches", post(comment))).status).toBe(201)

@@ -328,6 +328,38 @@ describe("viewer drafts", () => {
   })
 })
 
+describe("a stored picture", () => {
+  test("holds its space while loading and offers another try when it fails", async () => {
+    const { Image } = await import("../src/ui/components/Image.tsx")
+    const { PictureSizesContext } = await import("../src/ui/components/picture-sizes.ts")
+    const host = win.document.createElement("div")
+    win.document.body.appendChild(host)
+    const sizes = { "abcdef012345.png": { width: 640, height: 480 } }
+    const dispose = render(
+      () => (
+        <PictureSizesContext.Provider value={() => sizes}>
+          <Image src="/a.png" name="abcdef012345.png" />
+        </PictureSizesContext.Provider>
+      ),
+      host as unknown as HTMLElement,
+    )
+    const image = () => host.querySelector("img")
+    expect([image()?.getAttribute("width"), image()?.getAttribute("height")]).toEqual([
+      "640",
+      "480",
+    ])
+    expect(host.querySelector('[role="status"]')).not.toBeNull()
+    image()?.dispatchEvent(new win.Event("error") as never)
+    expect(host.textContent).toContain("Couldn't load this picture")
+    const failed = image()
+    ;[...host.querySelectorAll("button")].find((b) => b.textContent === "Try again")?.click()
+    expect(image()).not.toBe(failed)
+    image()?.dispatchEvent(new win.Event("load") as never)
+    expect(host.querySelector('[role="status"]')).toBeNull()
+    dispose()
+  })
+})
+
 describe("Html frame", () => {
   test("the page runs in a sandbox with no allow-same-origin", async () => {
     const { HtmlFrame } = await import("../src/ui/components/HtmlFrame.tsx")

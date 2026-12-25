@@ -388,7 +388,12 @@ export type ArchivedBlock = { id: string; kind: string; mdx: string; comments: A
 export type Archive = { id: string; at: string; reason: ArchiveReason; blocks: ArchivedBlock[] }
 export type ArchiveSummary = { id: string; at: string; reason: ArchiveReason; blocks: number }
 
+// The intrinsic size of each stored picture a page names, by asset name.
+export type PictureSizes = Record<string, { width: number; height: number }>
+
 export type ArchiveView = {
+  // Absent on a hub from before it sent them.
+  sizes?: PictureSizes
   thread: Thread
   archive: ArchiveSummary
   blocks: { block: BlockView; comments: ArchivedComment[] }[]
@@ -486,7 +491,11 @@ export type KnownSession = {
 }
 // The session a page belongs to (its owner's main chat). Null in PageResponse when it has none.
 export type PageSession = Pick<KnownSession, "id" | "title" | "project" | "status">
-export type PageResponse = ThreadView & { session: PageSession | null }
+export type PageResponse = ThreadView & {
+  session: PageSession | null
+  // Absent on a hub from before it sent them.
+  sizes?: PictureSizes
+}
 
 export type SessionsResponse = { sessions: KnownSession[]; lastUsed: string | null }
 

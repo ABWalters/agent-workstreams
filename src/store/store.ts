@@ -196,6 +196,11 @@ export class Store implements HubStore {
     return ASSET_NAME.test(name) && existsSync(path) ? path : undefined
   }
 
+  assetBytes(id: string, name: string): Uint8Array | undefined {
+    const path = this.asset(id, name)
+    return path ? readFileSync(path) : undefined
+  }
+
   hasAsset(id: string, name: string): boolean {
     return existsSync(`${this.assetDir(id)}/${name}`)
   }

@@ -5,6 +5,7 @@ import { createResource, For, Show } from "solid-js"
 import type { Actions } from "./actions.ts"
 import { getArchive } from "./api.ts"
 import { CommentEntry } from "./components/Comments.tsx"
+import { PictureSizesContext } from "./components/picture-sizes.ts"
 import { clock } from "./components/Updates.tsx"
 import { Icon } from "./components/ui.tsx"
 import { pageHref } from "./panel.ts"
@@ -33,7 +34,7 @@ export function ArchivePage(props: { id: string; archive: string }) {
   )
   const assetUrl = (name: string) => `/api/threads/${encodeURIComponent(props.id)}/assets/${name}`
   return (
-    <>
+    <PictureSizesContext.Provider value={() => view()?.sizes}>
       <TopBar column />
       <Show
         when={view()}
@@ -85,6 +86,6 @@ export function ArchivePage(props: { id: string; archive: string }) {
           </div>
         )}
       </Show>
-    </>
+    </PictureSizesContext.Provider>
   )
 }

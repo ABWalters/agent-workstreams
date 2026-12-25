@@ -70,6 +70,7 @@ export type HubStore = {
   // Where a stored asset is (a path or a key), for whoever serves it.
   asset(id: string, name: string): string | undefined
   hasAsset(id: string, name: string): boolean
+  assetBytes(id: string, name: string): Uint8Array | undefined
   uploadAsset(id: string, name: string, base64: string): string
   htmlAsset(id: string, body: string): string
   // Copies a file the agent names by path. A hub with no access to that disk throws.

@@ -1,6 +1,6 @@
 // /api/* inside the Durable Object: the shared viewer routes, plus listing and creating a
 // thread. The Worker has already checked the session and the origin.
-import { type Hub, HubError, hubRoute } from "@threadwrangler/rules"
+import { type Hub, HubError, hubRoute, IMAGE_TYPES, PICTURE_CACHE } from "@threadwrangler/rules"
 import type { SqliteStore } from "../storage/sqlite-store.ts"
 import { IMPORT_PREFIX, serveImport, type Transaction } from "./import.ts"
 
@@ -56,6 +56,7 @@ function asset(store: SqliteStore, ref: string | undefined): Response {
     headers: {
       "content-type": TYPES[ext] ?? "application/octet-stream",
       "content-security-policy": html ? HTML_CSP : ASSET_CSP,
+      ...(IMAGE_TYPES.has(`.${ext}`) ? { "cache-control": PICTURE_CACHE } : {}),
     },
   })
 }
