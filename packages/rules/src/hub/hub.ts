@@ -74,6 +74,15 @@ import { type CheckedBlock, checkBlock, nextRef, WriteRefused } from "@threadwra
 import { type AnswersRead, readAnswers } from "../answers.ts"
 import { archivedComments, commentAnswer, commentResolution } from "../comment-rules.ts"
 import { BatchError, HubError, notFound } from "../errors.ts"
+import {
+  batchFacts,
+  HUB_STOPPED,
+  type LogFact,
+  type LogSink,
+  logLine,
+  NO_LISTENER,
+  NO_OWNER,
+} from "../log.ts"
 import { chooseListener } from "../routing.ts"
 import { ASSET_NAME } from "./assets.ts"
 import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
@@ -147,6 +156,8 @@ export type HubOptions = {
   probe?: SessionProbe
   // Where the live subscriptions are kept (default: in memory).
   listening?: ListenerBook
+  // Where the delivery log goes (log.ts). By default only errors are printed.
+  log?: LogSink
   // Minutes without an agent write before a thread is stale (default STALE_MINUTES).
   staleMinutes?: number
   // Minutes between two nudges of one thread (default NUDGE_COOLDOWN_MINUTES).
@@ -179,12 +190,11 @@ const ACTIVE_STATES = ["active", "waiting", "blocked"] as const
 const DEFAULT_HOLD_MS = 5000
 const DEFAULT_LEASE_MS = 15 * 60 * 1000
 
-// Why a batch waits: no agent subscribed to the thread's answers when its hold ended.
-export const NO_LISTENER = "no agent is listening"
-
 // What a repeated batch POST must match: a hash of the items as the viewer sent them.
 const digestOf = (items: unknown): string =>
   createHash("sha256").update(JSON.stringify(items)).digest("hex").slice(0, 16)
+
+export { NO_LISTENER }
 
 export type Explanation = {
   state: ThreadState
@@ -222,6 +232,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   // The live `answers` subscriptions, by the id the events layer gives each one.
   private readonly listening: ListenerBook
   private readonly now: () => Date
+  private readonly log: LogSink
   private lastStamp = 0
   private readonly roots: RootOf
   private readonly sessionInfo: SessionInfoOf
@@ -243,6 +254,11 @@ export class Hub<D extends DeskPort = DeskPort> {
     desk: (deps: DeskDeps) => D,
     options: HubOptions = {},
   ) {
+    this.log =
+      options.log ??
+      ((line, cause) => {
+        if (cause !== undefined) console.error(`threadwrangler: ${line.where ?? line.event}`, cause)
+      })
     this.listening = options.listening ?? new Map<string, Listener>()
     this.baseHoldMs = options.holdMs ?? DEFAULT_HOLD_MS
     this.graceMs = options.graceMs ?? 0
@@ -263,6 +279,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       openQuestions: (page) => this.openQuestions(page),
       tell: (page, text) => this.tellAgent(page, text),
       changed: (id, quiet) => this.changed(id, undefined, undefined, true, quiet),
+      failed: (where, thread, cause) => this.note({ event: "error", where, thread }, cause),
     })
     this.tidy = new Tidy({
       store,
@@ -272,6 +289,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       sessionGone: (page) => this.sessionsGone(page),
       nudge: (id) => this.nudge(id, undefined, true),
       archive: (id, reason, undoable) => this.shelf.autoArchive(id, reason, undoable),
+      failed: (where, thread, cause) => this.note({ event: "error", where, thread }, cause),
     })
     this.desk = desk({
       holdMs: () => this.holdMs,
@@ -289,6 +307,21 @@ export class Hub<D extends DeskPort = DeskPort> {
           return { owner: page.owner, holder: page.holder }
         }),
     })
+  }
+
+  // Writes one line of the delivery log. A log must never fail the work it records.
+  note(fact: LogFact, cause?: unknown): void {
+    try {
+      this.log(logLine(fact, cause, this.now()), cause)
+    } catch (error) {
+      console.error("threadwrangler: could not write the delivery log", error)
+    }
+  }
+
+  private saveBatch(batch: Batch): void {
+    const was = this.store.readBatches(batch.thread).find((b) => b.id === batch.id)
+    this.store.writeBatch(batch)
+    for (const fact of batchFacts(was, batch)) this.note(fact)
   }
 
   // What is left of a hold, for a client whose clock may differ.
@@ -342,9 +375,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     try {
       return await this.roots(session)
     } catch (error) {
-      console.warn(
-        `threadwrangler: no root session for ${session}; using it (${(error as Error).message})`,
-      )
+      this.note({ event: "error", where: "root_session", session }, error)
       return session
     }
   }
@@ -434,9 +465,7 @@ export class Hub<D extends DeskPort = DeskPort> {
           nudge: this.nudgesFor(page.id).at(-1) ?? null,
         })
       } catch (error) {
-        console.error(
-          `threadwrangler: skipping unreadable thread ${id}: ${(error as Error).message}`,
-        )
+        this.note({ event: "error", where: "read_thread", thread: id }, error)
       }
     }
     // One that just came back goes to the top, as if it had been written.
@@ -1049,7 +1078,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       ...(clientId !== undefined ? { digest: digestOf(rawItems) } : {}),
     }
     // The batch record goes first: a crash before its events are written is repaired on start.
-    this.store.writeBatch(batch)
+    this.saveBatch(batch)
     for (const response of responses) this.store.appendEvent(id, response)
     this.changed(id, { id: batchId, state: "landed" })
     this.holds.set(
@@ -1096,7 +1125,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.cancelHold(batchId)
     // The state is written first: if the process stops before the events are removed, the next
     // start removes them (repairBatches), so an undone batch never comes back.
-    this.store.writeBatch({ ...batch, state: "undone" })
+    this.saveBatch({ ...batch, state: "undone" })
     this.store.removeEvents(batch.thread, (e) => e.type === "response" && e.batch === batchId)
     this.changed(batch.thread, { id: batchId, state: "undone" })
   }
@@ -1117,15 +1146,15 @@ export class Hub<D extends DeskPort = DeskPort> {
             // A nudge cut short by a stop is never retried. It is settled as failed, so it cannot
             // hold the answers cursor of a subscription.
             if (batch.state === "held") {
-              const wake = { delivered: false, reason: "the hub stopped before the nudge was sent" }
-              this.store.writeBatch({ ...batch, state: "undelivered", wake })
+              const wake = { delivered: false, reason: HUB_STOPPED }
+              this.saveBatch({ ...batch, state: "undelivered", wake })
             }
             continue
           }
           if (batch.state === "held" || batch.state === "undelivered") void this.send(id, batch.id)
         }
       } catch (error) {
-        console.error(`threadwrangler: could not start ${id}: ${(error as Error).message}`)
+        this.note({ event: "error", where: "start_thread", thread: id }, error)
       }
     }
     await this.desk.flushHeld()
@@ -1142,7 +1171,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       if (batch.ackedAt) continue
       const { listener: _listener, sentAt: _sentAt, ...rest } = batch
       const wake = { delivered: false, reason: NO_LISTENER }
-      this.store.writeBatch({ ...rest, state: "undelivered", wake })
+      this.saveBatch({ ...rest, state: "undelivered", wake })
     }
   }
 
@@ -1153,7 +1182,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const { listener: _listener, sentAt: _sentAt, ...rest } = batch
     const seq = Math.max(0, ...this.store.readBatches(id).map((b) => b.seq)) + 1
     const wake = { delivered: false, reason: NO_LISTENER }
-    this.store.writeBatch({ ...rest, seq, state: "undelivered", wake })
+    this.saveBatch({ ...rest, seq, state: "undelivered", wake })
   }
 
   // Makes the event log agree with the batch records: a stored batch's events are appended when
@@ -1173,9 +1202,7 @@ export class Hub<D extends DeskPort = DeskPort> {
           if (!present.has(response.id)) this.store.appendEvent(id, response)
         }
       } catch (error) {
-        console.error(
-          `threadwrangler: could not repair batch ${batch.id}: ${(error as Error).message}`,
-        )
+        this.note({ event: "error", where: "repair_batch", thread: id, batch: batch.id }, error)
       }
     }
   }
@@ -1196,7 +1223,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       const after = Date.parse(batch.sentAt)
       const later = writes.filter((t) => t > after)
       if (later.length === 0) continue
-      this.store.writeBatch({ ...batch, ackedAt: new Date(Math.min(...later)).toISOString() })
+      this.saveBatch({ ...batch, ackedAt: new Date(Math.min(...later)).toISOString() })
     }
   }
 
@@ -1208,7 +1235,9 @@ export class Hub<D extends DeskPort = DeskPort> {
 
   private send(thread: string, batchId: string): Promise<void> {
     this.cancelHold(batchId)
-    const run = this.deliver(thread, batchId).catch((error) => console.error(error))
+    const run = this.deliver(thread, batchId).catch((error) =>
+      this.note({ event: "error", where: "deliver", thread, batch: batchId }, error),
+    )
     this.sends.add(run)
     void run.finally(() => this.sends.delete(run))
     return run
@@ -1237,13 +1266,13 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (listener !== undefined) {
       const sentAt = this.stamp().toISOString()
       const wake = { delivered: true, via: "event" as const }
-      this.store.writeBatch({ ...batch, state: "sent", wake, listener, sentAt })
+      this.saveBatch({ ...batch, state: "sent", wake, listener, sentAt })
       this.changed(thread, { id: batchId, state: "sent" })
       return
     }
     if (!this.wakeFallback) {
       const wake = { delivered: false, reason: NO_LISTENER }
-      this.store.writeBatch({ ...batch, state: "undelivered", wake })
+      this.saveBatch({ ...batch, state: "undelivered", wake })
       this.changed(thread, { id: batchId, state: "undelivered" })
       return
     }
@@ -1258,7 +1287,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         line: routes.length > 0 ? ROUTE_FALLBACK : ROUTE_MAIN,
       })
     }
-    let wake: WakeResult = { delivered: false, reason: "this thread has no owning session" }
+    let wake: WakeResult = { delivered: false, reason: NO_OWNER }
     for (const route of routes) {
       const text = batch.nudge ? batch.prompt : withRoute(batch.prompt, route.line)
       wake = await this.wakeSafely(route.session, text)
@@ -1270,7 +1299,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const state = wake.delivered ? "sent" : "undelivered"
     const sentAt = wake.delivered ? this.stamp().toISOString() : undefined
     const stored = wake.delivered ? { ...wake, via: "wake" as const } : wake
-    this.store.writeBatch({ ...batch, state, wake: stored, ...(sentAt ? { sentAt } : {}) })
+    this.saveBatch({ ...batch, state, wake: stored, ...(sentAt ? { sentAt } : {}) })
     // The agent may have written while the wake was in flight; that write acknowledges this send.
     if (wake.delivered && (this.writes.get(thread) ?? 0) !== writes) this.acknowledge(thread)
     this.changed(thread, { id: batchId, state })
@@ -1289,6 +1318,10 @@ export class Hub<D extends DeskPort = DeskPort> {
   // A subscription to a thread's answers began. Batches that were waiting for a listener go to
   // one now. `id` is the subscription's id, `session` the one it named (none: "").
   async listen(id: string, thread: string, session = ""): Promise<void> {
+    // A hub asks again for one that went quiet; only a new one is news.
+    if (!this.listening.get(id)) {
+      this.note({ event: "subscribed", thread, subscription: id, session })
+    }
     this.listening.set(id, { thread, session })
     this.changed(thread)
     for (const batch of this.store.readBatches(thread)) {
@@ -1298,9 +1331,13 @@ export class Hub<D extends DeskPort = DeskPort> {
 
   // A subscription ended. When it was the last one for its session, the batches routed to it that
   // the agent has not read go back to waiting, and are routed again to whoever else listens.
-  async unlisten(id: string): Promise<void> {
+  async unlisten(
+    id: string,
+    why: "unsubscribed" | "listener_lost" = "unsubscribed",
+  ): Promise<void> {
     const gone = this.listening.get(id)
     if (!gone) return
+    this.note({ event: why, thread: gone.thread, subscription: id, session: gone.session })
     this.listening.delete(id)
     if (this.listenersOf(gone.thread).includes(gone.session)) return
     if (!this.store.has(gone.thread)) return
@@ -1354,10 +1391,10 @@ export class Hub<D extends DeskPort = DeskPort> {
       const pickedAt = this.stamp().toISOString()
       if (batch.state === "undelivered") {
         const wake = { delivered: true, via: "pickup" as const }
-        this.store.writeBatch({ ...batch, state: "sent", wake, sentAt: pickedAt, pickedAt })
+        this.saveBatch({ ...batch, state: "sent", wake, sentAt: pickedAt, pickedAt })
         this.changed(thread, { id: batch.id, state: "sent" })
       } else {
-        this.store.writeBatch({ ...batch, pickedAt })
+        this.saveBatch({ ...batch, pickedAt })
       }
     }
   }
@@ -1568,7 +1605,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       if (reads) this.store.saveReads(id, reads)
       for (const batch of this.store.readBatches(id)) {
         if (!batch.responses.some((r) => settlement.shown.has(r.id))) continue
-        this.store.writeBatch({
+        this.saveBatch({
           ...batch,
           responses: batch.responses.map((r) => {
             const shown = settlement.shown.get(r.id)
@@ -1638,7 +1675,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const seq = Math.max(0, ...this.store.readBatches(id).map((b) => b.seq)) + 1
     this.nudging.add(id)
     try {
-      this.store.writeBatch({
+      this.saveBatch({
         id: batchId,
         thread: id,
         seq,
@@ -1827,7 +1864,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     let acked = false
     for (const batch of this.store.readBatches(id)) {
       if (batch.state === "sent" && !batch.ackedAt && !batch.nudge) {
-        this.store.writeBatch({ ...batch, ackedAt: this.stamp().toISOString() })
+        this.saveBatch({ ...batch, ackedAt: this.stamp().toISOString() })
         acked = true
       }
     }
@@ -2137,7 +2174,9 @@ export class Hub<D extends DeskPort = DeskPort> {
     const session = this.freshHolder(page) ?? (await this.currentOwner(page))
     if (!session) return
     const result = await this.wakeSafely(session, text)
-    if (!result.delivered) console.warn(`threadwrangler: ${page.id}: ${result.reason}`)
+    if (!result.delivered) {
+      this.note({ event: "not_delivered", thread: page.id, reason: "wake_failed" })
+    }
   }
 
   // Needs you: one per unanswered Ask or ActionRequired, and one per unanswered question of a group.

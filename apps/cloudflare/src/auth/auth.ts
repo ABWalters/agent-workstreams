@@ -3,6 +3,7 @@
 // owner first asks for a code.
 import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
+import { logLine } from "@threadwrangler/rules"
 import { betterAuth } from "better-auth"
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
 import { emailOTP, jwt } from "better-auth/plugins"
@@ -75,7 +76,14 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
     trustedOrigins: [env.PUBLIC_ORIGIN],
     disabledPaths: ["/token"],
     emailAndPassword: { enabled: false },
-    logger: { level: "error" },
+    // Its messages and arguments can hold addresses and tokens: only the kind of error is kept.
+    logger: {
+      level: "error",
+      log: (_level, _message, ...args) => {
+        const cause = args.find((arg) => arg instanceof Error) ?? null
+        console.error(logLine({ event: "error", where: "auth" }, cause))
+      },
+    },
     rateLimit: { enabled: true, storage: "database" },
     session: { expiresIn: LIFETIMES.session, disableSessionRefresh: true },
     advanced: {

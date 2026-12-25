@@ -7,6 +7,7 @@ import { Hub, type HubOptions } from "../hub/hub.ts"
 import { openCodeRoots, openCodeSessionInfo } from "../hub/owner.ts"
 import { openCodeProbe, type SessionProbe } from "../hub/sessions.ts"
 import { openCodeWaker, type Waker } from "../hub/wake.ts"
+import { deliveryLog } from "../store/delivery-log.ts"
 import { Store } from "../store/store.ts"
 
 export type Config = {
@@ -74,5 +75,6 @@ export function createHub(
     roots: openCodeRoots(),
     sessionInfo: openCodeSessionInfo(),
     probe: options.probe ?? openCodeProbe(),
+    log: deliveryLog(root),
   })
 }

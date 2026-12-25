@@ -87,3 +87,7 @@ migrations, the assets, the rate limit, the mail binding and the Turnstile widge
 
 After a change to the auth settings, `pnpm migration` rewrites the D1 schema; once deployed, add a
 new migration file in place of rewriting the first.
+
+## Logs
+
+Workers Logs is on. [What is logged and where to look](../../docs/debugging.md#hosted-logs).

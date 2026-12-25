@@ -5,6 +5,7 @@ import { existsSync } from "node:fs"
 import { type DeskPort, type Explanation, Hub } from "@threadwrangler/rules"
 import { loadConfig } from "../server/create.ts"
 import { SettingsStore } from "../settings/store.ts"
+import { readDeliveries } from "../store/delivery-log.ts"
 import { ReadOnlyStore } from "../store/read-only.ts"
 import { readToolCalls } from "../store/tool-calls.ts"
 
@@ -38,7 +39,16 @@ export function explain(
         `tool  ${c.tool} by ${c.session ?? "no session"}, ${c.argBytes} B in, ${c.ok ? "ok" : "ERROR"}${c.text ? `: ${c.text}` : ""}`,
       ],
     )
-  const timeline = [...record(found), ...calls].sort((a, b) => a[0].localeCompare(b[0]))
+  // Errors that named no thread are shown too: one of them may be why.
+  const delivery = readDeliveries(config.root)
+    .filter((l) => l.thread === thread || (!l.thread && l.event.endsWith("error")))
+    .map(({ at, event, thread: _thread, stack: _stack, ...rest }): Line => {
+      const fields = Object.entries(rest).map(([key, value]) => `${key}=${value}`)
+      return [at, ["log  ", event, ...fields].join(" ")]
+    })
+  const timeline = [...record(found), ...calls, ...delivery].sort((a, b) =>
+    a[0].localeCompare(b[0]),
+  )
   const shown = options.all ? timeline : timeline.slice(-SHOWN)
   return [
     `${thread}: ${found.status} (state ${found.state}${found.shelf ? `, ${found.shelf}` : ""}, turn ${found.turn.turn} since ${found.turn.since ?? "never"})`,

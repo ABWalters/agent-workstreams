@@ -76,7 +76,16 @@ export default Alchemy.Stack(
         enabled: mine.workersDev ?? wrangler.workers_dev,
         previewsEnabled: wrangler.preview_urls,
       },
-      observability: { enabled: false },
+      observability: {
+        enabled: true,
+        redactQueryString: wrangler.observability.redact_query_string,
+        logs: {
+          enabled: wrangler.observability.logs.enabled,
+          invocationLogs: wrangler.observability.logs.invocation_logs,
+          headSamplingRate: wrangler.observability.logs.head_sampling_rate,
+        },
+        traces: { enabled: wrangler.observability.traces.enabled },
+      },
       ...(mine.domain ? { domain: mine.domain } : {}),
       rules: wrangler.rules.map((rule: { type: "Text" | "Data"; globs: string[] }) => ({
         type: rule.type,

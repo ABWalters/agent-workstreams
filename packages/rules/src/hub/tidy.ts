@@ -28,6 +28,7 @@ export type TidyPage = {
 }
 
 export type TidyDeps = {
+  failed: (where: string, thread: string, cause: unknown) => void
   store: HubStore
   now: () => Date
   rules: () => Settings
@@ -95,7 +96,7 @@ export class Tidy {
             this.deps.archive(id, reason, false)
           }
         } catch (error) {
-          console.error(`threadwrangler: could not tidy ${id}: ${(error as Error).message}`)
+          this.deps.failed("tidy_thread", id, error)
         }
       }
       const next = due.sort((a, b) => b.since - a.since)[0]
@@ -104,7 +105,7 @@ export class Tidy {
       // Asked again: the pass has awaited other threads since this one was judged.
       if ((await this.judge(next.id, started)).action !== "nudge") return
       await this.deps.nudge(next.id).catch((error) => {
-        console.error(`threadwrangler: could not nudge ${next.id}: ${(error as Error).message}`)
+        this.deps.failed("nudge_thread", next.id, error)
       })
     } finally {
       this.running = false
