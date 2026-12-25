@@ -183,4 +183,16 @@ describe("one quiet-hours setting", () => {
     expect(a.settings.quietDays).toEqual([6])
     expect(quiet.differing([a, b])).toEqual([])
   })
+
+  test("sends a pause that ran out while the server was away as no pause", async () => {
+    const [a] = [server(A, [])]
+    let now = Date.parse("2026-12-25T10:00:00Z")
+    const quiet = createSharedQuiet(store(), () => now)
+    a.up = false
+    await quiet.save([a], { pauseUntil: "2026-12-25T11:00:00Z", quietDays: [5] })
+    now = Date.parse("2026-12-25T12:00:00Z")
+    a.up = true
+    await quiet.flush(a)
+    expect(a.settings).toMatchObject({ pauseUntil: null, quietDays: [5] })
+  })
 })

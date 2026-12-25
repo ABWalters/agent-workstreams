@@ -46,7 +46,10 @@ export function createSharedQuiet(storage: StoragePort, now: () => number = Date
   // Writes what one server is still owed.
   const flush = async (server: QuietServer) => {
     const owed = pending[server.origin]
-    if (!owed || !(await server.put(owed))) return
+    if (!owed) return
+    // A pause that ran out while the server was away: servers refuse a time that has passed.
+    const over = owed.pauseUntil && Date.parse(owed.pauseUntil) <= now()
+    if (!(await server.put(over ? { ...owed, pauseUntil: null } : owed))) return
     // A later change made meanwhile is still owed.
     if (pending[server.origin] === owed) {
       delete pending[server.origin]
