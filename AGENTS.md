@@ -17,7 +17,7 @@ This repo is public (or will be).
 
 ## Two modes, one core
 
-The local hub (`src/`, Bun) and the hosted one (`apps/cloudflare/`, Workers) are both first class
+The local server (`src/`, Bun) and the hosted one (`apps/cloudflare/`, Workers) are both first class
 ([decision](docs/decisions/2026-12-22-two-deployment-modes.md)). A rule both need goes in
 `packages/`; each mode keeps a thin adapter.
 
@@ -25,7 +25,7 @@ The local hub (`src/`, Bun) and the hosted one (`apps/cloudflare/`, Workers) are
 | :--------------------------------------------------- | :------------------------------------ | :--------------------------------------------------------- |
 | `packages/contract`                                  | wire types, HTTP routes, typed client | nothing                                                    |
 | `packages/pages`                                     | block checking and views, no runtime  | contract                                                   |
-| `packages/rules`                                     | the hub and its storage ports         | contract, pages, core (`node:crypto`, `node:path`)         |
+| `packages/rules`                                     | the server and its storage ports      | contract, pages, core (`node:crypto`, `node:path`)         |
 | `packages/mcp`                                       | the shared MCP server and `answers`   | rules, contract, the MCP SDK, zod                          |
 | `apps/cloudflare/src/storage`                        | Durable Object SQLite                 | rules, contract                                            |
 | `apps/cloudflare/src/http`, `mcp`, `webhook`, `auth` | adapters                              | rules, contract, their library (`mcp` also `packages/mcp`) |
@@ -43,7 +43,7 @@ make an import pass: move the code, or add a port in `packages/rules/src/ports.t
 2. `packages/rules/src/hub/hub.ts`: add the rule (`undoBatch`: only while held). A new way to
    store something goes in `hub/ports.ts` first.
 3. `apps/cloudflare/src/storage/sqlite-store.ts`: only if a port changed.
-4. `packages/rules/src/api.ts`: for a route both modes serve, parse, call the hub and type the
+4. `packages/rules/src/api.ts`: for a route both modes serve, parse, call the server and type the
    reply with `satisfies HubApi["…"]["response"]`, so the contract checks it.
 5. A route only one mode has stays in its adapter: `src/http/app.ts`, or
    `apps/cloudflare/src/worker/serve-api.ts` behind the guard in `src/http/app.ts`.
@@ -70,7 +70,7 @@ The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudfla
 ## Work
 
 - Install with `pnpm install --frozen-lockfile`. `mise.toml` pins node, pnpm and bun.
-- Debugging hub behaviour (a status, a nudge, a wake, an agent's tool call): run
+- Debugging server behaviour (a status, a nudge, a wake, an agent's tool call): run
   `pnpm threadwrangler explain <thread>` first ([how](docs/debugging.md)).
 - A user-visible change updates [`docs/user/`](docs/user/features.md) in the same PR.
 - `pnpm lint` includes the design guard (`scripts/lint-design.ts`); keep to `DESIGN.md`.

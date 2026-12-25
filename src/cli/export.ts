@@ -135,7 +135,7 @@ function report(c: ExportCounts): string {
     "Does not carry over:",
     `  session ownership of ${c.owned} threads`,
     `  ${c.attachedFiles} attached files`,
-    `  ${c.refusedPictures} pictures the hub would refuse`,
+    `  ${c.refusedPictures} pictures the server would refuse`,
     `  ${c.missingBlocks} blocks with no source`,
     `  ${c.requests} start requests with no thread yet`,
     "  settings, notification devices, the voice key and the tool-call log",

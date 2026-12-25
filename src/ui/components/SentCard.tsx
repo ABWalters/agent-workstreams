@@ -109,7 +109,7 @@ export function SentCard(props: {
           {held()
             ? `Sent at ${clock(since())}`
             : day()
-              ? `Delivered at ${clock(since())}. The hub sees replies, not work in progress.`
+              ? `Delivered at ${clock(since())}. The server sees replies, not work in progress.`
               : `Delivered to the session at ${clock(since())} · no reply yet`}
         </p>
       </Show>

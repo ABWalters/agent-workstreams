@@ -184,7 +184,7 @@ export function PageLoader({ id, title, opening, onRetry, onChange, onGone }: Pr
                 </Pressable>
                 {failed && (
                   <Pressable accessibilityRole="button" style={styles.button} onPress={onChange}>
-                    <T style={styles.muted}>Change hub address</T>
+                    <T style={styles.muted}>Change server address</T>
                   </Pressable>
                 )}
               </View>

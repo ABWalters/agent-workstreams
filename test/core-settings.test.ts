@@ -51,7 +51,7 @@ describe("the settings controller", () => {
     const state = f.settings.getSnapshot()
     expect(state.status).toBe("offline")
     expect(state.data?.settings.after).toBe("summary")
-    expect(f.notices.getSnapshot()[0]?.text).toBe("Not saved. The hub did not answer.")
+    expect(f.notices.getSnapshot()[0]?.text).toBe("Not saved. The server did not answer.")
   })
 
   test("an answer to an earlier change keeps a later one that is still waiting", async () => {

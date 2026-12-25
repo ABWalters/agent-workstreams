@@ -8,7 +8,7 @@ type Props = {
   onChange: () => Promise<void>
 }
 
-export function Problem({ title = "Can't open the hub", message, onRetry, onChange }: Props) {
+export function Problem({ title = "Can't open the server", message, onRetry, onChange }: Props) {
   return (
     <View style={styles.panel}>
       <Text style={styles.title}>{title}</Text>
@@ -17,7 +17,7 @@ export function Problem({ title = "Can't open the hub", message, onRetry, onChan
         <Text style={styles.buttonText}>Try again</Text>
       </Pressable>
       <Pressable accessibilityRole="button" style={styles.link} onPress={() => void onChange()}>
-        <Text style={styles.text}>Change hub address</Text>
+        <Text style={styles.text}>Change server address</Text>
       </Pressable>
     </View>
   )

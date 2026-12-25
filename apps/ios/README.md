@@ -1,26 +1,26 @@
 # Threadwrangler for iOS
 
-The hub's app for iPhone and iPad. It is native: Home, filter, snooze and archive, activity,
+The server's app for iPhone and iPad. It is native: Home, filter, snooze and archive, activity,
 starting a thread, settings and a thread's page, all driven by the shared
 [core](../../packages/core). The page keeps your answers, comments and drafts, and the composer under
 it sends them, with pictures, dictation, Undo and Retry, over a saved outbox. A link to anything
-else of the hub opens the native screen; other links open in the browser. Settings (⋯ → Settings)
+else of the server opens the native screen; other links open in the browser. Settings (⋯ → Settings)
 holds quiet times, notifications, voice and agent timings. iOS asks for notification permission only
 when you turn notifications on there. They are off until then on the device. Also haptics, push
-notices and `threadwrangler://thread/<id>` links. It is its own package: the hub's install, build and
+notices and `threadwrangler://thread/<id>` links. It is its own package: the server's install, build and
 `mise run ci` never touch it. It runs in Expo Go (no Apple account) or as your own build through
 TestFlight.
 
-Turning **Native page** off in Settings shows the hub's web page in a web view instead. That
+Turning **Native page** off in Settings shows the server's web page in a web view instead. That
 fallback goes later ([plan](../../docs/plans/2026-12-24-native-page.md)).
 
-## A hosted hub
+## A hosted server
 
-A build can name an **official hub**: then the first screen is just **Sign in**, with no address to
-type, and **Use my own hub** below it. Without one the app asks for an address. Either way it sees
-whether the hub is [hosted](../cloudflare/README.md): the hub's own pages open in the system's
+A build can name an **official server**: then the first screen is just **Sign in**, with no address to
+type, and **Use my own server** below it. Without one the app asks for an address. Either way it sees
+whether the server is [hosted](../cloudflare/README.md): the server's own pages open in the system's
 sign-in browser, you enter the emailed code, and the app opens. The tokens stay in this device's
-keychain, for at most 90 days (14 without use). Settings → **Change** switches hubs and keeps each
+keychain, for at most 90 days (14 without use). Settings → **Change** switches servers and keeps each
 sign-in; **Sign out** ends it.
 
 The official address is `EXPO_PUBLIC_HUB_URL`, from your shell or the EAS environment, never the
@@ -34,10 +34,10 @@ for env in development preview production; do
 done
 ```
 
-Not on a hosted hub yet, so the app hides them: Start a thread, dictation, attaching pictures,
+Not on a hosted server yet, so the app hides them: Start a thread, dictation, attaching pictures,
 notifications, quiet times and voice settings, and the web page view.
 
-An older hub gets an "Update your hub" screen.
+An older server gets an "Update your server" screen.
 
 ## On an iPhone or iPad with Expo Go
 
@@ -45,9 +45,9 @@ Install Expo Go from the App Store. It runs
 [one Expo SDK at a time](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/): this app
 is on SDK 58, so it stops opening once the store version moves on, until the app is upgraded.
 
-You need a free Expo account, and the hub reachable from the phone over **https** (with that host
+You need a free Expo account, and the server reachable from the phone over **https** (with that host
 name in `THREADWRANGLER_ALLOWED_HOSTS`). Sign in to the same account in Expo Go. On first launch, sign in
-or type your hub's address.
+or type your server's address.
 
 What differs from your own build:
 
@@ -125,8 +125,8 @@ tools/eas/node_modules/.bin/eas update --channel native --platform ios --environ
 For internal testing only; each build expires after 90 days.
 
 - An Expo account and a paid Apple Developer account.
-- The hub reachable from the phone over **https**, with that host name in
-  `THREADWRANGLER_ALLOWED_HOSTS`, and a hub version that includes the push routes.
+- The server reachable from the phone over **https**, with that host name in
+  `THREADWRANGLER_ALLOWED_HOSTS`, and a server version that includes the push routes.
 
 ## Set up TestFlight once (Linux)
 
@@ -172,7 +172,7 @@ tools/eas/node_modules/.bin/eas submit --platform ios --profile production --lat
 The first build asks for your Apple sign-in and creates the certificate, profile and push key:
 say yes to push notifications. The first submit creates the app in App Store Connect. There, add
 yourself to an internal TestFlight group, then install it with the TestFlight app. On first launch,
-type the hub's address.
+type the server's address.
 
 ## Ship a change
 
@@ -187,7 +187,7 @@ tools/eas/node_modules/.bin/eas update --channel production --environment produc
 The runtime version is a fingerprint of the native code, so an update never lands on a build it
 does not fit; a native change needs `build` and `submit` again. Until the new build is installed,
 the old one gets **no** updates at all, JavaScript ones included. Changes to the web app need
-neither: they ship with the hub.
+neither: they ship with the server.
 
 ## Compile check
 
@@ -235,13 +235,13 @@ The icon is rendered from `scripts/icon-orbit.svg` by `bun scripts/make-icons.ts
   `main`, takes the token from the `expo` environment, runs EAS CLI from the lockfile, installs
   without package scripts and gives the token to the publish step alone. The publish step still
   runs the app's build code and dependencies with the token, so review changes to them.
-- The main frame stays on the exact hub origin. Other http(s) and mailto links open outside the
-  app. Frames can load the hub only and can never open the browser.
+- The main frame stays on the exact server origin. Other http(s) and mailto links open outside the
+  app. Frames can load the server only and can never open the browser.
 - Agent-written `Html` frames are sandboxed (`allow-scripts`, opaque origin). iOS still lets any
   frame post to the native message handler, so a message counts only with a random secret handed
   to the main frame after each load. A sandboxed page opened on its own gets no secret.
 - The bridge (`packages/contract/src/bridge.ts`, `page.ts`) lets the page play a haptic, register
   for push, describe itself and its drafts to the composer, and add a quote or tap Undo and Retry. None opens a URL or reads the keychain. The
-  app's commands are raised in the page as `threadwrangler:command` events, only on the hub's origin.
+  app's commands are raised in the page as `threadwrangler:command` events, only on the server's origin.
 - Microphone and camera are for dictation and pictures you attach; in the web view they are granted
-  to the hub's host only. There is no Face ID or background mode.
+  to the server's host only. There is no Face ID or background mode.

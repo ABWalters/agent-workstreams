@@ -5,7 +5,7 @@ import type { Batch } from "@threadwrangler/contract"
 
 export const NO_LISTENER = "no agent is listening"
 export const NO_OWNER = "this thread has no owning session"
-export const HUB_STOPPED = "the hub stopped before the nudge was sent"
+export const HUB_STOPPED = "the server stopped before the nudge was sent"
 
 export type Reason = "no_listener" | "listener_lost" | "no_owner" | "hub_stopped" | "wake_failed"
 

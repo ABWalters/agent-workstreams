@@ -31,7 +31,7 @@ export function asking(query: URLSearchParams, appClient: string): Asking {
   return {
     app,
     name: app ? "the Threadwrangler app" : (NAMES[id] ?? "this program"),
-    identifiedBy: app ? "this hub" : (host(id)?.hostname ?? "nobody"),
+    identifiedBy: app ? "this server" : (host(id)?.hostname ?? "nobody"),
     returnsTo: returnsTo(query.get("redirect_uri") ?? ""),
   }
 }

@@ -43,7 +43,7 @@ export function importAsset(dir: string, file: string): string {
   }
   if (!underAllowedRoot(real)) {
     throw new HubError(
-      `"${file}" is outside your home and temp folders, so the hub will not read it`,
+      `"${file}" is outside your home and temp folders, so the server will not read it`,
     )
   }
   const isDiff = ext === ".diff" || ext === ".patch"

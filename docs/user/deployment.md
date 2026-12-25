@@ -17,12 +17,12 @@ There are two ways to run Threadwrangler. Both are maintained and share their co
 sign-in codes. Follow [Deploying](../../apps/cloudflare/README.md#deploying), which also covers
 running it on your own machine for development.
 
-A hosted hub can use your own domain and keep its stored data in the EU. Each account's threads
-are kept apart. **Upgrading a hub deployed before this:** it looks empty until you run the
-[one-time copy](../../infra/cloudflare/README.md#one-time-copy-to-per-account-hubs).
+A hosted server can use your own domain and keep its stored data in the EU. Each account's threads
+are kept apart. **Upgrading a server deployed before this:** it looks empty until you run the
+[one-time copy](../../infra/cloudflare/README.md#one-time-copy-to-per-account-servers).
 
-**Moving to a hosted hub:** you can
-[bring your unfinished threads](../../apps/cloudflare/README.md#bring-threads-over-from-a-local-hub)
+**Moving to a hosted server:** you can
+[bring your unfinished threads](../../apps/cloudflare/README.md#bring-threads-over-from-a-local-server)
 with you.
 
 ## Sign-in and security

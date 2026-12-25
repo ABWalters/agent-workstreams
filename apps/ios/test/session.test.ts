@@ -119,7 +119,7 @@ test("hubs are remembered latest first, and only a hub's own document marks it h
 
 test("the official hub goes by name and comes first; a sign-in keeps its first day", async () => {
   const own = { origin: "https://own.example.com", hosted: false }
-  expect(hubName(HUB, HUB)).toBe("Official hub")
+  expect(hubName(HUB, HUB)).toBe("Official server")
   expect(hubName(own.origin, HUB)).toBe("own.example.com")
   expect(listed([own, { origin: HUB, hosted: true }], HUB).map((h) => h.origin)).toEqual([
     HUB,

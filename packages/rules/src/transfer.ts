@@ -42,7 +42,7 @@ function requeued(batch: Batch): Batch {
     return { ...rest, state: "undelivered", wake: { delivered: false, reason: NO_LISTENER } }
   }
   if (batch.nudge && batch.state === "held") {
-    const wake = { delivered: false, reason: "the hub stopped before the nudge was sent" }
+    const wake = { delivered: false, reason: "the server stopped before the nudge was sent" }
     return { ...batch, state: "undelivered", wake }
   }
   return batch

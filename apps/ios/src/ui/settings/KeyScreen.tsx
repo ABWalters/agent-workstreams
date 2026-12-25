@@ -9,10 +9,10 @@ import { color, font } from "../theme.ts"
 import { Row, Section, styles } from "./pieces.tsx"
 
 const HEAD = {
-  saved: ["A key is set.", "It is stored on the hub and never shown again."],
+  saved: ["A key is set.", "It is stored on the server and never shown again."],
   server: [
     "Using the server’s key.",
-    "It comes from the hub’s own setup, so only the server can remove it. A key you save here is used instead.",
+    "It comes from the server’s own setup, so only a change there can remove it. A key you save here is used instead.",
   ],
   none: [
     "No key yet.",
@@ -52,7 +52,7 @@ export function KeyScreen({
   const remove = () =>
     Alert.alert(
       "Remove the key?",
-      "The hub goes back to the server’s own key, if it has one. You cannot undo this.",
+      "The server goes back to its own key, if it has one. You cannot undo this.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -123,7 +123,7 @@ export function KeyScreen({
       )}
       <Section title="Who can change it">
         <T style={styles.meta}>
-          The hub has no sign-in. Anyone who can reach it on your private network can replace or
+          The server has no sign-in. Anyone who can reach it on your private network can replace or
           remove the key, but nobody can read it back.
         </T>
       </Section>

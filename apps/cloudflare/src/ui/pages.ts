@@ -66,9 +66,9 @@ export function loginPage(human: HumanCheck, query: URLSearchParams, appClient: 
 export function importPage(): Response {
   return page(
     "Import threads",
-    `${heading("Import threads.", "From a local hub's export file.")}
+    `${heading("Import threads.", "From a local server's export file.")}
 <div class="form"><label class="f">Export file <input id="file" type="file" accept="application/json"></label>
-<p class="msg" id="note" role="status">The hub checks the file first. Nothing is written until you press Import.</p>
+<p class="msg" id="note" role="status">The server checks the file first. Nothing is written until you press Import.</p>
 <button class="b" id="go" hidden>Import</button></div>
 <ul id="list"></ul>`,
     IMPORT_SCRIPT,

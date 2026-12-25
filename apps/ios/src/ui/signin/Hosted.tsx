@@ -22,14 +22,14 @@ export function Hosted({ origin, ended, auto, onSignedIn, onOther }: Props) {
       foot={
         <>
           <Action label="Sign in" off={busy} onPress={() => void start()} />
-          <Link label="Use another hub" onPress={onOther} />
+          <Link label="Use another server" onPress={onOther} />
         </>
       }
     >
       {ended ? (
         <Title then="Sign in to carry on.">Your sign-in ended.</Title>
       ) : (
-        <Title then="Sign in on its own page.">Found your hub.</Title>
+        <Title then="Sign in on its own page.">Found your server.</Title>
       )}
       <Found {...(own ? { name: hubName(origin, OFFICIAL) } : {})}>
         {ended

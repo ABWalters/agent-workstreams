@@ -45,7 +45,7 @@ async function tell(origin: string, method: "POST" | "DELETE", value: string): P
     body: JSON.stringify({ token: value }),
     signal: AbortSignal.timeout(5000),
   })
-  if (!res.ok) throw new Error(`the hub answered HTTP ${res.status}`)
+  if (!res.ok) throw new Error(`the server answered HTTP ${res.status}`)
 }
 
 // Best effort, on connecting to a hub: it must not depend on a page being opened.
@@ -73,7 +73,9 @@ export async function turnOn(origin: string): Promise<void> {
 export async function turnOff(origin: string): Promise<void> {
   Storage.setItemSync(ON, "0")
   if (!(await unregister(origin))) {
-    throw new Error("Off here. The hub did not answer, so it is told when you next open the app.")
+    throw new Error(
+      "Off here. The server did not answer, so it is told when you next open the app.",
+    )
   }
 }
 

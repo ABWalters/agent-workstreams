@@ -1,4 +1,4 @@
-# Deploying the hosted hub
+# Deploying the hosted server
 
 [`alchemy.run.ts`](alchemy.run.ts) describes everything on Cloudflare. It reads the shared
 settings from [`wrangler.jsonc`](../../apps/cloudflare/wrangler.jsonc). Your own values and the
@@ -20,9 +20,9 @@ state never go in the repo.
   - `domain`: a custom domain for the Worker, e.g. `hub.example.com`, in a zone of the same
     account. `publicOrigin` must be `https://` and that name. Sign-in works only there.
   - `workersDev`: `false` turns the `workers.dev` address off.
-  - `jurisdiction`: `"eu"` (or `"fedramp"`) keeps the auth database and each account's hub there.
+  - `jurisdiction`: `"eu"` (or `"fedramp"`) keeps the auth database and each account's server there.
     It does not restrict where the Worker runs, or cover the sign-in mail.
-  - `copyToken`: offers the [one-time copy](#one-time-copy-to-per-account-hubs).
+  - `copyToken`: offers the [one-time copy](#one-time-copy-to-per-account-servers).
 - Credentials with rights to Workers, D1 and Turnstile: an `alchemy login` profile, or `CI=true`
   with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 
@@ -46,17 +46,17 @@ wrangler secret put EMAIL_FROM --name threadwrangler   # an address on your mail
 
 Alchemy leaves secrets it did not upload alone, so redeploys and adoption keep them.
 
-## One-time copy to per-account hubs
+## One-time copy to per-account servers
 
-Each account now has its own Durable Object. A hub deployed before this has all its threads in one
-object, which **the new code does not read**: until you copy, the hub looks empty. Nothing is
+Each account now has its own Durable Object. A server deployed before this has all its threads in one
+object, which **the new code does not read**: until you copy, the server looks empty. Nothing is
 deleted, and the old object is only read. Stop your agents until the copy is done, because what
-they write before it lands in the new hub and makes the copy refuse.
+they write before it lands in the new server and makes the copy refuse.
 
 1. Back up: `wrangler d1 export threadwrangler-auth --remote --output auth-backup.sql` (keep it
    private), and the Alchemy state folder.
 2. In `deploy.json` set `"copyToken"` to `openssl rand -hex 32`, plus `jurisdiction` and `domain` if you want them
-   now. Changing the jurisdiction later reaches empty hubs, and no step here copies those. With a new
+   now. Changing the jurisdiction later reaches empty servers, and no step here copies those. With a new
    domain, add it to `turnstileDomains` if you set that.
 3. Run `plan`, then `deploy:hub`. With a jurisdiction the plan creates a second database,
    `threadwrangler-auth-eu`, and drops the first from the stack without deleting it (it is
@@ -77,13 +77,13 @@ they write before it lands in the new hub and makes the copy refuse.
 
    Leave out `hub_account` if the old database has no such table. These commands need a copy of
    `wrangler.jsonc` (`-c`) that names both databases with their ids.
-6. Send the token, after step 5 and before using the hub:
+6. Send the token, after step 5 and before using the server:
 
    ```sh
    curl -X POST -H "authorization: Bearer $COPY_TOKEN" "$ORIGIN/admin/copy-old-hub"
    ```
 
-   It answers with the rows copied and the row counts of the old and new hub, per table. If it stops
+   It answers with the rows copied and the row counts of the old and new server, per table. If it stops
    part way, run it again. Once done it answers 409, with the counts.
 7. Check your threads, pictures and archives. Then remove `copyToken` and deploy again.
 8. With a new origin, point the app (`EXPO_PUBLIC_HUB_URL`) and each agent's MCP address at it.

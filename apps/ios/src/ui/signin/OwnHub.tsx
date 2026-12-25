@@ -26,15 +26,15 @@ export function OwnHub({ onFound, onBack }: Props) {
     if (kind) onFound(origin, kind)
     else setFailed(origin.replace(/^https:\/\//, ""))
   }
-  const label = busy ? "Looking for the hub" : failed ? "Try again" : "Connect"
+  const label = busy ? "Looking for the server" : failed ? "Try again" : "Connect"
   return (
     <Screen
       onBack={onBack}
       foot={<Action label={label} off={!origin || busy} onPress={() => void connect()} />}
     >
-      <Title>Where is your own hub?</Title>
+      <Title>Where is your own server?</Title>
       <View style={styles.field}>
-        <T style={styles.label}>Hub address</T>
+        <T style={styles.label}>Server address</T>
         <TextInput
           style={[styles.input, failed !== null && styles.wrong]}
           value={text}
@@ -46,12 +46,12 @@ export function OwnHub({ onFound, onBack }: Props) {
           autoCorrect={false}
           keyboardType="url"
           returnKeyType="go"
-          accessibilityLabel="Hub address"
+          accessibilityLabel="Server address"
         />
         {failed !== null && (
           <T accessibilityRole="alert" style={styles.error}>
-            No hub answered at {failed}. Check the address, and that this device is on the hub’s
-            network.
+            No server answered at {failed}. Check the address, and that this device is on the
+            server’s network.
           </T>
         )}
       </View>

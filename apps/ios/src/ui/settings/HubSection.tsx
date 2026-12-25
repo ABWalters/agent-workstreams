@@ -21,7 +21,7 @@ export function HubSection({ connected }: { connected: boolean }) {
   const note = !own ? state : `Your own, ${hub.hosted ? state.toLowerCase() : "no sign-in"}`
   return (
     <>
-      <Section title="Hub">
+      <Section title="Server">
         <Row
           label={hubName(hub.origin, OFFICIAL)}
           note={note}
@@ -40,7 +40,7 @@ export function HubSection({ connected }: { connected: boolean }) {
       )}
       {asking && (
         <BottomSheet title={`Sign out on this ${device}?`} onClose={() => setAsking(false)}>
-          <T style={styles.said}>Your threads stay on the hub. Your agents stay connected.</T>
+          <T style={styles.said}>Your threads stay on the server. Your agents stay connected.</T>
           <Action label="Sign out" onPress={() => void hub.signOut()} />
           <Action quiet label="Stay signed in" onPress={() => setAsking(false)} />
         </BottomSheet>

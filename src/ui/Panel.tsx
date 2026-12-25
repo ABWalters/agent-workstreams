@@ -48,7 +48,7 @@ export function Panel() {
         )}
       </Match>
       <Match when={status() === "offline"}>
-        <Blank title="Can’t reach the hub." text="Check that it is running, then try again.">
+        <Blank title="Can’t reach the server." text="Check that it is running, then try again.">
           <Button variant="outline" onClick={() => void panel.refresh()}>
             Try again
           </Button>

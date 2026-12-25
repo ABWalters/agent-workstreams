@@ -179,7 +179,7 @@ export function sqliteStore(
     htmlAsset: (id, body) => storeHtml(saveAsset(id), body),
     importAsset(_id, file) {
       throw new HubError(
-        `the hosted hub cannot read "${file}" from your disk; upload it with put_asset and use asset=`,
+        `the hosted server cannot read "${file}" from your disk; upload it with put_asset and use asset=`,
       )
     },
   }

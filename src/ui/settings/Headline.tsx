@@ -10,9 +10,9 @@ export function Headline(props: { state: SettingsState; now: number }) {
     const { data, status, readAt } = props.state
     if (status === "offline") {
       return {
-        title: "Can’t reach your hub.",
+        title: "Can’t reach your server.",
         sub: readAt ? `Settings as they were at ${clock(new Date(readAt).toISOString())}.` : "",
-        note: "If the hub is running, it still follows its rules.",
+        note: "If the server is running, it still follows its rules.",
         actions: [],
       }
     }

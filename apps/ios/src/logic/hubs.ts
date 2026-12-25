@@ -20,7 +20,7 @@ export const remember = (hubs: SavedHub[], hub: SavedHub): SavedHub[] =>
 
 // The official hub goes by name; your own show their address.
 export const hubName = (origin: string, official: string | null) =>
-  origin === official ? "Official hub" : origin.replace(/^https:\/\//, "")
+  origin === official ? "Official server" : origin.replace(/^https:\/\//, "")
 
 // The official hub first, whether or not it has been used.
 export const listed = (hubs: SavedHub[], official: string | null): SavedHub[] =>

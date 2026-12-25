@@ -64,7 +64,7 @@ const State = z.enum(STATES.filter((s) => s !== "finished") as [string, ...strin
 
 // The one line about routing, shared by the server instructions and the tools that read responses.
 const ROUTING =
-  "Answers go to one subscriber: the session working on the thread (it called the hub in the last 15 min) if it subscribed, else the owner, else any subscriber. With none they wait on the page."
+  "Answers go to one subscriber: the session working on the thread (it called the server in the last 15 min) if it subscribed, else the owner, else any subscriber. With none they wait on the page."
 
 const PEEK =
   "With peek: true the call only reads: it does not renew your lease, so it does not take answers from the agent working on the thread. Use it to look at a thread you do not own."

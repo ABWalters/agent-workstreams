@@ -124,7 +124,7 @@ export function DictationPanel(props: { into: Dictated }) {
         </Show>
         <Show when={d().phase() === "offline"}>
           <p class="text-destructive">
-            Can't reach the hub. This turns into text when you're back.
+            Can't reach the server. This turns into text when you're back.
           </p>
           <Actions into={props.into} />
         </Show>

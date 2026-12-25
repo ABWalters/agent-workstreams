@@ -6,7 +6,7 @@ in. [`docs/dependency-licences.md`](docs/dependency-licences.md) lists their lic
 
 ## Fonts (`design/fonts/`, `docs/design/fonts/`)
 
-The design mockups (`design/`) load these WOFF2 files, and the hub puts Hanken Grotesk and
+The design mockups (`design/`) load these WOFF2 files, and the server puts Hanken Grotesk and
 Newsreader into the chat card it serves. Each file is a Latin subset of its family.
 
 - Hanken Grotesk: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk). SIL Open Font License 1.1.

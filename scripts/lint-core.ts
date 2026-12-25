@@ -30,7 +30,7 @@ for (const file of files(join(root, "src/ui"))) {
   readFileSync(file, "utf8")
     .split("\n")
     .forEach((line, i) => {
-      if (HUB_CALL.test(line)) problems.push(`${name}:${i + 1} a view calls the hub`)
+      if (HUB_CALL.test(line)) problems.push(`${name}:${i + 1} a view calls the server`)
     })
 }
 for (const [pkg, allowed] of Object.entries(ALLOWED)) {
@@ -45,7 +45,7 @@ for (const [pkg, allowed] of Object.entries(ALLOWED)) {
 
 if (problems.length > 0) {
   console.error(problems.join("\n"))
-  console.error("Hub calls and logic belong in packages/core (see AGENTS.md).")
+  console.error("Server calls and logic belong in packages/core (see AGENTS.md).")
   process.exit(1)
 }
 console.log("core lint: ok")
