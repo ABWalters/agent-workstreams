@@ -1,14 +1,12 @@
 // Answering from the viewer, and the delivery of what was sent across restarts and repeats.
 import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test"
-import { env } from "cloudflare:workers"
 import { fingerprintOf, type ThreadView } from "@threadwrangler/contract"
 import type { Hub } from "@threadwrangler/rules"
 import { beforeEach, expect, test } from "vitest"
-import { freshBudget, post, signIn } from "./support.ts"
+import { freshBudget, hubFor, post, signIn } from "./support.ts"
 
-const object = () => env.HUB.get(env.HUB.idFromName("hub"))
-const inHub = <T>(work: (hub: Hub) => T | Promise<T>) =>
-  runInDurableObject(object(), (instance) => work((instance as unknown as { hub: Hub }).hub))
+const inHub = async <T>(work: (hub: Hub) => T | Promise<T>) =>
+  runInDurableObject(await hubFor(), (instance) => work((instance as unknown as { hub: Hub }).hub))
 const make = (id: string, owner: string | null = null) =>
   inHub((hub) => {
     hub.create({ id, title: id, owner })
@@ -34,9 +32,9 @@ beforeEach(async () => {
 test("a reply held across a restart is delivered to the agent that asks again", async () => {
   await make("restart", "ses_a")
   await inHub((hub) => hub.submitBatch("restart", reply("kept").items))
-  await evictDurableObject(object())
+  await evictDurableObject(await hubFor())
   await pastTheHold()
-  await runDurableObjectAlarm(object())
+  await runDurableObjectAlarm(await hubFor())
   const read = await inHub(async (hub) => {
     await hub.listen("sub-1", "restart", "ses_a")
     return hub.answersAfter("restart", "ses_a", "0")
@@ -116,7 +114,7 @@ test("a repeated send delivers once", async () => {
   expect(again.batch).toBe(first.batch)
   expect((await send("other")).status).toBe(409)
   await pastTheHold()
-  await runDurableObjectAlarm(object())
+  await runDurableObjectAlarm(await hubFor())
   const read = () => inHub((hub) => hub.answersAfter("twice", "", "0"))
   expect((await read()).events.map((e) => e.eventId)).toEqual(["twice:1"])
   expect((await read()).events.map((e) => e.eventId)).toEqual(["twice:1"])
@@ -132,7 +130,7 @@ test("a subscription that stops asking passes its reply to another", async () =>
   await pastTheHold()
   const before = await inHub((hub) => hub.answersAfter("moved", "ses_b", "0"))
   expect(before.events).toEqual([])
-  await runInDurableObject(object(), (_instance, state) => {
+  await runInDurableObject(await hubFor(), (_instance, state) => {
     state.storage.sql.exec("UPDATE listeners SET seen_at = 0 WHERE id = 'sub-a'")
   })
   // Any request notices the lapse.

@@ -20,7 +20,9 @@ dictation, settings and push are only in the local server
 - The sign-in and consent pages are in `src/ui/`; their fonts are served from `/fonts/`.
 - `/` and `/thread/<id>`: the shared viewer, built into Worker assets, with its API under `/api/`
   (the shared routes in `packages/rules/src/api.ts`) and its live stream on `/events`.
-- One Durable Object with SQLite. A send is held 5 s, so it can be undone, then routed to one
+- One Durable Object with SQLite per account. The account id is a random id stored by address
+  (`src/auth/account.ts`), and a request reaches only the one its session or token was verified
+  for. A send is held 5 s, so it can be undone, then routed to one
   subscriber. A subscription not heard from for a minute has ended. An alarm ends holds and
   snoozes.
 
@@ -30,8 +32,8 @@ A polling or streaming agent, or an open viewer, keeps the Durable Object in mem
 
 ## Security
 
-- One owner. `OWNER_EMAIL` is checked at sign-in, authorize, consent, every token issue and
-  refresh, and on every request.
+- One owner. One rule, `src/auth/may-use.ts`, allows only `OWNER_EMAIL`, at sign-in, authorize,
+  consent, every token issue and refresh, and on every request.
 - Codes: 6 digits, 5 minutes, 3 tries, single use. Mail to the owner: 1 per minute, 5 per hour,
   20 per day, whoever asks. The form needs Turnstile.
 - Sessions last 14 days. Access tokens last 15 minutes, and an event stream ends with its token.

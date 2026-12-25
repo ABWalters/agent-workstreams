@@ -15,12 +15,26 @@ const wrangler = JSON.parse(
   readFileSync(join(app, "wrangler.jsonc"), "utf8").replace(/^\s*\/\/.*$/gm, ""),
 )
 
-type Private = { publicOrigin: string; ownerEmail: string; turnstileDomains?: string[] }
+type Private = {
+  publicOrigin: string
+  ownerEmail: string
+  turnstileDomains?: string[]
+  // Where the auth database and each account's hub are kept. Choosing it on a hub that has data
+  // needs the one-time copy (README.md).
+  jurisdiction?: "eu" | "fedramp"
+  // A custom domain for the Worker, in a zone of the same account. publicOrigin must be it.
+  domain?: string
+  // Offers the one-time copy of the old hub.
+  copyOldHub?: boolean
+}
 const privateFile =
   process.env.THREADWRANGLER_DEPLOY_CONFIG ?? join(homedir(), ".config/threadwrangler/deploy.json")
 const mine: Private = JSON.parse(readFileSync(privateFile, "utf8"))
 if (!mine.publicOrigin || !mine.ownerEmail)
   throw new Error(`${privateFile}: publicOrigin and ownerEmail are required`)
+if (mine.domain && new URL(mine.publicOrigin).hostname !== mine.domain)
+  throw new Error(`${privateFile}: publicOrigin must be https://<domain>`)
+const { jurisdiction } = mine
 // State holds secrets, so it must not default to a folder inside the checkout.
 if (!process.env.ALCHEMY_DIR) throw new Error("set ALCHEMY_DIR, or use the package's scripts")
 
@@ -33,10 +47,15 @@ export default Alchemy.Stack(
   { providers: Cloudflare.providers(), state: Alchemy.localState() },
   Effect.gen(function* () {
     // Retained: destroying the stack must never delete accounts, threads or the sign-in widget.
-    const db = yield* Cloudflare.D1.Database("Auth", {
-      name: database.database_name,
-      migrations: join(app, database.migrations_dir),
-    }).pipe(Alchemy.RemovalPolicy.retain())
+    // A database cannot move, so a jurisdiction is a second one. The first is retained.
+    const db = yield* Cloudflare.D1.Database(
+      { eu: "AuthEu", fedramp: "AuthFedramp", none: "Auth" }[jurisdiction ?? "none"],
+      {
+        name: jurisdiction ? `${database.database_name}-${jurisdiction}` : database.database_name,
+        ...(jurisdiction ? { jurisdiction } : {}),
+        migrations: join(app, database.migrations_dir),
+      },
+    ).pipe(Alchemy.RemovalPolicy.retain())
 
     const widget = yield* Cloudflare.Turnstile.Widget("Login", {
       name: `${wrangler.name}-login`,
@@ -53,6 +72,7 @@ export default Alchemy.Stack(
       },
       workersDev: { enabled: wrangler.workers_dev, previewsEnabled: wrangler.preview_urls },
       observability: { enabled: false },
+      ...(mine.domain ? { domain: mine.domain } : {}),
       rules: wrangler.rules.map((rule: { type: "Text" | "Data"; globs: string[] }) => ({
         type: rule.type,
         // The imports reach outside the entry's folder.
@@ -78,6 +98,8 @@ export default Alchemy.Stack(
         OWNER_EMAIL: Redacted.make(mine.ownerEmail),
         TURNSTILE_SITE_KEY: widget.sitekey.pipe(Output.map((key) => Redacted.make(key))),
         TURNSTILE_SECRET: widget.secret,
+        ...(jurisdiction ? { HUB_JURISDICTION: jurisdiction } : {}),
+        ...(mine.copyOldHub ? { COPY_OLD_HUB: "1" } : {}),
       },
     }).pipe(Alchemy.RemovalPolicy.retain())
 
