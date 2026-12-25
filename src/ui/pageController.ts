@@ -71,7 +71,9 @@ export function createWebPage(
       // Judged on the merged list: a send the hub did store is retried there, whatever was lost.
       const { sends } = page.getSnapshot()
       if (sends.some((s) => s.unsent)) return sender.flush()
-      await sender.redeliver(sends.filter((s) => s.state === "undelivered").map((s) => s.id))
+      await sender.redeliver(
+        sends.filter((s) => s.state === "undelivered" || s.unread).map((s) => s.id),
+      )
     },
   }
   const page = createPage({

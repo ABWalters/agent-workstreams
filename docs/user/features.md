@@ -126,6 +126,12 @@ them on. The browser does not send any.
 - **Quiet hours** and **Pause** hold notifications. You get one summary when they end, unless you
   turn it off.
 
+## A reply nobody read
+
+A reply handed to a waiting agent that has not read it, or written to the thread, within 5 minutes
+shows **Not read yet** on the page and **Not read** on Home. **Try again** sends it again. A reply
+that woke a session directly is not marked: the session was given your words.
+
 ## When something looks wrong
 
 `pnpm threadwrangler explain <thread>`, run on the hub's machine, says why a thread has its status,

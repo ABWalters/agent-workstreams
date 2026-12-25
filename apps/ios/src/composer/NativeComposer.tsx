@@ -70,7 +70,7 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
       <DictationStrip into={into} onUndo={state.undo === null ? null : reply.undoDictation} />
       {view.failed && (
         <View style={styles.sent}>
-          <T style={styles.meta}>Not delivered.</T>
+          <T style={styles.meta}>{view.unread ? "Not read yet." : "Not delivered."}</T>
           <Pressable accessibilityRole="button" hitSlop={10} onPress={() => void reply.redeliver()}>
             <T style={styles.bold}>Retry</T>
           </Pressable>

@@ -173,6 +173,7 @@ type SendFixture = {
   sentAt: string | null
   ackedAt: string | null
   noListener?: boolean
+  unread?: boolean
   items: {
     type: "response"
     id: string
@@ -473,6 +474,21 @@ describe("the Sent card on the page", () => {
     button("Try again")?.click()
     await settle()
     expect(calls.some((c) => c.init?.method === "POST" && c.url === "/api/batches/b4/retry")).toBe(
+      true,
+    )
+    dispose()
+  })
+
+  test("Try again on a reply no agent has read asks the hub to send it again", async () => {
+    const { calls, sends } = hub(() => Response.json({}, { status: 500 }))
+    sends.push({ ...sent("b6", "sent"), unread: true })
+    const { dispose } = renderPage()
+    await tick()
+
+    expect(win.document.querySelector("#sent")?.textContent).toContain("Not read yet")
+    button("Try again")?.click()
+    await settle()
+    expect(calls.some((c) => c.init?.method === "POST" && c.url === "/api/batches/b6/retry")).toBe(
       true,
     )
     dispose()

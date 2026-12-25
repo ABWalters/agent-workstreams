@@ -20,6 +20,7 @@ export function sentLine(summary: SentSummary, now: number): string {
   // A send with no items says nothing was sent: it is only a quiet thread.
   if (summary.items === 0) return idleLine(summary.since, now)
   if (summary.phase === "hold") return `Sent ${items(summary.items)}`
+  if (summary.unread) return `Not read · ${items(summary.items)} kept`
   if (summary.phase === "failed") return `Not delivered · ${items(summary.items)} kept`
   return `Sent ${items(summary.items)} · ${agentWords(summary.since, now)}`
 }

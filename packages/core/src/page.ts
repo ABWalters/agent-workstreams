@@ -13,6 +13,7 @@ import { createAnswerUploads } from "./answer-uploads.ts"
 import { type AttentionItem, attentionItems, undeliveredBlocks } from "./attention.ts"
 import { type ChangesSnapshot, createChanges } from "./changes.ts"
 import { commentKey, type Place } from "./comments.ts"
+import { createDeadline } from "./deadline.ts"
 import { countsOf } from "./draft-batch.ts"
 import type { Compose, MessageDraft, Stored } from "./draft-shapes.ts"
 import { type Closed, createFolds, foldId } from "./folds.ts"
@@ -138,8 +139,14 @@ export function createPage(options: {
 
   const needs = (blocks: BlockView[]): AttentionItem[] => {
     if (!view || view.thread.state === "finished") return []
-    const undelivered = undeliveredBlocks(view.undelivered, view.events)
-    return attentionItems({ blocks, drafts: drafts.getSnapshot(), undelivered })
+    const unread = new Set(view.sends.filter((s) => s.unread).map((s) => s.id))
+    const failed = view.undelivered.filter((id) => !unread.has(id))
+    return attentionItems({
+      blocks,
+      drafts: drafts.getSnapshot(),
+      undelivered: undeliveredBlocks(failed, view.events),
+      unread: undeliveredBlocks([...unread], view.events),
+    })
   }
   const attention = () => store.getSnapshot().attention
 
@@ -222,6 +229,8 @@ export function createPage(options: {
   })
   const own = comments
 
+  const late = createDeadline(() => void read())
+
   async function read() {
     const n = ++reads
     try {
@@ -236,6 +245,7 @@ export function createPage(options: {
       changes.server(fresh.changes)
       changes.open(fresh.changes, fresh.thread.state === "finished")
       render()
+      late.set(fresh.sends.map((s) => s.unreadIn))
       files.refresh()
       opening.arrived()
     } catch {
@@ -362,6 +372,7 @@ export function createPage(options: {
       void read()
       return () => {
         files.leave()
+        late.clear()
         started = false
         reads++
         offDrafts()

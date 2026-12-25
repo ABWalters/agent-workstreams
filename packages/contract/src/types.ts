@@ -427,6 +427,10 @@ export type SentSend = {
   ackedAt: string | null
   // Not delivered because no agent is subscribed to the thread: the batch waits for one.
   noListener: boolean
+  // Delivered to a subscription, and no agent has read it in 5 minutes. Retry sends it again.
+  unread?: boolean
+  // What is left, in ms, before it counts as unread.
+  unreadIn?: number
   items: Response[]
   // Set by a client only: the ring has run out and the hub never answered the send.
   unsent?: boolean
@@ -437,6 +441,9 @@ export type SentSummary = {
   phase: "hold" | "waiting" | "failed"
   items: number
   since: string
+  // As on SentSend. `unread` only when no send failed to be delivered.
+  unread?: boolean
+  unreadIn?: number
 }
 
 export type HomeEntry = {

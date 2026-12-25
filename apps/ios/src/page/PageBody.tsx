@@ -1,6 +1,6 @@
 // The page from its title down: the Sent or Finished card and the blocks. Blocks that need nothing
 // fold away while a send waits and on a finished page. The bar above says the status and session.
-import { sentPhase } from "@threadwrangler/contract"
+import { onlyUnread, sentPhase } from "@threadwrangler/contract"
 import {
   finishedAt,
   finishedLine,
@@ -124,9 +124,11 @@ export function PageBody({ snapshot, onPlace }: Props) {
       )}
       {!finished && view.undelivered.length > 0 && (
         <T style={[type.small, type.muted, styles.summary]}>
-          {noListener
-            ? "No agent is listening. Your items are kept here and arrive when one subscribes."
-            : "Not delivered: no session to wake. Your items are kept here."}
+          {onlyUnread(sends)
+            ? "No agent has read your items yet. They are kept here."
+            : noListener
+              ? "No agent is listening. Your items are kept here and arrive when one subscribes."
+              : "Not delivered: no session to wake. Your items are kept here."}
         </T>
       )}
       {card && (
