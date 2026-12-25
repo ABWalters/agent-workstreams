@@ -66,7 +66,7 @@ function Key(props: { source: SettingsResponse["voiceKey"]["source"] }) {
           when={window.isSecureContext}
           fallback={
             <p class="mt-2 text-small text-muted-foreground">
-              Open the hub over https, or on its own computer, to type a key.
+              Open the server over https, or on its own computer, to type a key.
             </p>
           }
         >
@@ -88,7 +88,7 @@ function Key(props: { source: SettingsResponse["voiceKey"]["source"] }) {
         {result()}
       </p>
       <p class="text-small text-muted-foreground">
-        The hub has no sign-in. Anyone who can reach it on your private network can replace or
+        The server has no sign-in. Anyone who can reach it on your private network can replace or
         remove the key, but nobody can read it back.
       </p>
     </>
@@ -164,7 +164,7 @@ export function Voice(props: { data: SettingsResponse; off: boolean }) {
             </For>
           </div>
         </Row>
-        <Row label="Model" note={`The hub’s default is ${props.data.defaultModel}`}>
+        <Row label="Model" note={`The server’s default is ${props.data.defaultModel}`}>
           <input
             class={control}
             aria-label="Model"

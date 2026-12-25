@@ -58,7 +58,7 @@ export function createNudger(transport: TransportPort) {
     const id = pending.get(thread) ?? newBatchId()
     pending.set(thread, id)
     const res = await transport.nudge(thread, id).catch(() => {
-      throw new Error("The nudge did not reach the hub. Tap again; it is sent once.")
+      throw new Error("The nudge did not reach the server. Tap again; it is sent once.")
     })
     // Any answer from the hub settles the request: the next tap is a new one.
     pending.delete(thread)

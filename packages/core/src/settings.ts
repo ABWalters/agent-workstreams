@@ -34,7 +34,7 @@ export type SettingsState = {
 
 const CACHE = "settings"
 const ZONE = "zone-reported"
-const NOT_SAVED = "Not saved. The hub did not answer."
+const NOT_SAVED = "Not saved. The server did not answer."
 
 // What can be shown before the hub answers; the rest waits for its answer.
 function applied(data: SettingsResponse, patch: SettingsPatch): SettingsResponse {
@@ -151,7 +151,7 @@ export function createSettings(ports: Ports, notices: Notices, now: () => number
         await ports.transport.testPush(token)
         return null
       } catch (error) {
-        return error instanceof ApiError ? error.message : "The hub did not answer."
+        return error instanceof ApiError ? error.message : "The server did not answer."
       }
     },
   }

@@ -40,7 +40,7 @@ export function Hubs({ current, onPick, onAdd, onClose }: Props) {
     }
   }, [])
   return (
-    <BottomSheet title="Your hubs" onClose={onClose}>
+    <BottomSheet title="Your servers" onClose={onClose}>
       <View>
         {entries.map((hub) => (
           <Pressable
@@ -59,7 +59,7 @@ export function Hubs({ current, onPick, onAdd, onClose }: Props) {
           </Pressable>
         ))}
       </View>
-      <Action quiet label="Add your own hub" onPress={onAdd} />
+      <Action quiet label="Add your own server" onPress={onAdd} />
     </BottomSheet>
   )
 }

@@ -92,7 +92,7 @@ export async function signIn(origin: string): Promise<boolean> {
   const code = codeFrom(result.url, origin, state)
   const res = await post(tokenUrl(origin), exchangeForm(origin, code, verifier))
   const tokens = res.ok ? readTokens(await res.json(), Date.now()) : null
-  if (!tokens) throw new Error(`The hub did not complete the sign-in (HTTP ${res.status}).`)
+  if (!tokens) throw new Error(`The server did not complete the sign-in (HTTP ${res.status}).`)
   await sessionFor(origin).signIn(tokens)
   return true
 }

@@ -1046,7 +1046,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const leaseUntil = page.holder ? Date.parse(page.holder.until) : 0
     if (!force && leaseUntil > this.now().getTime()) {
       throw new HubError(
-        `${id} is being worked on (a session called the hub about it before ${page.holder?.until}). Wait for the lease to end or pass force: true.`,
+        `${id} is being worked on (a session called the server about it before ${page.holder?.until}). Wait for the lease to end or pass force: true.`,
         409,
       )
     }

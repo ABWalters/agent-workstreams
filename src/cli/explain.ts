@@ -64,7 +64,7 @@ export function explain(
     `Timeline (${shown.length} of ${timeline.length}${shown.length < timeline.length ? "; --all for the rest" : ""}):`,
     ...shown.map(([at, text]) => `  ${at}  ${text}`),
     "",
-    "Not covered: live answer subscriptions (held in the hub's memory) and whether the session still runs.",
+    "Not covered: live answer subscriptions (held in the server's memory) and whether the session still runs.",
   ].join("\n")
 }
 

@@ -162,7 +162,8 @@ export class Desk {
   // A session the picker lists and that has not ended.
   private async reachable(session: string): Promise<void> {
     const found = (await this.known()).find((s) => s.id === session)
-    if (!found) throw new HubError("the hub does not know that session; choose one from the list")
+    if (!found)
+      throw new HubError("the server does not know that session; choose one from the list")
     if (found.status === "gone") {
       throw new HubError(`"${found.title}" has ended; choose another session`, 409)
     }

@@ -12,7 +12,7 @@ export function Offline({ state }: { state: HomeSnapshot }) {
     <View style={styles.offline} accessibilityRole="alert">
       <Icon name="wifi.slash" size={18} />
       <View style={styles.grow}>
-        <T style={styles.bold}>Can't reach the hub</T>
+        <T style={styles.bold}>Can't reach the server</T>
         <T style={styles.small}>
           {state.readAt
             ? `Showing what was here at ${clock(new Date(state.readAt).toISOString())}`

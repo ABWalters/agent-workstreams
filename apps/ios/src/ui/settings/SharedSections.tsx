@@ -32,7 +32,10 @@ export function SharedSections(props: {
   const { settings, voiceKey } = data
   const model = () =>
     choose("Model", [
-      [`${data.defaultModel} (the hub’s default)`, () => void save({ model: data.defaultModel })],
+      [
+        `${data.defaultModel} (the server’s default)`,
+        () => void save({ model: data.defaultModel }),
+      ],
       [
         "Another model…",
         () =>

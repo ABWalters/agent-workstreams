@@ -14,7 +14,7 @@ export function DictationStrip({ into: { dictation, state }, onUndo }: Props) {
   const words = {
     recording: "",
     transcribing: `Turning ${clockText(state.seconds)} of audio into text${state.sendNext ? ", then sending" : ""}…`,
-    offline: "Can't reach the hub. The recording is kept.",
+    offline: "Can't reach the server. The recording is kept.",
     failed: `Couldn't turn this into text. ${state.message ?? ""}`,
     blocked: state.message ?? "",
     idle: state.notice

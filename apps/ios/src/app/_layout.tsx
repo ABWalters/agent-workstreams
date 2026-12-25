@@ -151,8 +151,8 @@ function Gate({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView style={styles.screen}>
       <Problem
-        title="Update your hub"
-        message="This app needs a newer hub. Update the hub, then try again."
+        title="Update your server"
+        message="This app needs a newer server. Update the server, then try again."
         onRetry={hub.home.refresh}
         onChange={hub.change}
       />

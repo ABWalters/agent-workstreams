@@ -12,7 +12,7 @@ export function Welcome({ official, onSignedIn, onOwn }: Props) {
       foot={
         <>
           <Action label="Sign in" off={busy} onPress={() => void start()} />
-          <Link label="Use my own hub" onPress={onOwn} />
+          <Link label="Use my own server" onPress={onOwn} />
         </>
       }
     >

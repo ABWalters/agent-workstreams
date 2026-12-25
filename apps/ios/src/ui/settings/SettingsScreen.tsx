@@ -87,7 +87,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
       />
       {status === "old" && (
         <T style={rows.meta}>
-          Your hub is too old for quiet times and pauses. Update the hub to use them.
+          Your server is too old for quiet times and pauses. Update the server to use them.
         </T>
       )}
       {data && status !== "old" && (

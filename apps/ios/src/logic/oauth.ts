@@ -40,7 +40,7 @@ export function codeFrom(callback: string, origin: string, state: string): strin
     throw new Error("The sign-in answer did not match. Try again.")
   }
   const code = url.searchParams.get("code")
-  if (!code) throw new Error("The hub did not allow the sign-in.")
+  if (!code) throw new Error("The server did not allow the sign-in.")
   return code
 }
 

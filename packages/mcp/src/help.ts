@@ -131,7 +131,7 @@ Rule: A customer can cancel an order until packing starts
 
 - One per piece of work, as a whole block. Neighbouring ones show as one list, at most ${LIMITS.pageWork} on a page.
 - \`title=\` ${limit(LIMITS.workTitle)}; the line ${limit(LIMITS.workLine)}. Optional \`expect="30 min"\` or \`"2 h"\`: a rough length.
-- The hub counts the time from when the block first appeared. Rewording it does not restart the clock.
+- The server counts the time from when the block first appeared. Rewording it does not restart the clock.
 - When the work is done, put the result in the same block id (it shows as Updated), or remove the block. \`finish_thread\` is refused while one is left.
 - The page says "May have stopped" when your session ends, or you write nothing to the thread for 30 minutes (or for the longest \`expect\`, if longer). Write the block again only when something changed.`,
     examples: [
@@ -146,7 +146,7 @@ Three quotes are in. I will name the cheapest that fits 60 people.
   {
     name: "messages",
     title: "Messages to approve",
-    body: `\`Message\` is an email or chat message you want to send. Use it for anything sent in the user's name. **Never send a message the user has not approved. The hub never sends anything.**
+    body: `\`Message\` is an email or chat message you want to send. Use it for anything sent in the user's name. **Never send a message the user has not approved. The server never sends anything.**
 
 - One per block. The message itself is one \`text\` fence: plain text, sent exactly as written.
 - \`type="email"\` takes \`to=\` (one address, \`Name <a@b.example>\` or bare) and \`subject=\`. \`type="chat"\` takes \`app=\` (Slack, WhatsApp), \`to=\` (a name) and optionally \`link=\`, an https address that opens the conversation.
@@ -159,7 +159,7 @@ After an \`approve\`:
 
 1. Send only if \`current\` is true. False means the draft changed after the approval: wait for a new one.
 2. Send \`message\` exactly, to exactly that recipient. It may differ from your draft: the user can edit.
-3. Write the block again with that text and \`sent="<ISO time>"\`. The hub refuses \`sent=\` for any text or recipient the user did not approve.
+3. Write the block again with that text and \`sent="<ISO time>"\`. The server refuses \`sent=\` for any text or recipient the user did not approve.
 4. If you could not send, write the block with \`failed="short reason"\` and no \`sent=\`. The user then sends it.
 
 A changed draft, subject or recipient needs approval again. On \`reject\`, you may put a new draft in the same block. On \`skip\` or \`sent\`, do not send and do not redraft. A decided message stays on the page as one row; remove the block when it no longer matters. It is never turned into a \`Decision\`.`,
@@ -343,11 +343,11 @@ You hear of a send through the \`answers\` event (topic "listening"). The event 
   {
     name: "files",
     title: "Attached files",
-    body: `Local hub only. \`attach_file\` puts a file of your repo on a thread: \`path\` relative to the repo root (absolute for a file in another worktree of the same repo), \`kind\` \`plan\`, \`decision\`, \`finding\` or \`other\`. The user reads it full screen and comments on Markdown.
+    body: `Local server only. \`attach_file\` puts a file of your repo on a thread: \`path\` relative to the repo root (absolute for a file in another worktree of the same repo), \`kind\` \`plan\`, \`decision\`, \`finding\` or \`other\`. The user reads it full screen and comments on Markdown.
 
 - Write the path in a block to place it: on a line of its own (or a list of paths) it shows as a file row, inside a sentence as a link. A file you never mention is listed under "Other files". A path that is not attached is plain text.
 - A file from a worktree that is later removed is read from the same path in the main checkout.
-- The hub reads the file again when the page is opened, so edits need no new call. Attaching again changes the kind.
+- The server reads the file again when the page is opened, so edits need no new call. Attaching again changes the kind.
 - Refused: paths outside the repo, dotfiles, ignored files, files that may hold secrets, other types than Markdown, text, code, pictures and PDF, and files over 1 MB.
 - A comment on a file arrives in \`get_responses\` with \`file\` and \`lines\` in place of \`block\`. Answer with \`reply_to_comment\`, then \`resolve_comments\` with \`file\`.`,
     examples: [
@@ -362,13 +362,13 @@ docs/plans/offline-packs.md`,
   {
     name: "listening",
     title: "Hearing the user's answers",
-    body: `The hub does not call into your session. You subscribe to the \`answers\` event of a thread, and the event tells you that a batch of the user's answers is ready. It carries \`thread\`, \`batch\` (a batch number, the cursor) and \`count\`: ids only. Read the answers with \`get_responses\`.
+    body: `The server does not call into your session. You subscribe to the \`answers\` event of a thread, and the event tells you that a batch of the user's answers is ready. It carries \`thread\`, \`batch\` (a batch number, the cursor) and \`count\`: ids only. Read the answers with \`get_responses\`.
 
 Subscribe once per thread, right after \`create_thread\`. The subscription key is \`{ thread, session? }\`; \`create_thread\` returns the arguments to use.
 
 ${LISTEN_STEPS}
 
-Where a batch goes: after the hold, it goes to exactly one subscriber. That is the session working on the thread (it called the hub in the last 15 minutes) if it subscribed, else the thread's owner if it subscribed, else any subscriber. The choice then stays. With no subscriber the batch waits and the page says "no agent listening"; it is delivered when someone subscribes. A subscription whose session ends hands its unread batches on. Finishing a thread ends its subscriptions.`,
+Where a batch goes: after the hold, it goes to exactly one subscriber. That is the session working on the thread (it called the server in the last 15 minutes) if it subscribed, else the thread's owner if it subscribed, else any subscriber. The choice then stays. With no subscriber the batch waits and the page says "no agent listening"; it is delivered when someone subscribes. A subscription whose session ends hands its unread batches on. Finishing a thread ends its subscriptions.`,
     examples: [],
   },
   {
@@ -388,13 +388,13 @@ If you cannot continue the work, say so with \`notify\`. Any of these is a write
   {
     name: "images",
     title: "Images and live previews",
-    body: `- \`Image file="${FILE_IMAGE}"\` shows a picture: PNG, JPEG, GIF, WebP or SVG. The path must be absolute, under your home or temp folder, and the file must really be the type its extension says. The hub copies it in.
+    body: `- \`Image file="${FILE_IMAGE}"\` shows a picture: PNG, JPEG, GIF, WebP or SVG. The path must be absolute, under your home or temp folder, and the file must really be the type its extension says. The server copies it in.
 - Pictures the user sends you are not blocks: read them with \`get_asset\` (topic "responses"). To show one back on the page, upload your own copy with \`put_asset\`.
-- If the hub cannot read your file (it runs on another machine), upload the picture with \`put_asset\` (name and base64, up to 5 MB). It returns an asset name. Show it with \`Image asset="…"\`.
+- If the server cannot read your file (it runs on another machine), upload the picture with \`put_asset\` (name and base64, up to 5 MB). It returns an asset name. Show it with \`Image asset="…"\`.
 - \`Image svg="…"\` or a fenced \`svg\` block shows an SVG. Call help with topic "svg" for its rules.
 - In Markdown, \`![alt](4f2a9c0b1d3e.png)\` shows an uploaded asset by its name. The same rule applies: no remote pictures.
 - Remote pictures are not allowed: an \`src=\` to a web address is refused. Download the file and use \`file=\` or \`put_asset\`.
-- \`Html\` shows a live component preview: raw HTML, CSS and JavaScript, up to 1 MB. Write it inline, or point at a file with \`file=\`. It runs in a sandbox with no network and no access to the hub, and sizes itself to its content. \`height=\` sets the starting height (40 to 2000).
+- \`Html\` shows a live component preview: raw HTML, CSS and JavaScript, up to 1 MB. Write it inline, or point at a file with \`file=\`. It runs in a sandbox with no network and no access to the server, and sizes itself to its content. \`height=\` sets the starting height (40 to 2000).
 - Give each image an \`alt\` so the page can describe it.`,
     examples: [
       { title: "A screenshot", mdx: `<Image file="${FILE_IMAGE}" alt="The settings page" />` },
@@ -423,7 +423,7 @@ If you cannot continue the work, say so with \`notify\`. Any of these is a write
 - It needs a \`viewBox\` (or a \`width\` and \`height\`) so it scales on a phone. Up to 200 KB.
 - Allowed: shapes, \`text\`, \`g\`, \`defs\`, gradients, patterns, markers, clip paths and masks. \`use\` may point only at an \`id\` in the same SVG (\`href="#id"\`). A \`style\` element may hold plain CSS rules.
 - Refused, and the call names the element or attribute: \`script\`, event handlers (\`onload\` and the like), \`foreignObject\`, \`animate\` and \`set\`, \`image\`, links (\`a\`), any \`href\` other than \`#id\`, \`url()\` other than \`url(#id)\`, CSS \`@\` rules and backslashes, \`DOCTYPE\`, and entities other than \`&amp; &lt; &gt; &quot; &apos;\`.
-- The hub makes the SVG canonical: it keeps the allowed parts and writes them back in a fixed form. The page shows it as a picture, so it takes no colours from the page and its text cannot be selected.`,
+- The server makes the SVG canonical: it keeps the allowed parts and writes them back in a fixed form. The page shows it as a picture, so it takes no colours from the page and its text cannot be selected.`,
     examples: [
       {
         title: "A small diagram in a fence",
@@ -446,7 +446,7 @@ If you cannot continue the work, say so with \`notify\`. Any of these is a write
   {
     name: "diagrams",
     title: "Diagrams",
-    body: `A fenced \`mermaid\` block in any Markdown is a diagram. The hub draws it when the block is written. An invalid diagram rejects the call and names the line that failed; fix it and send again.
+    body: `A fenced \`mermaid\` block in any Markdown is a diagram. The server draws it when the block is written. An invalid diagram rejects the call and names the line that failed; fix it and send again.
 
 - Use a diagram where it explains flow, ownership, sequence or state better than prose. Keep it to about 15 nodes, and do not repeat in prose what it shows.
 - On a phone a wide diagram is drawn again to fit, turning left-to-right into top-down where needed. Prefer \`flowchart TD\` anyway, so both look alike.
@@ -473,7 +473,7 @@ flowchart TD
 - \`sh\`, \`bash\`, \`zsh\` and \`shell\` show as a terminal with a prompt per command. For a session with its output use \`console\` and start each command with \`$ \`. Copy takes the commands only.
 - A fenced \`diff\` block holds a unified diff of any number of files (\`git diff\`, \`gh pr diff\`, \`diff -u\`). Options: \`title=\` and \`fold="dist/ vendor/"\` (path prefixes that start folded). Lock files, files over 400 rows and files with no open comment start folded. A diff that does not parse, or whose hunk counts do not match its header, is rejected with its line.
 - Diff anchors are \`diff:<n>:<path>:<line>\` (\`-<line>\` is a removed line, the old number).
-- A block is capped at 64 KB. For a bigger diff, save it as a file and use \`<Diff file="/abs/path/changes.diff" />\` (an absolute path under your home or temp folder, at most 1 MB, \`.diff\` or \`.patch\`; it takes the same \`title=\` and \`fold=\`). The hub checks that it parses.
+- A block is capped at 64 KB. For a bigger diff, save it as a file and use \`<Diff file="/abs/path/changes.diff" />\` (an absolute path under your home or temp folder, at most 1 MB, \`.diff\` or \`.patch\`; it takes the same \`title=\` and \`fold=\`). The server checks that it parses.
 - Anchors are numbered by position, so editing other text keeps them. Editing the block still marks its earlier comments outdated.`,
     examples: [
       {

@@ -47,7 +47,7 @@ export class BatchRejected extends Error {
 // The hub gave no answer to a send: the batch may or may not be stored.
 export class SendUnanswered extends Error {
   constructor() {
-    super("The send did not reach the hub. Nothing is lost.")
+    super("The send did not reach the server. Nothing is lost.")
   }
 }
 

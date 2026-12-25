@@ -150,7 +150,7 @@ export function HubProvider(
 
 export function useHub(): Hub {
   const hub = useContext(Context)
-  if (!hub) throw new Error("no hub")
+  if (!hub) throw new Error("no server")
   return hub
 }
 

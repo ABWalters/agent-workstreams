@@ -51,7 +51,7 @@ Answers go back to the agent's OpenCode session.
   the chat. It has the You, Agent and Snoozed pills, opens pages inside itself, and its
   composer starts a thread in that session. It follows the system's dark mode. An agent gets the
   address from the `panel_url` tool (OpenCode sends the session id it needs). The microphone works in
-  a panel that is an iframe only if the host sets `allow="microphone"` on it, and the hub is served
+  a panel that is an iframe only if the host sets `allow="microphone"` on it, and the server is served
   from a secure origin (https or localhost).
 - **Chat card** is one MCP App view (`src/mcp/card.html`, resource `ui://threadwrangler/card`): the
   thread's orb, its title, how many things need you, the first question and "Open", or
@@ -88,18 +88,18 @@ row only. It never notifies you or marks the thread unread.
 - The repo is the git repository holding the owning session's folder, as OpenCode reports it. A
   relative path is read in that checkout; an absolute one may be in any worktree registered with
   the same repository. It is listed by its path inside the checkout.
-- When a file's worktree is removed, the hub reads the same path in the main checkout and says so.
+- When a file's worktree is removed, the server reads the same path in the main checkout and says so.
   If it is not there, the last copy stays, marked deleted.
 - Allowed: Markdown, text, code, PNG, JPEG, GIF, WebP and PDF, up to 1 MB each, 30 per thread.
 - Refused: paths outside the repo (links are resolved first), dotfiles and dot folders, files git
   ignores, `node_modules`, names or content that look like secrets, and hard-linked files. The
   rules are checked again on every read.
-- The hub keeps the last copy it read, under the data root, so a deleted file, a removed worktree
+- The server keeps the last copy it read, under the data root, so a deleted file, a removed worktree
   or a finished thread still reads.
-- **Risk:** the hub has no sign-in. Anyone who can reach it can read attached files. Through
+- **Risk:** the server has no sign-in. Anyone who can reach it can read attached files. Through
   `/mcp`, with the id of a known session, they can also attach and read any file of that
   session's repo that these rules allow. The secret checks catch common cases, not all.
-- The hosted hub does not take files yet.
+- The hosted server does not take files yet.
 
 ## Skills and cleanup tools
 
@@ -118,7 +118,7 @@ Client support, checked on OpenCode 2.5.1 and Claude Code 2.1.348:
 
 - OpenCode lists them as `<server>:<skill>` and loads them with no prompt.
 - Claude Code loads them only when the server negotiates protocol 2026-07-28 (the `/mcp` page then
-  shows a Protocol row and "View skills"); the 2025-only wiring this hub had before shows none. It
+  shows a Protocol row and "View skills"); the 2025-only wiring this server had before shows none. It
   asks before each load (Allow once, Allow this version, Deny) outside auto mode. MCP skills are not
   available in `claude -p`.
 
@@ -154,13 +154,13 @@ not stale and send no push; both are listed under the cards.
 
 ## Tidying by itself
 
-The local hub puts finished and abandoned threads away, silently: no push, and the agent is not
+The local server puts finished and abandoned threads away, silently: no push, and the agent is not
 told. Each rule can be changed or turned off in Settings → Tidy up. Archived ones come back when the
 agent writes. Nothing waiting on you is touched, nor anything snoozed.
 
 - **Finished and read** is archived when you leave its page, with Undo.
 - **Finished and not archived** that way is archived 7 days after the agent's last write.
-- **With agent and quiet for 4 hours:** the hub nudges it, at most twice, 4 hours apart, never during
+- **With agent and quiet for 4 hours:** the server nudges it, at most twice, 4 hours apart, never during
   quiet hours or a pause. Each nudge wakes the session. At most one automatic nudge every 5 minutes
   goes out across all threads.
 - **Still silent a day after the last nudge,** or its session is gone: archived, marked
@@ -175,10 +175,10 @@ An Undo or Restore keeps a thread until its agent writes again. The rules are in
 ## Settings and quiet times
 
 Settings are in the app (⋯ → Settings) and, without the device ones, in the browser at `/settings`.
-The hub keeps them in `settings.json`, so one change covers every device.
+The server keeps them in `settings.json`, so one change covers every device.
 
 - **Quiet days and hours**, and **Pause**. While quiet no push is sent. What comes in is held in
-  `held.json`; when quiet ends the hub sends one summary ("3 threads need you") counting only
+  `held.json`; when quiet ends the server sends one summary ("3 threads need you") counting only
   what still needs you, or nothing if you chose that. Hours past midnight belong to the day they
   start. The rules use one time zone, which follows the app's device when it is next opened.
 - **Events:** a thread needs you (on), a thread finishes (off).
@@ -201,7 +201,7 @@ comment on a page, plus any free reply, submitted at once. A batch is all or not
 - `POST /api/threads/:thread/batches`, body `{ id?: string, items: Item[] }`. `id` is a batch id the
   viewer makes (a ULID). Posted again with the same id and items, it returns the stored batch
   (`201`, same body, no second wake). The same id with other items, in another thread, or
-  after an undo returns `409`. Without `id` the hub makes one. An Item is one of:
+  after an undo returns `409`. Without `id` the server makes one. An Item is one of:
   - `{ kind: "answer", block, question?, choice: string[], text? }`: an Ask. `choice` holds option
     ids. A block with an `Asks` group takes one answer per question: `question` names the inner
     Ask's id, and it is rejected on a single Ask.
@@ -237,7 +237,7 @@ comment on a page, plus any free reply, submitted at once. A batch is all or not
 
 ## Answers as events
 
-The hub does not have to call into an agent. It serves one MCP event, `answers` (SEP-3415, an
+The server does not have to call into an agent. It serves one MCP event, `answers` (SEP-3415, an
 experimental SDK extension; protocol revision 2026-07-28, which `/mcp` serves next to 2025-11-25).
 An agent subscribes with `{ thread, session? }` by poll (`events/poll`) or push
 (`events/stream`) and is told, with ids only, that a batch is ready: `{ thread, batch, count }`.
@@ -261,7 +261,7 @@ An agent subscribes with `{ thread, session? }` by poll (`events/poll`) or push
   an event trigger) and in Claude Code (`McpEvents`); the server instructions and `help` topic
   `listening` say the same.
 
-Observed with real clients: OpenCode v2.5.1 subscribes by push and resumes after a hub restart;
+Observed with real clients: OpenCode v2.5.1 subscribes by push and resumes after a server restart;
 Claude Code 2.1.348 subscribes by push, needs a human to approve the subscription, and stops
 waking the agent after 20 events with no user message (later batches stay unread and are
 announced again to the next subscriber).
@@ -289,9 +289,9 @@ button reads "Nudged 00:12" and is disabled. Nudges show in the page's Updates (
 
 ## Start a thread from Home, and dictation
 
-- `GET /api/sessions` lists the sessions the hub knows (owners and holders of threads, recipients,
+- `GET /api/sessions` lists the sessions the server knows (owners and holders of threads, recipients,
   any session that called): title and folder from the local OpenCode server (cached), last seen from
-  the last hub call, and `online`, `gone` or `unknown`. `lastUsed` is the last recipient. A gone
+  the last server call, and `online`, `gone` or `unknown`. `lastUsed` is the last recipient. A gone
   session stays in the list and cannot be chosen.
 - `POST /api/requests` `{ id?, to, text, subject? }` (`id` is `req_` and a ULID; the same id again
   returns the stored request) holds a message for `THREADWRANGLER_HOLD_MS` (undo with
@@ -316,20 +316,20 @@ OpenCode sends the calling session's id in each MCP request's `_meta["ai.opencod
 `owner`, and the caller as `createdBy`. Subagents may create threads; answers still go to the
 main chat. Parents are looked up through the local OpenCode server and cached. If the lookup
 fails, the caller is used as owner and a warning is logged. Threads made before roots were
-tracked move to their root the next time they are woken or the hub starts.
+tracked move to their root the next time they are woken or the server starts.
 
-**Lease.** Every hub call that names a thread (`put_block`, `notify`, `set_state`, `get_page`
+**Lease.** Every server call that names a thread (`put_block`, `notify`, `set_state`, `get_page`
 and so on) renews the calling session's lease on it, for `THREADWRANGLER_LEASE_MS` (default 15 min).
 While the lease is fresh, a batch goes to the holder, which is the working subagent, if it
 subscribed; otherwise to the owner, the main chat. With the direct wake as the fallback, the same
 order applies to waking, and a holder that cannot be woken falls back to the owner. The wake prompt
-says where the batch went. While you call the hub about a thread, answers come to you; after
+says where the batch went. While you call the server about a thread, answers come to you; after
 15 min of silence they go to the main chat.
 
 A batch wakes the owner through the local OpenCode server: `@opencode/client`'s `Service.discover()`
 reads the registration file (`$XDG_STATE_HOME/opencode/service.json`) for the URL and password.
 `session.prompt` with `delivery: "queue"` starts the turn. If the wake fails, the batch is still
-stored as `undelivered`. The viewer says so on the page, and the hub retries it on the next start.
+stored as `undelivered`. The viewer says so on the page, and the server retries it on the next start.
 
 Override the target with `OPENCODE_SERVER_URL` and `OPENCODE_SERVER_PASSWORD`.
 
@@ -436,7 +436,7 @@ kept short by putting the context in the block above it.
 
 ### Length limits
 
-Questions, options, decisions, notes, titles and summaries are short, and the hub checks that on
+Questions, options, decisions, notes, titles and summaries are short, and the server checks that on
 write: a question or a decision is one line, and a note is at most 200 characters. An over-long
 value is rejected with its limit and its actual length. A long Markdown block is saved with a
 warning (code, diagrams, tables and `<details>` do not count). Stored content is never rejected on read. The numbers live in `src/mdx/limits.ts`; agents
@@ -444,7 +444,7 @@ read them with `help` topic `limits`.
 
 ### Mermaid diagrams
 
-A fenced ` ```mermaid ` block in any Markdown is a diagram. The hub renders it with
+A fenced ` ```mermaid ` block in any Markdown is a diagram. The server renders it with
 [Pele](https://pele.run) when the block is written, so an invalid diagram rejects the call with
 Pele's message and its line. Source is capped at 20,000 characters. Diagrams take the palette
 from `src/ui/components/Diagram.css`, and flow, sequence and state diagrams are restyled by
@@ -464,7 +464,7 @@ text), or in `<Image svg="…">`. The fence is easier: quotes need no escaping.
 ````
 
 - The SVG is read as XML and checked against an allowlist of elements and attributes
-  (`src/mdx/svg.ts`). The hub stores and shows the canonical form it writes back, never the text
+  (`src/mdx/svg.ts`). The server stores and shows the canonical form it writes back, never the text
   sent. A refused construct rejects the call and names the element or attribute.
 - Allowed: shapes, `text`, `g`, `defs`, gradients, patterns, markers, clip paths and masks; `use`
   only with `href="#id"`; a `style` element with plain CSS rules. Refused: `script`, event handlers,
@@ -473,7 +473,7 @@ text), or in `<Image svg="…">`. The fence is easier: quotes need no escaping.
   (or `width` and `height`) and is capped at 200 KB.
 - An SVG is shown as an `<img>` data URL, so it runs nothing and loads nothing. It takes no colours
   from the page and its text cannot be selected.
-- Pictures from a path (`file=`) are copied in. An agent that cannot give the hub a path uploads the
+- Pictures from a path (`file=`) are copied in. An agent that cannot give the server a path uploads the
   file with `put_asset` (base64, png, jpg, gif, webp or svg, up to 5 MB, the same type checks), then
   writes `<Image asset="…" alt="…" />` with the name it returns.
 - There are no remote pictures: `<Image src="https://…">` is refused, so a page never loads a web
@@ -483,7 +483,7 @@ text), or in `<Image svg="…">`. The fence is easier: quotes need no escaping.
 
 A fenced code block gets a title bar (copy, expand), line numbers and syntax colours (js, ts,
 json, html, css, sh, py, java, yaml; another language is plain text). Options follow the language:
-`title="src/a.ts" start=10 hl=12,14-15`. Past 400 lines it folds to 20 with "Show all". The hub
+`title="src/a.ts" start=10 hl=12,14-15`. Past 400 lines it folds to 20 with "Show all". The server
 tokenises at write time and the viewer shows the tokens as text, never markup.
 
 A fenced ` ```diff ` block holds a unified diff of any number of files (`title=`, `fold="dist/ x/"`
@@ -517,11 +517,11 @@ card whose layout matters. Write it inline, or point it at a file:
 <Html file="/abs/path/card.html" height="300" />
 ```
 
-- The body is raw HTML, CSS and JavaScript, up to 1 MB. The hub stores it as an asset
+- The body is raw HTML, CSS and JavaScript, up to 1 MB. The server stores it as an asset
   (`assets/<hash>.html`) and keeps a self-closing `<Html file=…>` in the block.
 - The page is served with a strict CSP (`default-src 'none'`, inline scripts and styles only, no
   network) and sandboxed (`sandbox="allow-scripts"`, never `allow-same-origin`), so it cannot call
-  the hub or the network. It reports its height to the viewer; `height=` (40 to 2000) is the start.
+  the server or the network. It reports its height to the viewer; `height=` (40 to 2000) is the start.
 - Comments work on an Html block like any other block.
 
 A single question is a plain `Ask`. Group related questions in one `Asks` when the user should answer
@@ -549,22 +549,22 @@ unanswered question.
 
 The viewer installs as a Home Screen app on iOS (manifest, icons, a shell-only service worker,
 safe-area and touch layout). The worker and Web Push need HTTPS: an HTTPS reverse proxy on a private network in
-front of the hub, and its name in `THREADWRANGLER_ALLOWED_HOSTS`. See [`docs/pwa.md`](docs/pwa.md), which also holds
+front of the server, and its name in `THREADWRANGLER_ALLOWED_HOSTS`. See [`docs/pwa.md`](docs/pwa.md), which also holds
 the plan for "needs you" push notifications.
 
 ## Security
 
-There is no sign-in in v1. The hub checks what it can about each request:
+There is no sign-in in v1. The server checks what it can about each request:
 
-- **Host.** A request must name a host the hub answers to: `localhost`, `127.0.0.1`, `::1`, the
+- **Host.** A request must name a host the server answers to: `localhost`, `127.0.0.1`, `::1`, the
   bound `THREADWRANGLER_HOST` (unless it is a wildcard), and the names in `THREADWRANGLER_ALLOWED_HOSTS`
   (comma-separated, for example the proxy's private name, which has no
   port). Other hosts get `403`. This stops DNS rebinding.
 - **Origin.** When a browser sends an `Origin`, it must be one of those hosts, so a page on another
-  site cannot read the hub or send answers. MCP clients send no `Origin` and pass.
+  site cannot read the server or send answers. MCP clients send no `Origin` and pass.
 - **JSON writes.** `POST`, `PUT`, `PATCH` and `DELETE` under `/api`, and `POST /mcp`, must send
   `Content-Type: application/json`, or the request gets `415`. A plain HTML form cannot send that.
-- **CSP.** The viewer runs only its own scripts and styles, with no network except the hub. Served
+- **CSP.** The viewer runs only its own scripts and styles, with no network except the server. Served
   images and SVG get `default-src 'none'; sandbox`. `<Html>` pages keep their own strict CSP and
   sandbox.
 - **Links and SVG.** Markdown links and `Decision actedOn=` keep only `http`, `https`, `mailto`,
@@ -590,7 +590,7 @@ THREADWRANGLER_HOST=<bind-ip> THREADWRANGLER_PORT=8780 THREADWRANGLER_HOLD_MS=50
 | ------------------------------ | ------------------------------- | --------------------------------------------------------------------- |
 | `THREADWRANGLER_HOST`          | `127.0.0.1`                     | Address to bind; also an allowed Host name unless it is a wildcard.   |
 | `THREADWRANGLER_PORT`          | `8780`                          | Port.                                                                 |
-| `THREADWRANGLER_ALLOWED_HOSTS` | (none)                          | Extra host names the hub answers to, comma-separated.                 |
+| `THREADWRANGLER_ALLOWED_HOSTS` | (none)                          | Extra host names the server answers to, comma-separated.              |
 | `THREADWRANGLER_PUBLIC_URL`    | `http://<host>:<port>`          | The address people open; used in tool results.                        |
 | `THREADWRANGLER_ROOT`          | `~/.local/share/threadwrangler` | Where threads are stored.                                             |
 | `THREADWRANGLER_HOLD_MS`       | `5000`                          | How long a batch can be undone before the session is woken.           |
@@ -634,15 +634,15 @@ minutes across all threads, and none within 5 minutes of using the app; what wai
 together as a count. Finishes are not throttled that way (at most one a minute per thread).
 Quiet times hold both (see Settings). The text is one fixed line or a count; it passes through
 Expo's push service and Apple, and names the
-thread only by a salted hash that `/p/<hash>` resolves. With no registered phone the hub
+thread only by a salted hash that `/p/<hash>` resolves. With no registered phone the server
 sends nothing outside.
 
 - `POST` and `DELETE /api/push/tokens` with `{ "token": "ExponentPushToken[...]" }`, behind the
   same Host, Origin and content type guard as every write.
 - Tokens are stored in `push.json` in the data root. Tokens Expo reports as gone are dropped.
-- **Risk:** the hub has no sign-in, so anyone who can reach it can register a phone. They would
+- **Risk:** the server has no sign-in, so anyone who can reach it can register a phone. They would
   learn when something needs you, not what. At most 5 tokens are kept and the oldest makes way, so
-  a stranger could also push yours out until your app next opens. Keep the hub private; delete
+  a stranger could also push yours out until your app next opens. Keep the server private; delete
   `push.json` to start over.
 
 ## Licence

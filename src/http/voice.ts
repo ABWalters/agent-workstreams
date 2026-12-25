@@ -109,7 +109,7 @@ export class Voice {
     const transcribe = this.source()
     if (!transcribe) {
       throw new HubError(
-        "Voice dictation is not set up: the hub has no OpenAI key. Use the keyboard's dictation key instead.",
+        "Voice dictation is not set up: the server has no OpenAI key. Use the keyboard's dictation key instead.",
         503,
       )
     }

@@ -63,7 +63,7 @@ export function Settings() {
                   </Section>
                 </Show>
                 <Voice data={data()} off={off()} />
-                <Section title="Hub">
+                <Section title="Server">
                   <Row label={location.host} note={off() ? "Not connected" : "Connected"} />
                 </Section>
               </>

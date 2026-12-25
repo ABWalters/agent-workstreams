@@ -47,7 +47,7 @@ export function SessionList({ sessions, onPick }: Props) {
       {view.groups.length === 0 && (
         <T style={styles.meta}>
           {sessions.length === 0
-            ? "The hub has not met a session yet. Ask an agent to open a thread first."
+            ? "The server has not met a session yet. Ask an agent to open a thread first."
             : "No session matches."}
         </T>
       )}

@@ -51,14 +51,14 @@ export function Entrance({ hub, ended, auto, onBack, onOpen, onSignedIn, onOther
         foot={
           <>
             <Action
-              label="Open hub"
+              label="Open server"
               onPress={() => onOpen({ origin: step.origin, hosted: false })}
             />
             <Link label="Use another address" onPress={() => setStep({ at: "own" })} />
           </>
         }
       >
-        <Title then="It has no sign-in.">Found your hub.</Title>
+        <Title then="It has no sign-in.">Found your server.</Title>
         <Found name={hubName(step.origin, official)}>
           Anyone who can reach this address can read your threads and answer for you. Keep it on a
           private network.

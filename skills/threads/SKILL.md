@@ -128,7 +128,7 @@ event says a batch of answers is ready. Then:
    same goes for a request that starts a thread (`get_asset` with `request`).
 3. Update the page. A response with `skipped: true` means the user chose not to answer: ask again
    under a new block id only if you still need it, else proceed and say what you assumed. When you
-   read a clear answer (a listed option, a skip or a done tick, with no typed text or comment), the hub turns that question into a `Decision`, which leaves the page at your next
+   read a clear answer (a listed option, a skip or a done tick, with no typed text or comment), the server turns that question into a `Decision`, which leaves the page at your next
    page write. Other answers stay for you to replace or remove.
 4. Answer comments with `reply_to_comment`, then `resolve_comments` for the block once addressed. For a repo file: `attach_file` (help "files").
 
@@ -147,7 +147,7 @@ working on a stream, say so on the page.
 ## States and finishing
 
 - `active`: you are working. `waiting`: you need the user. `blocked`: you cannot proceed
-  and the user can unblock you. The hub refuses `waiting` unless the page has an open `Ask` or
+  and the user can unblock you. The server refuses `waiting` unless the page has an open `Ask` or
   `ActionRequired`; either one already puts the turn with the user.
 - When the work is done, call `finish_thread` with a one-line summary of the outcome.
   It draws the Finished card; write nothing for it.

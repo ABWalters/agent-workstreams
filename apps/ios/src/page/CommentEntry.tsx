@@ -100,7 +100,7 @@ export function CommentEntry(props: {
           })
         }
       },
-      () => notices.notify({ text: "Could not reach the hub. Try again." }),
+      () => notices.notify({ text: "Could not reach the server. Try again." }),
     )
   if (resolved && !unfolded) {
     return (

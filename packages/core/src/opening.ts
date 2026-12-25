@@ -76,11 +76,11 @@ export function createOpening({ offline = () => false, after = timeout }: Openin
 export type OpeningController = ReturnType<typeof createOpening>
 
 export function openingWords(phase: OpeningPhase): { title: string; detail: string } | null {
-  if (phase === "slow") return { title: "Still opening.", detail: "The hub is slow to answer." }
+  if (phase === "slow") return { title: "Still opening.", detail: "The server is slow to answer." }
   if (phase === "failed") {
     return {
       title: "This page did not open.",
-      detail: "The hub did not answer. Your drafts are safe on this device.",
+      detail: "The server did not answer. Your drafts are safe on this device.",
     }
   }
   if (phase === "offline") {

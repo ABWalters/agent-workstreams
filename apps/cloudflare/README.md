@@ -1,6 +1,6 @@
 # Hosted mode (Cloudflare Workers)
 
-The hosted version of the hub. It runs the same rules as the local one
+The hosted version of the server. It runs the same rules as the local one
 (`packages/rules`), so you answer, comment, undo, snooze and follow a page live the same way. An
 agent is told through the `answers` event and reads with `get_responses`. Start a thread,
 dictation, settings and push are only in the local server
@@ -11,11 +11,11 @@ dictation, settings and push are only in the local server
 - `/login`: an emailed one-time code. Sign-up is off and only `OWNER_EMAIL` gets a code; every
   address gets the same answer. See [Security](#security).
 - `/mcp`: every agent tool and the `answers` event (poll or stream), from the same server code as
-  the local hub (`packages/mcp`). Skills are offered as prompts. A request is at most 1 MB, so
-  `put_asset` takes pictures up to about 750 KB; `file=` paths are refused (the hub cannot read your
+  the local server (`packages/mcp`). Skills are offered as prompts. A request is at most 1 MB, so
+  `put_asset` takes pictures up to about 750 KB; `file=` paths are refused (the server cannot read your
   disk). OAuth protected, with protected resource metadata and client ID metadata documents for the
   clients in `src/auth/clients.ts`. Dynamic client registration is off.
-- The iOS app signs in with OAuth (code and PKCE) as the client the hub itself describes at
+- The iOS app signs in with OAuth (code and PKCE) as the client the server itself describes at
   `/oauth/app-client.json`, and calls `/api/` and `/events` with its token.
 - The sign-in and consent pages are in `src/ui/`; their fonts are served from `/fonts/`.
 - `/` and `/thread/<id>`: the shared viewer, built into Worker assets, with its API under `/api/`
@@ -30,19 +30,19 @@ Production sends the codes with Cloudflare Email Sending (`src/auth/cloudflare-s
 `EMAIL_FROM` address. Not done: webhook delivery.
 A polling or streaming agent, or an open viewer, keeps the Durable Object in memory, which is billed time.
 
-## Bring threads over from a local hub
+## Bring threads over from a local server
 
-1. On the machine with the local hub, count what would move: `pnpm threadwrangler export`. It only
+1. On the machine with the local server, count what would move: `pnpm threadwrangler export`. It only
    reads the data, and lists what cannot carry over.
 2. Write the file: `pnpm threadwrangler export --out threads.json`.
-3. Sign in to the hosted hub, open `/import` and choose the file. The hub first says what it would
+3. Sign in to the hosted server, open `/import` and choose the file. The server first says what it would
    do; press **Import** to do it. Then delete the file, which holds your threads.
 
 Only threads that are neither finished nor archived move, with their blocks, questions, replies,
-comments, pictures, status and snooze. A thread the hub already has is left alone, so a second run
+comments, pictures, status and snooze. A thread the server already has is left alone, so a second run
 only adds what is missing. Not moved: which session owns a thread, attached files, start requests,
 settings and notification devices. A reply no agent had read waits for the next one that subscribes.
-Stop using the local hub for a thread once it has moved: the two are not kept in step.
+Stop using the local server for a thread once it has moved: the two are not kept in step.
 
 ## Security
 

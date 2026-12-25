@@ -27,7 +27,7 @@ The agent writes blocks. You never need their syntax.
 | Live preview     | A sandboxed piece of HTML with no network access                                    | Try it, comment                                           |
 | Finished         | A summary and how long the work took                                                | Read it                                                   |
 
-**Messages:** the hub never sends anything. If the agent can send, approving lets it send exactly
+**Messages:** the server never sends anything. If the agent can send, approving lets it send exactly
 that text to that recipient. If it cannot, you open it in your own app and mark it as sent. If the
 agent changes an approved message, you have to approve it again.
 
@@ -110,10 +110,10 @@ Unlike the web page, the app has no marker at the screen's edge for blocks that 
 outline of a long file and no animation for new blocks. Settings → turn **Native page** off to get
 the web page back.
 
-The app also connects to a hosted hub. A build that names an official hub opens on **Sign in**;
-**Use my own hub** takes an address instead. You sign in on the hub's own page with an emailed code.
-Settings shows the hub, **Change** switches between hubs, and **Sign out** ends the sign-in on this
-device. A hosted hub has no Start a thread, dictation, picture attachments, notifications, settings
+The app also connects to a hosted server. A build that names an official server opens on **Sign in**;
+**Use my own server** takes an address instead. You sign in on the server's own page with an emailed code.
+Settings shows the server, **Change** switches between servers, and **Sign out** ends the sign-in on this
+device. A hosted server has no Start a thread, dictation, picture attachments, notifications, settings
 or web page view yet.
 
 ## Notifications
@@ -134,8 +134,8 @@ that woke a session directly is not marked: the session was given your words.
 
 ## When something looks wrong
 
-`pnpm threadwrangler explain <thread>`, run on the hub's machine, says why a thread has its status,
-whether it would be nudged and what happened to it. The hub also keeps a short, size-limited log of
+`pnpm threadwrangler explain <thread>`, run on the server's machine, says why a thread has its status,
+whether it would be nudged and what happened to it. The server also keeps a short, size-limited log of
 the agent's tool calls and of what happened to each send, without page contents or your words. The
-hosted hub keeps the same in Cloudflare for 7 days, with a line for each request (IP address
+hosted server keeps the same in Cloudflare for 7 days, with a line for each request (IP address
 included). See [debugging](../debugging.md).

@@ -236,7 +236,7 @@ export class Push {
       }
     } catch (error) {
       console.error(`threadwrangler: test push failed: ${(error as Error).message}`)
-      throw new HubError("Not sent. The hub could not reach the push service.", 502)
+      throw new HubError("Not sent. The server could not reach the push service.", 502)
     }
   }
 

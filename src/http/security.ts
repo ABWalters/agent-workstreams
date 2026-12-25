@@ -60,7 +60,7 @@ export function refuse(
   }
   const origin = req.headers.origin
   if (origin !== undefined && !originAllowed(origin, allowed)) {
-    return { status: 403, error: "this page's origin is not allowed to use the hub" }
+    return { status: 403, error: "this page's origin is not allowed to use the server" }
   }
   if (write && !isJson(req.headers["content-type"])) {
     return { status: 415, error: "send the request with Content-Type: application/json" }

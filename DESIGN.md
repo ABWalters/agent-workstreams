@@ -57,10 +57,10 @@ stops at a false "90%". The title shows at once when Home knows it. The web and 
 line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
 
 - **0.3 s** of nothing first; then the line fades in. A quick page shows no loader.
-- **5 s:** "Still opening. The hub is slow to answer." and an outlined "Try again"; the line goes on.
+- **5 s:** "Still opening. The server is slow to answer." and an outlined "Try again"; the line goes on.
 - **20 s or an error:** the orb stops part way, loses its colour and the line ends there. "This page
   did not open." (or "You are offline.", which reopens by itself) with "Try again" and the way out:
-  back to Home on the web, "Change hub address" in the app.
+  back to Home on the web, "Change server address" in the app.
 - **Arrival** wins at once: the line reels into the orb and the content comes in. On the web the
   orb lands on the status dot; a finished page has none, and in the app it fades.
 - **Reduced motion:** a still line, "Opening…", 120 ms fades.
@@ -85,7 +85,7 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
 - **Cobalt is the agent's colour, and only the agent's (Palette 2, Ink & cobalt).** `--agent` marks
   things that pass between you and the agent: the node mark, the needs-you sliver, the agent's draft,
   and the Send that wakes the session. `--state-waiting` is an alias. Do not use it for decoration or errors.
-- **Our mark.** A small node graph (one hub, three spokes), inline SVG, `currentColor`.
+- **Our mark.** A small node graph (one server, three spokes), inline SVG, `currentColor`.
 - **Tones for time-based items.** `--tone-{neutral,attention,done}` plus `-bar`: neutral =
   progress, attention = needs you or blocked, done = shipped or finished. Change notes ("was X,
   now Y") go in the meta line, not the text.
@@ -134,7 +134,7 @@ changed on a page is marked on the page itself (Changes, below).
   agent note (or "Finished."), "2 new · 1 updated" in cobalt, a tone dot, and a link to the page. An
   unread row has an ink dot and a heavier line. **Mark all seen** marks every unread thread's
   changes read. With nothing to show it says "Nothing new." An outside tap, Escape or a swipe up
-  closes it. Unread is the hub's read record (a thread with unread changes); there is no second
+  closes it. Unread is the server's read record (a thread with unread changes); there is no second
   model. A thread never opened is not unread.
 - **Needs you: the sliver, right edge, pages only.** A 10 px cobalt pill, centred between the top
   row and the bottom bar, one 4 px dot per open question or action on this page (an Asks group's
@@ -183,7 +183,7 @@ session" when the session has ended.
 
 ## Changes since you last read
 
-The hub keeps what you last read of each block, so every device shows the same marks. A change is
+The server keeps what you last read of each block, so every device shows the same marks. A change is
 text that differs from it: every edit is marked, and an edit taken back is not.
 
 - **Mark.** A 3px cobalt bar 10px left of the text at every width, and one line in the gap above the
@@ -287,7 +287,7 @@ in reply** and **Copy** are in the selection menu.
   draws `bare`. Where the pointer is coarse, attach opens a two-item menu (Photo library, Take a
   photo); otherwise it opens the file picker. A pasted image attaches too.
 - **Images on a message.** Up to 4 per message. Each is shrunk (longest side 1600 px) and
-  re-encoded as JPEG in the browser, then uploaded as a hub asset as soon as it is picked; the
+  re-encoded as JPEG in the browser, then uploaded as a server asset as soon as it is picked; the
   draft holds only the asset names, so a reload keeps them. A thumbnail is 64 px with a 44 px
   remove target on its corner. One still uploading, or failed (offline), shows "Uploading…" or
   **Retry** and keeps the primary action off until it is retried or removed. Errors (not a
@@ -321,8 +321,8 @@ in reply** and **Copy** are in the selection menu.
 
 ## Sends: at once, with undo
 
-- **On tap** the card, the status, the composer and the drafts all change, before the hub answers.
-  The hub holds the send for the Undo time plus one second, then gives it to the agent.
+- **On tap** the card, the status, the composer and the drafts all change, before the server answers.
+  The server holds the send for the Undo time plus one second, then gives it to the agent.
 - **One snackbar** (`SendPill` on the web, `SendSnack` in the app, which draws it alone there): a
   tick inside a ring that empties once over the hold, "Sent 2 answers and a reply" (more than two
   kinds: "Sent 4 items"; away from the page: "Sent to <title>") and **Undo**. No number; reduced
@@ -331,7 +331,7 @@ in reply** and **Copy** are in the selection menu.
   about the send. Hovering does not stop the ring. A screen reader hears it once.
 - **Undo** restores everything that was sent, ahead of anything typed since; away from the page it
   takes you back. Each send keeps its own time, and the snackbar shows the newest.
-- **Closing never cancels.** A send the hub never had is saved on the device and posted again.
+- **Closing never cancels.** A send the server never had is saved on the device and posted again.
 - **Looked sent but was not:** once the ring is empty the card says "Not sent yet. No connection."
   with **Try now** and **Edit**; elsewhere the snackbar says "Not sent: <title>" for 6 s. A refusal
   brings everything back; an Undo that arrives too late says so.
@@ -358,7 +358,7 @@ in reply** and **Copy** are in the selection menu.
   focused card or a page, **S** opens it and **E** archives.
 - **Away lists:** "Snoozed N · Archived N" under the cards leads to `#snoozed` and `#archived`.
 - Every action offers **Undo** in the snackbar. An Undo notice replaces the one on screen and is not
-  held by hover, so it ends with the hub's own window.
+  held by hover, so it ends with the server's own window.
 - A card that came back says why until its page is opened. Cobalt stays for the agent; no red,
   because nothing is deleted.
 
@@ -398,7 +398,7 @@ in reply** and **Copy** are in the selection menu.
 - **Nudge:** a quiet pill, `min-h-11`, hairline border (`border-strong`), no fill: "Idle 2 h · Nudge".
   It sits under the summary on a stale Home card and beside the status pill on a stale page, never
   in the bottom bar. After a tap it reads "Nudged 00:12" in muted text and is disabled until the
-  hub takes another (10 min). A failed nudge turns the border ember and reads "No agent listening ·
+  server takes another (10 min). A failed nudge turns the border ember and reads "No agent listening ·
   Try again". A finished page has none.
 - **Fold:** while a send waits, and on a Finished page, the blocks sit under the card, behind one
   rule and a "Show the page as you sent it · N blocks" pill (the Updates "Show N

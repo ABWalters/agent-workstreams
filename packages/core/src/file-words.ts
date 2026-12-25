@@ -39,5 +39,5 @@ export function fileNotice(file: FileEntry): { head: string; rest: string } | nu
   if (file.state === "too-large") {
     return { head: "Now over 1 MB, too large to show.", rest: last }
   }
-  return { head: `The hub may no longer read it, since ${at}.`, rest: last }
+  return { head: `The server may no longer read it, since ${at}.`, rest: last }
 }

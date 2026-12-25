@@ -198,7 +198,7 @@ export function createBlockComments(
       const set = (on: boolean) =>
         void props.ui
           .resolve(t.id, on)
-          .catch(() => notify({ text: "Could not reach the hub. Try again." }))
+          .catch(() => notify({ text: "Could not reach the server. Try again." }))
       set(resolved)
       if (resolved)
         notify({ text: "Resolved", action: { label: "Undo", run: () => set(false) }, undo: true })

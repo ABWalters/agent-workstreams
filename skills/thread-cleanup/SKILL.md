@@ -86,7 +86,7 @@ Give the user the page URL. Continue with independent work. Do not archive on a 
 ## 6. Report
 
 Write less here too: one line per item, no recap of earlier rounds. When you settle a cleanup
-question, replace its `Ask` with a one-line `Decision` and delete the debate. The hub rejects
+question, replace its `Ask` with a one-line `Decision` and delete the debate. The server rejects
 a value over its length limit; the numbers are in `help` topic `limits`.
 
 End with what you changed, what you left for the user, and what you skipped because a

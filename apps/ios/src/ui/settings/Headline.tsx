@@ -34,9 +34,9 @@ function words(p: HeadlineProps): Shown | null {
   if (state.status === "offline") {
     const read = state.readAt ? clock(new Date(state.readAt).toISOString()) : null
     return say(
-      "Can’t reach your hub.",
+      "Can’t reach your server.",
       read ? `Settings as they were at ${read}.` : "",
-      "If the hub is running, it still follows its rules.",
+      "If the server is running, it still follows its rules.",
       [{ label: "Try again", primary: true, run: p.retry }],
     )
   }

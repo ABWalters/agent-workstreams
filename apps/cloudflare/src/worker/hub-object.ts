@@ -34,7 +34,7 @@ export class HubObject extends DurableObject<Env> {
   private readonly listeners = sqliteListeners(this.ctx.storage.sql)
   private readonly hub = new Hub(
     this.store,
-    async () => ({ delivered: false, reason: "a hosted hub cannot wake a session" }),
+    async () => ({ delivered: false, reason: "a hosted server cannot wake a session" }),
     () => NO_DESK,
     {
       holdMs: this.env.HOLD_MS ? Number(this.env.HOLD_MS) : undefined,
