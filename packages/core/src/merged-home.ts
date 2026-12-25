@@ -3,7 +3,9 @@
 // a signed-out or outdated one shows nothing.
 import type { HomeEntry, HomeResponse, RequestView, SessionSummary } from "@threadwrangler/contract"
 import { deriveHome, type HomeTab, parseRoute } from "./home-model.ts"
+import { nextThread } from "./next.ts"
 import type { StoragePort } from "./ports.ts"
+import { entryKey } from "./servers.ts"
 import { createStore } from "./store.ts"
 
 export type ServerReading = {
@@ -113,6 +115,17 @@ export function deriveServers(readings: ServerReading[], filter: ServerFilter, r
 }
 
 export type ServersSnapshot = ReturnType<typeof deriveServers>
+
+// The one queue that moving between threads reads, over every server in Home's order. A thread on a
+// server that cannot be reached is stepped over, unless it is the one on screen (`current`, a key).
+export function queueEntries(state: ServersSnapshot, current: string): ServerEntry[] {
+  const down = new Set(state.down.map((s) => s.origin))
+  return state.all.filter((e) => !down.has(e.server) || entryKey(e) === current)
+}
+
+// The thread the composer offers once the one on screen is dealt with.
+export const nextInQueue = (state: ServersSnapshot, current: string) =>
+  nextThread(queueEntries(state, current), state.picked, current)
 
 // One server as this reads it: its Home controller and how it is called.
 export type ServerSource = {

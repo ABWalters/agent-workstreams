@@ -20,7 +20,7 @@ type Props = {
   // Where this thread's pictures are served.
   assets: string
   onHome: () => void
-  onPage: (id: string) => void
+  onPage: (id: string, server?: string) => void
 }
 
 export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
@@ -53,7 +53,7 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
     Keyboard.dismiss()
     const next = state.page?.next
     if (action === "answer") reply.answer()
-    else if (action === "next" && next) onPage(next.id)
+    else if (action === "next" && next) onPage(next.id, next.server)
     else onHome()
   }
   const recording = into.state.phase === "recording"
