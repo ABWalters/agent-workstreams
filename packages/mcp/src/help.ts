@@ -34,6 +34,18 @@ export function findTopic(name: string): Topic | undefined {
   return helpNames().includes(key) ? topicOf(key) : undefined
 }
 
+// The topics a call asks for, in the order asked. `missing` lists the names that match no topic.
+export function findTopics(names: string[]): { found: Topic[]; missing: string[] } {
+  const found: Topic[] = []
+  const missing: string[] = []
+  for (const name of names) {
+    const topic = findTopic(name)
+    if (topic) found.push(topic)
+    else missing.push(name)
+  }
+  return { found, missing }
+}
+
 export function topicNames(): string {
   return allTopics()
     .map((topic) => topic.name)

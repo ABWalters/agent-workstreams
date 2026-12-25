@@ -2,7 +2,7 @@
 
 name: listen-steps
 title: How to subscribe to answers
-shown: in the listening help topic, and in the create_thread result
+description: "How to subscribe to the answers event in OpenCode and Claude Code. Load it when you create a thread or set up listening."
 ---
 
 ## Text

@@ -1,7 +1,7 @@
 // The text the MCP surface sends: the server instructions, the help topics and the tool descriptions.
 // The words live in packages/guidance; this file only says what each placeholder stands for (the
 // limits, the routing sentence, the topic names) and hands out a tool's description and parameters.
-import { guide, helpNames, type ToolName, type Values } from "@threadwrangler/guidance"
+import { guide, helpIndex, type ToolName, type Values } from "@threadwrangler/guidance"
 import { LIMITS, MESSAGE_LIMITS, OUTDATED_REVISIONS } from "@threadwrangler/rules"
 import { ANSWERS } from "./events.ts"
 
@@ -18,9 +18,7 @@ export function sharedValues(): Values {
     "limit.messageBody": MESSAGE_LIMITS.body,
     routing: guide("hints/routing").section("Text"),
     peek: guide("hints/peek").section("Text"),
-    topics: helpNames()
-      .map((name) => name.slice("help/".length))
-      .join(", "),
+    topics: helpIndex(),
     listenSteps: guide("hints/listen-steps").section("Text", { event: ANSWERS }),
   }
 }

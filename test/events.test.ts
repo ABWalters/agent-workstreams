@@ -180,7 +180,7 @@ describe("telling the agent how to listen", () => {
     expect(result.listen.how).toContain("tools.automation.create")
     expect(result.listen.how).toContain("McpEvents")
     expect(client.getInstructions()).toContain('"answers" event')
-    const help = await client.callTool({ name: "help", arguments: { topic: "listening" } })
+    const help = await client.callTool({ name: "help", arguments: { topics: ["listening"] } })
     expect((help.content as { text: string }[])[0]?.text).toContain("exactly one subscriber")
   })
 })

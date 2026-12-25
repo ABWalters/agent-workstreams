@@ -2,7 +2,7 @@
 
 name: answers-event
 title: The answers event
-shown: the schema of the answers event that tells an agent a batch is ready
+description: "The answers event: the fields that say a batch of answers is ready. Load it when you handle that event."
 ---
 
 ## Arguments

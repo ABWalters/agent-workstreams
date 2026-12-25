@@ -2,7 +2,7 @@
 
 name: panel_url
 title: Side panel address
-shown: tool description (the tool takes no parameters)
+description: "The panel_url tool: its description and parameters, as an agent sees them (no parameters). Load it before you change that tool."
 ---
 
 ## Description

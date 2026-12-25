@@ -2,7 +2,7 @@
 
 name: routing
 title: Where an answer goes
-shown: inside the server instructions and the tool descriptions that read responses
+description: "The routing sentence in the server instructions and the tools that read responses. Load it when you change where answers go."
 ---
 
 ## Text

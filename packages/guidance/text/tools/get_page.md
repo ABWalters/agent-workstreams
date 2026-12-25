@@ -2,7 +2,7 @@
 
 name: get_page
 title: Read a page
-shown: tool description and parameter descriptions
+description: "The get_page tool: its description and parameters, as an agent sees them. Load it before you change that tool."
 ---
 
 ## Description

@@ -2,7 +2,7 @@
 
 name: rename_thread
 title: Rename a thread
-shown: tool description and parameter descriptions
+description: "The rename_thread tool: its description and parameters, as an agent sees them. Load it before you change that tool."
 ---
 
 ## Description

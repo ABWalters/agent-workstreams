@@ -112,15 +112,30 @@ describe("agents read help and page links over MCP", () => {
   test("help lists the topics, and returns one topic with its examples", async () => {
     const list = await client.callTool({ name: "help", arguments: {}, _meta: meta })
     expect(text(list)).toContain("asking")
-    const one = await client.callTool({ name: "help", arguments: { topic: "asking" }, _meta: meta })
+    const one = await client.callTool({
+      name: "help",
+      arguments: { topics: ["asking"] },
+      _meta: meta,
+    })
     expect(text(one)).toContain("<Ask question=")
     expect(one.isError).toBeFalsy()
+  })
+
+  test("one call reads several topics, in the order asked", async () => {
+    const both = await client.callTool({
+      name: "help",
+      arguments: { topics: ["limits", "asking"] },
+      _meta: meta,
+    })
+    const body = text(both)
+    expect(both.isError).toBeFalsy()
+    expect(body.indexOf("# Length limits")).toBeLessThan(body.indexOf("# Asking the user"))
   })
 
   test("an unknown topic is an error that lists the topics", async () => {
     const result = await client.callTool({
       name: "help",
-      arguments: { topic: "nope" },
+      arguments: { topics: ["nope"] },
       _meta: meta,
     })
     expect(result.isError).toBe(true)
@@ -143,7 +158,7 @@ describe("agents read help and page links over MCP", () => {
       _meta: meta,
     })
     expect(bad.isError).toBe(true)
-    expect(text(bad)).toContain('See help with topic "asking"')
+    expect(text(bad)).toContain('See help for topic "asking"')
   })
 
   test("a thread and an Ask return the page URL for the user", async () => {

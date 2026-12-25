@@ -2,7 +2,7 @@
 
 name: put_blocks
 title: Write several blocks
-shown: tool description and parameter descriptions
+description: "The put_blocks tool: its description and parameters, as an agent sees them. Load it before you change that tool."
 ---
 
 ## Description

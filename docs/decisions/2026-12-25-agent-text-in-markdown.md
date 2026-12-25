@@ -7,9 +7,10 @@
 - Every word an agent reads from Threadwrangler lives in one Markdown file under
   `packages/guidance/text/`: server instructions, help topics, tool descriptions and their
   parameters, the listen steps, and the hub's prompts and reminders.
-- Each file has frontmatter (`name`, `title`, `shown`, optional `max_chars`) and `##` / `###`
-  sections. Code picks a section and fills its `{{placeholders}}`. A placeholder with no value
-  fails. A section over `max_chars` fails.
+- Each file has YAML frontmatter (`name`, `title`, `description`, optional `max_chars`) and `##` /
+  `###` sections. The help tool lists its topics from the `description` of each help file. Code
+  picks a section and fills its `{{placeholders}}`. A placeholder with no value fails, and so does
+  a section over `max_chars`.
 - Files are imported as text (`with { type: "text" }`), not read from disk. The same code then
   runs under Bun, in the Worker bundle and in a bundled package.
 - Skills stay in `skills/` as `SKILL.md` files, because they ship as skill folders.

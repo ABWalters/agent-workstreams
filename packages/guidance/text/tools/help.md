@@ -2,15 +2,17 @@
 
 name: help
 title: Help tool
-shown: tool description and parameter description
+description: "The help tool's description and parameters. Load it when you change the help tool."
 ---
 
 ## Description
 
-How to use Threadwrangler: the workflow, MDX blocks, asking the user, responses, images and diagrams, each with copyable examples. Call with a topic, or none to list them. Topics: {{topics}}.
+How to use Threadwrangler's help. Call with `topics` (one or more names) to read those topics, several at once if you need them. Call with none to list them. A topic gives its rules and copyable examples. Topics and when to load each:
+
+{{topics}}
 
 ## Parameters
 
-### topic
+### topics
 
-A topic name from the description.
+One or more topic names from the description, for example ["asking", "limits"].

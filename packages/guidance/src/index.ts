@@ -23,6 +23,13 @@ export function helpNames(): HelpName[] {
   return (Object.keys(FILES) as GuidanceName[]).filter((n): n is HelpName => n.startsWith("help/"))
 }
 
+// The help index: one line per topic, its name and when to load it (the file's description).
+export function helpIndex(): string {
+  return helpNames()
+    .map((name) => `- \`${name.slice("help/".length)}\`: ${guide(name).meta.description}`)
+    .join("\n")
+}
+
 // Parses one file's source. The name is the path without its folder's file extension.
 export function parseSource(name: string, source: string): Guide {
   const { meta, body } = parseFrontmatter(name, source)

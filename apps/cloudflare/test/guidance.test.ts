@@ -15,7 +15,7 @@ test("the hosted server's instructions and tool descriptions are the guidance fi
   const props = (put?.inputSchema.properties ?? {}) as Record<string, { description?: string }>
   expect(props.thread?.description).toBe(toolText("put_block").param("thread"))
 
-  const help = await client.callTool({ name: "help", arguments: { topic: "limits" } })
+  const help = await client.callTool({ name: "help", arguments: { topics: ["limits"] } })
   const text = (help.content as { text: string }[])[0]?.text ?? ""
   expect(text).toContain("# Length limits")
   expect(text).toContain("A thread title: one line, 80 characters.")

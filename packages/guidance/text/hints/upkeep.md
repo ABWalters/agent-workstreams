@@ -2,7 +2,7 @@
 
 name: upkeep
 title: Upkeep reminder
-shown: on a tool reply, for pages with answers the session has not followed up
+description: "The note on a tool reply for pages with answers the session has not followed up. Load it when that note is changed."
 ---
 
 ## Head

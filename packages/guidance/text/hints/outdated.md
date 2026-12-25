@@ -2,7 +2,7 @@
 
 name: outdated
 title: Unchanged blocks
-shown: after a page write, naming blocks that have not changed for a while
+description: "The note after a page write that names blocks unchanged for a while. Load it when that note is changed."
 ---
 
 ## Text

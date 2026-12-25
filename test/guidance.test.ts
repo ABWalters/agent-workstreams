@@ -8,6 +8,7 @@ import {
   fill,
   type GuidanceName,
   guide,
+  helpIndex,
   parseSource,
   type ToolName,
 } from "@threadwrangler/guidance"
@@ -38,12 +39,21 @@ describe("the guidance files", () => {
     expect(Object.keys(FILES).sort()).toEqual(filesOnDisk().sort())
   })
 
-  test("each file's name matches its file name, and it has a title and when it is shown", () => {
+  test("each file's name matches its file name, and it has a title and a description", () => {
     for (const name of Object.keys(FILES) as GuidanceName[]) {
       const { meta } = guide(name)
       expect(meta.name).toBe(name.slice(name.indexOf("/") + 1))
       expect(meta.title.length).toBeGreaterThan(0)
-      expect(meta.shown.length).toBeGreaterThan(0)
+      expect(meta.description.length).toBeGreaterThan(20)
+    }
+  })
+
+  test("the help index lists every topic with its description", () => {
+    const index = helpIndex()
+    for (const topic of allTopics()) {
+      expect(index).toContain(
+        `- \`${topic.name}\`: ${guide(`help/${topic.name}` as GuidanceName).meta.description}`,
+      )
     }
   })
 
@@ -56,17 +66,22 @@ describe("the guidance files", () => {
 
   test("a file that breaks the frontmatter rules fails to load", () => {
     const body = "\n\n## Text\n\nBody.\n"
-    expect(() => parseSource("x", `---\nnmae: x\ntitle: T\nshown: s\n---${body}`)).toThrow(
-      "bad frontmatter line",
+    expect(() => parseSource("x", `---\nnmae: x\ntitle: T\ndescription: d\n---${body}`)).toThrow(
+      'unknown frontmatter key "nmae"',
     )
-    expect(() => parseSource("x", `---\ntitle: T\nshown: s\n---${body}`)).toThrow("needs name")
+    expect(() => parseSource("x", `---\ntitle: T\ndescription: d\n---${body}`)).toThrow(
+      "needs name",
+    )
+    expect(() => parseSource("x", `---\nname: x\ntitle: T\n---${body}`)).toThrow(
+      "needs description",
+    )
     expect(() => parseSource("x", "no frontmatter here")).toThrow("no frontmatter")
   })
 
   test("max_chars is enforced on what a section renders", () => {
     const file = parseSource(
       "x",
-      "---\nname: x\ntitle: T\nshown: s\nmax_chars: 10\n---\n\n## Text\n\nThis is longer than ten.\n",
+      "---\nname: x\ntitle: T\ndescription: d\nmax_chars: 10\n---\n\n## Text\n\nThis is longer than ten.\n",
     )
     expect(() => file.section("Text")).toThrow("over max_chars 10")
   })

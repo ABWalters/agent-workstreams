@@ -2,7 +2,7 @@
 
 name: archived
 title: Archived by the user
-shown: to the session that worked on a thread the user archived
+description: "The prompt a session gets when the user archives a thread that session worked on. Load it when that prompt is changed."
 ---
 
 ## Text

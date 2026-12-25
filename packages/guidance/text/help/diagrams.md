@@ -2,15 +2,15 @@
 
 name: diagrams
 title: Diagrams
-shown: help topic "diagrams"
+description: "Mermaid diagrams in a fence: when a diagram beats prose, and its size limit. Load it before you add a flow, sequence or state diagram."
 ---
 
 ## Rules
 
-A fenced `mermaid` block in any Markdown is a diagram. The server draws it when the block is written. An invalid diagram rejects the call and names the line that failed; fix it and send again.
+A fenced `mermaid` block is drawn when it is written. An invalid diagram rejects the call and names the line that failed; fix it and send again.
 
-- Use a diagram where it explains flow, ownership, sequence or state better than prose. Keep it to about 15 nodes, and do not repeat in prose what it shows.
-- On a phone a wide diagram is drawn again to fit, turning left-to-right into top-down where needed. Prefer `flowchart TD` anyway, so both look alike.
+- Use a diagram for flow, ownership, sequence or state, where it explains better than prose. Keep it to about 15 nodes, and do not repeat in prose what it shows.
+- Prefer `flowchart TD`: a wide diagram is redrawn top-down on a phone.
 - The source is capped at 20,000 characters.
 
 ## Examples
@@ -18,8 +18,6 @@ A fenced `mermaid` block in any Markdown is a diagram. The server draws it when 
 ### A flow, top to bottom
 
 ````mdx
-## Flow
-
 ```mermaid
 flowchart TD
   A[Agent writes the page] --> B[User answers]

@@ -6,8 +6,8 @@ export type Values = Record<string, string | number>
 export type Meta = {
   name: string
   title: string
-  // When the text reaches the agent, for a reader of the file.
-  shown: string
+  // What the text covers and when an agent should load it. Feeds the help index.
+  description: string
   // The most characters a rendered section may have (frontmatter `max_chars`).
   maxChars?: number
 }

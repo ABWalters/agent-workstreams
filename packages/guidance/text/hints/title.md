@@ -2,7 +2,7 @@
 
 name: title
 title: Title check
-shown: after a page write, once a thread has changed a lot since it was titled
+description: "The note after a page write when a thread has changed a lot since it was titled. Load it when that note is changed."
 ---
 
 ## Text

@@ -2,7 +2,7 @@
 
 name: set_state
 title: Set a thread's state
-shown: tool description and parameter descriptions
+description: "The set_state tool: its description and parameters, as an agent sees them. Load it before you change that tool."
 ---
 
 ## Description

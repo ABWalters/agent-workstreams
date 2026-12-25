@@ -2,7 +2,7 @@
 
 name: nudge
 title: Nudge prompt
-shown: the prompt a session gets when the user nudges an idle thread
+description: "The prompt a session gets when the user nudges an idle thread. Load it when a nudge arrives or its wording changes."
 ---
 
 ## Text

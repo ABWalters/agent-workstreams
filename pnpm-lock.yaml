@@ -354,7 +354,11 @@ importers:
         specifier: workspace:*
         version: link:../contract
 
-  packages/guidance: {}
+  packages/guidance:
+    dependencies:
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
 
   packages/mcp:
     dependencies:

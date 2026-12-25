@@ -2,7 +2,7 @@
 
 name: wake
 title: Wake prompt for a batch of answers
-shown: the prompt that wakes a session with the user's responses
+description: "The prompt that wakes a session with the user responses. Load it when a wake prompt is changed."
 ---
 
 ## Head

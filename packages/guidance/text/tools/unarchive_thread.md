@@ -2,7 +2,7 @@
 
 name: unarchive_thread
 title: Unarchive a thread
-shown: tool description and parameter descriptions
+description: "The unarchive_thread tool: its description and parameters, as an agent sees them. Load it before you change that tool."
 ---
 
 ## Description

@@ -2,12 +2,12 @@
 
 name: get_asset
 title: Look at a picture
-shown: tool description and parameter descriptions
+description: "The get_asset tool: its description and parameters, as an agent sees them. Load it before you change that tool."
 ---
 
 ## Description
 
-Look at a picture the user attached to a response or a "start a thread" request. Pass thread (from get_responses, where each item lists its images) or request (from the wake message), and the asset name. Returns the image itself. Call help with topic "images".
+Look at a picture the user attached to a response or a "start a thread" request. Pass thread (from get_responses, where each item lists its images) or request (from the wake message), and the asset name. Returns the image itself. Call help with topics ["images"].
 
 ## Parameters
 

@@ -46,7 +46,7 @@ describe("length limits over MCP", () => {
     const result = await call("create_thread", { title: "a".repeat(LIMITS.title + 1) })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain(`the limit is ${LIMITS.title}`)
-    expect(text(result)).toContain('See help with topic "limits".')
+    expect(text(result)).toContain('See help for topic "limits".')
   })
 
   test("an over-limit note is an error that points at the help topic", async () => {
@@ -56,7 +56,7 @@ describe("length limits over MCP", () => {
       text: "a".repeat(LIMITS.notification + 1),
     })
     expect(result.isError).toBe(true)
-    expect(text(result)).toContain('See help with topic "limits".')
+    expect(text(result)).toContain('See help for topic "limits".')
   })
 
   test("a long Markdown block is saved, and its result carries the warning", async () => {
@@ -79,7 +79,7 @@ describe("length limits over MCP", () => {
     expect(result.isError).toBe(true)
     expect(text(result)).toContain(`block "decision"`)
     expect(text(result)).toContain(`the limit is ${LIMITS.decisionAnswer}`)
-    expect(text(result)).toContain('See help with topic "limits".')
+    expect(text(result)).toContain('See help for topic "limits".')
   })
 })
 
@@ -100,6 +100,6 @@ describe("page upkeep over MCP", () => {
     await call("create_thread", { title: "Idle" })
     const result = await call("set_state", { thread: "idle", state: "waiting" })
     expect(result.isError).toBe(true)
-    expect(text(result)).toContain('See help with topic "asking".')
+    expect(text(result)).toContain('See help for topic "asking".')
   })
 })

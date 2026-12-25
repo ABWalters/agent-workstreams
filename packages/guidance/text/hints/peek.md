@@ -2,7 +2,7 @@
 
 name: peek
 title: Peek
-shown: inside the get_page and get_responses descriptions
+description: "The peek line in the get_page and get_responses descriptions. Load it when you change those tools."
 ---
 
 ## Text
