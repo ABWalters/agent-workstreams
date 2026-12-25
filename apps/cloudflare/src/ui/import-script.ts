@@ -1,6 +1,6 @@
 // The import page's behaviour: read the export file, ask the hub what it would do, then do it.
 // Threads already there are left alone; pictures they lack are still added.
-export const IMPORT_SCRIPT = String.raw`
+export const IMPORT_SCRIPT = `
 const input = document.getElementById("file")
 const button = document.getElementById("go")
 const note = document.getElementById("note")
