@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "check:bundle": "bun scripts/check-bundle.ts",
     "plan": "ALCHEMY_DIR=\"${ALCHEMY_DIR:-$HOME/.local/state/threadwrangler/alchemy}\" sh scripts/alchemy.sh plan alchemy.run.ts --stage prod",
     "deploy:hub": "pnpm --filter @threadwrangler/cloudflare viewer && ALCHEMY_DIR=\"${ALCHEMY_DIR:-$HOME/.local/state/threadwrangler/alchemy}\" sh scripts/alchemy.sh deploy alchemy.run.ts --stage prod"
   },
@@ -15,6 +16,7 @@
     "@types/node": "^26.0.0",
     "alchemy": "2.0.0-beta.88",
     "effect": "4.1.4",
+    "miniflare": "5.20261216.0",
     "typescript": "^7.1.2"
   }
 }

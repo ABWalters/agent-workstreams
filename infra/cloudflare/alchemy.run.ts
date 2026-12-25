@@ -8,12 +8,7 @@ import * as Alchemy from "alchemy"
 import * as Output from "alchemy/Output"
 import * as Effect from "effect/Effect"
 import * as Redacted from "effect/Redacted"
-
-const app = join(import.meta.dirname, "../../apps/cloudflare")
-// Full-line comments are the only thing wrangler.jsonc adds to JSON.
-const wrangler = JSON.parse(
-  readFileSync(join(app, "wrangler.jsonc"), "utf8").replace(/^\s*\/\/.*$/gm, ""),
-)
+import { app, workerSource, wrangler } from "./worker-source.ts"
 
 type Private = {
   publicOrigin: string
@@ -67,11 +62,7 @@ export default Alchemy.Stack(
 
     const worker = yield* Cloudflare.Worker("Hub", {
       name: wrangler.name,
-      main: join(app, wrangler.main),
-      compatibility: {
-        date: wrangler.compatibility_date,
-        flags: wrangler.compatibility_flags,
-      },
+      ...workerSource,
       workersDev: {
         enabled: mine.workersDev ?? wrangler.workers_dev,
         previewsEnabled: wrangler.preview_urls,
@@ -87,12 +78,6 @@ export default Alchemy.Stack(
         traces: { enabled: wrangler.observability.traces.enabled },
       },
       ...(mine.domain ? { domain: mine.domain } : {}),
-      rules: wrangler.rules.map((rule: { type: "Text" | "Data"; globs: string[] }) => ({
-        type: rule.type,
-        // The imports reach outside the entry's folder.
-        globs: rule.globs.flatMap((glob) => [glob, `../../../../${glob}`]),
-      })),
-      build: { input: { transform: { define: wrangler.define } } },
       assets: {
         directory: join(app, wrangler.assets.directory),
         runWorkerFirst: wrangler.assets.run_worker_first,
