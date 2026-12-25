@@ -25,7 +25,17 @@ A message that starts "Please start a thread based on this message" carries a re
 
 Syntax in one line: \`list_threads\`, \`create_thread\`, \`put_block\` or \`put_blocks\`, an \`Ask\` to ask, \`get_responses\` then \`resolve_comments\` to answer back, \`finish_thread\` at the end.
 
-One thread per goal. The title names the goal. A new goal gets a new thread whose page links the old one. When the goal is reached, call \`finish_thread\`. If a write's reply says the thread has changed a lot since it was titled, rename it (\`rename_thread\`) if it still names the goal, or start a new thread.
+Start a new thread when any is true:
+- the request needs its own title to make sense;
+- it has a different "done" (it can finish while this thread stays open, or the reverse);
+- it touches another product, repo or area;
+- it starts with "also", "separately", "while we are at it" or "can we";
+- you are about to add a new top-level heading;
+- it needs its own design, plan, pull request or decision.
+
+Stay on the thread for a question about, change to, or next step of the same goal. When you split: create the thread, answer there, leave one line here linking it. Unsure? Split.
+
+The title names the goal. When the goal is reached, call \`finish_thread\`. If a write's reply says the thread has changed a lot since it was titled, rename it (\`rename_thread\`) if it still names the goal, or start a new thread.
 
 Never leave a question, decision, proposal, blocker, merge or deploy request, credential or action request, or next step only in chat. Write it on a thread page first (an \`Ask\`, \`Decision\` or \`ActionRequired\` block, on an existing page or a new one), then mention the page in chat. A missing "Needs you" item is a bug.
 
