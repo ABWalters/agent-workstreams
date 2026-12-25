@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-25 | [Several servers in one app](2026-12-25-several-servers/README.md) | 1, one merged Home; the server named only when several show. |
 | 2026-12-25 | [Diagrams that belong to the page](2026-12-25-diagram-style/README.md) | B, soft shapes; a decision may lose its diamond. |
 | 2026-12-25 | [Pictures that explain a page](2026-12-25-pictures/README.md) | Diagrams that fit a phone and a timeline; a chart later. |
 | 2026-12-25 | [Reading how a product behaves](2026-12-25-requirements/README.md) | A, typeset Gherkin with a keyword column; long specs fold. |

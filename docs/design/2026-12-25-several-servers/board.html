@@ -1,0 +1,86 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Several servers in one app</title>
+<link rel="stylesheet" href="ui.css"><style>
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100%,1320px);margin:auto;padding:56px 32px 96px}
+h1,.s>h2{font-family:N,serif;font-weight:500;letter-spacing:-.016em;margin:0;text-wrap:balance}
+h1{font-size:46px;line-height:1.08}.s>h2{font-size:32px;line-height:1.15}
+.s>h2 span{font:600 13px/1 H;background:var(--pri);color:#fff;border-radius:99px;padding:6px 12px;margin-left:12px;vertical-align:7px;letter-spacing:0;white-space:nowrap}
+.intro{max-width:740px}.intro p{margin:16px 0 0}
+.s{margin-top:84px}.s>p{max-width:740px;margin:10px 0 0;color:var(--mut)}
+.strip{display:flex;flex-wrap:wrap;gap:36px 24px;margin-top:26px;align-items:flex-start}
+figure{margin:0;flex:none}figcaption{font-size:15px;line-height:1.42;color:var(--mut);margin-top:12px;max-width:390px}figcaption b{display:block;color:var(--ink);font-weight:600}
+.wide figcaption{max-width:640px}
+.tw{overflow-x:auto;margin-top:24px}table{border-collapse:collapse;width:100%;min-width:860px;font-size:15.5px;line-height:1.45}
+th{text-align:left;font-weight:600;padding:10px 20px 10px 0;border-bottom:1px solid var(--ink)}td{vertical-align:top;padding:12px 20px 12px 0;border-bottom:1px solid var(--bd)}td:first-child{font-weight:600;white-space:nowrap}
+ul.k,ol.k{max-width:760px;margin:16px 0 0;padding-left:22px}.k li{margin:10px 0}
+a{color:inherit;text-underline-offset:3px}a:focus-visible{outline:2px solid var(--ag);outline-offset:3px}
+@media(max-width:860px){main{padding:32px 16px 72px}h1{font-size:36px}.s{margin-top:64px}.strip{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px}}
+</style>
+<main>
+<div class="intro"><h1>Several servers in one app</h1>
+<p>Build approach 1. Threads from every server share one Home, newest first, and each card names its server. With one server, or while showing only one, the names go and Home looks as it does today.</p>
+<p>Adding a server keeps the others. “Hub” becomes “server” everywhere people read it. The servers and threads here are invented.</p></div>
+
+<section class="s"><h2>The three approaches</h2>
+<div class="tw"><table><tr><th></th><th>1. One list</th><th>2. A section for each server</th><th>3. A switcher</th></tr>
+<tr><td>Which server</td><td>Its name at the foot of the card</td><td>The heading above the cards</td><td>A letter on the orb, and the chosen pill</td></tr>
+<tr><td>One server only</td><td>Filter button, as for sessions</td><td>Tap the heading</td><td>Tap its pill</td></tr>
+<tr><td>Offline, signed out</td><td>One line above the list</td><td>In that server’s heading</td><td>On its pill, and a line once it is open</td></tr>
+<tr><td>Start a thread</td><td>Choose a session. The server comes with it.</td><td>Choose a server, then a session</td><td>The server you are looking at</td></tr>
+<tr><td>Previous, next</td><td>Newest first, across servers</td><td>Down one section, then the next</td><td>Stays inside the chosen pill</td></tr>
+<tr><td>Cost</td><td>One more small label on each card</td><td>A newer question can sit below an older one</td><td>A permanent row of controls. Two servers can share a letter.</td></tr></table></div></section>
+
+<section class="s"><h2>1. One list <span>Recommended</span></h2><p>You asked for threads combined and side by side. This does it with the least new to learn: the tabs, the filter button and Next all work as before.</p><div class="strip" data-f="1"></div></section>
+<section class="s"><h2>1. One list, on iPad</h2><p>The same list beside the page. The page’s bar has room for server, session and project.</p><div class="strip wide" data-f="p"></div></section>
+<section class="s"><h2>2. A section for each server</h2><p>Best if your servers are separate worlds, such as work and home. The state of each is easy to find, but you scan several short lists to see what is newest.</p><div class="strip" data-f="2"></div></section>
+<section class="s"><h2>3. A switcher</h2><p>Quickest for looking at one server at a time. It takes 58 points from Home all the time, for something you may do rarely.</p><div class="strip" data-f="3"></div></section>
+<section class="s"><h2>Adding, managing and removing</h2><p>The same for all three approaches.</p><div class="strip" data-f="s"></div></section>
+
+<section class="s"><h2>What it takes to build</h2><p>From the source on main. The longer version is in <a href="plan.md">plan.md</a>.</p>
+<ul class="k">
+<li><b>Two servers can use the same thread id.</b> Ids come from titles, so “Release notes” is <code>release-notes</code> on both. The app must use server and id together in routes, the selection, list keys and orb colours.</li>
+<li><b>Everything in the app assumes one server.</b> One connection is made at the root and thrown away on a switch. It needs one for each server, all live, with Home merged on top.</li>
+<li><b>A notification does not say who sent it.</b> It needs a server id beside its reference. The app’s thread links need one too.</li>
+<li><b>Sign-ins are already separate.</b> Each server has its own tokens and saved drafts. One ended sign-in must stop taking over the whole app.</li>
+<li><b>Limits are kept by each server.</b> Two servers can buzz within the same 30 minutes, and quiet hours must be written to each of them.</li>
+<li><b>Removing an offline server cannot stop its notifications.</b> The app must keep trying until that server has been told.</li>
+</ul></section>
+
+<section class="s"><h2>Questions for you</h2><ol class="k">
+<li>Should quiet hours be one setting for every server? The mocks say yes. The other choice is to set them on each server.</li>
+<li>When a sign-in ends, should that server’s threads be hidden? The mocks hide them, and keep unsent answers for when you sign in.</li>
+<li>May two servers each notify you within 30 minutes? The mocks allow it, because servers do not know about each other.</li></ol></section>
+</main>
+<script src="screens.js"></script><script>
+const C={
+"1-you":["Home, You","Newest first from every server. The name sits at the foot of the card."],
+"1-agent":["Home, Agent","The same rule on the other tab."],
+"1-one-server":["With one server","No names. Nothing changes for people who never add a second."],
+"1-offline":["The tailnet is off","Two servers, one cause, one line. Their last known threads stay in place and are marked."],
+"1-signed-out":["A sign-in ended","The other servers carry on. The app no longer drops you at a sign-in page."],
+"1-filter":["Filter","Servers first, then the sessions on those ticked."],
+"1-filtered":["Showing one server","The names go, and one line says what still waits elsewhere."],
+"1-thread":["A thread","The bar names the server before the session."],
+"1-next":["Next, on another server","Next goes to the next newest question. It skips servers that are offline, because their pages may not open."],
+"1-unsent":["Answering while it is offline","A page already open stays readable. The answer waits on the phone."],
+"1-start":["Start a thread","Opens on the session used last, with its server named."],
+"1-start-pick":["Choose a session","Recent ones from every server, then each server’s own."],
+"p-thread":["A thread beside the list",""],
+"p-offline":["Today, with two servers offline","The feed mixes servers too, and names each one."],
+"p-settings":["Settings","Opens where a page would be."],
+"2-you":["Home, You","A heading for each server, with how many need you."],
+"2-trouble":["Offline and signed out","Each heading carries its own state and its own button."],
+"2-one":["One server","Tap a heading to open it. Back returns to all."],
+"2-start":["Start a thread","One more step: the server comes first."],
+"3-all":["All","A letter on the orb says which server."],
+"3-one":["One server","Tap its pill, or swipe across."],
+"3-trouble":["Offline and signed out","The state sits on the pill. From All it is easy to miss."],
+"3-start":["Start a thread","Goes to the server you are looking at, so no choice is needed."],
+"s-settings":["Settings","Every server with its state. Quiet hours apply to all of them."],
+"s-server":["One server","Its name, what it may notify you about and its own settings."],
+"s-add":["Add a server","Today’s screen, with the promise that nothing is replaced."],
+"s-name":["Name it","Filled in from the address. You can change it later."],
+"s-remove":["Remove","Says what stays, what goes and what was never sent."],
+"s-lock":["Notifications","The title is the server’s name instead of “Threadwrangler”. A tap opens that server’s thread, or Home when there are several."]}
+for(const el of document.querySelectorAll("[data-f]"))el.innerHTML=Object.keys(C).filter(k=>k.startsWith(el.dataset.f+"-")).map(k=>`<figure id="${k}">${S[k]()}<figcaption><b>${C[k][0]}</b>${C[k][1]}</figcaption></figure>`).join("")
+</script></html>
