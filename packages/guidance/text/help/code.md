@@ -3,6 +3,9 @@
 name: code
 title: Code and diffs
 description: "Code fences, diffs and the Diff file block: their options, comment anchors and size limits. Load it before you show a diff or a large code block."
+group: Write the page
+tasks: "show code or a diff for review"
+covers: [Diff, diff, code]
 ---
 
 ## Rules

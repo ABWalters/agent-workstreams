@@ -61,7 +61,7 @@ describe("the help text", () => {
 
   test("topic names are matched without case or spaces, and unknown ones are not found", () => {
     expect(findTopic(" Asking ")?.name).toBe("asking")
-    expect(findTopic(" Blocks ")?.name).toBe("blocks")
+    expect(findTopic(" Start ")?.name).toBe("start")
     expect(findTopic("nope")).toBeUndefined()
   })
 
@@ -69,7 +69,11 @@ describe("the help text", () => {
     expect(topicFor('block "x" line 2: <Ask> needs at least two <Option>s')).toBe("asking")
     expect(topicFor('block "x" line 1: <Image> needs exactly one of file= or svg=')).toBe("images")
     expect(topicFor('block "x" line 3: mermaid unknown diagram type')).toBe("diagrams")
-    expect(topicFor('block "x" line 1: <Steps> needs at least one <Step>')).toBe("blocks")
+    expect(topicFor('block "x" line 1: <Steps> needs at least one <Step>')).toBe("work")
+    expect(topicFor('block "x" line 2: gherkin a Scenario needs a Then step')).toBe("requirements")
+    expect(topicFor('block "x" line 1: <WorkInProgress> must be the whole block')).toBe("work")
+    expect(topicFor('block "x" line 1: <Decision> needs by=')).toBe("asking")
+    expect(topicFor('block "x" line 1: <Chart> is not an allowed component')).toBe("start")
   })
 
   test("the server instructions are short and point at help", () => {

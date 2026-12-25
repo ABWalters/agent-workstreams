@@ -8,7 +8,7 @@ description: "Use a Threadwrangler thread to discuss open topics and work in fli
 
 A thread is a page the user follows and answers on, outside the chat. Use it so the user
 does not have to scroll back through a conversation to find what is open. This skill is the
-judgment. The `help` tool has the syntax and MDX rules, by topic (`blocks`, `markdown`,
+judgment. The `help` tool has the syntax and MDX rules, by topic (`start`, `markdown`,
 `asking`, `responses`, `limits`).
 
 ## When to open one

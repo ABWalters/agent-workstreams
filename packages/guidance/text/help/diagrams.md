@@ -3,6 +3,9 @@
 name: diagrams
 title: Diagrams
 description: "Mermaid diagrams in a fence: when a diagram beats prose, and its size limit. Load it before you add a flow, sequence or state diagram."
+group: Write the page
+tasks: "draw a flow or sequence"
+covers: [mermaid]
 ---
 
 ## Rules

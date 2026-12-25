@@ -7,7 +7,7 @@ description: "The help tool's description and parameters. Load it when you chang
 
 ## Description
 
-How to use Threadwrangler's help. Call with `topics` (one or more names) to read those topics, several at once if you need them. Call with none to list them. A topic gives its rules and copyable examples. Topics and when to load each:
+How to use Threadwrangler's help. Pass every topic you need in one `topics` call; each gives rules and copyable examples. With none you get a starter page and the list. Task → topic:
 
 {{topics}}
 

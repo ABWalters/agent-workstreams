@@ -3,6 +3,8 @@
 name: nudges
 title: "Nudges: the user asks where an idle thread stands"
 description: "What a nudge is and the one thing to do about it: finish, ask, report a block, or give a status line. Load it when a nudge arrives."
+group: Run a thread
+tasks: "handle a nudge"
 ---
 
 ## Rules

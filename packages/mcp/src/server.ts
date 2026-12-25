@@ -6,7 +6,7 @@ import { McpServer } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
 import { STATES } from "@threadwrangler/contract"
-import { helpIndex, type ToolName } from "@threadwrangler/guidance"
+import type { ToolName } from "@threadwrangler/guidance"
 import type { Hub } from "@threadwrangler/rules"
 import { agentResponse, HubError } from "@threadwrangler/rules"
 import { z } from "zod"
@@ -22,7 +22,7 @@ import {
 } from "./card.ts"
 import { registerCleanupTools } from "./cleanup-tools.ts"
 import { INSTRUCTIONS, PANEL_HINT, toolText } from "./guidance.ts"
-import { findTopics, renderTopic, topicFor, topicNames } from "./help.ts"
+import { findTopics, overview, renderTopic, topicFor, topicNames } from "./help.ts"
 import { listenHint } from "./listen.ts"
 import { registerPanelTool } from "./panel-tool.ts"
 import { registerHubPrompts } from "./prompts.ts"
@@ -130,7 +130,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       }),
     },
     async ({ topics }) => {
-      if (!topics || topics.length === 0) return textResult(helpIndex())
+      if (!topics || topics.length === 0) return textResult(overview())
       const { found, missing } = findTopics(topics)
       if (missing.length > 0) {
         const names = missing.map((name) => `"${name}"`).join(", ")

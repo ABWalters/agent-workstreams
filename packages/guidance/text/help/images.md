@@ -3,6 +3,9 @@
 name: images
 title: Images and live previews
 description: "Image, Html and put_asset: showing pictures and live previews, and which paths and addresses are allowed. Load it before you show a picture or preview on a page."
+group: Write the page
+tasks: "show a screenshot or live preview"
+covers: [Image, Html]
 ---
 
 ## Rules

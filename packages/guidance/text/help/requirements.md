@@ -3,6 +3,9 @@
 name: requirements
 title: "Requirements: how a product behaves"
 description: "The gherkin block for how a product behaves: when to use it, its only allowed lines, and one example. Load it before you write a gherkin block."
+group: Write the page
+tasks: "specify behaviour"
+covers: [gherkin]
 ---
 
 ## Rules

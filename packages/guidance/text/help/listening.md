@@ -3,6 +3,8 @@
 name: listening
 title: Hearing the user's answers
 description: "Subscribing to the answers event after create_thread, and which session gets a batch. Load it when you create a thread or set up listening."
+group: Run a thread
+tasks: "subscribe to answers"
 ---
 
 ## Rules

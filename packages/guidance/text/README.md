@@ -37,10 +37,11 @@ Text the hub writes for an agent: routing, nudges, reminders, prompts.
 
 ## help/
 
-The help tool topics: rules and copyable examples. The help tool lists them with these descriptions.
+The help tool topics: rules and copyable examples. A help topic's frontmatter also has `group`,
+`tasks` (the task index in the help tool's description is built from it) and `covers` (the components
+and fences it explains; validation errors point at it).
 
-- [`asking`](help/asking.md): Ask, Asks and ActionRequired blocks: how the user answers, what a skip means, how to read answers. Load it before you ask the user anything.
-- [`blocks`](help/blocks.md): Every component a page block may use, one line each, and which topic explains it. Load it before you write a block with a component you have not used.
+- [`asking`](help/asking.md): Ask, Asks, ActionRequired and Decision blocks: how the user answers, what a skip means, how to read answers. Load it before you ask the user anything.
 - [`code`](help/code.md): Code fences, diffs and the Diff file block: their options, comment anchors and size limits. Load it before you show a diff or a large code block.
 - [`diagrams`](help/diagrams.md): Mermaid diagrams in a fence: when a diagram beats prose, and its size limit. Load it before you add a flow, sequence or state diagram.
 - [`files`](help/files.md): attach_file and file paths in a block: which files may be attached and how comments on them come back. Load it before you attach a plan or other file to a thread.
@@ -52,9 +53,9 @@ The help tool topics: rules and copyable examples. The help tool lists them with
 - [`nudges`](help/nudges.md): What a nudge is and the one thing to do about it: finish, ask, report a block, or give a status line. Load it when a nudge arrives.
 - [`requirements`](help/requirements.md): The gherkin block for how a product behaves: when to use it, its only allowed lines, and one example. Load it before you write a gherkin block.
 - [`responses`](help/responses.md): The get_responses tool: response kinds, comment anchors, pictures, and when a send arrives. Load it before you read the user's answers, comments or messages.
+- [`start`](help/start.md): How to run a thread and write a page: when to open one, keeping it current, block rules and every component. Load it before your first write on a thread.
 - [`svg`](help/svg.md): The fenced svg block: what is allowed, what is refused, and how the server makes it canonical. Load it before you draw an SVG.
-- [`work`](help/work.md): The WorkInProgress block that shows what you are doing now, and how it ends. Load it before you start a long task on a thread.
-- [`workflow`](help/workflow.md): How to run a thread: when to start a new one, how to keep the page current, and when to finish. Load it before you start work on a thread.
+- [`work`](help/work.md): WorkInProgress, Steps, Status and Notification: showing what you are doing, a plan and a state. Load it before you start a long task or report progress.
 
 ## tools/
 

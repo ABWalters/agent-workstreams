@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { readdirSync, statSync } from "node:fs"
+import { readdirSync, readFileSync, statSync } from "node:fs"
 import { createServer, type Server } from "node:http"
 import { join, relative } from "node:path"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
@@ -8,11 +8,13 @@ import {
   fill,
   type GuidanceName,
   guide,
+  helpGroups,
   helpIndex,
   parseSource,
   type ToolName,
 } from "@threadwrangler/guidance"
-import { allTopics, toolText } from "@threadwrangler/mcp"
+import { allTopics, overview, toolText } from "@threadwrangler/mcp"
+import { COMPONENTS } from "../packages/pages/src/mdx.ts"
 import { nudgeText } from "../packages/rules/src/hub/stale.ts"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
@@ -48,13 +50,52 @@ describe("the guidance files", () => {
     }
   })
 
-  test("the help index lists every topic with its description", () => {
-    const index = helpIndex()
+  test("the task index and the grouped list name every topic", () => {
     for (const topic of allTopics()) {
-      expect(index).toContain(
-        `- \`${topic.name}\`: ${guide(`help/${topic.name}` as GuidanceName).meta.description}`,
-      )
+      const { tasks, group } = guide(`help/${topic.name}` as GuidanceName).meta
+      expect(group).toBeTruthy()
+      expect(helpIndex()).toContain(`- ${tasks} → \`${topic.name}\``)
+      expect(helpGroups()).toContain(`- \`${topic.name}\`: ${tasks}`)
     }
+  })
+
+  // Claude Code cuts a tool description at 2048 characters.
+  test("the help description, task index included, is not cut off", () => {
+    expect(toolText("help").description.length).toBeLessThanOrEqual(2048)
+  })
+
+  test("every component and fence an agent may write is covered by exactly one topic", () => {
+    const writable = Object.entries(COMPONENTS)
+      .filter(([, spec]) => spec.agent)
+      .map(([name]) => name)
+    const fences = ["mermaid", "gherkin", "svg", "diff", "code"]
+    const covered = allTopics().flatMap((topic) =>
+      guide(`help/${topic.name}` as GuidanceName).meta.covers.map((item) => ({ item, topic })),
+    )
+    expect(covered.map((c) => c.item).sort()).toEqual([...writable, ...fences].sort())
+    for (const { item, topic } of covered) expect(topic.body).toContain(item)
+  })
+
+  test("every topic a guidance file or skill names exists", () => {
+    const skills = join(import.meta.dir, "../skills")
+    const texts = [
+      ...Object.values(FILES),
+      ...readdirSync(skills).map((dir) => readFileSync(join(skills, dir, "SKILL.md"), "utf8")),
+    ]
+    const names = allTopics().map((topic) => topic.name)
+    // `topic "x"`, `topic \`x\``, `topics ["x", "y"]`
+    const named = texts.flatMap((text) =>
+      [...text.matchAll(/topics? (\[[^\]]*\]|["`][a-z]+["`])/g)].flatMap((m) =>
+        (m[1] ?? "").match(/[a-z]+/g),
+      ),
+    )
+    expect(named.length).toBeGreaterThan(10)
+    for (const name of named) expect(names).toContain(name as string)
+  })
+
+  test("with no topics, help gives the starter page and the groups", () => {
+    expect(overview()).toContain("```mdx")
+    expect(overview()).toContain("## Ask and hear back")
   })
 
   test("a placeholder with no value fails, so the braces never reach an agent", () => {
@@ -87,7 +128,7 @@ describe("the guidance files", () => {
   })
 
   test("every help topic and every tool description renders with the app's values", () => {
-    expect(allTopics().length).toBe(16)
+    expect(allTopics().length).toBe(15)
     for (const topic of allTopics()) expect(topic.body).not.toContain("{{")
     for (const tool of TOOLS) {
       const { description } = toolText(tool)

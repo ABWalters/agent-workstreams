@@ -3,6 +3,8 @@
 name: limits
 title: Length limits
 description: "Every length limit on blocks, titles, notes and pages, and what a length error says. Load it when a write is rejected or warns about length."
+group: Run a thread
+tasks: "fix a length error"
 ---
 
 ## Rules

@@ -23,11 +23,31 @@ export function helpNames(): HelpName[] {
   return (Object.keys(FILES) as GuidanceName[]).filter((n): n is HelpName => n.startsWith("help/"))
 }
 
-// The help index: one line per topic, its name and when to load it (the file's description).
+const topicName = (name: HelpName) => name.slice("help/".length)
+
+// The index by task: one line per topic. Goes into the help tool's description.
 export function helpIndex(): string {
   return helpNames()
-    .map((name) => `- \`${name.slice("help/".length)}\`: ${guide(name).meta.description}`)
+    .map((name) => `- ${guide(name).meta.tasks} → \`${topicName(name)}\``)
     .join("\n")
+}
+
+// The same topics under their group headings. What `help` with no topics lists.
+export function helpGroups(): string {
+  const groups = new Map<string, string[]>()
+  for (const name of helpNames()) {
+    const { group = "", tasks, covers } = guide(name).meta
+    const what = covers.length ? ` (${covers.join(", ")})` : ""
+    const line = `- \`${topicName(name)}\`: ${tasks}${what}`
+    groups.set(group, [...(groups.get(group) ?? []), line])
+  }
+  return [...groups].map(([group, lines]) => `## ${group}\n\n${lines.join("\n")}`).join("\n\n")
+}
+
+// The topic that explains a component or fence.
+export function topicCovering(item: string): string | undefined {
+  const found = helpNames().find((name) => guide(name).meta.covers.includes(item))
+  return found && topicName(found)
 }
 
 // Parses one file's source. The name is the path without its folder's file extension.

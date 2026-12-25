@@ -3,6 +3,8 @@
 name: markdown
 title: Markdown and writing for the reader
 description: "What is particular to our Markdown: links, callouts, folds, the allowed HTML, pictures, and the context rule for writing. Load it before you write prose in a block."
+group: Write the page
+tasks: "write prose, links, callouts, folds"
 ---
 
 ## Rules

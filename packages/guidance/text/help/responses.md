@@ -3,6 +3,8 @@
 name: responses
 title: Reading responses
 description: "The get_responses tool: response kinds, comment anchors, pictures, and when a send arrives. Load it before you read the user's answers, comments or messages."
+group: Ask and hear back
+tasks: "read answers and comments"
 ---
 
 ## Rules

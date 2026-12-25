@@ -3,6 +3,9 @@
 name: svg
 title: SVG pictures
 description: "The fenced svg block: what is allowed, what is refused, and how the server makes it canonical. Load it before you draw an SVG."
+group: Write the page
+tasks: "draw a picture by hand"
+covers: [svg]
 ---
 
 ## Rules

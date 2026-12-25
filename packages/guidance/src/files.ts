@@ -3,7 +3,6 @@
 // a built package. A new file goes here too; a test fails when one on disk is missing from this list.
 
 import helpAsking from "../text/help/asking.md" with { type: "text" }
-import helpBlocks from "../text/help/blocks.md" with { type: "text" }
 import helpCode from "../text/help/code.md" with { type: "text" }
 import helpDiagrams from "../text/help/diagrams.md" with { type: "text" }
 import helpFiles from "../text/help/files.md" with { type: "text" }
@@ -15,9 +14,9 @@ import helpMessages from "../text/help/messages.md" with { type: "text" }
 import helpNudges from "../text/help/nudges.md" with { type: "text" }
 import helpRequirements from "../text/help/requirements.md" with { type: "text" }
 import helpResponses from "../text/help/responses.md" with { type: "text" }
+import helpStart from "../text/help/start.md" with { type: "text" }
 import helpSvg from "../text/help/svg.md" with { type: "text" }
 import helpWork from "../text/help/work.md" with { type: "text" }
-import helpWorkflow from "../text/help/workflow.md" with { type: "text" }
 import answersEvent from "../text/hints/answers-event.md" with { type: "text" }
 import archived from "../text/hints/archived.md" with { type: "text" }
 import listenSteps from "../text/hints/listen-steps.md" with { type: "text" }
@@ -67,22 +66,21 @@ export const FILES = {
   "hints/archived": archived,
   "hints/wake": wake,
   "hints/answers-event": answersEvent,
-  "help/workflow": helpWorkflow,
-  "help/blocks": helpBlocks,
-  "help/requirements": helpRequirements,
+  "help/start": helpStart,
   "help/work": helpWork,
-  "help/messages": helpMessages,
-  "help/markdown": helpMarkdown,
-  "help/limits": helpLimits,
-  "help/asking": helpAsking,
-  "help/responses": helpResponses,
-  "help/files": helpFiles,
   "help/listening": helpListening,
   "help/nudges": helpNudges,
-  "help/images": helpImages,
-  "help/svg": helpSvg,
-  "help/diagrams": helpDiagrams,
+  "help/limits": helpLimits,
+  "help/asking": helpAsking,
+  "help/messages": helpMessages,
+  "help/responses": helpResponses,
+  "help/markdown": helpMarkdown,
+  "help/requirements": helpRequirements,
   "help/code": helpCode,
+  "help/diagrams": helpDiagrams,
+  "help/svg": helpSvg,
+  "help/images": helpImages,
+  "help/files": helpFiles,
   "tools/help": toolHelp,
   "tools/create_thread": toolCreateThread,
   "tools/get_page": toolGetPage,

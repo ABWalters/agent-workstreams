@@ -3,6 +3,8 @@
 name: files
 title: Attached files
 description: "attach_file and file paths in a block: which files may be attached and how comments on them come back. Load it before you attach a plan or other file to a thread."
+group: Write the page
+tasks: "attach a plan or file"
 ---
 
 ## Rules

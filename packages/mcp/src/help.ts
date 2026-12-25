@@ -1,7 +1,13 @@
 // The help tool's topics. Each topic is a file in packages/guidance/text/help: its rules, then its
 // copyable MDX examples. Every example is checked by the real block validator in a test, so a rule
 // change that breaks an example fails the build. The length limits are filled in from guidance.ts.
-import { guide, type HelpName, helpNames } from "@threadwrangler/guidance"
+import {
+  guide,
+  type HelpName,
+  helpGroups,
+  helpNames,
+  topicCovering,
+} from "@threadwrangler/guidance"
 import { sharedValues } from "./guidance.ts"
 
 export type Example = { title: string; mdx: string }
@@ -57,23 +63,28 @@ export function renderTopic(topic: Topic): string {
   return `# ${topic.title}\n\n${topic.body}`
 }
 
+// What `help` with no topics returns: one page to copy, then every topic by group.
+export function overview(): string {
+  const starter = guide("help/start").item("Examples", "A starter page")
+  return `A page block to copy:\n\n${starter}\n\nRead topics with help({topics: [...]}).\n\n${helpGroups()}`
+}
+
 // The MDX topic a validation error should send the agent to.
 export function topicFor(message: string): string {
   // Limit messages say "the limit is" or "must be one line", whatever block they came from.
   if (/the limit is|must be one line|soft limit|is empty/.test(message)) return "limits"
-  if (/\b(Asks?|Option|ActionRequired)\b/.test(message) && !/details/.test(message)) return "asking"
-  if (/\b[Mm]essage\b/.test(message)) return "messages"
-  if (
-    /<(details|summary|br|kbd|sub|sup)>|not an allowed component|Markdown image|footnote/i.test(
-      message,
-    )
-  ) {
-    return /put_asset|asset/.test(message) ? "images" : "markdown"
-  }
-  if (/\b(Image|Html)\b|put_asset|asset/.test(message)) return "images"
-  if (/\bsvg\b/i.test(message)) return "svg"
+  if (/<(details|summary|br|kbd|sub|sup)>|Markdown image|footnote/i.test(message)) return "markdown"
+  if (/\bgherkin\b/.test(message)) return "requirements"
   if (/mermaid/i.test(message)) return "diagrams"
-  if (/\b(code|diff|Diff|hunk|fence)\b/.test(message)) return "code"
+  // The first component the message names, by the topic that covers it.
+  for (const [word] of message.matchAll(/\b[A-Z][A-Za-z]+\b/g)) {
+    const topic = topicCovering(word)
+    if (topic) return topic
+  }
+  if (/\bsvg\b/i.test(message)) return "svg"
+  if (/not an allowed component/.test(message)) return "start"
+  if (/put_asset|asset/.test(message)) return "images"
+  if (/\b(code|diff|hunk|fence)\b/.test(message)) return "code"
   if (/\b(Responses?|answer)\b/i.test(message)) return "responses"
-  return "blocks"
+  return "start"
 }

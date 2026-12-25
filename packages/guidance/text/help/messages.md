@@ -3,6 +3,9 @@
 name: messages
 title: Messages to approve
 description: "Message blocks: an email or chat you draft for the user, and the approval steps before anything is sent. Load it before you write a Message or act on a message response."
+group: Ask and hear back
+tasks: "draft an email or chat for approval, send it"
+covers: [Message]
 ---
 
 ## Rules

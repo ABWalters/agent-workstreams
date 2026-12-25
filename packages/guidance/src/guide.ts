@@ -10,6 +10,11 @@ export type Meta = {
   description: string
   // The most characters a rendered section may have (frontmatter `max_chars`).
   maxChars?: number
+  // Help topics only: the heading it is listed under, the tasks that lead to it, and the components
+  // and fences it explains.
+  group?: string
+  tasks?: string
+  covers: string[]
 }
 
 export type Item = { title: string; body: string }
