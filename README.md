@@ -395,9 +395,8 @@ headings with anchors (`[jump](#the-heading)`). On top of that:
 - **Images:** `![alt](4f2a9c0b1d3e.png)` shows a `put_asset` upload. Remote images are refused
   because the page's CSP blocks them.
 - **Diagrams:** a `mermaid` fence is drawn on the server with Pele (every Mermaid diagram type, one
-  SVG stored in the block, no browser code and no extra download, invalid source rejected at write,
-  palette from `Diagram.css`). An `svg` fence (below) shows a drawing. Both scroll in their frame
-  on a phone.
+  no browser code and no extra download, invalid source rejected at write, palette from
+  `Diagram.css`). An `svg` fence (below) shows a drawing.
 - The soft length warning counts prose only: fenced code, diagrams, table rows and `<details>`
   bodies are left out.
 
@@ -447,7 +446,8 @@ read them with `help` topic `limits`.
 A fenced ` ```mermaid ` block in any Markdown is a diagram. The hub renders it with
 [Pele](https://pele.run) when the block is written, so an invalid diagram rejects the call with
 Pele's message and its line. Source is capped at 20,000 characters. Diagrams take the palette
-from `src/ui/components/Diagram.css`; a wide one scrolls in its frame. Use one where it explains
+from `src/ui/components/Diagram.css`, and flow, sequence and state diagrams are restyled by
+`packages/pages/src/restyle.ts`; a wide one is drawn to fit a phone, or scrolls sideways. Use one where it explains
 flow, ownership, sequence or state better than prose: keep it to about 15 nodes. Prefer `flowchart TD`:
 a left-to-right chart of more than about four steps is wider than the reading column and scrolls.
 

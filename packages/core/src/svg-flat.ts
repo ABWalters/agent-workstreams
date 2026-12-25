@@ -3,7 +3,9 @@
 // aliases declared on the root.
 
 // What the client gives the renderer's theme variables, by name (`--pele-line`).
-export type SvgTheme = { vars: Record<string, string>; font: string }
+// `medium` is the face for heavier text: a client whose fonts are one per weight cannot find it
+// from `font-weight`.
+export type SvgTheme = { vars: Record<string, string>; font: string; medium?: string }
 
 // The innermost var() first, so a fallback that is itself a var() resolves.
 const VAR = /var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/
@@ -27,15 +29,18 @@ export function flattenSvg(svg: string, theme: SvgTheme): string {
     const name = declaration.slice(0, at).trim()
     if (at > 0 && name.startsWith("--")) vars[name] = resolve(declaration.slice(at + 1), vars)
   }
-  // Text takes the client's font: the renderer knows no CSS font stack.
+  // Text takes the client's font: the renderer knows no CSS font stack. It keeps its size.
+  const size = /(?:^|;)\s*font:\s*([\d.]+)px/.exec(style)?.[1] ?? "16"
   const next = root
     .replace(/\s(style|class|font-family|font-size|color)="[^"]*"/g, "")
-    .replace(/^<svg/, `<svg font-family="${theme.font}" font-size="16"`)
+    .replace(/^<svg/, `<svg font-family="${theme.font}" font-size="${size}"`)
   const flat = svg
     .replace(root, () => next)
     .replace(/\sstyle="rx:([^";]*)"/g, ' rx="$1"')
     .replace(/="([^"]*var\([^"]*)"/g, (_, value: string) => `="${resolve(value, vars)}"`)
-  return flat
+  return theme.medium
+    ? flat.replace(/\sfont-weight="(?:500|600)"/g, ` font-family="${theme.medium}"`)
+    : flat
 }
 
 // The drawing's own size, from width and height or else the viewBox. Null when it says neither.

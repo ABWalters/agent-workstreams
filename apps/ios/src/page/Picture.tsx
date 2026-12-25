@@ -38,9 +38,7 @@ const PELE = {
   "--pele-font": font.sans,
   "--pele-font-mono": mono,
 }
-
-// Fitted to a phone, lines are in the page's ink.
-const INK = { ...PELE, "--pele-line": color.foreground, "--pele-border": color.foreground }
+const THEME = { vars: PELE, font: font.sans, medium: font.medium }
 
 const scaled = (size: Size, width: number): Size => ({
   width,
@@ -93,6 +91,8 @@ function Drawing(props: {
 }) {
   const [width, setWidth] = useState(0)
   const wide = svgSize(props.xml) ?? { width: 320, height: 240 }
+  // On a phone a diagram sits on the page with no frame, as on the web.
+  const phone = useWindowDimensions().width < 600
   const fit = !!props.narrow && width > 0 && wide.width > width
   const xml = fit ? (props.narrow ?? props.xml) : props.xml
   const size = fit ? (svgSize(xml) ?? wide) : wide
@@ -107,11 +107,17 @@ function Drawing(props: {
   )
   return (
     <View
-      style={[styles.box, fit && styles.bare]}
+      style={[styles.box, (fit || (props.natural && phone)) && styles.bare]}
       // The width inside the frame, whether or not the frame is drawn.
       onLayout={(e) => setWidth(e.nativeEvent.layout.width - 26)}
     >
-      {natural ? <ScrollView horizontal>{zoom}</ScrollView> : zoom}
+      {natural ? (
+        <ScrollView horizontal contentContainerStyle={styles.centred}>
+          {zoom}
+        </ScrollView>
+      ) : (
+        zoom
+      )}
     </View>
   )
 }
@@ -119,8 +125,8 @@ function Drawing(props: {
 export function Diagram({ node }: { node: Extract<PageNode, { type: "mermaid" }> }) {
   const [xml, narrow] = useMemo(
     () => [
-      node.svg ? flattenSvg(node.svg, { vars: PELE, font: font.sans }) : "",
-      node.narrow ? flattenSvg(node.narrow, { vars: INK, font: font.sans }) : "",
+      node.svg ? flattenSvg(node.svg, THEME) : "",
+      node.narrow ? flattenSvg(node.narrow, THEME) : "",
     ],
     [node.svg, node.narrow],
   )
@@ -208,6 +214,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: "hidden",
   },
+  centred: { flexGrow: 1, justifyContent: "center" },
   bare: { borderWidth: 0, padding: 0, marginHorizontal: 0 },
   photo: { marginVertical: 8, minHeight: 40 },
   frame: {

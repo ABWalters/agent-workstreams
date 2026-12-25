@@ -90,3 +90,51 @@ describe("diagrams on a phone", () => {
     expect(drawn("flowchart TD\n  A --> B").narrow).toBeUndefined()
   })
 })
+
+describe("the page's diagram style", () => {
+  const svgOf = (source: string) =>
+    (diagramOf(fence(source)).find((n) => n.type === "mermaid") as { svg: string }).svg
+  const tagsOf = (svg: string, name: string) =>
+    svg.match(new RegExp(`<${name}\\b[^>]*>`, "g")) ?? []
+  const markers = (svg: string) =>
+    [...svg.matchAll(/class="pele-marker" d="([^"]*)"/g)].map((m) => m[1])
+
+  test("shapes are grey without outlines, a decision is flat, and arrowheads are open", () => {
+    const svg = svgOf("flowchart TD\n  A[Cold] --> B{Warmer?}\n  B -->|No| C[Call]")
+    expect(tagsOf(svg, "polygon")).toHaveLength(1)
+    expect(
+      tagsOf(svg, "polygon")[0]
+        ?.match(/points="([^"]*)"/)?.[1]
+        ?.split(" "),
+    ).toHaveLength(6)
+    for (const shape of [
+      ...tagsOf(svg, "polygon"),
+      ...tagsOf(svg, "rect").filter((t) => t.includes("--_a")),
+    ]) {
+      expect(shape).toContain('fill="var(--_a)"')
+      expect(shape).toContain('stroke="var(--_a)"')
+    }
+    expect(markers(svg).filter((d) => d?.endsWith("Z"))).toEqual([])
+    expect(unsafeSvg(svg)).toBeNull()
+  })
+
+  test("a sequence names each side once, and sync and async arrows stay different", () => {
+    const svg = svgOf("sequenceDiagram\n  Reader->>Library: sync\n  Reader-)Library: async")
+    expect(svg.match(/>Library</g)).toHaveLength(1)
+    const [sync = "", async = ""] = markers(svg)
+    expect(sync.split("L").length).toBeGreaterThan(async.split("L").length)
+  })
+
+  test("the author's own colours still win", () => {
+    const svg = svgOf("flowchart TD\n  A[Late] --> B[Done]\n  style A fill:#fdd,stroke:#900")
+    const own = tagsOf(svg, "rect").find((t) => t.includes("#fdd"))
+    expect(own).toMatch(/style="[^"]*fill:#fdd;stroke:#900/)
+    expect(own).toContain('stroke-width="1.25"')
+  })
+
+  test("a class diagram keeps its arrowheads, which carry meaning", () => {
+    expect(markers(svgOf("classDiagram\n  Animal <|-- Duck")).some((d) => d?.endsWith("Z"))).toBe(
+      true,
+    )
+  })
+})

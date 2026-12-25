@@ -3,7 +3,7 @@ import { expect, test } from "bun:test"
 import { flattenSvg, svgSize } from "@threadwrangler/core"
 import { renderDiagram } from "../packages/pages/src/mermaid.ts"
 
-const THEME = { vars: { "--pele-line": "#111111" }, font: "Sans" }
+const THEME = { vars: { "--pele-muted": "#111111" }, font: "Sans", medium: "Sans Medium" }
 
 const KINDS = [
   "flowchart LR\n A[Start] --> B{Ok?}\n B -.no.-> C[(Store)]\n subgraph S\n C ==> D\n end",
@@ -24,6 +24,14 @@ test("a rendered diagram keeps no CSS variable or style, and takes the client's 
   }
   const line = renderDiagram(KINDS[0] as string)
   expect(flattenSvg("svg" in line ? line.svg : "", THEME)).toContain('stroke="#111111"')
+})
+
+test("text keeps its size, and heavier text takes the client's medium face", () => {
+  const rendered = renderDiagram("flowchart TD\n A[Start] --> B[End]")
+  const flat = flattenSvg("svg" in rendered ? rendered.svg : "", THEME)
+  expect(flat).toContain('font-size="15"')
+  expect(flat).toContain('font-family="Sans Medium"')
+  expect(flat).not.toContain('font-weight="500"')
 })
 
 test("a variable nobody sets falls back, and a viewBox gives the size", () => {

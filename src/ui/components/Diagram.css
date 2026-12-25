@@ -22,7 +22,8 @@
   display: block;
 }
 
-/* On a narrow page a wide diagram is swapped for the drawing laid out to fit: no frame, in ink. */
+/* On a narrow page a diagram sits on the page with no frame, and a wide one is swapped for the
+   drawing laid out to fit. */
 .diagram-box {
   container-type: inline-size;
 }
@@ -30,11 +31,12 @@
   display: none;
 }
 @container (max-width: 599px) {
-  .diagram[data-fits] {
-    --pele-line: var(--foreground);
-    --pele-border: var(--foreground);
+  .diagram {
     border: 0;
     padding: 0;
+  }
+  .diagram-wide svg {
+    margin: 0 auto;
   }
   .diagram[data-fits] .diagram-wide {
     display: none;
