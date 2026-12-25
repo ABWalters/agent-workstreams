@@ -1,0 +1,67 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reading how a product behaves</title><link rel="stylesheet" href="tokens.css"><style>
+*{box-sizing:border-box}body{margin:0;font:400 17px/1.55 var(--sans);color:var(--foreground);background:#fff;-webkit-text-size-adjust:100%}
+main{max-width:1180px;margin:0 auto;padding:44px 22px 90px}h1{font:500 clamp(34px,6vw,50px)/1.06 var(--serif);letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance}
+h2{font:500 30px/1.15 var(--serif);margin:0 0 8px}h2 em{font:600 13px/24px var(--sans);background:var(--done-soft);color:oklch(.4 .07 160);border-radius:99px;padding:0 11px;display:inline-block;vertical-align:5px}
+h3{font:600 17px/1.4 var(--sans);margin:30px 0 6px}p{margin:0 0 12px;max-width:66ch;text-wrap:pretty}.lead{font:400 20px/1.4 var(--serif)}a{color:var(--agent-ink)}
+section{border-top:1px solid var(--border);margin-top:56px;padding-top:36px}ul,ol{margin:0;padding-left:20px;max-width:66ch}li{margin-bottom:8px}li::marker{color:var(--muted-foreground)}
+.btn{display:inline-flex;min-height:46px;align-items:center;padding:0 20px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);font-weight:600;text-decoration:none}a:focus-visible{outline:2px solid var(--agent);outline-offset:3px}
+.strip{display:flex;gap:18px;overflow-x:auto;margin:20px -22px 0;padding:4px 22px 14px}.strip a{flex:0 0 240px;color:inherit;text-decoration:none;font-size:15px;line-height:1.45}.strip img{width:100%;height:auto;border-radius:20px;border:1px solid var(--border-strong);display:block;margin-bottom:10px}.strip b{display:block;font-weight:600}.strip span{color:var(--muted-foreground)}
+figure{margin:24px 0 0}figure img{width:100%;height:auto;border:1px solid var(--border-strong);border-radius:14px;display:block}figcaption{font-size:15px;color:var(--muted-foreground);margin-top:8px;max-width:80ch}
+.two{display:grid;gap:0 36px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px;font-size:16px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:11px 18px 11px 0;border-bottom:1px solid var(--border)}th{font-weight:600}
+pre{font:400 14px/1.6 var(--mono);font-variant-ligatures:none;border:1px solid var(--border);border-radius:12px;padding:14px 16px;overflow-x:auto;margin:8px 0 16px}code{font:400 .88em var(--mono);background:var(--muted);border-radius:6px;padding:2px 5px}pre code{all:unset}
+@media(min-width:900px){.two{grid-template-columns:1fr 1fr}.two>*{min-width:0}.strip{margin-inline:0;padding-inline:0}}
+.strip a{flex-basis:300px}.strip img{border-radius:14px}nav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:22px}nav a{padding:8px 0}.wall{display:grid;gap:40px 28px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));margin-top:22px}.wall a,.two>a{color:inherit;text-decoration:none;font-size:15px;line-height:1.45}.two>a{margin-top:24px}.wall img,.two img{width:100%;height:auto;border:1px solid var(--border-strong);border-radius:14px;display:block;margin-bottom:12px}.wall b,.two b{display:block}.wall b{font:500 21px/1.25 var(--serif)}.wall span,.two span{color:var(--muted-foreground)}</style></head><body><main>
+<h1>Reading how a product behaves</h1>
+<p class="lead">Eight ways to show a requirement so that you understand it quickly. There is no sign-off and no progress tracking. If something looks wrong, tap the line and write.</p>
+<p>All of them describe the same invented behaviour. A customer can cancel an order until packing starts, and what counts is the moment they confirm, not the moment they opened the order. Every picture opens as a live page.</p>
+<nav><a href="#best">Recommended</a><a href="#gherkin">Six Gherkin layouts</a><a href="#examples">Examples</a><a href="#others">Six other forms</a><a href="#source">What the agent writes</a><a href="#ask">Questions</a></nav>
+<section id="best"><h2>Typeset Gherkin, with a quiet keyword column <em>Recommended</em></h2>
+<p class="lead">Rules are headlines. Scenarios sit under them. The small words Given, When and Then step aside, so you read down one clean edge.</p>
+<div class="strip"><a href="thread.html?d=column&amp;s="><img src="shots/column-390.webp" width="780" height="2594" loading="lazy" alt="One rule"><b>One rule</b><span>Bold marks only what makes a scenario different.</span></a><a href="thread.html?d=long&amp;s="><img src="shots/long-390.webp" width="780" height="3748" loading="lazy" alt="Five rules, folded"><b>Five rules, folded</b><span>Each scenario shrinks to its name and its outcome.</span></a><a href="thread.html?d=long&amp;s=open"><img src="shots/long-open-390.webp" width="780" height="4182" loading="lazy" alt="One scenario open"><b>One scenario open</b><span>The outcome line gives way to the steps.</span></a><a href="thread.html?d=column&amp;s=comment"><img src="shots/column-comment-390.webp" width="780" height="1688" loading="lazy" alt="Comment"><b>Comment</b><span>Tap any line. It goes with the page’s Send.</span></a></div>
+<p style="margin-top:22px">A short spec shows everything. From about three rules, scenarios start folded: you can read every rule and outcome first, and open only what surprises you. The outcome line is the scenario’s first “Then”, so the agent writes nothing extra.</p>
+<div class="two"><a href="thread.html?d=column&amp;s="><img src="shots/column-1440.webp" width="2160" height="1350" loading="lazy" alt="On a wide screen"><b>On a wide screen</b><span>Rules hang on the left, scenarios on the right.</span></a><a href="thread.html?d=long&amp;s=open"><img src="shots/long-open-1440.webp" width="2160" height="1350" loading="lazy" alt="Five rules on a wide screen"><b>Five rules on a wide screen</b><span>Reading only the left column gives you the whole behaviour.</span></a></div></section>
+<section id="gherkin"><h2>Six ways to set the same Gherkin</h2><p class="lead">Same words and same source. Only indentation and weight differ.</p><div class="wall">
+<a href="thread.html?d=column&amp;s="><img src="shots/column-390.webp" width="780" height="2594" loading="lazy" alt="A. Keyword column"><b>A. Keyword column</b><span>One straight edge to read down. Long lines wrap under themselves. My pick.</span></a>
+<a href="thread.html?d=classic&amp;s="><img src="shots/classic-390.webp" width="780" height="2650" loading="lazy" alt="B. Classic indent"><b>B. Classic indent</b><span>Closest to a Gherkin file: rule, scenario, steps. Bold keywords are the loudest thing, though they say the least.</span></a>
+<a href="thread.html?d=stairs&amp;s="><img src="shots/stairs-390.webp" width="780" height="2564" loading="lazy" alt="C. Steps"><b>C. Steps</b><span>Cause moves right towards effect. Clear shape, but outcomes get the narrowest lines on a phone.</span></a>
+<a href="thread.html?d=ink&amp;s="><img src="shots/ink-390.webp" width="780" height="2594" loading="lazy" alt="D. Darker towards the outcome"><b>D. Darker towards the outcome</b><span>The eye lands on what happens. The setup is easy to skip, and here the setup is where the catch is.</span></a>
+<a href="thread.html?d=once&amp;s="><img src="shots/once-390.webp" width="780" height="2666" loading="lazy" alt="E. No “And”"><b>E. No “And”</b><span>Quieter still. Without “And”, a wrapped line and a new step look more alike.</span></a>
+<a href="thread.html?d=runin&amp;s="><img src="shots/runin-390.webp" width="780" height="2414" loading="lazy" alt="F. As sentences"><b>F. As sentences</b><span>Reads most naturally and is the shortest. Harder to scan and to compare.</span></a></div></section>
+<section id="examples"><h2>A rule with contrasting examples</h2><p class="lead">Two cases that differ in one thing, side by side, with what happens underneath.</p>
+<div class="strip"><a href="thread.html?d=examples&amp;s="><img src="shots/examples-390.webp" width="780" height="1896" loading="lazy" alt="One rule"><b>One rule</b><span>9:40 or 9:45 is the whole difference.</span></a><a href="thread.html?d=exlong&amp;s="><img src="shots/exlong-390.webp" width="780" height="3294" loading="lazy" alt="Five rules"><b>Five rules</b><span>No folding needed, because each rule is this short.</span></a></div>
+<div class="two"><a href="thread.html?d=examples&amp;s="><img src="shots/examples-1440.webp" width="2160" height="1350" loading="lazy" alt="On a wide screen"><b>On a wide screen</b><span></span></a><a href="thread.html?d=exlong&amp;s="><img src="shots/exlong-1440.webp" width="2160" height="1350" loading="lazy" alt="Five rules on a wide screen"><b>Five rules on a wide screen</b><span></span></a></div>
+<p style="margin-top:22px"><b>Quicker than Gherkin for one tricky edge.</b> It leaves out the steps, and a rule with four cases does not fit in a pair.</p></section>
+<section id="others"><h2>Six other forms</h2><p class="lead">Each is best at one kind of behaviour.</p><div class="wall">
+<a href="thread.html?d=timelines&amp;s="><img src="shots/timelines-390.webp" width="780" height="2134" loading="lazy" alt="Two timelines"><b>Two timelines</b><span>Best for anything about time. You see that both start the same and where they part. It needs exact times.</span></a>
+<a href="thread.html?d=outline&amp;s="><img src="shots/outline-390.webp" width="780" height="2146" loading="lazy" alt="One scenario, many values"><b>One scenario, many values</b><span>Best when only the values change. You jump between the sentence and the table to read it.</span></a>
+<a href="thread.html?d=story&amp;s="><img src="shots/story-390.webp" width="780" height="2056" loading="lazy" alt="Main story with exceptions"><b>Main story with exceptions</b><span>Best for a flow with several steps. “3a” shows exactly where it can go wrong.</span></a>
+<a href="thread.html?d=states&amp;s="><img src="shots/states-390.webp" width="780" height="2038" loading="lazy" alt="State table"><b>State table</b><span>Best for finding gaps, because every box needs an answer. Slower to take in.</span></a>
+<a href="thread.html?d=ears&amp;s="><img src="shots/ears-390.webp" width="780" height="1854" loading="lazy" alt="Phrases"><b>Phrases</b><span>Best for short, exact rules. Condition first, response last. No examples to picture.</span></a>
+<a href="thread.html?d=promise&amp;s="><img src="shots/promise-390.webp" width="780" height="2036" loading="lazy" alt="Promise and questions"><b>Promise and questions</b><span>Best for how it feels to a customer. Easy to read, easy to leave a case out.</span></a></div></section>
+<section id="source"><h2>What the agent writes</h2><p class="lead">One block of plain Gherkin. All six Gherkin layouts and the folded spec on this board are drawn from text like this.</p><pre><code>```gherkin
+Rule: A customer can cancel an order until packing starts
+  What counts is when they confirm, not when they opened the order.
+
+  Scenario: Cancelled in time
+    Given Mia has paid for an order
+    And packing has not started
+    When she confirms the cancellation
+    Then the order is cancelled
+    And she gets the full price back
+
+  Scenario: Packing starts while she is deciding
+    Given Mia opened her order before packing started
+    And packing has *started since*
+    When she confirms the cancellation
+    Then the order is *not cancelled*
+    And the page says “We have started packing your order”
+    But she can send it back after delivery
+
+  Scenario: Packing has already started
+    Given packing has started
+    When Mia opens her order
+    Then there is no Cancel button
+    And the page explains how to return it
+```</code></pre><p>Stars mark the words that make a scenario different. If a page cannot draw it, the text is still readable as it is.</p></section>
+<section id="ask"><h2>Questions for you</h2><ol><li><b>Is layout A the one,</b> or does another read faster for you?</li><li><b>Should a long spec start folded?</b> I drew it folded from about three rules.</li><li><b>May the agent add a picture to a rule,</b> such as the two timelines, when it explains the rule faster than words? I would allow one for a rule that needs it.</li></ol></section>
+</main></body></html>

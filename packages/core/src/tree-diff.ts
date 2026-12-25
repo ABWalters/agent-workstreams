@@ -7,7 +7,17 @@ import type { TreeNode } from "@threadwrangler/contract"
 export type TreeDiff = { tree: TreeNode; heavy: boolean }
 
 // Nodes whose children are blocks of their own; every other parent holds running text.
-const CONTAINERS = new Set(["root", "list", "listItem", "table", "tableRow", "blockquote"])
+const CONTAINERS = new Set([
+  "root",
+  "list",
+  "listItem",
+  "table",
+  "tableRow",
+  "blockquote",
+  "requirements",
+  "reqRule",
+  "reqScenario",
+])
 // Above this many comparisons a pair of runs is shown as replaced, not compared word by word.
 const MAX_CELLS = 4_000_000
 // Pairing rows or items costs far more for each pair, so a long table is shown before and after.

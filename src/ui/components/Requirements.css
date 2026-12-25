@@ -1,0 +1,158 @@
+/* Requirements (DESIGN.md): rules as headlines, keywords in a quiet column that ends where the
+   sentences start. A narrow page stacks; from 600px the rule hangs in a column of its own. */
+.req {
+  container-type: inline-size;
+  margin: 1.25rem 0;
+}
+.req h3 {
+  font: 500 1.375rem / 1.25 var(--font-serif);
+  color: var(--foreground);
+  text-wrap: pretty;
+}
+.req-note {
+  margin-top: 0.4rem;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+.req-rule + .req-rule {
+  margin-top: 2rem;
+}
+.req h4 {
+  margin: 0;
+  font-size: var(--text-strong);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--foreground);
+  text-wrap: pretty;
+}
+.req article.req-scenario {
+  margin-top: 1.5rem;
+}
+.req article h4 {
+  margin-bottom: 0.4rem;
+}
+.req-step {
+  display: grid;
+  grid-template-columns: 2.875rem minmax(0, 1fr);
+  gap: 0 0.75rem;
+  padding: 0.125rem 0;
+  font-size: var(--text-body);
+  line-height: 1.45rem;
+  color: var(--foreground);
+}
+.req-step[data-group] {
+  margin-top: 0.45rem;
+}
+.req-kw {
+  text-align: right;
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.req strong {
+  font-weight: 700;
+}
+.req code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+/* Long: each scenario is its name and outcome until opened. */
+.req-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-small);
+  color: var(--muted-foreground);
+}
+.req-tools button {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--agent-ink);
+}
+.req[data-long] .req-scenarios {
+  margin-top: 0.6rem;
+}
+.req[data-long] .req-scenarios > * {
+  border-top: 1px solid var(--border);
+}
+.req[data-long] h4 button {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  text-align: left;
+  cursor: pointer;
+}
+.req-head {
+  display: block;
+  min-width: 0;
+}
+.req-name,
+.req-outcome,
+.req-waiting {
+  display: block;
+}
+.req-name {
+  font-weight: 500;
+}
+[data-open] .req-name {
+  font-weight: 600;
+}
+.req-outcome,
+.req-waiting {
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.req-waiting {
+  font-weight: 600;
+}
+.req-chevron {
+  margin-top: 0.1rem;
+  color: var(--muted-foreground);
+  transition: transform 160ms ease-out;
+}
+[data-open] .req-chevron {
+  transform: rotate(90deg);
+}
+.req[data-long] [data-open] .req-steps {
+  padding-bottom: 0.875rem;
+}
+
+@container (min-width: 600px) {
+  .req-rule {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 0 2.5rem;
+    align-items: start;
+  }
+  .req-scenarios > :first-child,
+  .req-scenarios > :first-child article,
+  .req-scenarios > article:first-child {
+    margin-top: 0.15rem;
+  }
+  .req[data-long] .req-scenarios {
+    margin-top: 0;
+  }
+  .req[data-long] .req-scenarios > :first-child {
+    border-top: 0;
+  }
+  .req-rule + .req-rule {
+    border-top: 1px solid var(--border);
+    padding-top: 1.625rem;
+    margin-top: 1.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .req-chevron {
+    transition: none;
+  }
+}

@@ -21,6 +21,9 @@ const PART_WORDS = {
   diagram: "diagram",
   picture: "picture",
   card: "card",
+  rule: "rule",
+  scenario: "scenario",
+  step: "step",
 } as const
 export type PartKind = keyof typeof PART_WORDS
 const PART = new RegExp(

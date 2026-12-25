@@ -31,6 +31,10 @@ const KINDS: Record<string, PartKind> = {
   alert: "callout",
   mermaid: "diagram",
   image: "picture",
+  reqRuleTitle: "rule",
+  reqNote: "paragraph",
+  reqScenarioTitle: "scenario",
+  reqStep: "step",
 }
 
 const textOf = (node: TreeNode): string => {
@@ -49,6 +53,8 @@ function leadOf(node: TreeNode, kind: PartKind): string {
   if (kind === "code") {
     const lines = (node.lines as Tok[][] | undefined) ?? []
     text = lines.map((line) => line.map(tokText).join("")).join(" ")
+  } else if (node.type === "reqStep") {
+    text = `${node.kw} ${textOf(node)}`
   } else if (kind === "item") {
     // A nested list has items of its own.
     text = textOf({ ...node, children: node.children?.filter((c) => c.type !== "list") })
@@ -65,12 +71,26 @@ export function partsOf(tree: TreeNode): Map<TreeNode, BlockPart> {
   const parts = new Map<TreeNode, BlockPart>()
   const counts: Partial<Record<PartKind, number>> = {}
   let heading = ""
+  // Requirements name their own pieces: a scenario is under its rule, a step under its scenario.
+  let rule = ""
+  let scenario = ""
 
   const add = (node: TreeNode, kind: PartKind) => {
     const n = (counts[kind] ?? 0) + 1
     counts[kind] = n
     const lead = leadOf(node, kind)
-    const under = kind === "heading" ? "" : heading
+    const under =
+      kind === "heading" || kind === "rule"
+        ? ""
+        : node.type === "reqScenarioTitle"
+          ? rule
+          : node.type === "reqStep"
+            ? scenario
+            : node.type === "reqNote"
+              ? rule
+              : heading
+    if (kind === "rule") rule = lead
+    if (kind === "scenario") scenario = lead
     parts.set(node, { anchor: partAnchor(kind, n, under), kind, lead })
     if (kind === "heading") heading = lead
   }
@@ -78,6 +98,7 @@ export function partsOf(tree: TreeNode): Map<TreeNode, BlockPart> {
   const walk = (node: TreeNode) => {
     if (node.type === "root") return each(node)
     if (node.type === "list") return each(node)
+    if (["requirements", "reqRule", "reqScenario"].includes(node.type)) return each(node)
     if (node.type === "mdxJsxFlowElement") {
       if (node.name === "details") {
         add(node, "section")
