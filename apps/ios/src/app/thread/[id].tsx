@@ -162,7 +162,7 @@ function Page({ id }: { id: string }) {
         onHead={setHead}
         title={thread?.title}
         onHome={home}
-        onPage={(next) => step({ server, id: next })}
+        onPage={(next, on = server) => step({ server: on, id: next })}
       />
     </View>
   )

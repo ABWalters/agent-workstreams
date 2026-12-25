@@ -67,7 +67,7 @@ type Props = {
   // What Home calls this thread, for the loader.
   title?: string
   onHome: () => void
-  onPage: (id: string) => void
+  onPage: (id: string, server?: string) => void
   // The page's file reader opened or closed.
   onReading?: (reading: boolean) => void
 }

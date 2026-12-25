@@ -160,7 +160,7 @@ export function Wide() {
               id={open.id}
               title={thread?.title}
               onHome={clear}
-              onPage={(id) => select(open.server, id)}
+              onPage={(id, server = open.server) => select(server, id)}
               onHead={setHead}
             />
           </HubScope>

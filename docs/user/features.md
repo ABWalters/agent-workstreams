@@ -123,7 +123,9 @@ or web page view yet.
 Settings → **Add a server** keeps the ones you have. Each gets a name of your choice.
 
 - Home is one list, newest first. A card names its server while more than one shows. The filter
-  button shows one server, and on it chosen sessions. Previous and Next cross servers.
+  button shows one server, and on it chosen sessions. Previous, Next and the **Next** under the reply box
+  go through one queue over all of them. With **Native page** off, the page under the box is one
+  server’s web page, and its Next stays on that server.
 - A new thread goes to the server of the session you choose.
 - An offline server keeps showing what it showed last, and Next steps over it. A signed-out server's
   threads are hidden until you sign in; what you had typed stays on the device.

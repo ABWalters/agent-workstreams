@@ -36,7 +36,14 @@ export type PageState = {
   listenerless?: boolean
   // Replied, and the agent has not written since. An older hub's page does not say.
   sent?: boolean
-  next: { id: string; title: string; needs: number; question: string | null } | null
+  // `server` is set by an app that queues the threads of several; a web page knows only its own.
+  next: {
+    id: string
+    server?: string
+    title: string
+    needs: number
+    question: string | null
+  } | null
 }
 
 // The page's drafts as they travel: the shape of the core's page half.
@@ -151,7 +158,15 @@ const STATE = shape({
   unread: maybe(boolean),
   listenerless: maybe(boolean),
   sent: maybe(boolean),
-  next: orNull(shape({ id: string, title: string, needs: number, question: orNull(string) })),
+  next: orNull(
+    shape({
+      id: string,
+      server: maybe(string),
+      title: string,
+      needs: number,
+      question: orNull(string),
+    }),
+  ),
 })
 
 const BOX = shape({

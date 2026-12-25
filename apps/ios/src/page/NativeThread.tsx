@@ -5,9 +5,10 @@ import {
   assetsUrl,
   createPage,
   dropNoticeText,
-  nextThread,
+  nextInQueue,
   type PageHead,
   pageHead,
+  threadKey,
 } from "@threadwrangler/core"
 import * as Linking from "expo-linking"
 import { useFocusEffect } from "expo-router"
@@ -29,6 +30,7 @@ import { pageBottom } from "../logic/composer-layout.ts"
 import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { PageLoader } from "../ui/PageLoader.tsx"
+import { useServersHome } from "../ui/servers.tsx"
 import { ArchiveBody } from "./ArchiveBody.tsx"
 import { ChangesPill } from "./ChangesPill.tsx"
 import { Page } from "./context.ts"
@@ -45,7 +47,8 @@ type Props = {
   id: string
   title?: string
   onHome: () => void
-  onPage: (id: string) => void
+  // `server` is given for a thread on another one.
+  onPage: (id: string, server?: string) => void
   // Given where the app has a bar to hide while a file is read.
   onReading?: (reading: boolean) => void
   onHead?: (head: Head | null) => void
@@ -67,8 +70,9 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   useEffect(() => page.start(), [page])
   const snapshot = useStore(page)
   const opening = useStore(page.opening)
-  const { all, picked } = useStore(hub.home)
-  useEffect(() => page.setNext(nextThread(all, picked, id)), [page, all, picked, id])
+  const queue = useServersHome()
+  const key = threadKey(hub.origin, id)
+  useEffect(() => page.setNext(nextInQueue(queue, key)), [page, queue, key])
   const shown = useStore(reply).page
   const box = useCommentBox(reply)
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0))

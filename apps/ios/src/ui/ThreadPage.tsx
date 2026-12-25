@@ -7,7 +7,7 @@ type Props = {
   id: string
   title?: string
   onHome: () => void
-  onPage: (id: string) => void
+  onPage: (id: string, server?: string) => void
   onReading?: (reading: boolean) => void
   // Only the native page reports one; the web page shows its own.
   onHead?: (head: Head | null) => void

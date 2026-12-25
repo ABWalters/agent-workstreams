@@ -29,7 +29,7 @@ export function ComposerDock(props: {
   snack: ReactNode
   onHeight: (height: number) => void
   onHome: () => void
-  onPage: (id: string) => void
+  onPage: (id: string, server?: string) => void
 }) {
   const { reply, shown, snack } = props
   const { origin } = useHub()
