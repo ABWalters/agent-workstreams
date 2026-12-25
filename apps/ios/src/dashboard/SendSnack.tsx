@@ -2,12 +2,13 @@
 // puts it away; the send goes on.
 import type { Pill } from "@threadwrangler/core"
 import { router } from "expo-router"
-import { useContext, useEffect, useMemo, useState } from "react"
+import { useContext, useEffect, useMemo } from "react"
 import { AccessibilityInfo, PanResponder, Pressable, StyleSheet, View } from "react-native"
 import { HubContext, useEach } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { useServers } from "../ui/servers.tsx"
 import { color, font } from "../ui/theme.ts"
+import { useTrayTurns } from "../ui/useTrayTurns.ts"
 import { Ring } from "./Ring.tsx"
 import { useWide } from "./useWide.ts"
 
@@ -21,12 +22,7 @@ export function useSendPill(here: string | null): Sent | null {
   const { entries } = useServers()
   const current = useContext(HubContext)?.origin
   const trays = useEach(useMemo(() => entries.map((e) => e.hub.tray), [entries]))
-  const [, tick] = useState(0)
-  useEffect(() => {
-    if (trays.every((t) => t.length === 0)) return
-    const timer = setInterval(() => tick((n) => n + 1), 200)
-    return () => clearInterval(timer)
-  }, [trays])
+  useTrayTurns(trays)
   const found = entries.flatMap(({ hub }) => {
     const own = hub.origin === current ? here : null
     const pill = hub.tray.pill(own)

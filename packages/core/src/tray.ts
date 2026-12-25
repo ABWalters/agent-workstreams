@@ -83,6 +83,15 @@ export function pillOf(entry: TrayEntry, now: number, here: string | null): Pill
   return pill(`Not sent: ${entry.title}`, entry.thread ? "Open" : null, true)
 }
 
+// When a snackbar next says something else by time alone; null when none will. A sent one stays in
+// the tray, so a client waits for this and does not ask over and over.
+export function pillTurn(entries: TrayEntry[], now: number): number | null {
+  const turns = entries
+    .flatMap((e) => (e.state === "unsent" ? [e.until, e.until + BAD_MS] : [e.until]))
+    .filter((at) => at > now)
+  return turns.length > 0 ? Math.min(...turns) : null
+}
+
 // An unsent one is kept: it names a thread that still has something to post.
 const spent = (e: TrayEntry, now: number) => e.state !== "unsent" && now >= e.until
 
