@@ -78,6 +78,8 @@ export type PageComposer = Pick<
     // What a shell refused names only each item's kind and block.
     getSnapshot(): Omit<SenderState, "rejected"> & { rejected: Refused | null }
   }
+  // Pictures still uploading that the composer knows of and this controller does not.
+  uploading?(): boolean
 }
 
 type Refused = Pick<Extract<PageCommand, { type: "rejected" }>, "items" | "errors">
@@ -175,6 +177,7 @@ export function createPage(options: {
   }
   const store = createStore<PageSnapshot>(derive())
 
+  const uploading = () => pictures.uploading() || !!reply.uploading?.()
   const asked = () =>
     attention().filter((i) => i.kind === "question" || i.kind === "action" || i.kind === "message")
 
@@ -190,7 +193,7 @@ export function createPage(options: {
       clear: attention().length === 0,
       next,
       hidden: typing,
-      uploading: pictures.uploading(),
+      uploading: uploading(),
     })
     const text = JSON.stringify(payload)
     if (text === said) return
@@ -256,7 +259,7 @@ export function createPage(options: {
       rejected = command.errors.length > 0 ? command : null
       render()
     } else {
-      const refused = pictures.uploading() ? "A picture is still uploading." : null
+      const refused = uploading() ? "A picture is still uploading." : null
       const result = answerDrafts(command, drafts, refused)
       if (result) reply.receive({ v: 1, id: "page", type: "page.result", payload: result })
     }
@@ -379,6 +382,11 @@ export function createPage(options: {
     // Home's next thread that needs you, which the composer offers.
     setNext(value: NextThread | null) {
       next = value
+      tell()
+    },
+    // Says it all again, to a composer that was not listening yet.
+    announce() {
+      said = ""
       tell()
     },
     // A field of the page has the keyboard: the composer steps aside.
