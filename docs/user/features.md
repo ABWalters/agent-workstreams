@@ -22,7 +22,7 @@ The agent writes blocks. You never need their syntax.
 | Note and status  | A short note or a state label                                                              | Comment                                                   |
 | Requirements     | How something behaves: rules, scenarios, Given/When/Then                                   | Open a scenario, comment on any line                      |
 | Code and diff    | Highlighted code; diffs by file                                                            | Fold, copy, comment on a line                             |
-| Diagram          | Mermaid or SVG drawings; a wide Mermaid one is redrawn to fit a phone, or scrolls sideways | Comment                                                   |
+| Diagram          | Mermaid or SVG drawings; flow, sequence and state ones use soft grey shapes (a decision is a hexagon); unframed on a phone, wide Mermaid ones redrawn to fit or scrolled | Comment                                                   |
 | Picture          | A screenshot or image                                                                      | View it full size, comment                                |
 | Live preview     | A sandboxed piece of HTML with no network access                                           | Try it, comment                                           |
 | Finished         | A summary and how long the work took                                                       | Read it                                                   |
