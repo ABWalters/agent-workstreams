@@ -19,7 +19,7 @@
     "dev": "bun src/server/main.ts",
     "start": "bun src/server/main.ts",
     "threadwrangler": "bun src/cli/main.ts",
-    "build": "vite build && pnpm --filter @threadwrangler/cloudflare build",
+    "build": "vite build && pnpm --filter @threadwrangler/cloudflare build && pnpm --filter @threadwrangler/deploy check:bundle",
     "typecheck": "tsc --noEmit && tsc -p packages/contract && tsc -p packages/core && tsc -p packages/guidance && tsc -p packages/pages && tsc -p packages/rules && pnpm --filter @threadwrangler/cloudflare typecheck && pnpm --filter @threadwrangler/deploy typecheck",
     "test": "bun test && pnpm --filter @threadwrangler/cloudflare test",
     "lint": "biome check . && bun scripts/lint-design.ts && bun scripts/lint-core.ts && bun scripts/lint-boundaries.ts",

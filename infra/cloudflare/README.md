@@ -4,6 +4,9 @@
 settings from [`wrangler.jsonc`](../../apps/cloudflare/wrangler.jsonc). Your own values and the
 state never go in the repo.
 
+`pnpm --filter @threadwrangler/deploy check:bundle` builds the Worker with Alchemy's bundler and
+starts it in local workerd, without an account. CI runs it as part of `pnpm build`.
+
 ## Before the first deploy
 
 - A Cloudflare account, and a domain onboarded to
