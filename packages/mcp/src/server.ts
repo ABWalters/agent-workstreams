@@ -72,15 +72,15 @@ const Peek = z.boolean().optional().describe("Read without renewing the lease.")
 
 const PANEL_HINT = "Asked to show them beside the chat: open panel_url in the side panel."
 
-export const INSTRUCTIONS = `Threadwrangler: pages where the user follows your work and answers your questions. Never leave a question, decision or request only in chat: put it on a thread.
+export const INSTRUCTIONS = `Threadwrangler: pages the user follows and answers. Never leave a question, decision or request only in chat: put it on a thread.
 
-One thread per goal, titled for it. New goal: new thread linking the old. Goal reached: finish it.
+Start a new thread when a request needs its own title, done, area, plan or decision, or starts with "also". Unsure? Split. Stay on a thread for its own goal.
 
 Answers arrive as an "answers" event: subscribe when you open a thread (help topic "listening"), read with get_responses. Images: get_asset. Nudges: help "nudges".
 
-Write GFM for a new reader, linking references: help "markdown". Be brief: help "limits".
+Write GFM, linking references: help "markdown". Be brief: help "limits".
 
-Skills: "threads" (skill://threads/SKILL.md) and "thread-cleanup" (skill://thread-cleanup/SKILL.md); without MCP skills, use the prompts of the same names. Syntax and MDX rules: help.
+Skills: "threads" (skill://threads/SKILL.md) and "thread-cleanup" (skill://thread-cleanup/SKILL.md); else use the prompts of the same names. Syntax and MDX rules: help.
 
 ${ROUTING}`
 
