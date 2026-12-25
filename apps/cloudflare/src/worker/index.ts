@@ -10,12 +10,13 @@ import { type SendGuard, serveAuth } from "../auth/surface.ts"
 import { passedTurnstile, TURNSTILE_ACTION, TURNSTILE_HEADER } from "../auth/turnstile.ts"
 import { createApi } from "../http/app.ts"
 import { capBody, endStreamAt, secured } from "../http/limits.ts"
-import { consentPage, loginPage } from "../ui/pages.ts"
+import { consentPage, importPage, loginPage } from "../ui/pages.ts"
 import { COPY_PATH, copyOldHub } from "./copy.ts"
 import type { Env } from "./env.ts"
 import { font } from "./fonts.ts"
 import { PRINCIPAL_HEADER } from "./hub-object.ts"
 import { hubOf, sendsHub } from "./hubs.ts"
+import { IMPORT_LIMIT, IMPORT_PREFIX } from "./import.ts"
 import { isFile, isPage, viewerPage } from "./viewer.ts"
 
 export { HubObject } from "./hub-object.ts"
@@ -50,9 +51,11 @@ const ROUTES_SERVED: [RegExp, string[], number][] = [
   [/^\/api\/auth\//, ["GET", "POST"], 16 * 1024],
   [/^\/\.well-known\//, ["GET"], 0],
   [/^\/mcp$/, ["GET", "POST", "DELETE"], 1024 * 1024],
+  [/^\/api\/import\/(thread|asset)$/, ["POST"], IMPORT_LIMIT],
   [/^\/api\//, ["GET", "POST", "DELETE"], 64 * 1024],
   [/^\/events$/, ["GET"], 0],
   [/^\/admin\/copy-old-hub$/, ["POST"], 0],
+  [/^\/import$/, ["GET"], 0],
   [/^\/oauth\/app-client\.json$/, ["GET"], 0],
   // The viewer's pages, and its files (public code; the hashed ones may be cached).
   [/^\/(login|consent|thread\/[a-z0-9-]{1,48})?$/, ["GET"], 0],
@@ -132,13 +135,18 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path.startsWith("/api/")) {
     const account = (incoming: Request) => sessionAccount(auth, env, incoming)
     const hub = (checked: Request, id: string) => toHub(checked, id)
-    return createApi({ hub, account, origin: env.PUBLIC_ORIGIN }).fetch(request)
+    const limit = path.startsWith(IMPORT_PREFIX) ? IMPORT_LIMIT : undefined
+    return createApi({ hub, account, origin: env.PUBLIC_ORIGIN, limit }).fetch(request)
   }
   if (path.startsWith("/fonts/")) return font(path)
   if (path === "/login") {
     const siteKey = env.TURNSTILE_SITE_KEY
     const human = { siteKey, action: TURNSTILE_ACTION, header: TURNSTILE_HEADER }
     return loginPage(human, url.searchParams, appClientId(env.PUBLIC_ORIGIN))
+  }
+  if (path === "/import") {
+    if (await sessionAccount(auth, env, request)) return importPage()
+    return Response.redirect(`${env.PUBLIC_ORIGIN}/login`, 302)
   }
   if (path === "/consent") {
     return consentPage(url.searchParams, appClientId(env.PUBLIC_ORIGIN))

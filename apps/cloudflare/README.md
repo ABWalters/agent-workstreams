@@ -30,6 +30,20 @@ Production sends the codes with Cloudflare Email Sending (`src/auth/cloudflare-s
 `EMAIL_FROM` address. Not done: webhook delivery.
 A polling or streaming agent, or an open viewer, keeps the Durable Object in memory, which is billed time.
 
+## Bring threads over from a local hub
+
+1. On the machine with the local hub, count what would move: `pnpm threadwrangler export`. It only
+   reads the data, and lists what cannot carry over.
+2. Write the file: `pnpm threadwrangler export --out threads.json`.
+3. Sign in to the hosted hub, open `/import` and choose the file. The hub first says what it would
+   do; press **Import** to do it. Then delete the file, which holds your threads.
+
+Only threads that are neither finished nor archived move, with their blocks, questions, replies,
+comments, pictures, status and snooze. A thread the hub already has is left alone, so a second run
+only adds what is missing. Not moved: which session owns a thread, attached files, start requests,
+settings and notification devices. A reply no agent had read waits for the next one that subscribes.
+Stop using the local hub for a thread once it has moved: the two are not kept in step.
+
 ## Security
 
 - One owner. One rule, `src/auth/may-use.ts`, allows only `OWNER_EMAIL`, at sign-in, authorize,

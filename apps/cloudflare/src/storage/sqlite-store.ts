@@ -9,6 +9,7 @@ import {
   type Page,
   type ReadRecord,
   storeHtml,
+  storeNamed,
   storeUpload,
 } from "@threadwrangler/rules"
 
@@ -35,7 +36,11 @@ const TABLES = ["block_sources", "archives", "events", "hub_batches", "reads", "
 const PART_BYTES = 1024 * 1024
 
 // `asset` answers with "<thread>/<name>", which readAsset takes.
-export type SqliteStore = HubStore & { readAsset(ref: string): Uint8Array | undefined }
+export type SqliteStore = HubStore & {
+  readAsset(ref: string): Uint8Array | undefined
+  // An asset from another hub, under the name it had there. True when it was not here yet.
+  restoreAsset(id: string, name: string, base64: string): boolean
+}
 
 export function sqliteStore(
   sql: SqlStorage,
@@ -164,6 +169,11 @@ export function sqliteStore(
       ]
       if (parts.length === 0) return undefined
       return new Uint8Array(Buffer.concat(parts.map((p) => new Uint8Array(p.bytes))))
+    },
+    restoreAsset(id, name, base64) {
+      if (hasAsset(id, name)) return false
+      storeNamed(saveAsset(id), name, base64)
+      return true
     },
     uploadAsset: (id, name, base64) => storeUpload(saveAsset(id), name, base64),
     htmlAsset: (id, body) => storeHtml(saveAsset(id), body),

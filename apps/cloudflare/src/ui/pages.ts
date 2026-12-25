@@ -1,6 +1,7 @@
 // The hosted mode's two sign-in pages: enter an emailed code, and approve whoever asks. Everything
 // after that is the shared viewer (worker/viewer.ts).
 import { type Asking, asking } from "./clients.ts"
+import { IMPORT_SCRIPT } from "./import-script.ts"
 import { LOGIN_SCRIPT } from "./login-script.ts"
 import { STYLE } from "./style.ts"
 
@@ -59,6 +60,18 @@ export function loginPage(human: HumanCheck, query: URLSearchParams, appClient: 
 <button type="button" class="b" id="again" hidden>Email me a new code</button></div>`,
     LOGIN_SCRIPT,
     !!siteKey,
+  )
+}
+
+export function importPage(): Response {
+  return page(
+    "Import threads",
+    `${heading("Import threads.", "From a local hub's export file.")}
+<div class="form"><label class="f">Export file <input id="file" type="file" accept="application/json"></label>
+<p class="msg" id="note" role="status">The hub checks the file first. Nothing is written until you press Import.</p>
+<button class="b" id="go" hidden>Import</button></div>
+<ul id="list"></ul>`,
+    IMPORT_SCRIPT,
   )
 }
 

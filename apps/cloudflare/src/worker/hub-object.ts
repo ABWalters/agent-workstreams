@@ -58,7 +58,8 @@ export class HubObject extends DurableObject<Env> {
     try {
       if (path === "/mcp") return await this.mcp(request, principal)
       if (path === "/events") return changeStream(this.hub)
-      return await serveApi(this.hub, this.store, request)
+      const transaction = <T>(write: () => T) => this.ctx.storage.transactionSync(write)
+      return await serveApi(this.hub, this.store, transaction, request)
     } catch (error) {
       if (error instanceof BatchError) {
         return Response.json({ error: error.message, items: error.items }, { status: 400 })
