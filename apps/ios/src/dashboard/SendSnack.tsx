@@ -2,33 +2,37 @@
 // puts it away; the send goes on.
 import type { Pill } from "@threadwrangler/core"
 import { router } from "expo-router"
-import { useEffect, useMemo, useState } from "react"
+import { useContext, useEffect, useMemo, useState } from "react"
 import { AccessibilityInfo, PanResponder, Pressable, StyleSheet, View } from "react-native"
-import { type Hub, useHub, useStore } from "../ui/hub.tsx"
+import { HubContext, useEach } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
+import { useServers } from "../ui/servers.tsx"
 import { color, font } from "../ui/theme.ts"
 import { Ring } from "./Ring.tsx"
 import { useWide } from "./useWide.ts"
 
 const SWIPE = 40
 
-// `here` is the thread on screen; null on Home.
-export function useSendPill(here: string | null): Pill | null {
-  const hub = useHub()
-  const entries = useStore(hub.tray)
+export type Sent = { server: string; pill: Pill; here: string | null }
+
+// The newest send of any server. `here` is the thread on screen, null on Home; it belongs to the
+// server this is scoped to.
+export function useSendPill(here: string | null): Sent | null {
+  const { entries } = useServers()
+  const current = useContext(HubContext)?.origin
+  const trays = useEach(useMemo(() => entries.map((e) => e.hub.tray), [entries]))
   const [, tick] = useState(0)
   useEffect(() => {
-    if (entries.length === 0) return
+    if (trays.every((t) => t.length === 0)) return
     const timer = setInterval(() => tick((n) => n + 1), 200)
     return () => clearInterval(timer)
-  }, [entries])
-  return hub.tray.pill(here)
-}
-
-function open(hub: Hub, wide: boolean, id: string) {
-  if (!wide) return router.push({ pathname: "/thread/[id]", params: { id } })
-  hub.selection.set(id)
-  router.dismissTo("/")
+  }, [trays])
+  const found = entries.flatMap(({ hub }) => {
+    const own = hub.origin === current ? here : null
+    const pill = hub.tray.pill(own)
+    return pill ? [{ server: hub.origin, pill, here: own }] : []
+  })
+  return found.sort((a, b) => b.pill.entry.at - a.pill.entry.at)[0] ?? null
 }
 
 // Read out once for each send, and again when its words change.
@@ -37,8 +41,9 @@ function Said({ text }: { text: string }) {
   return null
 }
 
-export function SendSnack({ pill, here }: { pill: Pill; here: string | null }) {
-  const hub = useHub()
+export function SendSnack({ server, pill, here }: Sent) {
+  const servers = useServers()
+  const hub = servers.entry(server)?.hub
   const wide = useWide()
   const { entry, action, text } = pill
   // The whole time, not what is left: the words must hold still as the ring runs.
@@ -48,23 +53,29 @@ export function SendSnack({ pill, here }: { pill: Pill; here: string | null }) {
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10,
         onPanResponderRelease: (_, g) => {
-          if (Math.abs(g.dx) > SWIPE) hub.tray.hide(pill.id)
+          if (Math.abs(g.dx) > SWIPE) hub?.tray.hide(pill.id)
         },
       }),
     [hub, pill.id],
   )
+  const open = (id: string) => {
+    if (!wide) return router.push({ pathname: "/thread/[id]", params: { id, server } })
+    servers.selection.set({ server, id })
+    router.dismissTo("/")
+  }
   const press = async () => {
+    if (!hub) return
     const thread = entry.thread
-    if (action === "Open") return thread && open(hub, wide, thread)
+    if (action === "Open") return thread && open(thread)
     if (entry.kind === "start") {
       await hub.start.undo(entry.id)
-      return router.push("/start")
+      return router.push({ pathname: "/start", params: { server } })
     }
     if (!thread) return
     await hub.reply(thread).undo(entry.id)
     // Too late: it stays sent, and the snackbar says so.
     const late = hub.tray.getSnapshot().some((e) => e.id === entry.id && e.state === "late")
-    if (!late && here !== thread) open(hub, wide, thread)
+    if (!late && here !== thread) open(thread)
   }
   return (
     <View style={[styles.snack, !action && styles.plain]} {...swipe.panHandlers}>

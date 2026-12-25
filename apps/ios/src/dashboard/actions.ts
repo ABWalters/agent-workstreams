@@ -27,7 +27,7 @@ export function chooseSnooze(hub: Hub, id: string, after?: () => void) {
     },
     async (index) => {
       const until = index === labels.length ? UNTIL_REPLY : times[index]?.at.toISOString()
-      if (index === pick) router.push({ pathname: "/snooze", params: { id } })
+      if (index === pick) router.push({ pathname: "/snooze", params: { id, server: hub.origin } })
       if (until && (await shelve(hub, id, "snooze", until))) after?.()
     },
   )

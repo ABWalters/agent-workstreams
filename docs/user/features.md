@@ -111,10 +111,22 @@ outline of a long file and no animation for new blocks. Settings → turn **Nati
 the web page back.
 
 The app also connects to a hosted server. A build that names an official server opens on **Sign in**;
-**Use my own server** takes an address instead. You sign in on the server's own page with an emailed code.
-Settings shows the server, **Change** switches between servers, and **Sign out** ends the sign-in on this
-device. A hosted server has no Start a thread, dictation, picture attachments, notifications, settings
+**Use my own server** takes an address instead. You sign in on the server's own page with an emailed
+code. A hosted server has no Start a thread, dictation, picture attachments, notifications, settings
 or web page view yet.
+
+## Several servers in the iOS app
+
+Settings → **Add a server** keeps the ones you have. Each gets a name of your choice.
+
+- Home is one list, newest first. A card names its server while more than one shows. The filter
+  button shows one server, and on it chosen sessions. Previous and Next cross servers.
+- A new thread goes to the server of the session you choose.
+- An offline server keeps showing what it showed last, and Next steps over it. A signed-out server's
+  threads are hidden until you sign in; what you had typed stays on the device.
+- A thread link may name the server, `threadwrangler://thread/<server id>/<thread id>`. Without it
+  the app asks when two servers have that thread.
+- Removing a server forgets its drafts and unsent messages on this device.
 
 ## Notifications
 

@@ -1,57 +1,106 @@
-// Which main chats' threads Home shows.
+// Which server Home shows, and on it which main chats' threads.
 import { lastSegment, toggleSession } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
-import { useHub, useStore } from "../ui/hub.tsx"
 import { Button, Icon, T } from "../ui/kit.tsx"
-import { color } from "../ui/theme.ts"
+import { useServers, useServersHome } from "../ui/servers.tsx"
+import { color, font } from "../ui/theme.ts"
+
+const threads = (n: number) => `${n} ${n === 1 ? "thread" : "threads"}`
+const needs = (n: number) => `${n} ${n === 1 ? "needs" : "need"} you`
 
 export default function Filter() {
-  const hub = useHub()
-  const state = useStore(hub.home)
+  const { home, entries } = useServers()
+  const state = useServersHome()
+  const usable = state.servers.filter((s) => s.state !== "signedOut" && s.state !== "outdated")
+  // Sessions belong to one server: offered once one is chosen, or there is only one.
+  const one =
+    usable.find((s) => s.origin === state.server) ?? (entries.length === 1 ? usable[0] : undefined)
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
       style={styles.screen}
     >
-      {state.sessions.map((s) => {
-        const checked = state.picked.includes(s.id)
-        return (
-          <Pressable
-            key={s.id}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked }}
-            onPress={() => hub.home.chooseSessions(toggleSession(state.picked, s.id))}
-            style={styles.row}
-          >
-            <Icon
-              name={checked ? "checkmark.circle.fill" : "circle"}
-              tint={checked ? color.primary : color.borderStrong}
-              size={24}
+      {entries.length > 1 && (
+        <>
+          <T accessibilityRole="header" style={styles.heading}>
+            Servers
+          </T>
+          {usable.map((s) => (
+            <Check
+              key={s.origin}
+              radio
+              checked={state.server === s.origin}
+              title={s.name}
+              note={threads(s.threads)}
+              count={s.needsYou}
+              onPress={() => home.chooseServer(state.server === s.origin ? null : s.origin)}
             />
-            <View style={styles.grow}>
-              <T numberOfLines={2}>{s.title}</T>
-              <T style={styles.meta}>
-                {lastSegment(s.directory)} · {s.threadCount}{" "}
-                {s.threadCount === 1 ? "thread" : "threads"}
-              </T>
-            </View>
-            {s.needsYouCount > 0 && <T style={styles.meta}>{s.needsYouCount} need you</T>}
-          </Pressable>
-        )
-      })}
-      <Button label={`Show ${state.count} threads`} onPress={() => router.back()} />
-      {state.picked.length > 0 && (
-        <Button quiet label="Show all sessions" onPress={() => hub.home.chooseSessions([])} />
+          ))}
+        </>
+      )}
+      {one && one.sessions.length > 0 && (
+        <>
+          {entries.length > 1 && (
+            <T accessibilityRole="header" style={styles.heading}>
+              Sessions <T style={[styles.heading, styles.muted]}>on {one.name}</T>
+            </T>
+          )}
+          {one.sessions.map((s) => (
+            <Check
+              key={s.id}
+              checked={state.picked.includes(s.id)}
+              title={s.title}
+              note={[lastSegment(s.directory), threads(s.threadCount)].filter(Boolean).join(" · ")}
+              count={s.needsYouCount}
+              onPress={() => home.chooseSessions(toggleSession(state.picked, s.id))}
+            />
+          ))}
+        </>
+      )}
+      <Button label={`Show ${threads(state.count)}`} onPress={() => router.back()} />
+      {(state.picked.length > 0 || state.server !== null) && (
+        <Button quiet label="Show everything" onPress={home.showAll} />
       )}
     </ScrollView>
+  )
+}
+
+function Check(props: {
+  checked: boolean
+  radio?: boolean
+  title: string
+  note: string
+  count: number
+  onPress: () => void
+}) {
+  return (
+    <Pressable
+      accessibilityRole={props.radio ? "radio" : "checkbox"}
+      accessibilityState={{ checked: props.checked }}
+      onPress={props.onPress}
+      style={styles.row}
+    >
+      <Icon
+        name={props.checked ? "checkmark.circle.fill" : "circle"}
+        tint={props.checked ? color.primary : color.borderStrong}
+        size={24}
+      />
+      <View style={styles.grow}>
+        <T numberOfLines={2}>{props.title}</T>
+        <T style={styles.meta}>{props.note}</T>
+      </View>
+      {props.count > 0 && <T style={styles.meta}>{needs(props.count)}</T>}
+    </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: color.background },
   content: { padding: 16, gap: 8 },
+  heading: { fontFamily: font.serifMedium, fontSize: 20, marginTop: 8 },
+  muted: { color: color.mutedForeground },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
   grow: { flex: 1 },
   meta: { fontSize: 13, color: color.mutedForeground },

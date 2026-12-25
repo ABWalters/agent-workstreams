@@ -20,18 +20,34 @@ export function toUrl(value: string): URL | null {
   }
 }
 
-// threadwrangler://thread/<id> and nothing else.
-export function threadFromLink(link: string): string | null {
-  const id = /^threadwrangler:\/\/thread\/([^/?#]+)\/?$/.exec(link)?.[1]
-  return id && isThreadId(id) ? id : null
+export type ThreadLink = { id: string; server?: string }
+
+const SERVER_ID = /^[A-Za-z0-9_-]{4,64}$/
+
+// threadwrangler://thread/<id> or thread/<server id>/<id>, and nothing else.
+export function threadFromLink(link: string): ThreadLink | null {
+  const found = /^threadwrangler:\/\/thread\/(?:([^/?#]+)\/)?([^/?#]+)\/?$/.exec(link)
+  const [, server, id] = found ?? []
+  if (!id || !isThreadId(id)) return null
+  if (server === undefined) return { id }
+  return SERVER_ID.test(server) ? { id, server } : null
 }
 
-// The reference a tapped push carries; the hub turns it into a thread page. A summary or a test
-// names none and opens Home.
-export function pushPath(data: unknown): string | null {
-  const ref = (data as { ref?: unknown } | null | undefined)?.ref
-  if (ref === "home") return "/"
-  return typeof ref === "string" && /^[a-f0-9]{24}$/.test(ref) ? `/p/${ref}` : null
+export type Pushed = { ref: string; server?: string }
+
+// What a tapped push names: a reference its server turns into a thread, and which server sent it.
+// A summary or a test names no thread and opens Home.
+export function pushed(data: unknown): Pushed | "home" | null {
+  const { ref, server } = (data ?? {}) as { ref?: unknown; server?: unknown }
+  if (ref === "home") return "home"
+  if (typeof ref !== "string" || !/^[a-f0-9]{24}$/.test(ref)) return null
+  return typeof server === "string" && SERVER_ID.test(server) ? { ref, server } : { ref }
+}
+
+// The thread a server's /p/<ref> address led to.
+export function threadOfUrl(url: string): string | null {
+  const found = toUrl(url)?.pathname.match(/^\/thread\/([^/]+)$/)?.[1]
+  return found && isThreadId(found) ? found : null
 }
 
 export type Decision = "allow" | "external" | "deny"

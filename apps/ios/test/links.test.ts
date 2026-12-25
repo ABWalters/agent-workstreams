@@ -4,8 +4,9 @@ import {
   canOpenOutside,
   decide,
   parseHubAddress,
-  pushPath,
+  pushed,
   threadFromLink,
+  threadOfUrl,
 } from "../src/logic/links.ts"
 import { follow } from "../src/page/links.ts"
 
@@ -79,12 +80,17 @@ describe("a link on a native page", () => {
 })
 
 describe("links", () => {
-  test("only threadwrangler://thread/<id>", () => {
-    expect(threadFromLink("threadwrangler://thread/my-work")).toBe("my-work")
+  test("a thread link may name its server", () => {
+    expect(threadFromLink("threadwrangler://thread/my-work")).toEqual({ id: "my-work" })
+    expect(threadFromLink("threadwrangler://thread/abc123/my-work")).toEqual({
+      id: "my-work",
+      server: "abc123",
+    })
     for (const bad of [
       "threadwrangler://thread/",
       "threadwrangler://thread/../x",
       "threadwrangler://thread/a/b",
+      "threadwrangler://thread/abc123/a/b",
       "threadwrangler://thread/a?x=1",
       "threadwrangler://settings",
       "https://thread/a",
@@ -92,9 +98,14 @@ describe("links", () => {
       expect(threadFromLink(bad)).toBeNull()
     }
   })
-  test("a push carries only a reference", () => {
-    expect(pushPath({ ref: "0123456789abcdef01234567" })).toBe("/p/0123456789abcdef01234567")
-    expect(pushPath({ ref: "../api" })).toBeNull()
-    expect(pushPath(null)).toBeNull()
+  test("a push carries a reference and the server that sent it", () => {
+    const ref = "0123456789abcdef01234567"
+    expect(pushed({ ref, server: "abc123" })).toEqual({ ref, server: "abc123" })
+    expect(pushed({ ref })).toEqual({ ref })
+    expect(pushed({ ref: "home", server: "abc123" })).toBe("home")
+    expect(pushed({ ref: "../api" })).toBeNull()
+    expect(pushed(null)).toBeNull()
+    expect(threadOfUrl("https://a.example.com/thread/my-work")).toBe("my-work")
+    expect(threadOfUrl("https://a.example.com/")).toBeNull()
   })
 })

@@ -35,6 +35,7 @@ import Svg, { Path } from "react-native-svg"
 import { scheduleOnRN } from "react-native-worklets"
 import { T } from "./kit.tsx"
 import { Orb, TINT_HEX } from "./Orb.tsx"
+import { useOrbId } from "./servers.tsx"
 import { color, font } from "./theme.ts"
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
@@ -58,6 +59,7 @@ type Props = {
 type Drawn = { x: number; y: number; head: number; drawn: number; lap: number; live: boolean }
 
 export function PageLoader({ id, title, opening, onRetry, onChange, onGone }: Props) {
+  const orbId = useOrbId(id)
   const reduced = useReducedMotion()
   const [width, setWidth] = useState(0)
   const line = useMemo<LoaderLine | null>(() => {
@@ -159,12 +161,12 @@ export function PageLoader({ id, title, opening, onRetry, onChange, onGone }: Pr
                       drawn={drawn}
                       tail={tail.length}
                       opacity={tail.opacity}
-                      ink={TINT_HEX[mixFor(id).core]}
+                      ink={TINT_HEX[mixFor(orbId).core]}
                     />
                   ))}
                 </Svg>
                 <Animated.View style={[styles.orb, orb]}>
-                  <Orb id={id} size={LINE_ORB} dead={failed} />
+                  <Orb id={orbId} size={LINE_ORB} dead={failed} />
                 </Animated.View>
               </View>
             </Animated.View>

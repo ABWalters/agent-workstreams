@@ -1,4 +1,5 @@
-// The To picker: search, the recent sessions, then every session by project (the core arranges them).
+// The To picker: search, the recent sessions, then every session by project (the core arranges
+// them). With several servers the recent ones are of all of them and the rest go by server.
 import type { KnownSession } from "@threadwrangler/contract"
 import { agoText, arrange, selectable } from "@threadwrangler/core"
 import { useState } from "react"
@@ -6,15 +7,50 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native"
 import { T } from "./kit.tsx"
 import { color, font } from "./theme.ts"
 
-type Props = { sessions: KnownSession[]; onPick: (session: KnownSession) => void }
+type Server = { origin: string; name: string; sessions: KnownSession[] }
 
-export function SessionList({ sessions, onPick }: Props) {
+type Props = {
+  servers: Server[]
+  // Servers nothing can be started on from the app, by name.
+  without: string[]
+  onPick: (server: string, session: KnownSession) => void
+}
+
+type Item = { server: string; session: KnownSession; where: string }
+
+function groupsOf(servers: Server[], query: string): { name: string; items: Item[] }[] {
+  const [only] = servers
+  if (servers.length === 1 && only) {
+    const view = arrange(only.sessions, query)
+    const items = (sessions: KnownSession[]) =>
+      sessions.map((session) => ({ server: only.origin, session, where: "" }))
+    return [
+      { name: "Recent", items: items(view.recent) },
+      ...view.groups.map((g) => ({ name: g.name || "No folder", items: items(g.sessions) })),
+    ]
+  }
+  const each = servers.map((s) => {
+    const view = arrange(s.sessions, query)
+    const item = (session: KnownSession, where: string) => ({ server: s.origin, session, where })
+    return {
+      recent: view.recent.map((x) => item(x, s.name)),
+      group: {
+        name: s.name,
+        items: view.groups.flatMap((g) => g.sessions.map((x) => item(x, g.name))),
+      },
+    }
+  })
+  const recent = each
+    .flatMap((e) => e.recent)
+    .sort((a, b) => (b.session.lastSeen ?? "").localeCompare(a.session.lastSeen ?? ""))
+    .slice(0, 3)
+  return [{ name: "Recent", items: recent }, ...each.map((e) => e.group)]
+}
+
+export function SessionList({ servers, without, onPick }: Props) {
   const [query, setQuery] = useState("")
-  const view = arrange(sessions, query)
-  const groups = [
-    ...(view.recent.length > 0 ? [{ name: "Recent", sessions: view.recent }] : []),
-    ...view.groups,
-  ]
+  const groups = groupsOf(servers, query).filter((g) => g.items.length > 0)
+  const none = servers.every((s) => s.sessions.length === 0)
   return (
     <View style={styles.list}>
       <TextInput
@@ -27,30 +63,38 @@ export function SessionList({ sessions, onPick }: Props) {
       />
       {groups.map((group) => (
         <View key={group.name}>
-          <T style={styles.group}>{group.name || "No folder"}</T>
-          {group.sessions.map((s) => (
+          <T style={styles.group}>{group.name}</T>
+          {group.items.map(({ server, session: s, where }) => (
             <Pressable
-              key={s.id}
+              key={`${server} ${s.id}`}
               accessibilityRole="button"
               disabled={!selectable(s)}
-              onPress={() => onPick(s)}
+              onPress={() => onPick(server, s)}
               style={[styles.row, !selectable(s) && styles.gone]}
             >
               <T numberOfLines={1}>{s.title}</T>
               <T style={styles.meta}>
-                {s.status === "gone" ? "ended" : agoText(s.lastSeen, Date.now())}
+                {[where, s.status === "gone" ? "ended" : agoText(s.lastSeen, Date.now())]
+                  .filter(Boolean)
+                  .join(" · ")}
               </T>
             </Pressable>
           ))}
         </View>
       ))}
-      {view.groups.length === 0 && (
+      {groups.length === 0 && (
         <T style={styles.meta}>
-          {sessions.length === 0
+          {none
             ? "The server has not met a session yet. Ask an agent to open a thread first."
             : "No session matches."}
         </T>
       )}
+      {without.map((name) => (
+        <View key={name}>
+          <T style={styles.group}>{name}</T>
+          <T style={styles.meta}>You cannot start threads here from the app yet.</T>
+        </View>
+      ))}
     </View>
   )
 }

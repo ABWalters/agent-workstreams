@@ -138,8 +138,8 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
     }
   }
   const here = idOf(address) ?? null
-  const pill = useSendPill(here)
-  const snack = pill && <SendSnack pill={pill} here={here} />
+  const sent = useSendPill(here)
+  const snack = sent && <SendSnack {...sent} />
   const id = idOf(address)
   const reading = isReading(address)
   useEffect(() => onReading?.(reading), [reading, onReading])

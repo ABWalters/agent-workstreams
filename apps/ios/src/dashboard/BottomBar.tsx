@@ -2,8 +2,8 @@
 import { HOME_TABS } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { Pressable, StyleSheet, View } from "react-native"
-import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, Icon, T } from "../ui/kit.tsx"
+import { useServers, useServersHome } from "../ui/servers.tsx"
 import { color, font, shadow } from "../ui/theme.ts"
 
 const AWAY = [
@@ -12,8 +12,9 @@ const AWAY = [
 ] as const
 
 export function BottomBar() {
-  const hub = useHub()
-  const state = useStore(hub.home)
+  const servers = useServers()
+  const state = useServersHome()
+  const canStart = servers.entries.some((e) => e.signedIn && !e.hub.hosted)
   const tabs = state.awayView ? AWAY : HOME_TABS
   const active = state.awayView ?? state.tab
   return (
@@ -24,7 +25,7 @@ export function BottomBar() {
             key={tab.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: active === tab.id }}
-            onPress={() => hub.home.navigate(`#${tab.id}`)}
+            onPress={() => servers.home.navigate(`#${tab.id}`)}
             style={[styles.tab, active === tab.id && styles.on]}
           >
             <T style={[styles.label, active === tab.id && styles.onLabel]} numberOfLines={1}>
@@ -41,7 +42,7 @@ export function BottomBar() {
           </Pressable>
         ))}
       </Glass>
-      {!hub.hosted && (
+      {canStart && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Start a thread"

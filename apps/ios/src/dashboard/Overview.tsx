@@ -1,5 +1,5 @@
 // The page side of a wide screen with nothing open: the headline, the latest notes, what is back soon.
-import { clock, type HomeSnapshot, sayTime } from "@threadwrangler/core"
+import { clock, entryKey, type ServersSnapshot, sayTime } from "@threadwrangler/core"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { Dot, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
@@ -12,7 +12,13 @@ const TONE = {
   you: color.primary,
 }
 
-export function Overview({ state, onOpen }: { state: HomeSnapshot; onOpen: (id: string) => void }) {
+export function Overview({
+  state,
+  onOpen,
+}: {
+  state: ServersSnapshot
+  onOpen: (server: string, id: string) => void
+}) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Headline state={{ ...state, awayView: null }} />
@@ -21,9 +27,9 @@ export function Overview({ state, onOpen }: { state: HomeSnapshot; onOpen: (id: 
       </T>
       {state.feed.slice(0, 7).map((item) => (
         <Pressable
-          key={`${item.id} ${item.at}`}
+          key={`${item.server} ${item.id} ${item.at}`}
           accessibilityRole="button"
-          onPress={() => item.id && onOpen(item.id)}
+          onPress={() => item.server && item.id && onOpen(item.server, item.id)}
           style={styles.row}
         >
           <T style={styles.time}>{clock(item.at)}</T>
@@ -41,9 +47,9 @@ export function Overview({ state, onOpen }: { state: HomeSnapshot; onOpen: (id: 
       )}
       {state.snoozed.map((e) => (
         <Pressable
-          key={e.thread.id}
+          key={entryKey(e)}
           accessibilityRole="button"
-          onPress={() => onOpen(e.thread.id)}
+          onPress={() => onOpen(e.server, e.thread.id)}
           style={styles.row}
         >
           <T style={styles.meta}>

@@ -1,55 +1,91 @@
-// The cards of the open tab, or of Snoozed and Archived, with their states around them.
-import { sessionNames, withStarting } from "@threadwrangler/core"
+// The cards of the open tab, or of Snoozed and Archived, with their states around them. Every
+// card is scoped to its own server.
+import {
+  entryKey,
+  type ServerEntry,
+  sessionNames,
+  threadKey,
+  withStarting,
+} from "@threadwrangler/core"
 import { router } from "expo-router"
+import { useMemo } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import { useHub, useStore } from "../ui/hub.tsx"
+import { useEach } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
+import { HubScope, useServers, useServersHome } from "../ui/servers.tsx"
 import { color, font } from "../ui/theme.ts"
 import { AwayCard } from "./AwayCard.tsx"
 import { Card } from "./Card.tsx"
 import { RequestCard } from "./Requests.tsx"
 import { Swipe } from "./Swipe.tsx"
-import { Empty, Link, Loading, Offline } from "./states.tsx"
+import { Banners, Empty, Link, Loading } from "./states.tsx"
 
-type Props = { open?: string | null; onOpen: (id: string) => void }
+type Props = {
+  // The key of the thread open beside the list.
+  open?: string | null
+  onOpen: (server: string, id: string) => void
+}
 
 export function List({ open, onOpen }: Props) {
-  const hub = useHub()
-  const state = useStore(hub.home)
-  const requests = withStarting(state.requests, useStore(hub.start), state.now)
+  const servers = useServers()
+  const state = useServersHome()
+  const starts = useEach(useMemo(() => servers.entries.map((e) => e.hub.start), [servers.entries]))
+  // What the server has, with what is on its way to it from here.
+  const requests = servers.entries.flatMap((e, i) => {
+    const start = starts[i]
+    if (!start || !e.signedIn || (state.server && state.server !== e.server.origin)) return []
+    const sent = state.requests.filter((r) => r.server === e.server.origin)
+    return withStarting(sent, start, state.now).map((request) => ({
+      server: e.server.origin,
+      request,
+    }))
+  })
   const away = state.awayView
   const entries = away ? state[away] : state.shown
   const fresh = away ? [] : state.fresh
+  const from = (server: string) => {
+    const found = state.named && state.servers.find((s) => s.origin === server)
+    return found ? { name: found.name, offline: found.state === "offline" } : undefined
+  }
+  const card = (entry: ServerEntry) => ({
+    entry,
+    selected: open === entryKey(entry),
+    onOpen: (id: string) => onOpen(entry.server, id),
+    from: from(entry.server),
+  })
+  const swiped = (entry: ServerEntry) => (
+    <HubScope key={entryKey(entry)} server={entry.server}>
+      <Swipe entry={entry}>
+        {away ? <AwayCard {...card(entry)} /> : <Card {...card(entry)} />}
+      </Swipe>
+    </HubScope>
+  )
+  const server = state.servers.find((s) => s.origin === state.server)
+  const chosen = [server?.name, sessionNames(state.picked, state.sessions)].filter(Boolean)
   return (
     <View style={styles.list}>
-      <Offline state={state} />
-      {state.picked.length > 0 && (
+      <Banners />
+      {chosen.length > 0 && (
         <View style={styles.filter}>
           <Pressable style={styles.grow} onPress={() => router.push("/filter")}>
-            <T numberOfLines={1}>{sessionNames(state.picked, state.sessions)}</T>
+            <T numberOfLines={1}>{chosen.join(" · ")}</T>
           </Pressable>
-          <Link label="Clear" onPress={() => hub.home.chooseSessions([])} />
+          <Link label="Clear" onPress={servers.home.showAll} />
         </View>
       )}
       {state.loading && <Loading />}
       {fresh.map((entry) => (
-        <Card
-          key={entry.thread.id}
-          entry={entry}
-          selected={open === entry.thread.id}
-          onOpen={onOpen}
-        />
+        <HubScope key={entryKey(entry)} server={entry.server}>
+          <Card {...card(entry)} />
+        </HubScope>
       ))}
-      {!away && requests.map((request) => <RequestCard key={request.id} request={request} />)}
-      {entries.map((entry) => (
-        <Swipe key={entry.thread.id} entry={entry}>
-          {away ? (
-            <AwayCard entry={entry} selected={open === entry.thread.id} onOpen={onOpen} />
-          ) : (
-            <Card entry={entry} selected={open === entry.thread.id} onOpen={onOpen} />
-          )}
-        </Swipe>
-      ))}
+      {!away &&
+        requests.map(({ server, request }) => (
+          <HubScope key={threadKey(server, request.id)} server={server}>
+            <RequestCard request={request} />
+          </HubScope>
+        ))}
+      {entries.map(swiped)}
       {state.readAt !== null && entries.length === 0 && fresh.length === 0 && (
         <Empty state={state} />
       )}
@@ -58,11 +94,7 @@ export function List({ open, onOpen }: Props) {
           <T accessibilityRole="header" style={styles.muted}>
             Finished
           </T>
-          {state.finished.map((entry) => (
-            <Swipe key={entry.thread.id} entry={entry}>
-              <Card entry={entry} selected={open === entry.thread.id} onOpen={onOpen} />
-            </Swipe>
-          ))}
+          {state.finished.map(swiped)}
         </View>
       )}
       {!away && state.tab === "needs" && !!state.elsewhere && (
@@ -75,7 +107,7 @@ export function List({ open, onOpen }: Props) {
               key={view}
               accessibilityRole="button"
               style={styles.footLink}
-              onPress={() => hub.home.navigate(`#${view}`)}
+              onPress={() => servers.home.navigate(`#${view}`)}
             >
               <Icon
                 name={view === "snoozed" ? "clock" : "archivebox"}

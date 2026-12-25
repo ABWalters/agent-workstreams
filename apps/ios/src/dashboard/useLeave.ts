@@ -2,7 +2,7 @@
 import { useEffect } from "react"
 import { Dimensions } from "react-native"
 import { isWideLayout } from "../logic/layout.ts"
-import { useHub } from "../ui/hub.tsx"
+import { useServers } from "../ui/servers.tsx"
 
 // The layout right now, read live: a rotation unmounts the screen that showed the page, so no
 // render of it sees the new layout.
@@ -11,10 +11,12 @@ const wideNow = () => {
   return isWideLayout(width, height)
 }
 
-export function useLeave(id: string | null): void {
-  const hub = useHub()
+export function useLeave(server: string | null, id: string | null): void {
+  const { entry } = useServers()
+  // The same for as long as the server is saved.
+  const hub = server ? entry(server)?.hub : undefined
   useEffect(() => {
-    if (!id) return
+    if (!id || !hub) return
     const shownWide = wideNow()
     return () => {
       // A rotation only draws the same page in the other layout, so it is still open.

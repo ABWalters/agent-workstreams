@@ -4,7 +4,8 @@ import { router, Stack, useFocusEffect } from "expo-router"
 import { useCallback, useEffect } from "react"
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useHub, useStore } from "../ui/hub.tsx"
+import { useStore } from "../ui/hub.tsx"
+import { useServers, useServersHome } from "../ui/servers.tsx"
 import { color } from "../ui/theme.ts"
 import { BottomBar } from "./BottomBar.tsx"
 import { Headline } from "./Headline.tsx"
@@ -12,37 +13,42 @@ import { List } from "./List.tsx"
 import { homeMenu } from "./menu.ts"
 import { Snack } from "./Snack.tsx"
 
-const open = (id: string) => router.push({ pathname: "/thread/[id]", params: { id } })
+const open = (server: string, id: string) =>
+  router.push({ pathname: "/thread/[id]", params: { id, server } })
 
 export function Compact() {
-  const hub = useHub()
-  const state = useStore(hub.home)
+  const servers = useServers()
+  const state = useServersHome()
   const insets = useSafeAreaInsets()
   const unread = activityRows(state.all).filter((row) => row.unread).length
+  const filters = servers.entries.length > 1 || servers.entries.some((e) => !e.hub.hosted)
+  const filtered = state.picked.length > 0 || state.server !== null
   // Coming back from a page: what it changed is read again.
-  useFocusEffect(useCallback(() => hub.home.refresh(), [hub]))
+  const { refresh } = servers.home
+  useFocusEffect(useCallback(() => refresh(), [refresh]))
   // A page that was beside the list when the window became narrow stays on screen.
-  const selected = useStore(hub.selection)
+  const selected = useStore(servers.selection)
   useEffect(() => {
     if (!selected) return
-    hub.selection.set(null)
-    open(selected)
-  }, [selected, hub])
+    servers.selection.set(null)
+    open(selected.server, selected.id)
+  }, [selected, servers.selection])
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: true, headerTransparent: true, title: "" }} />
       <Stack.Toolbar placement="left">
         {state.awayView ? (
-          <Stack.Toolbar.Button icon="chevron.left" onPress={() => hub.home.navigate("#needs")} />
-        ) : hub.hosted ? null : (
+          <Stack.Toolbar.Button
+            icon="chevron.left"
+            onPress={() => servers.home.navigate("#needs")}
+          />
+        ) : !filters ? null : (
           <Stack.Toolbar.Button
             icon={
-              state.picked.length > 0
-                ? "line.3.horizontal.decrease.circle.fill"
-                : "line.3.horizontal.decrease"
+              filtered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease"
             }
-            accessibilityLabel="Filter by session"
+            accessibilityLabel="Filter"
             onPress={() => router.push("/filter")}
           />
         )}
@@ -58,13 +64,13 @@ export function Compact() {
         <Stack.Toolbar.Button
           icon="ellipsis"
           accessibilityLabel="More"
-          onPress={() => homeMenu(hub)}
+          onPress={() => homeMenu(servers)}
         />
       </Stack.Toolbar>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 90 }]}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={hub.home.refresh} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}
       >
         <Headline state={state} />
         <List onOpen={open} />

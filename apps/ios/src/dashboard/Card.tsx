@@ -7,14 +7,23 @@ import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, Pill, T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { Orb } from "../ui/Orb.tsx"
+import { useOrbId } from "../ui/servers.tsx"
 import { color, font, shadow } from "../ui/theme.ts"
+import { type From, FromLabel } from "./From.tsx"
 
-type Props = { entry: HomeEntry; selected?: boolean; onOpen: (id: string) => void }
+type Props = {
+  entry: HomeEntry
+  selected?: boolean
+  onOpen: (id: string) => void
+  // Which server it is from, while more than one shows.
+  from?: From | undefined
+}
 
-export function Card({ entry, selected, onOpen }: Props) {
+export function Card({ entry, selected, onOpen, from }: Props) {
   const hub = useHub()
   const w = entry.thread
   const card = rowModel(entry)
+  const orb = useOrbId(w.id)
   const back = backUnseen(w, hub.ports.storage)
   const unsent = unsentLine(useStore(hub.tray), w.id, Date.now())
   return (
@@ -23,7 +32,7 @@ export function Card({ entry, selected, onOpen }: Props) {
       onPress={() => onOpen(w.id)}
       style={[styles.card, selected && styles.selected]}
     >
-      <Orb id={w.id} />
+      <Orb id={orb} />
       <View style={styles.body}>
         <View style={styles.row}>
           <T style={styles.title} numberOfLines={1}>
@@ -37,12 +46,13 @@ export function Card({ entry, selected, onOpen }: Props) {
             {card.line}
           </T>
         )}
-        {(card.blocked || card.isNew || card.updated || card.needs) && (
+        {(card.blocked || card.isNew || card.updated || card.needs || from) && (
           <View style={styles.chips}>
             {card.blocked && <Pill text={card.display.label} ink={color.destructive} />}
             {card.isNew && <Pill text="New" />}
             {!!card.updated && <Pill text={card.updated} />}
             {!!card.needs && <Pill text={card.needs} />}
+            {from && <FromLabel from={from} />}
           </View>
         )}
         {back && (

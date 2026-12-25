@@ -55,7 +55,11 @@ export function RequestCard({ request }: { request: RequestView }) {
             <Button
               quiet
               label="Edit"
-              onPress={() => void hub.start.undo(request.id).then(() => router.push("/start"))}
+              onPress={() =>
+                void hub.start
+                  .undo(request.id)
+                  .then(() => router.push({ pathname: "/start", params: { server: hub.origin } }))
+              }
             />
           </>
         )}
@@ -69,7 +73,9 @@ export function RequestCard({ request }: { request: RequestView }) {
           <Button
             quiet
             label="Another session"
-            onPress={() => router.push({ pathname: "/start", params: { retry: request.id } })}
+            onPress={() =>
+              router.push({ pathname: "/start", params: { retry: request.id, server: hub.origin } })
+            }
           />
         )}
       </View>

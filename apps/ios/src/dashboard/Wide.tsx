@@ -1,12 +1,14 @@
 // iPad: the list beside the page. It opens on Today.
+import { entryKey, threadKey } from "@threadwrangler/core"
 import { router, Stack, useFocusEffect } from "expo-router"
 import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { Head } from "../page/NativeThread.tsx"
-import { useHub, useStore } from "../ui/hub.tsx"
+import { useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
-import { PageHeading } from "../ui/PageHeading.tsx"
+import { PageHeading, serverName } from "../ui/PageHeading.tsx"
+import { HubScope, useServers, useServersHome } from "../ui/servers.tsx"
 import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
 import { ThreadPage } from "../ui/ThreadPage.tsx"
 import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
@@ -21,28 +23,36 @@ import { Snack } from "./Snack.tsx"
 import { useLeave } from "./useLeave.ts"
 
 export function Wide() {
-  const hub = useHub()
-  const state = useStore(hub.home)
-  const open = useStore(hub.selection)
-  useLeave(open ?? null)
+  const servers = useServers()
+  const state = useServersHome()
+  const open = useStore(servers.selection)
+  useLeave(open?.server ?? null, open?.id ?? null)
   const insets = useSafeAreaInsets()
   const [side, setSide] = useState(true)
   const [loads, setLoads] = useState(0)
   const [head, setHead] = useState<Head | null>(null)
-  useFocusEffect(useCallback(() => hub.home.refresh(), [hub]))
+  const { refresh } = servers.home
+  useFocusEffect(useCallback(() => refresh(), [refresh]))
   // Settings take the place of a page, beside the list.
   const [settings, setSettings] = useState(false)
-  const select = (id: string | null) => {
+  const select = (server: string, id: string) => {
     setSettings(false)
-    hub.selection.set(id)
+    servers.selection.set({ server, id })
+  }
+  const clear = () => {
+    setSettings(false)
+    servers.selection.set(null)
   }
   const openSettings = () => {
-    select(null)
+    clear()
     setSettings(true)
   }
-  const around = useQueue(open ?? "")
-  const listed = [...state.all, ...state.away].find((e) => e.thread.id === open)?.thread
+  const around = useQueue(open?.server ?? "", open?.id ?? "")
+  const key = open ? threadKey(open.server, open.id) : null
+  const hub = open ? servers.entry(open.server)?.hub : undefined
+  const listed = [...state.all, ...state.away].find((e) => entryKey(e) === key)?.thread
   const thread = head?.thread ?? listed
+  const filters = servers.entries.length > 1 || servers.entries.some((e) => !e.hub.hosted)
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -54,7 +64,7 @@ export function Wide() {
               <IconButton
                 icon="chevron.left"
                 label="Back to Home"
-                onPress={() => hub.home.navigate("#needs")}
+                onPress={() => servers.home.navigate("#needs")}
               />
             ) : (
               <IconButton
@@ -64,24 +74,28 @@ export function Wide() {
               />
             )}
             <View style={styles.grow} />
-            {!hub.hosted && (
+            {filters && (
               <IconButton
                 icon="line.3.horizontal.decrease"
-                label="Filter by session"
+                label="Filter"
                 onPress={() => router.push("/filter")}
               />
             )}
             <IconButton icon="bell" label="Activity" onPress={() => router.push("/activity")} />
-            <IconButton icon="ellipsis" label="More" onPress={() => homeMenu(hub, openSettings)} />
+            <IconButton
+              icon="ellipsis"
+              label="More"
+              onPress={() => homeMenu(servers, openSettings)}
+            />
           </View>
           <ScrollView
             contentContainerStyle={styles.list}
-            refreshControl={<RefreshControl refreshing={false} onRefresh={hub.home.refresh} />}
+            refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}
           >
             {!state.awayView && (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => select(null)}
+                onPress={clear}
                 style={[styles.today, !open && styles.todayOn]}
               >
                 <Icon name="calendar" />
@@ -89,7 +103,7 @@ export function Wide() {
               </Pressable>
             )}
             <Headline state={state} small />
-            <List open={open} onOpen={select} />
+            <List open={key} onOpen={select} />
           </ScrollView>
           <Snack sends={!open} />
           <BottomBar />
@@ -98,8 +112,8 @@ export function Wide() {
       <View style={styles.page}>
         {settings && !open ? (
           <SettingsScreen onClose={() => setSettings(false)} />
-        ) : open ? (
-          <>
+        ) : open && hub ? (
+          <HubScope key={key} server={open.server}>
             <View style={styles.bar}>
               {!side && (
                 <IconButton
@@ -108,18 +122,24 @@ export function Wide() {
                   onPress={() => setSide(true)}
                 />
               )}
-              {head ? <PageHeading head={head} wide /> : <View style={styles.grow} />}
+              {head ? (
+                <PageHeading head={head} wide {...serverName(servers, open.server)} />
+              ) : (
+                <View style={styles.grow} />
+              )}
               <IconButton
                 icon="chevron.left"
                 label="Previous in queue"
                 disabled={!around.previous}
-                onPress={() => around.previous && select(around.previous)}
+                onPress={() =>
+                  around.previous && select(around.previous.server, around.previous.id)
+                }
               />
               <IconButton
                 icon="chevron.right"
                 label="Next in queue"
                 disabled={!around.next}
-                onPress={() => around.next && select(around.next)}
+                onPress={() => around.next && select(around.next.server, around.next.id)}
               />
               {thread && (
                 <IconButton
@@ -128,7 +148,7 @@ export function Wide() {
                   onPress={() =>
                     pageMenu(hub, thread, {
                       reload: () => setLoads((n) => n + 1),
-                      after: () => select(null),
+                      after: clear,
                       head,
                     })
                   }
@@ -136,14 +156,14 @@ export function Wide() {
               )}
             </View>
             <ThreadPage
-              key={`${open} ${loads}`}
-              id={open}
+              key={`${key} ${loads}`}
+              id={open.id}
               title={thread?.title}
-              onHome={() => select(null)}
-              onPage={select}
+              onHome={clear}
+              onPage={(id) => select(open.server, id)}
               onHead={setHead}
             />
-          </>
+          </HubScope>
         ) : (
           <>
             {!side && (
