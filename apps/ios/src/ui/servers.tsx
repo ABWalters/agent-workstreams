@@ -5,6 +5,7 @@ import {
   changeServer,
   createNotices,
   createServersHome,
+  createSharedQuiet,
   createStore,
   removeServer,
   type SavedServer,
@@ -20,8 +21,9 @@ import {
   useRef,
   useState,
 } from "react"
+import { AppState } from "react-native"
 import { sessionFor } from "../native/auth.ts"
-import { serverId, unregister } from "../native/push.ts"
+import { forgotten, serverId } from "../native/push.ts"
 import { deviceStorage, forgetServer, saveServers } from "../native/storage.ts"
 import { createHub, type Hub, HubContext, Live, useStore } from "./hub.tsx"
 
@@ -38,6 +40,8 @@ function createApp() {
   return {
     notices,
     nativePage,
+    // One setting for every server, with what an unreachable one is still owed.
+    quiet: createSharedQuiet(deviceStorage),
     setNativePage(on: boolean) {
       deviceStorage.set(NATIVE_PAGE, on ? "on" : "")
       nativePage.set(on)
@@ -172,6 +176,16 @@ export function ServersProvider(props: {
     }
   }, [hosted, mark])
 
+  // Each time the app is opened, a removed server that was away is told to stop.
+  useEffect(() => {
+    const retry = () => void forgotten.retry(latest.current.map((s) => s.origin))
+    retry()
+    const listening = AppState.addEventListener("change", (state) => {
+      if (state === "active") retry()
+    })
+    return () => listening.remove()
+  }, [])
+
   // Learns each server's own id, by which its pushes and links name it.
   const unnamed = list
     .filter((s) => !s.hosted && !s.id)
@@ -207,9 +221,10 @@ export function ServersProvider(props: {
         // Before anything else: a queued message must not go out after this.
         entry.hub.close()
         if (entry.server.hosted) await entry.hub.session?.signOut()
-        else await unregister(origin)
+        else await forgotten.forget(origin)
         commit(removeServer(latest.current, origin))
         app.selection.set(null)
+        app.quiet.forget(origin)
         app.drop(origin)
         forgetServer(origin)
       },
@@ -226,7 +241,9 @@ export function ServersProvider(props: {
   return (
     <Context.Provider value={value}>
       {entries.map((e) =>
-        e.signedIn ? <Live key={e.server.origin} hub={e.hub} server={e.server} /> : null,
+        e.signedIn ? (
+          <Live key={e.server.origin} hub={e.hub} server={e.server} quiet={app.quiet} />
+        ) : null,
       )}
       {entries.length === 0 ? props.empty : props.children}
     </Context.Provider>

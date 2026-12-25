@@ -3,6 +3,7 @@
 import Constants from "expo-constants"
 import * as Notifications from "expo-notifications"
 import Storage from "expo-sqlite/kv-store"
+import { createForgotten } from "../logic/forgotten.ts"
 
 const ON = "push-on"
 
@@ -105,6 +106,11 @@ export async function unregister(origin: string): Promise<boolean> {
     return false
   }
 }
+
+export const forgotten = createForgotten(
+  { get: (key) => Storage.getItemSync(key), set: (key, value) => Storage.setItemSync(key, value) },
+  unregister,
+)
 
 // The id a server gives itself; none from a hosted or an older one.
 export async function serverId(origin: string): Promise<string | undefined> {

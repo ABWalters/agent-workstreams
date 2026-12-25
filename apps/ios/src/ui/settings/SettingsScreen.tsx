@@ -14,15 +14,18 @@ import { Headline } from "./Headline.tsx"
 import { KeyScreen } from "./KeyScreen.tsx"
 import { Languages } from "./Languages.tsx"
 import { PauseUntil } from "./PauseUntil.tsx"
+import { Quiet } from "./Quiet.tsx"
 import { ServerList } from "./ServerList.tsx"
 import { ServerScreen } from "./ServerScreen.tsx"
-import { type Device, useDevice } from "./useDevice.ts"
+import { useDevice } from "./useDevice.ts"
+import { useSharedQuiet } from "./useSharedQuiet.ts"
 import { WindowEditor } from "./WindowEditor.tsx"
 
 // A server's own page, or one of its sub-screens. `home` is where Back goes from a sub-screen
 // opened from the main page.
-type Sub = "key" | "languages" | "pause" | { window: number }
-type Screen = "main" | { server: string; sub?: Sub; home?: boolean }
+type Sub = "key" | "languages"
+// The pause picker and a quiet window belong to every server.
+type Screen = "main" | "pause" | { window: number } | { server: string; sub?: Sub }
 
 const TITLES = { key: "OpenAI key", languages: "Languages", pause: "Pause" }
 
@@ -37,45 +40,65 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const native = useStore(servers.nativePage)
   const [screen, setScreen] = useState<Screen>("main")
   const [now, setNow] = useState(() => Date.now())
-  const local = entries.filter((e) => !e.hub.hosted)
+  const shared = useSharedQuiet()
+  const { local } = shared
   const { device, set } = useDevice(
     local.map((e) => e.server),
     (text) => servers.notices.notify({ text }),
   )
-  // The one whose notifications the headline speaks of.
-  const first = local[0]?.server.origin
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), TICK_MS)
     return () => clearInterval(timer)
   }, [])
+  // What a server said last may have ended a quiet time since.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new data means a new now
+  useEffect(() => setNow(Date.now()), [shared.state?.data])
 
-  const open = screen === "main" ? undefined : servers.entry(screen.server)
-  const sub = screen === "main" ? undefined : screen.sub
-  const title = !open
-    ? "Settings"
-    : typeof sub === "object"
+  const at = typeof screen === "object" && "server" in screen ? screen : undefined
+  const open = at && servers.entry(at.server)
+  const windows = shared.state?.data?.settings.windows ?? []
+  const index = typeof screen === "object" && "window" in screen ? screen.window : undefined
+  const window = index === undefined ? undefined : windows[index]
+  const title = open
+    ? at?.sub
+      ? TITLES[at.sub]
+      : open.server.name
+    : window
       ? "Quiet hours"
-      : sub
-        ? TITLES[sub]
-        : open.server.name
+      : screen === "pause"
+        ? TITLES.pause
+        : "Settings"
   const back = () => {
     if (screen === "main") return onClose()
-    setScreen(screen.sub && !screen.home ? { server: screen.server } : "main")
+    setScreen(at?.sub ? { server: at.server } : "main")
+  }
+  const pause = (until: Date) => void shared.save({ pauseUntil: until.toISOString() })
+  const choosePause = () =>
+    choose("Pause on all devices", [
+      ...pauseTimes(new Date()).map((t): [string, () => void] => [t.label, () => pause(t.at)]),
+      ["Pick a time…", () => setScreen("pause")],
+    ])
+  const act = (action: Words["actions"][number]["id"]) => {
+    if (action === "pause" || action === "change") choosePause()
+    else if (action === "resume") void shared.save({ pauseUntil: null })
+    else void shared.save({ skip: action === "skip" })
   }
 
   const main = (
     <>
-      {first && (
-        <HubScope server={first}>
-          <MainHeadline
-            now={now}
-            device={device}
-            turnOn={() => void set(true)}
-            pause={() => setScreen({ server: first, sub: "pause", home: true })}
-          />
-        </HubScope>
+      {shared.state && (
+        <Headline
+          state={shared.state}
+          device={device}
+          name={DEVICE}
+          now={now}
+          retry={() => void shared.hub?.settings.load()}
+          turnOn={() => void set(true)}
+          act={act}
+        />
       )}
       <ServerList open={(server) => setScreen({ server })} />
+      <Quiet shared={shared} now={now} name={DEVICE} edit={(window) => setScreen({ window })} />
       {device && (
         <DeviceSection
           device={device}
@@ -88,6 +111,44 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
       <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
     </>
   )
+
+  const content = () => {
+    if (at && open) {
+      return (
+        <HubScope key={at.server} server={at.server}>
+          <OfServer
+            sub={at.sub}
+            go={(sub) => setScreen({ server: at.server, sub })}
+            removed={() => setScreen("main")}
+          />
+        </HubScope>
+      )
+    }
+    if (screen === "pause") {
+      return (
+        <PauseUntil
+          pick={(until) => {
+            pause(until)
+            setScreen("main")
+          }}
+        />
+      )
+    }
+    if (!window) return main
+    return (
+      <WindowEditor
+        key={index}
+        window={window}
+        change={(next) =>
+          void shared.save({ windows: windows.map((w, i) => (i === index ? next : w)) })
+        }
+        remove={() => {
+          void shared.save({ windows: windows.filter((_, i) => i !== index) })
+          setScreen("main")
+        }}
+      />
+    )
+  }
 
   return (
     <View style={styles.screen}>
@@ -104,124 +165,32 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
-        {screen !== "main" && open ? (
-          <HubScope key={screen.server} server={screen.server}>
-            <OfServer
-              sub={screen.sub}
-              now={now}
-              go={(sub) => setScreen({ server: screen.server, ...(sub ? { sub } : {}) })}
-              done={() => back()}
-              removed={() => setScreen("main")}
-            />
-          </HubScope>
-        ) : (
-          main
-        )}
+        {content()}
       </ScrollView>
     </View>
   )
 }
 
-// Reads a server's settings while they show, and keeps them current.
-function useConnected() {
+// One server's page, and its sub-screens. Its settings are read while they show.
+function OfServer(props: { sub: Sub | undefined; go: (sub: Sub) => void; removed: () => void }) {
   const hub = useHub()
   useEffect(() => (hub.hosted ? undefined : hub.settings.connect()), [hub])
-  return { hub, state: useStore(hub.settings) }
-}
-
-function MainHeadline(props: {
-  now: number
-  device: Device | null
-  turnOn: () => void
-  pause: () => void
-}) {
-  const { hub, state } = useConnected()
-  const [now, setNow] = useState(props.now)
-  // What the server said last may have ended a quiet time since.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: new data means a new now
-  useEffect(() => setNow(Date.now()), [state.data, props.now])
-  const save = hub.settings.save
-  const choosePause = () =>
-    choose("Pause on all devices", [
-      ...pauseTimes(new Date()).map((t): [string, () => void] => [
-        t.label,
-        () => void save({ pauseUntil: t.at.toISOString() }),
-      ]),
-      ["Pick a time…", props.pause],
-    ])
-  const act = (action: Words["actions"][number]["id"]) => {
-    if (action === "pause" || action === "change") choosePause()
-    else if (action === "resume") void save({ pauseUntil: null })
-    else void save({ skip: action === "skip" })
-  }
-  return (
-    <Headline
-      state={state}
-      device={props.device}
-      name={DEVICE}
-      now={now}
-      retry={() => void hub.settings.load()}
-      turnOn={props.turnOn}
-      act={act}
-    />
-  )
-}
-
-function OfServer(props: {
-  sub: Sub | undefined
-  now: number
-  go: (sub?: Sub) => void
-  done: () => void
-  removed: () => void
-}) {
-  const { hub, state } = useConnected()
-  const { data } = state
-  const { sub } = props
-  const save = hub.settings.save
-  const page = (
-    <ServerScreen
-      name={DEVICE}
-      now={props.now}
-      openKey={() => props.go("key")}
-      openLanguages={() => props.go("languages")}
-      editWindow={(window) => props.go({ window })}
-      removed={props.removed}
-    />
-  )
-  if (sub === undefined || !data) return page
-  if (sub === "key") return <KeyScreen voice={data.voiceKey} settings={hub.settings} />
-  if (sub === "languages") {
+  const { data } = useStore(hub.settings)
+  if (props.sub && data) {
+    if (props.sub === "key") return <KeyScreen voice={data.voiceKey} settings={hub.settings} />
     return (
       <Languages
         picked={data.settings.languages}
-        change={(languages) => void save({ languages })}
+        change={(languages) => void hub.settings.save({ languages })}
       />
     )
   }
-  if (sub === "pause") {
-    return (
-      <PauseUntil
-        pick={(at) => {
-          void save({ pauseUntil: at.toISOString() })
-          props.done()
-        }}
-      />
-    )
-  }
-  const windows = data.settings.windows
-  const window = windows[sub.window]
-  if (!window) return page
   return (
-    <WindowEditor
-      key={sub.window}
-      window={window}
-      change={(next) =>
-        void save({ windows: windows.map((w, i) => (i === sub.window ? next : w)) })
-      }
-      remove={() => {
-        void save({ windows: windows.filter((_, i) => i !== sub.window) })
-        props.done()
-      }}
+    <ServerScreen
+      name={DEVICE}
+      openKey={() => props.go("key")}
+      openLanguages={() => props.go("languages")}
+      removed={props.removed}
     />
   )
 }

@@ -13,17 +13,14 @@ import { Action, BottomSheet, styles } from "../signin/kit.tsx"
 import { useSignIn } from "../signin/useSignIn.ts"
 import { notifying } from "./DeviceSection.tsx"
 import { Row, styles as rows, Section, SwitchRow } from "./pieces.tsx"
-import { QuietSection } from "./QuietSection.tsx"
 import { stateNote } from "./ServerList.tsx"
 import { SharedSections } from "./SharedSections.tsx"
 import { useDevice } from "./useDevice.ts"
 
 export function ServerScreen(props: {
   name: string
-  now: number
   openKey: () => void
   openLanguages: () => void
-  editWindow: (index: number) => void
   removed: () => void
 }) {
   const { origin, hosted, session, settings, notices } = useHub()
@@ -87,14 +84,6 @@ export function ServerScreen(props: {
                 />
                 {device && notifying(device) && server.push && status === "ok" && <Test />}
               </Section>
-              <QuietSection
-                settings={data.settings}
-                now={props.now}
-                name={props.name}
-                off={off}
-                save={save}
-                edit={props.editWindow}
-              />
               {device && (
                 <SharedSections
                   data={data}

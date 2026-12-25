@@ -195,4 +195,24 @@ describe("one quiet-hours setting", () => {
     await quiet.flush(a)
     expect(a.settings).toMatchObject({ pauseUntil: null, quietDays: [5] })
   })
+
+  test("sees a different fixed time zone and takes it over", async () => {
+    // As a real server does: a zone is taken while following devices, and fixing it keeps it.
+    const zoned = (origin: string, zone: string) => {
+      const s = server(origin, [])
+      const settings = Object.assign(s.settings, { zone, zoneMode: "fixed" })
+      s.put = async ({ deviceZone, ...patch }: SettingsPatch) => {
+        Object.assign(settings, patch)
+        if (deviceZone && settings.zoneMode === "auto") settings.zone = deviceZone
+        return true
+      }
+      return Object.assign(s, { zone: () => `${settings.zoneMode} ${settings.zone}` })
+    }
+    const [a, b] = [zoned(A, "Europe/Berlin"), zoned(B, "Asia/Tokyo")]
+    const quiet = createSharedQuiet(store())
+    expect(quiet.differing([a, b])).toEqual([A, B])
+    await quiet.adopt([a, b], B)
+    expect(a.zone()).toBe("fixed Asia/Tokyo")
+    expect(quiet.differing([a, b])).toEqual([])
+  })
 })

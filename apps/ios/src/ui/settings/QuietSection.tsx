@@ -16,6 +16,8 @@ export function QuietSection(props: {
   off: boolean
   save: (patch: SettingsPatch) => Promise<boolean>
   edit: (window: number) => void
+  // Where it applies, after the heading.
+  where: string
 }) {
   const { settings, save, name } = props
   const week = weekLine(settings, props.now)
@@ -47,7 +49,7 @@ export function QuietSection(props: {
       [`Always ${zoneName(settings.zone)}`, () => void save({ zoneMode: "fixed" })],
     ])
   return (
-    <Section title="Quiet" note="on all your devices" off={props.off}>
+    <Section title="Quiet" note={props.where} off={props.off}>
       <View style={local.week}>
         <WeekLine quiet={week.quiet} now={week.now} />
         <Days

@@ -93,7 +93,7 @@ export function createSettings(ports: Ports, notices: Notices, now: () => number
     return result
   }
 
-  const save = async (patch: SettingsPatch): Promise<boolean> => {
+  const save = async (patch: SettingsPatch, silent = false): Promise<boolean> => {
     pending.push(patch)
     const before = store.getSnapshot()
     if (before.data) store.set({ ...before, data: applied(before.data, patch) })
@@ -105,7 +105,7 @@ export function createSettings(ports: Ports, notices: Notices, now: () => number
       }
     })
     if (!failed) return true
-    notices.notify({ text: failed })
+    if (!silent) notices.notify({ text: failed })
     if (confirmed) store.set({ ...store.getSnapshot(), data: shown(confirmed) })
     await load()
     return false
@@ -144,7 +144,7 @@ export function createSettings(ports: Ports, notices: Notices, now: () => number
       }
     },
     // A write another screen keeps track of: no notice, false when it was not taken.
-    put: async (patch: SettingsPatch) => !(await write(() => ports.transport.patchSettings(patch))),
+    put: (patch: SettingsPatch) => save(patch, true),
     saveKey: (key: string) => write(() => ports.transport.saveVoiceKey(key)),
     removeKey: () => write(() => ports.transport.removeVoiceKey()),
     testKey: () => write(() => ports.transport.testVoiceKey()),
