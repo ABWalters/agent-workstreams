@@ -28,6 +28,7 @@ import type { Ports } from "./ports.ts"
 import type { Reply } from "./reply.ts"
 import { keepRows } from "./rows.ts"
 import { holdsAnchor, sectionsOf } from "./sections.ts"
+import type { SenderState } from "./sender.ts"
 import { createStore } from "./store.ts"
 import type { UploadState } from "./uploads.ts"
 
@@ -45,6 +46,10 @@ export type PageSnapshot = {
   attention: AttentionItem[]
   // What is drafted here. The same object while only the reply's words change.
   drafts: Stored
+  // A send is being taken or posted; why the last one failed; one the hub has not answered.
+  sending: boolean
+  error: string | null
+  unsent: boolean
   // What the hub refused of the last send: by block, and what names no block.
   problems: { blocks: Record<string, string>; general: string[] }
   jump: Jump | null
@@ -66,8 +71,16 @@ export type PageSnapshot = {
 // web page, whose composer is in the same document, is another.
 export type PageComposer = Pick<
   Reply,
-  "drafts" | "attachPage" | "detachPage" | "receive" | "undo" | "redeliver"
-> & { sender: Pick<Reply["sender"], "getSnapshot" | "subscribe"> }
+  "drafts" | "attachPage" | "detachPage" | "receive" | "send" | "undo" | "redeliver"
+> & {
+  sender: {
+    subscribe: Reply["sender"]["subscribe"]
+    // What a shell refused names only each item's kind and block.
+    getSnapshot(): Omit<SenderState, "rejected"> & { rejected: Refused | null }
+  }
+}
+
+type Refused = Pick<Extract<PageCommand, { type: "rejected" }>, "items" | "errors">
 
 const NO_PROBLEMS = { blocks: {}, general: [] }
 const PAGE_DRAFTS = ["answers", "done", "left", "messages", "comments"] as const
@@ -129,12 +142,15 @@ export function createPage(options: {
   const attention = () => store.getSnapshot().attention
 
   const derive = (): PageSnapshot => {
-    const sends = withOutgoing(view?.sends ?? [], reply.sender.getSnapshot())
+    const sender = reply.sender.getSnapshot()
+    const sends = withOutgoing(view?.sends ?? [], sender)
+    const refused = rejected ?? sender.rejected
     const blocks = withAnswered(view?.blocks ?? [], sends)
     const shown = new Set(commentable(blocks).map((b) => b.id))
     const problems = { blocks: {} as Record<string, string>, general: [] as string[] }
-    for (const e of rejected?.errors ?? []) {
-      const block = rejected?.items[e.index]?.block
+    for (const e of refused?.errors ?? []) {
+      const item = refused?.items[e.index]
+      const block = item && "block" in item ? item.block : undefined
       if (block && shown.has(block)) problems.blocks[block] ??= e.error
       else problems.general.push(e.error)
     }
@@ -144,7 +160,10 @@ export function createPage(options: {
       sends,
       attention: needs(blocks),
       drafts: drafts.getSnapshot(),
-      problems: rejected ? problems : NO_PROBLEMS,
+      sending: sender.sending,
+      error: sender.error,
+      unsent: sender.unsent,
+      problems: refused ? problems : NO_PROBLEMS,
       jump,
       open: comments?.open() ?? null,
       changes: changes.getSnapshot(),
@@ -389,6 +408,8 @@ export function createPage(options: {
     setMessage(block: BlockView, draft: MessageDraft | null) {
       drafts.setMessage(block.id, draft, fingerprint(block))
     },
+    // The page's one Send, of everything drafted.
+    send: () => reply.send(),
     // Takes a held send back, or posts an undelivered one again.
     undo: (send: string) => reply.undo(send),
     retry: () => reply.redeliver(),

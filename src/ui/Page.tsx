@@ -44,7 +44,6 @@ import { pageActions } from "./actions.ts"
 import {
   BatchRejected,
   getHome,
-  type ItemError,
   postBatch,
   retryBatch,
   SendUnanswered,
@@ -89,7 +88,6 @@ import { storage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
-import { createPageSender } from "./sends.ts"
 import { REVEAL } from "./sent.ts"
 import "./components/message.css"
 import "./components/work.css"
@@ -102,8 +100,6 @@ import { keyboardInset } from "./viewport.ts"
 
 const ASSET = (id: string) => (name: string) =>
   `/api/threads/${encodeURIComponent(id)}/assets/${name}`
-
-type Rejected = { items: { kind: string; block?: string }[]; errors: ItemError[] }
 
 export function Page(props: { id: string }) {
   const opened = props.id
@@ -123,6 +119,8 @@ export function Page(props: { id: string }) {
   const readHome = coalesce(() => void refetchHome())
   // The core's controller reads the page and keeps it current; a change that moves Home, or a
   // dropped connection, reads Home again.
+  let sentFrom = 0
+  let sent: (() => void) | undefined
   const controller = createWebPage(
     props.id,
     drafts,
@@ -130,6 +128,12 @@ export function Page(props: { id: string }) {
       if (change === "resync" || readsFor(change, props.id).home) readHome()
     },
     shell,
+    () => {
+      haptic("success")
+      setOpen(false)
+      void refetch()
+      sent?.()
+    },
   )
   const { page, opening } = controller
   const view = createMemo(() => (controller.snapshot().view ?? undefined) as View | undefined)
@@ -152,8 +156,6 @@ export function Page(props: { id: string }) {
   const [open, setOpen] = createSignal(false)
   let composerBox: HTMLElement | undefined
   const inDesk = useContext(InDesk)
-  // What the hub refused of the shell's last send.
-  const [refused, setRefused] = createSignal<Rejected | null>(null)
   // Commenting: the discussion open in the popover; a finger taps a block to start.
   const coarse = useCoarse()
   const ui = createPageUi()
@@ -192,19 +194,7 @@ export function Page(props: { id: string }) {
       return after === id
     })
   }
-  let sentFrom = 0
-  let sent: (() => void) | undefined
-  const sender = createPageSender(
-    drafts,
-    () => view()?.thread.title ?? "",
-    () => {
-      haptic("success")
-      setOpen(false)
-      void refetch()
-      sent?.()
-    },
-  )
-  if (inDesk) sent = sendAndNext(props.id, () => void sender.send())
+  if (inDesk) sent = sendAndNext(props.id, () => void page.send())
   // What is on its way, the blocks with that counted as answered, and what needs you here in page
   // order (the edge navigator, C18): all the controller's.
   const sends = createMemo(() => controller.snapshot().sends)
@@ -242,7 +232,9 @@ export function Page(props: { id: string }) {
     const p = pendingPhase()
     return p === "hold" || p === "waiting" || view()?.thread.state === "finished"
   }
-  const sending = () => sender.state().sending
+  const sending = createMemo(() => controller.snapshot().sending)
+  const sendError = createMemo(() => controller.snapshot().error)
+  const unsent = createMemo(() => controller.snapshot().unsent)
   // Steps through the pending comments, opening each where it is.
   let lastPending: string | null = null
   const showPending = () => {
@@ -319,23 +311,13 @@ export function Page(props: { id: string }) {
     }),
   )
 
-  // Each rejected item names its position in the batch; the block it came from shows the message.
-  const problems = createMemo(() => {
-    const r: Rejected | null = shell() ? refused() : sender.state().rejected
-    const shown = new Set(view()?.blocks.map((b) => b.id) ?? [])
-    const blocks: Record<string, string> = {}
-    const general: string[] = []
-    for (const e of r?.errors ?? []) {
-      const item = r?.items[e.index]
-      if (item?.block && shown.has(item.block)) blocks[item.block] ??= e.error
-      else general.push(e.error)
-    }
-    return { blocks, general }
-  })
+  const problems = createMemo(() => controller.snapshot().problems)
+  // The page's own send was refused; a shell says its own.
+  const refusedNow = () => !shell() && Object.keys(problems().blocks).length > 0
 
   const send = () => {
     sentFrom = window.scrollY
-    return sender.send()
+    return page.send()
   }
   // Everything is back: where you were, too.
   const undone = () => {
@@ -343,18 +325,14 @@ export function Page(props: { id: string }) {
     setTimeout(() => window.scrollTo?.(0, sentFrom))
   }
   const undo = async (send: string) => {
-    await sender.undo(send)
+    await page.undo(send)
     undone()
   }
   // Sends every undelivered send again. Their items stay on the page.
   const retry = async () => {
-    if (sends().some((s) => s.unsent)) return sender.flush()
+    if (unsent()) return page.retry()
     setRetrying(true)
-    await sender.redeliver(
-      sends()
-        .filter((s) => s.state === "undelivered")
-        .map((s) => s.id),
-    )
+    await page.retry()
     setRetrying(false)
     void refetch()
   }
@@ -591,17 +569,15 @@ export function Page(props: { id: string }) {
                     classList={{ invisible: shellBox() && !!drafts.state().compose }}
                   >
                     {/* An unsent one is the Sent card's to say. */}
-                    <Show when={!finished() && !sender.state().unsent && sender.state().error}>
-                      <p class="mb-2 text-small text-destructive">{sender.state().error}</p>
+                    <Show when={!finished() && !unsent() && sendError()}>
+                      <p class="mb-2 text-small text-destructive">{sendError()}</p>
                     </Show>
                     <Show when={!finished() && problems().general.length > 0}>
                       <p class="mb-2 text-small text-destructive">
                         {problems().general.join("; ")}
                       </p>
                     </Show>
-                    <Show
-                      when={sender.state().rejected && Object.keys(problems().blocks).length > 0}
-                    >
+                    <Show when={refusedNow()}>
                       <p class="mb-2 text-small text-destructive">
                         Nothing was sent. Fix the marked items; your drafts are kept.
                       </p>
@@ -631,7 +607,7 @@ export function Page(props: { id: string }) {
                             onComments={showPending}
                             onSent={(c) => {
                               if (c.outgoing) {
-                                controller.setFromShell({
+                                controller.fromShell({
                                   outgoing: c.outgoing,
                                   gone: c.gone ?? [],
                                 })
@@ -639,7 +615,7 @@ export function Page(props: { id: string }) {
                               setOpen(false)
                               void refetch()
                             }}
-                            onRejected={setRefused}
+                            onRejected={(rejected) => controller.fromShell({ rejected })}
                           />
                         }
                       >
@@ -691,7 +667,7 @@ export function Page(props: { id: string }) {
                           <ReaderFoot
                             drafts={drafts}
                             sending={sending()}
-                            error={sender.state().error}
+                            error={sendError()}
                             onPending={showPending}
                             onSend={() => void send()}
                           />
