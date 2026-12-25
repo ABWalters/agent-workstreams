@@ -3,6 +3,7 @@
 
 import { QueryClient, QueryObserver } from "@tanstack/query-core"
 import type { HomeResponse } from "@threadwrangler/contract"
+import { createDeadline } from "./deadline.ts"
 import { deriveHome, type HomeSnapshot, type HomeTab, type Link, parseRoute } from "./home-model.ts"
 import { coalesce, connectLive } from "./live.ts"
 import { STALE_RECHECK_MS } from "./nudge.ts"
@@ -33,6 +34,7 @@ export function createHome(
   const render = () => store.set(derive())
 
   const client = new QueryClient()
+  const late = createDeadline(() => refresh())
   const observer = new QueryObserver<HomeResponse>(client, {
     queryKey: ["home"],
     queryFn: () => ports.transport.getHome(),
@@ -64,6 +66,7 @@ export function createHome(
         // A failed read keeps what was here.
         data = result.data ?? data
         if (!same) render()
+        if (!same) late.set((data?.home ?? []).map((e) => e.sent?.unreadIn))
       })
       // A write re-reads Home only when it can change Home's list. A lost connection always re-reads.
       const reread = coalesce(refresh, frame)
@@ -84,6 +87,7 @@ export function createHome(
       }, REQUEST_CLOCK_MS)
       return () => {
         clearInterval(clock)
+        late.clear()
         clearInterval(tick)
         disconnect()
         off()

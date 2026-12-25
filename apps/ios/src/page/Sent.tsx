@@ -1,6 +1,6 @@
 // What is on its way to the agent: the Sent card while it waits, one line once it has replied.
 import type { BlockView, SentPhase, SentSend } from "@threadwrangler/contract"
-import { pendingSends } from "@threadwrangler/contract"
+import { onlyUnread, pendingSends } from "@threadwrangler/contract"
 import { agentWords, clock, keptLine, sentDay, sentLines } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
@@ -32,7 +32,9 @@ export function SentCard(props: {
   const [title, rest] = unsent
     ? ["Not sent yet.", "No connection."]
     : failed
-      ? ["Not delivered.", noListener ? "No agent is listening." : "No session to wake."]
+      ? onlyUnread(props.sends)
+        ? ["Not read yet.", "No agent has read it."]
+        : ["Not delivered.", noListener ? "No agent is listening." : "No session to wake."]
       : [day ? `${day}.` : "Sent.", `${wait}.`]
   const lines = pending.flatMap((s) => sentLines(s.items, props.blocks))
   const count = pending.reduce((n, s) => n + s.items.length, 0)

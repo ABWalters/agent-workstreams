@@ -118,6 +118,7 @@ import {
   TITLE_HINT_TEXT,
   titleHintDue,
 } from "./title-hint.ts"
+import { isUnread, unreadIn } from "./unread.ts"
 import { Reminders, type Unupdated, unupdatedSince } from "./upkeep.ts"
 
 // `batch` is set when a submission lands, is undone, or is sent to the session. `home` is false
@@ -1394,7 +1395,10 @@ export class Hub<D extends DeskPort = DeskPort> {
         this.saveBatch({ ...batch, state: "sent", wake, sentAt: pickedAt, pickedAt })
         this.changed(thread, { id: batch.id, state: "sent" })
       } else {
+        const late = isUnread(batch, this.now())
         this.saveBatch({ ...batch, pickedAt })
+        // The page says it was not read; that is over.
+        if (late) this.changed(thread)
       }
     }
   }
@@ -1455,11 +1459,15 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  // Sends an undelivered batch again, now. Its items stay on the page. A batch already sent is
-  // left as it is, so a repeated retry gets the same result.
+  // Sends an undelivered or unread batch again, now. Its items stay on the page. Any other batch
+  // already sent is left as it is, so a repeated retry gets the same result.
   retry(batchId: string): void {
     const batch = this.getBatch(batchId)
     if (!batch) throw notFound(`batch "${batchId}"`)
+    if (isUnread(batch, this.now())) {
+      this.resend(batch)
+      return
+    }
     if (batch.state === "sent") return
     if (batch.nudge) throw new HubError("a nudge is not retried; nudge again", 409)
     if (batch.state !== "undelivered") {
@@ -1469,6 +1477,15 @@ export class Hub<D extends DeskPort = DeskPort> {
       )
     }
     void this.send(batch.thread, batchId)
+  }
+
+  // Routes a delivered batch afresh. It takes the next batch number, so a subscription that
+  // already read past the old one is told again.
+  private resend(batch: Batch): void {
+    const { listener: _listener, sentAt: _sentAt, ...rest } = batch
+    const seq = Math.max(0, ...this.store.readBatches(batch.thread).map((b) => b.seq)) + 1
+    this.saveBatch({ ...rest, seq, state: "held", wake: null })
+    void this.send(batch.thread, batch.id)
   }
 
   getBatch(batchId: string): Batch | undefined {
@@ -1791,7 +1808,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       archives: this.store.readArchives(id).map(summaryOf),
       undelivered: this.store
         .readBatches(id)
-        .filter((b) => b.state === "undelivered" && !b.nudge)
+        .filter((b) => !b.nudge && (b.state === "undelivered" || isUnread(b, this.now())))
         .map((b) => b.id),
       sends: this.sendsOf(id),
       holder: page.holder ?? null,
@@ -1878,6 +1895,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     return live
       .filter((b) => !b.ackedAt || b.id === newestAcked?.id)
       .map((b) => ({
+        ...unreadFields(unreadIn(b, this.now())),
         id: b.id,
         at: b.at,
         state: b.state,
@@ -2291,6 +2309,9 @@ function withRoute(prompt: string, line: string): string {
 }
 
 // The wake prompt for one batch: every item in order, then where to read the rest.
+const unreadFields = (left: number | null) =>
+  left === null ? {} : left <= 0 ? { unread: true } : { unreadIn: left }
+
 function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string {
   const lines = [
     `Threadwrangler: ${items.length} ${items.length === 1 ? "response" : "responses"} on "${page.title}" (${page.id}), batch ${batchId}.`,

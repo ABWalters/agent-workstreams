@@ -10,9 +10,15 @@ export type SentPhase = "hold" | "waiting" | "failed" | "receipt"
 export function sentPhase(sends: SentSend[]): SentPhase | null {
   const pending = sends.filter((s) => !s.ackedAt)
   if (pending.some((s) => s.state === "held")) return "hold"
-  if (pending.some((s) => s.state === "undelivered")) return "failed"
+  if (pending.some((s) => s.state === "undelivered" || s.unread)) return "failed"
   if (pending.length > 0) return "waiting"
   return sends.some((s) => s.ackedAt) ? "receipt" : null
+}
+
+// What "failed" is about: true when everything did arrive and no agent has read some of it.
+export function onlyUnread(sends: SentSend[]): boolean {
+  const pending = sends.filter((s) => !s.ackedAt)
+  return pending.some((s) => s.unread) && !pending.some((s) => s.state === "undelivered")
 }
 
 // You replied and the agent has not written since: held (Undo is open) or delivered and waiting.
@@ -33,8 +39,11 @@ export function sentSummary(sends: SentSend[]): SentSummary | null {
   const pending = pendingSends(sends)
   const first = pending[0]
   if (!first) return null
+  const left = pending.flatMap((s) => (s.unreadIn === undefined ? [] : [s.unreadIn]))
   return {
     phase,
+    ...(onlyUnread(sends) ? { unread: true } : {}),
+    ...(left.length > 0 ? { unreadIn: Math.min(...left) } : {}),
     items: pending.reduce((n, s) => n + s.items.length, 0),
     since: first.sentAt ?? first.at,
   }

@@ -21,6 +21,8 @@ export type AttentionInput = {
   drafts: Stored
   // Ids of the blocks whose batch the session never received.
   undelivered: string[]
+  // Ids of the blocks whose batch no agent has read.
+  unread?: string[]
 }
 
 export function attentionItems(input: AttentionInput): AttentionItem[] {
@@ -67,6 +69,7 @@ export function attentionItems(input: AttentionInput): AttentionItem[] {
       add("outdated", "Comment on an earlier version")
     }
     if (undelivered.has(block.id)) add("undelivered", "Not delivered · kept here")
+    else if (input.unread?.includes(block.id)) add("undelivered", "Not read · kept here")
   }
   return items
 }

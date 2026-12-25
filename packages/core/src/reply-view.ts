@@ -8,6 +8,8 @@ export type ReplyView = {
   disabled: boolean
   // A send that did not get through (Retry).
   failed: boolean
+  // What failed is only that no agent has read it.
+  unread: boolean
   error: string | null
   comments: number
 }
@@ -35,6 +37,7 @@ export function replyView(
     disabled:
       model.primary.disabled || sender.sending || (model.primary.action === "send" && uploading),
     failed: sender.unsent || page.undelivered.length > 0,
+    unread: !sender.unsent && (page.unread ?? false),
     error: sender.error ?? reply.problem,
     comments: page.counts.comments,
   }

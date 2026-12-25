@@ -28,8 +28,10 @@ export type PageState = {
   // Always null. App bundles from before #31 require the field and drop a state without it, which
   // leaves them with no composer at all.
   held: null
-  // The sends the hub could not deliver.
+  // The sends the hub could not deliver, or that no agent has read.
   undelivered: string[]
+  // All of those were delivered and only not read. An older hub's page does not say.
+  unread?: boolean
   // Replied, and the agent has not written since. An older hub's page does not say.
   sent?: boolean
   next: { id: string; title: string; needs: number; question: string | null } | null
@@ -144,6 +146,7 @@ const STATE = shape({
   }),
   uploading: boolean,
   undelivered: list(string),
+  unread: maybe(boolean),
   sent: maybe(boolean),
   next: orNull(shape({ id: string, title: string, needs: number, question: orNull(string) })),
 })

@@ -4,7 +4,7 @@
 // the agent is working, only how long the send has been with it.
 
 import type { BlockView, SentSend } from "@threadwrangler/contract"
-import { pendingSends } from "@threadwrangler/contract"
+import { onlyUnread, pendingSends } from "@threadwrangler/contract"
 import {
   agentWords,
   clock,
@@ -40,6 +40,10 @@ export function SentCard(props: {
   const noListener = () => {
     const failed = pending().filter((s) => s.state === "undelivered")
     return failed.length > 0 && failed.every((s) => s.noListener)
+  }
+  const why = () => {
+    if (onlyUnread(props.sends)) return "No agent has read it."
+    return noListener() ? "No agent is listening." : "No session to wake."
   }
   const lines = () => pending().flatMap((s) => sentLines(s.items, props.blocks))
   const count = () => pending().reduce((n, s) => n + s.items.length, 0)
@@ -114,10 +118,8 @@ export function SentCard(props: {
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <SentGlyph failed />
           <h3 class="min-w-0 font-serif text-heading font-medium text-foreground">
-            Not delivered.{" "}
-            <span class="text-muted-foreground">
-              {noListener() ? "No agent is listening." : "No session to wake."}
-            </span>
+            {onlyUnread(props.sends) ? "Not read yet." : "Not delivered."}{" "}
+            <span class="text-muted-foreground">{why()}</span>
           </h3>
         </div>
         <Lines lines={lines()} />

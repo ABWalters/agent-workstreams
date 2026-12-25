@@ -218,3 +218,14 @@ describe("Home in the core", () => {
     })
   })
 })
+
+test("Home reads again when a reply is about to count as unread", async () => {
+  const sent = { phase: "waiting" as const, items: 1, since: new Date().toISOString() }
+  const { ports, reads } = client([entry("late", { sent: { ...sent, unreadIn: 20 } })])
+  const home = createHome(ports, { search: "", hash: "" })
+  stop = home.start()
+  await settle()
+  const before = reads()
+  await new Promise((done) => setTimeout(done, 1100))
+  expect(reads()).toBeGreaterThan(before)
+})

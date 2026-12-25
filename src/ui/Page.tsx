@@ -2,6 +2,7 @@ import type { BatchItem, BlockView, SentSend } from "@threadwrangler/contract"
 import {
   isFileId,
   newBatchId,
+  onlyUnread,
   pendingSends,
   replied,
   type SentPhase,
@@ -499,9 +500,11 @@ export function Page(props: { id: string }) {
                       </Show>
                       <Show when={v().undelivered.length > 0}>
                         <span class="text-small text-muted-foreground">
-                          {noListener()
-                            ? "No agent is listening. Your items are kept here and arrive when one subscribes."
-                            : "Not delivered: no session to wake. Your items are kept here."}
+                          {onlyUnread(sends())
+                            ? "No agent has read your items yet. They are kept here."
+                            : noListener()
+                              ? "No agent is listening. Your items are kept here and arrive when one subscribes."
+                              : "Not delivered: no session to wake. Your items are kept here."}
                         </span>
                       </Show>
                     </div>
