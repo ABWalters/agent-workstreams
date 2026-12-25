@@ -30,7 +30,14 @@ The agent writes blocks. You never need their syntax.
 that text to that recipient. If it cannot, you open it in your own app and mark it as sent. If the
 agent changes an approved message, you have to approve it again.
 
-Removed or replaced blocks move to **Earlier version** on the page, with their comments.
+Removed or replaced blocks move to **Earlier version**, with their comments.
+
+## The top of a page
+
+The bar says whose turn it is, with the owning session under it. Below it are the title and the
+content. **⋯** holds the rest: the session and its project, since when the page has that status,
+its summary, **Earlier version**, and Snooze and Archive. A snoozed page says when it is back in
+the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the title.
 
 ## Attached files
 
@@ -93,7 +100,7 @@ The app draws a thread itself: text, code, diffs, diagrams, pictures, previews, 
 files, with Send and Undo. Tap a paragraph, list item, card or a code line's number to comment on
 it. With VoiceOver, each piece has its own comment button. Sections close, changes are marked and
 can be read back, and earlier versions of the page open in the app. Your own answer to a question
-takes pictures and dictation. A quiet page offers **Nudge**, and a snoozed or archived one says so.
+takes pictures and dictation. A quiet page offers **Nudge**, and a snoozed or archived one says so in the bar.
 In your own build, select words in a paragraph to **Comment** on them or **Quote in reply**. Expo
 Go cannot do this.
 

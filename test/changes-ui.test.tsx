@@ -96,14 +96,11 @@ function fair() {
 }
 
 describe("changes on the page", () => {
-  test("a first visit shows one New page badge and no block marks", async () => {
+  test("a first visit marks no blocks, and is recorded", async () => {
     const { hub, open } = fair()
     await open()
-    expect(text()).toContain("New page")
     expect(doc().querySelector(".change-bar")).toBeNull()
     expect(hub.view("fair").changes.opened).toBe(true)
-    await open()
-    expect(text()).not.toContain("New page")
   })
 
   test("changes are marked, shown in place, read all at once and marked unread again", async () => {

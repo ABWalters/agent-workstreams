@@ -610,8 +610,14 @@ body {
   left: 0.5rem;
 }
 
+/* A block's tree is drawn inside a wrapper with no box, and a heading that folds sits inside its
+   section and a part: the margin to drop is on whatever comes first inside them. */
 .block-body > :first-child,
-.block-body > .part:first-child > :first-child {
+.block-body > .part:first-child > :first-child,
+.block-body > .contents:first-child > :first-child,
+.block-body > .contents:first-child > .part:first-child > :first-child,
+.block-body > .contents:first-child > .md-section:first-child > .md-section-head,
+.block-body > .contents:first-child > .md-section:first-child > .md-section-head > .part > * {
   margin-top: 0 !important;
 }
 

@@ -1,14 +1,15 @@
-import { type Thread, UNTIL_REPLY } from "@threadwrangler/contract"
-import { said, seeBack } from "@threadwrangler/core"
-// Snooze and Archive on a thread's page: the ⋯ at the end of the page's bar (S and E on the
-// keyboard), and the line that says it is put away.
+import type { Thread } from "@threadwrangler/contract"
+import { type PageHead, seeBack } from "@threadwrangler/core"
+// A thread page's ⋯ at the end of its bar (S and E on the keyboard): what the page is about, its
+// earlier version, and Snooze and Archive.
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { storage } from "../platform.ts"
 import { shelfKey, shelve, shelveAndLeave } from "../shelf.ts"
+import { PageFacts } from "./PageFacts.tsx"
 import { ShelfIcon } from "./ShelfIcon.tsx"
 import { ShelfMenu } from "./ShelfMenu.tsx"
 
-type Props = { thread: Thread; reread: () => void }
+type Props = { thread: Thread; head: PageHead; reread: () => void }
 
 // The popover takes its width and place from the nearest positioned ancestor: the bar's row.
 export function ShelfButton(props: Props) {
@@ -35,17 +36,18 @@ export function ShelfButton(props: Props) {
       <button
         ref={more}
         type="button"
-        class="shelf-title-more"
+        class="page-more"
         aria-haspopup="menu"
         aria-expanded={menu()}
-        aria-label="Snooze or archive"
-        title="Snooze or archive"
+        aria-label="More"
+        title="More"
         onClick={() => setMenu(!menu())}
       >
         <ShelfIcon name="more" />
       </button>
       <Show when={menu()}>
         <ShelfMenu
+          facts={<PageFacts thread={w().id} head={props.head} />}
           snoozed={!!w().snoozed}
           archivable={!w().archived}
           onSnooze={(until) => {
@@ -57,6 +59,14 @@ export function ShelfButton(props: Props) {
             setMenu(false)
             void shelve(w().id, "end", undefined, props.reread)
           }}
+          {...(w().archived
+            ? {
+                onRestore: () => {
+                  setMenu(false)
+                  void shelve(w().id, "restore", undefined, props.reread)
+                },
+              }
+            : {})}
           onClose={() => {
             setMenu(false)
             more?.focus()
@@ -64,28 +74,5 @@ export function ShelfButton(props: Props) {
         />
       </Show>
     </>
-  )
-}
-
-export function ShelfNote(props: Props) {
-  const w = () => props.thread
-  return (
-    <Show when={w().snoozed || w().archived}>
-      <p class="mt-1.5 flex min-h-11 flex-wrap items-center gap-x-3.5 text-ui text-foreground">
-        <span class="inline-flex items-center gap-2">
-          <ShelfIcon name={w().snoozed ? "clock" : "box"} />
-          {w().snoozed ? said("snooze", w().snoozed?.until ?? UNTIL_REPLY) : "Archived"}
-        </span>
-        <button
-          type="button"
-          class="text-link"
-          onClick={() =>
-            void shelve(w().id, w().snoozed ? "end" : "restore", undefined, props.reread)
-          }
-        >
-          {w().snoozed ? "End snooze" : "Restore"}
-        </button>
-      </p>
-    </Show>
   )
 }

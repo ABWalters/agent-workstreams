@@ -3,8 +3,10 @@ import { router, Stack, useFocusEffect } from "expo-router"
 import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import type { Head } from "../page/NativeThread.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
+import { PageHeading } from "../ui/PageHeading.tsx"
 import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
 import { ThreadPage } from "../ui/ThreadPage.tsx"
 import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
@@ -26,6 +28,7 @@ export function Wide() {
   const insets = useSafeAreaInsets()
   const [side, setSide] = useState(true)
   const [loads, setLoads] = useState(0)
+  const [head, setHead] = useState<Head | null>(null)
   useFocusEffect(useCallback(() => hub.home.refresh(), [hub]))
   // Settings take the place of a page, beside the list.
   const [settings, setSettings] = useState(false)
@@ -38,7 +41,8 @@ export function Wide() {
     setSettings(true)
   }
   const around = useQueue(open ?? "")
-  const thread = [...state.all, ...state.away].find((e) => e.thread.id === open)?.thread
+  const listed = [...state.all, ...state.away].find((e) => e.thread.id === open)?.thread
+  const thread = head?.thread ?? listed
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -104,7 +108,7 @@ export function Wide() {
                   onPress={() => setSide(true)}
                 />
               )}
-              <View style={styles.grow} />
+              {head ? <PageHeading head={head} wide /> : <View style={styles.grow} />}
               <IconButton
                 icon="chevron.left"
                 label="Previous in queue"
@@ -120,11 +124,12 @@ export function Wide() {
               {thread && (
                 <IconButton
                   icon="ellipsis"
-                  label="Snooze or archive"
+                  label="More"
                   onPress={() =>
                     pageMenu(hub, thread, {
                       reload: () => setLoads((n) => n + 1),
                       after: () => select(null),
+                      head,
                     })
                   }
                 />
@@ -136,6 +141,7 @@ export function Wide() {
               title={thread?.title}
               onHome={() => select(null)}
               onPage={select}
+              onHead={setHead}
             />
           </>
         ) : (
