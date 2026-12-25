@@ -44,7 +44,6 @@ export function getArchive(thread: string, archive: string): Promise<ArchiveView
 }
 
 // Tells the hub what was read. A lost call only leaves the mark where it was.
-export const postReads = transport.postReads
 
 export { BatchRejected, type BatchSent, type ItemError, SendUnanswered } from "@threadwrangler/core"
 

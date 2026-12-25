@@ -15,13 +15,11 @@ import {
   finishedAt,
   foldSegments,
   initialSessions,
-  keepRows,
   nextPending,
   nextThread,
   pageHead,
   pendingCount,
   readsFor,
-  STALE_RECHECK_MS,
   shortcutFor,
   undeliveredBlocks,
   unmentioned,
@@ -50,7 +48,6 @@ import { pageActions } from "./actions.ts"
 import {
   BatchRejected,
   getHome,
-  getThread,
   type ItemError,
   postBatch,
   retryBatch,
@@ -85,12 +82,12 @@ import { createFileAddress } from "./files/address.ts"
 import { FileRows, FilesContext } from "./files/FileRows.tsx"
 import { Reader } from "./files/Reader.tsx"
 import { ReaderFoot } from "./files/ReaderFoot.tsx"
-import { coalesce, connectLive } from "./live.ts"
-import { createPageOpening } from "./loader/opening.ts"
+import { coalesce } from "./live.ts"
 import { PageLoader } from "./loader/PageLoader.tsx"
 import { NativeComments } from "./NativeComments.tsx"
 import { NativePage } from "./NativePage.tsx"
 import { can, haptic, onNative, shellDrawsLoader, tell } from "./native.ts"
+import { createWebPage } from "./pageController.ts"
 import { homeHref, pageHref, panelSession } from "./panel.ts"
 import { storage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
@@ -113,35 +110,21 @@ const ASSET = (id: string) => (name: string) =>
 type Rejected = { items: { kind: string; block?: string }[]; errors: ItemError[] }
 
 export function Page(props: { id: string }) {
-  const opening = createPageOpening()
-  // A read overtaken by a later one says nothing about the opening.
-  let reads = 0
-  // A failed first read is the loader's to show; a failed re-read keeps the page as it is.
-  const [fetched, { refetch }] = createResource<View | undefined, string>(
-    () => props.id,
-    async (id, { value }) => {
-      const read = ++reads
-      if (!value) opening.begin()
-      try {
-        const view = await getThread(id)
-        if (read === reads) opening.arrived()
-        return view
-      } catch {
-        if (!value && read === reads) opening.fail()
-        return value
-      }
-    },
-  )
-  // A re-read keeps each unchanged block's object, so an open Ask or a focused row stays as it is.
-  const view = createMemo<View | undefined>((prev) => {
-    const next = fetched()
-    if (!next) return undefined
-    return { ...next, blocks: keepRows(prev?.blocks, next.blocks, (b) => b.id) }
-  })
   const opened = props.id
   onMount(() => enterPage(opened))
   onCleanup(() => leavePage(opened))
   const drafts = draftsFor(props.id)
+  // Home's list, for the next thread that needs you (refetched when anything changes).
+  const [home, { refetch: refetchHome }] = createResource(getHome)
+  const readHome = coalesce(() => void refetchHome())
+  // The core's controller reads the page and keeps it current; a change that moves Home, or a
+  // dropped connection, reads Home again.
+  const controller = createWebPage(props.id, drafts, (change) => {
+    if (change === "resync" || readsFor(change, props.id).home) readHome()
+  })
+  const { page, opening } = controller
+  const view = createMemo(() => (controller.snapshot().view ?? undefined) as View | undefined)
+  const refetch = () => page.refresh()
   const address = createFileAddress()
   const attached = () => view()?.files ?? []
   const files = { look: () => ({ files: attached(), base: "" }), open: address.open }
@@ -149,7 +132,7 @@ export function Page(props: { id: string }) {
   const otherFiles = createMemo(() => unmentioned(view()?.blocks ?? [], attached()))
   const [stage, setStage] = createSignal<HTMLDivElement>()
   createEffect(() => {
-    const { phase } = opening.state()
+    const { phase } = opening()
     if (shellDrawsLoader() && (phase === "failed" || phase === "offline")) {
       onNative(() => tell("page.failed"))
     }
@@ -174,8 +157,6 @@ export function Page(props: { id: string }) {
   const coarse = useCoarse()
   const ui = createPageUi()
   const keyboard = keyboardInset()
-  // Home's list, for the next thread that needs you (refetched when anything changes).
-  const [home, { refetch: refetchHome }] = createResource(getHome)
   const next = createMemo(() => {
     const h = home()
     if (!h) return null
@@ -197,8 +178,7 @@ export function Page(props: { id: string }) {
   // What changed since the user last read the page (changes.ts).
   const [listOpen, setListOpen] = createSignal(false)
   const changes = createChanges(
-    props.id,
-    () => view()?.changes,
+    page.changes,
     // A list, a comment or the phone's comment sheet hides the page.
     () => listOpen() || (coarse() && (!!ui.open() || !!drafts.state().compose)),
   )
@@ -301,12 +281,6 @@ export function Page(props: { id: string }) {
     onCleanup(() => document.removeEventListener(REVEAL, reveal))
   })
 
-  // A first visit records what is shown. A finished page is read at once: it shows no marks.
-  createEffect(
-    on(view, (v) => {
-      if (v) changes.open(v.changes, v.thread.state === "finished")
-    }),
-  )
   createEffect(
     on(view, (v) => {
       if (!v) return
@@ -326,21 +300,6 @@ export function Page(props: { id: string }) {
   )
 
   onMount(() => {
-    // Writes re-read this page only for its own thread, and Home only when Home may change.
-    // A lost connection re-reads both. One read per frame at most, however many events arrive.
-    const readView = coalesce(() => void refetch())
-    const readHome = coalesce(() => void refetchHome())
-    const off = connectLive({
-      change: (change) => {
-        const reads = readsFor(change, props.id)
-        if (reads.view) readView()
-        if (reads.home) readHome()
-      },
-      resync: () => {
-        readView()
-        readHome()
-      },
-    })
     // Shift+N (or ]) goes to the next thread that needs you.
     const key = (e: KeyboardEvent) => {
       const target = next()
@@ -349,13 +308,7 @@ export function Page(props: { id: string }) {
       goTo(pageHref(target.id))
     }
     document.addEventListener("keydown", key)
-    // Time passing makes a quiet thread stale with no write to say so: read again now and then.
-    const tick = setInterval(() => void refetch(), STALE_RECHECK_MS)
-    onCleanup(() => {
-      off()
-      clearInterval(tick)
-      document.removeEventListener("keydown", key)
-    })
+    onCleanup(() => document.removeEventListener("keydown", key))
   })
 
   // # links and footnotes open the section they point into, on arrival too.
@@ -391,16 +344,6 @@ export function Page(props: { id: string }) {
     }
     return { blocks, general }
   })
-
-  // Drafts on a block that is no longer on the page, or on an Ask that has changed since the draft
-  // was made, are dropped, with a one-time notice.
-  createEffect(
-    on(view, (v) => {
-      if (!v) return
-      drafts.dropOrphans([...v.blocks, ...(v.files ?? [])].map((b) => b.id))
-      drafts.dropStale(v.blocks)
-    }),
-  )
 
   const send = () => {
     sentFrom = window.scrollY
@@ -458,11 +401,8 @@ export function Page(props: { id: string }) {
           id={props.id}
           title={knownTitle(props.id)}
           stage={stage()}
-          opening={opening.state()}
-          onRetry={() => {
-            opening.retry()
-            void refetch()
-          }}
+          opening={opening()}
+          onRetry={page.retryOpening}
         />
       </Show>
       {/* The panel has one session to show, and its bar holds the full view instead. */}
@@ -568,7 +508,7 @@ export function Page(props: { id: string }) {
                   <ShelfButton thread={v().thread} head={head()} reread={() => void refetch()} />
                 }
               />
-              <div class="page-single pb-6" classList={{ "opening-in": opening.state().shown }}>
+              <div class="page-single pb-6" classList={{ "opening-in": opening().shown }}>
                 <div class="page-column min-w-0">
                   <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
                     {v().thread.title}
@@ -746,7 +686,7 @@ export function Page(props: { id: string }) {
                       thread={props.id}
                       file={file()}
                       files={attached()}
-                      stamp={fetched()}
+                      stamp={view()}
                       actions={actions}
                       drafts={drafts}
                       ui={ui}
