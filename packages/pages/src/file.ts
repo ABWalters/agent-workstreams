@@ -25,7 +25,7 @@ function code(node: Node, n: number) {
     if (node.lang === "mermaid") {
       const drawn = renderDiagram(node.value ?? "")
       if (!("problem" in drawn)) {
-        Object.assign(node, { type: "mermaid", svg: drawn.svg })
+        Object.assign(node, { type: "mermaid", svg: drawn.svg, narrow: drawn.narrow })
         return
       }
     }

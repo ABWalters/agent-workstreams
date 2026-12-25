@@ -72,3 +72,21 @@ describe("mermaid diagrams in Markdown", () => {
     expect(unsafeSvg("<svg><text>onload=later &lt;script&gt;</text></svg>")).toBeNull()
   })
 })
+
+describe("diagrams on a phone", () => {
+  const widthOf = (svg = "") => Number(/ width="([\d.]+)"/.exec(svg)?.[1])
+  const drawn = (source: string) =>
+    diagramOf(fence(source)).find((n) => n.type === "mermaid") as { svg: string; narrow?: string }
+
+  test("a wide diagram is also drawn to fit, with ids of its own", () => {
+    const node = drawn("flowchart LR\n  A[Customer] --> B[Order page] --> C[Packing] --> D[Home]")
+    expect(widthOf(node.svg)).toBeGreaterThan(340)
+    expect(widthOf(node.narrow)).toBeLessThanOrEqual(340)
+    const ids = (svg = "") => [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
+    expect(ids(node.narrow).filter((id) => ids(node.svg).includes(id))).toEqual([])
+  })
+
+  test("a narrow one is drawn once", () => {
+    expect(drawn("flowchart TD\n  A --> B").narrow).toBeUndefined()
+  })
+})

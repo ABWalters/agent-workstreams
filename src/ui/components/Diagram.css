@@ -21,3 +21,32 @@
 .diagram svg {
   display: block;
 }
+
+/* On a narrow page a wide diagram is swapped for the drawing laid out to fit: no frame, in ink. */
+.diagram-box {
+  container-type: inline-size;
+}
+.diagram-narrow {
+  display: none;
+}
+@container (max-width: 599px) {
+  .diagram[data-fits] {
+    --pele-line: var(--foreground);
+    --pele-border: var(--foreground);
+    border: 0;
+    padding: 0;
+  }
+  .diagram[data-fits] .diagram-wide {
+    display: none;
+  }
+  .diagram-narrow {
+    display: block;
+  }
+  .diagram-narrow svg {
+    margin: 0 auto;
+  }
+  .diagram[data-shrinks] .diagram-narrow svg {
+    max-width: 100%;
+    height: auto;
+  }
+}

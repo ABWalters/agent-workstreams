@@ -227,6 +227,7 @@ type Mdx = {
   lang?: string | null
   meta?: string | null
   svg?: string
+  narrow?: string | undefined
 }
 
 // `limits` applies the write-time length limits (limits.ts). Reads never set it, so a stored block
@@ -429,6 +430,7 @@ function checkDiagram(block: string, node: Mdx) {
   }
   node.type = "mermaid"
   node.svg = rendered.svg
+  node.narrow = rendered.narrow
 }
 
 // A fenced gherkin block becomes a "requirements" tree. A write rejects one that does not parse.
