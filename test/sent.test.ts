@@ -133,6 +133,17 @@ describe("the Sent card: a send the agent could not be woken for", () => {
     expect(sentPhase(hub.view("retry").sends)).toBe("waiting")
   })
 
+  test("retry resolves once delivery was tried, so the next read shows how it went", async () => {
+    const { hub } = hubWith([{ delivered: false, reason: "no session" }])
+    hub.create({ title: "Again", owner: "ses_owner" })
+    hub.putBlock("again", "decision", ask)
+    const batch = submitSeen(hub, "again", [{ kind: "answer", block: "decision", choice: ["a"] }])
+    await hub.flushHeld()
+
+    await hub.retry(batch.id)
+    expect(hub.view("again").sends).toMatchObject([{ state: "undelivered" }])
+  })
+
   test("retry refuses a batch still in its hold", () => {
     const fixture = tempHub({ delivered: true }, 60_000)
     cleanup = fixture.cleanup

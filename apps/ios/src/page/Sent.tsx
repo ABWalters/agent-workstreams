@@ -1,7 +1,15 @@
 // What is on its way to the agent: the Sent card while it waits, one line once it has replied.
 import type { BlockView, SentPhase, SentSend } from "@threadwrangler/contract"
-import { onlyUnread, pendingSends } from "@threadwrangler/contract"
-import { agentWords, clock, keptLine, sentDay, sentLines } from "@threadwrangler/core"
+import { onlyNoListener, onlyUnread, pendingSends } from "@threadwrangler/contract"
+import {
+  agentWords,
+  clock,
+  keptLine,
+  retryLabel,
+  retryOutcome,
+  sentDay,
+  sentLines,
+} from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { HubImage } from "../ui/HubImage.tsx"
@@ -15,7 +23,7 @@ export function SentCard(props: {
   blocks: BlockView[]
   phase: Exclude<SentPhase, "receipt">
 }) {
-  const { page, asset } = usePage()
+  const { page, asset, snapshot } = usePage()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
@@ -28,7 +36,7 @@ export function SentCard(props: {
   const since = pending[0]?.sentAt ?? pending[0]?.at ?? new Date(now).toISOString()
   const day = sentDay(since, now)
   const wait = held ? "With the agent" : capital(agentWords(since, now))
-  const noListener = pending.every((s) => s.state !== "undelivered" || s.noListener)
+  const noListener = onlyNoListener(props.sends)
   const [title, rest] = unsent
     ? ["Not sent yet.", "No connection."]
     : failed
@@ -71,17 +79,38 @@ export function SentCard(props: {
       {unsent ? (
         <>
           <T style={[type.small, type.muted]}>It goes by itself when you are back online.</T>
+          <Tried text={retryOutcome(snapshot.retry, "sent", snapshot.error)} />
           <View style={styles.buttons}>
-            <Button label="Try now" onPress={() => void page.retry()} />
+            <Button
+              label={retryLabel(snapshot.retry.busy, "Try now")}
+              disabled={snapshot.retry.busy}
+              onPress={() => void page.retry()}
+            />
             <Button quiet label="Edit" onPress={() => void page.undo(unsent.id)} />
           </View>
         </>
       ) : failed ? (
         <>
-          <T style={[type.small, type.muted]}>{keptLine(count)}</T>
-          <View style={styles.buttons}>
-            <Button label="Try again" onPress={() => void page.retry()} />
-          </View>
+          <T style={[type.small, type.muted]}>
+            {keptLine(count)}
+            {noListener ? " It is delivered when an agent subscribes." : ""}
+          </T>
+          <Tried
+            text={retryOutcome(
+              snapshot.retry,
+              onlyUnread(props.sends) ? "read" : "delivered",
+              snapshot.error,
+            )}
+          />
+          {!noListener && (
+            <View style={styles.buttons}>
+              <Button
+                label={retryLabel(snapshot.retry.busy, "Try again")}
+                disabled={snapshot.retry.busy}
+                onPress={() => void page.retry()}
+              />
+            </View>
+          )}
         </>
       ) : (
         <View style={styles.meta}>
@@ -102,6 +131,15 @@ export function SentCard(props: {
       )}
     </View>
   )
+}
+
+// What the last Retry came to.
+function Tried({ text }: { text: string | null }) {
+  return text ? (
+    <T accessibilityLiveRegion="polite" style={type.small}>
+      {text}
+    </T>
+  ) : null
 }
 
 export function Receipt({ send }: { send: SentSend }) {

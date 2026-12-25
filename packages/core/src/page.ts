@@ -27,6 +27,7 @@ import { createPageFiles, type OpenFile } from "./page-files.ts"
 import { pageState } from "./page-state.ts"
 import type { Ports } from "./ports.ts"
 import type { Reply } from "./reply.ts"
+import type { Retrying } from "./retry-words.ts"
 import { keepRows } from "./rows.ts"
 import { holdsAnchor, sectionsOf } from "./sections.ts"
 import type { SenderState } from "./sender.ts"
@@ -51,6 +52,8 @@ export type PageSnapshot = {
   sending: boolean
   error: string | null
   unsent: boolean
+  // The last Retry: on its way, or when it ended.
+  retry: Retrying
   // What the hub refused of the last send: by block, and what names no block.
   problems: { blocks: Record<string, string>; general: string[] }
   jump: Jump | null
@@ -172,6 +175,7 @@ export function createPage(options: {
       sending: sender.sending,
       error: sender.error,
       unsent: sender.unsent,
+      retry: { busy: sender.retrying, at: sender.triedAt },
       problems: refused ? problems : NO_PROBLEMS,
       jump,
       open: comments?.open() ?? null,
@@ -431,7 +435,7 @@ export function createPage(options: {
     send: () => reply.send(),
     // Takes a held send back, or posts an undelivered one again.
     undo: (send: string) => reply.undo(send),
-    retry: () => reply.redeliver(),
+    retry: () => reply.redeliver(read),
   }
 }
 

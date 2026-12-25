@@ -47,6 +47,9 @@ export type SenderState = {
   // A send the hub has not answered: Retry posts it again.
   unsent: boolean
   error: string | null
+  // A Retry the user asked for, and when the last one ended.
+  retrying: boolean
+  triedAt: number | null
   rejected: { items: BatchItem[]; errors: ItemError[] } | null
   // Sends shown before the hub's page has them, and ids taken back that it may still show.
   outgoing: SentSend[]
@@ -84,6 +87,8 @@ export function createSender(options: {
     sending: false,
     ...view(),
     error: null,
+    retrying: false,
+    triedAt: null,
     rejected: null,
   })
   const set = (patch: Partial<SenderState>) =>
@@ -260,7 +265,7 @@ export function createSender(options: {
 
   async function take() {
     await settle()
-    set({ error: null, rejected: null })
+    set({ error: null, rejected: null, triedAt: null })
     const [theirs, mine] = [await page.take(), await reply.take()]
     for (const taken of [theirs, mine]) {
       if (!taken) return set({ error: "The page did not answer. Nothing was sent." })
@@ -336,13 +341,19 @@ export function createSender(options: {
     // On opening, coming back to the front or online, and when the page is loaded anew.
     flush,
     undo,
-    // Asks the hub to deliver again what it could not.
-    async redeliver(ids: string[]) {
-      set({ error: null })
+    // Retry: posts what the hub has not had, else asks it to deliver these again. `after` reads
+    // the result, so `retrying` ends only once the client can show it.
+    async redeliver(ids: string[], after?: () => unknown) {
+      if (store.getSnapshot().retrying) return
+      set({ error: null, retrying: true })
       try {
-        for (const id of ids) await transport.retryBatch(id)
+        if (entries.some((e) => e.state === "unsent")) await flush()
+        else for (const id of ids) await transport.retryBatch(id)
+        await after?.()
       } catch (error) {
         set({ error: (error as Error).message })
+      } finally {
+        set({ retrying: false, triedAt: now() })
       }
     },
   }

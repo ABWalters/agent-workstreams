@@ -60,7 +60,10 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
   block and choose **Comment**.
 - A reply, comment or answer can carry up to 4 pictures. You can also dictate, if an OpenAI key
   is set up.
-- If no agent is listening, the page says so and your answers wait.
+- If no agent is listening, the page says so and your answers wait. There is nothing to retry:
+  they are delivered when an agent subscribes.
+- Where a retry can help, the button reads **Trying…** and then says when it tried if the message is
+  still stuck.
 - After you send, the thread is **With agent** until the agent writes back. Questions you have not
   answered, and a wait or block that still holds, then show as waiting on you again. You are not
   notified twice about the same question.

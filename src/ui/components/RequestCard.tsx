@@ -3,12 +3,13 @@
 // no card; the snackbar confirms it, and the thread takes its place.
 
 import type { RequestView } from "@threadwrangler/contract"
-import { clock, requestModel } from "@threadwrangler/core"
+import { clock, requestModel, retryLabel, retryOutcome } from "@threadwrangler/core"
 import { createResource, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { panelSession } from "../panel.ts"
 import { transport } from "../platform.ts"
 import { start } from "../startDraft.ts"
 import { Pictures } from "./Pictures.tsx"
+import { Tried } from "./SentCard.tsx"
 import { SentGlyph } from "./SentGlyph.tsx"
 import { SessionList } from "./SessionList.tsx"
 import { Button, Card } from "./ui.tsx"
@@ -18,6 +19,8 @@ export function RequestCard(props: { request: RequestView }) {
   const [now, setNow] = createSignal(Date.now())
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
+  const [triedAt, setTriedAt] = createSignal<number | null>(null)
+  const retry = () => ({ busy: busy(), at: triedAt() })
   const [choosing, setChoosing] = createSignal(false)
   const [sessions] = createResource(choosing, (open) =>
     open ? transport.getSessions() : undefined,
@@ -40,6 +43,7 @@ export function RequestCard(props: { request: RequestView }) {
       setError((e as Error).message)
     } finally {
       setBusy(false)
+      setTriedAt(Date.now())
     }
   }
   return (
@@ -52,9 +56,15 @@ export function RequestCard(props: { request: RequestView }) {
           </h3>
         </div>
         <Message request={r()} />
+        <Tried text={retryOutcome(retry(), "sent", error())} />
         <div class="mt-4 flex gap-2">
-          <Button variant="agent" size="sm" onClick={() => void start.flush()}>
-            Try now
+          <Button
+            variant="agent"
+            size="sm"
+            disabled={busy()}
+            onClick={() => void act(() => start.flush())}
+          >
+            {retryLabel(busy(), "Try now")}
           </Button>
           <Button variant="outline" size="sm" onClick={() => void start.undo(r().id)}>
             Edit
@@ -84,7 +94,7 @@ export function RequestCard(props: { request: RequestView }) {
                 disabled={busy() || gone()}
                 onClick={() => void act(() => transport.retryRequest(r().id))}
               >
-                Send again
+                {retryLabel(busy(), "Send again")}
               </Button>
               <Show when={panelSession() === null}>
                 <Button variant="outline" size="sm" onClick={() => setChoosing(true)}>
@@ -104,6 +114,7 @@ export function RequestCard(props: { request: RequestView }) {
           </h3>
         </div>
         <Message request={r()} />
+        <Tried text={retryOutcome(retry(), "delivered")} />
         <div class="mt-4 flex flex-wrap gap-2">
           <Show when={!gone()}>
             <Button
@@ -112,7 +123,7 @@ export function RequestCard(props: { request: RequestView }) {
               disabled={busy()}
               onClick={() => void act(() => transport.retryRequest(r().id))}
             >
-              Try again
+              {retryLabel(busy(), "Try again")}
             </Button>
           </Show>
           <Show when={panelSession() === null}>

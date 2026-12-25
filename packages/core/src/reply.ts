@@ -112,9 +112,8 @@ export function createReply(options: {
     await sender.undo(send)
     show()
   }
-  const redeliver = async () => {
-    if (sender.getSnapshot().unsent) return sender.flush()
-    await sender.redeliver(state().page?.undelivered ?? [])
+  const redeliver = async (after?: () => unknown) => {
+    await sender.redeliver(state().page?.undelivered ?? [], after)
     show()
   }
 

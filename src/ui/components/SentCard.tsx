@@ -4,12 +4,15 @@
 // the agent is working, only how long the send has been with it.
 
 import type { BlockView, SentSend } from "@threadwrangler/contract"
-import { onlyUnread, pendingSends } from "@threadwrangler/contract"
+import { onlyNoListener, onlyUnread, pendingSends } from "@threadwrangler/contract"
 import {
   agentWords,
   clock,
   items,
   keptLine,
+  type Retrying,
+  retryLabel,
+  retryOutcome,
   type SentLine,
   sentDay,
   sentLines,
@@ -26,7 +29,8 @@ export function SentCard(props: {
   sends: SentSend[]
   blocks: BlockView[]
   phase: SentPending
-  busy: boolean
+  retry: Retrying
+  error: string | null
   onRetry: () => void
   // Takes back a send that never reached the hub.
   onEdit: (send: string) => void
@@ -37,10 +41,7 @@ export function SentCard(props: {
     pending()
       .filter((s) => s.state === "held")
       .at(-1)
-  const noListener = () => {
-    const failed = pending().filter((s) => s.state === "undelivered")
-    return failed.length > 0 && failed.every((s) => s.noListener)
-  }
+  const noListener = () => onlyNoListener(props.sends)
   const why = () => {
     if (onlyUnread(props.sends)) return "No agent has read it."
     return noListener() ? "No agent is listening." : "No session to wake."
@@ -74,9 +75,15 @@ export function SentCard(props: {
         <p class="mt-3 text-small text-muted-foreground">
           It goes by itself when you are back online.
         </p>
+        <Tried text={retryOutcome(props.retry, "sent", props.error)} />
         <div class="mt-3 flex gap-2">
-          <Button variant="agent" size="sm" onClick={() => props.onRetry()}>
-            Try now
+          <Button
+            variant="agent"
+            size="sm"
+            disabled={props.retry.busy}
+            onClick={() => props.onRetry()}
+          >
+            {retryLabel(props.retry.busy, "Try now")}
           </Button>
           <Button
             variant="outline"
@@ -123,17 +130,40 @@ export function SentCard(props: {
           </h3>
         </div>
         <Lines lines={lines()} />
+        <Tried
+          text={retryOutcome(
+            props.retry,
+            onlyUnread(props.sends) ? "read" : "delivered",
+            props.error,
+          )}
+        />
         <div class="mt-4 flex items-center justify-between gap-3">
           <p class="text-small text-muted-foreground">
             {keptLine(count())}
             {noListener() ? " It is delivered when an agent subscribes." : ""}
           </p>
-          <Button variant="agent" size="sm" disabled={props.busy} onClick={() => props.onRetry()}>
-            Try again
-          </Button>
+          <Show when={!noListener()}>
+            <Button
+              variant="agent"
+              size="sm"
+              disabled={props.retry.busy}
+              onClick={() => props.onRetry()}
+            >
+              {retryLabel(props.retry.busy, "Try again")}
+            </Button>
+          </Show>
         </div>
       </Show>
     </Card>
+  )
+}
+
+// What the last Retry came to. Announced, as the button's own words change back.
+export function Tried(props: { text: string | null }) {
+  return (
+    <p role="status" class="mt-2 text-small text-foreground empty:hidden">
+      {props.text}
+    </p>
   )
 }
 

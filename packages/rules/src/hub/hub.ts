@@ -1532,14 +1532,15 @@ export class Hub<D extends DeskPort = DeskPort> {
 
   // Sends an undelivered or unread batch again, now. Its items stay on the page. Any other batch
   // already sent is left as it is, so a repeated retry gets the same result.
-  retry(batchId: string): void {
+  // Resolves once delivery was tried, so the caller's next read shows how it went. Refusals throw
+  // at once.
+  retry(batchId: string): Promise<void> {
     const batch = this.getBatch(batchId)
     if (!batch) throw notFound(`batch "${batchId}"`)
     if (isUnread(batch, this.now())) {
-      this.resend(batch)
-      return
+      return this.resend(batch)
     }
-    if (batch.state === "sent") return
+    if (batch.state === "sent") return Promise.resolve()
     if (batch.nudge) throw new HubError("a nudge is not retried; nudge again", 409)
     if (batch.state !== "undelivered") {
       throw new HubError(
@@ -1547,16 +1548,16 @@ export class Hub<D extends DeskPort = DeskPort> {
         409,
       )
     }
-    void this.send(batch.thread, batchId)
+    return this.send(batch.thread, batchId)
   }
 
   // Routes a delivered batch afresh. It takes the next batch number, so a subscription that
   // already read past the old one is told again.
-  private resend(batch: Batch): void {
+  private resend(batch: Batch): Promise<void> {
     const { listener: _listener, sentAt: _sentAt, ...rest } = batch
     const seq = Math.max(0, ...this.store.readBatches(batch.thread).map((b) => b.seq)) + 1
     this.saveBatch({ ...rest, seq, state: "held", wake: null })
-    void this.send(batch.thread, batch.id)
+    return this.send(batch.thread, batch.id)
   }
 
   getBatch(batchId: string): Batch | undefined {

@@ -1,6 +1,6 @@
 // What the user asked to have started, until the agent does.
 import type { RequestView } from "@threadwrangler/contract"
-import { requestModel, uploadUrl } from "@threadwrangler/core"
+import { requestModel, retryLabel, retryOutcome, uploadUrl } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { useEffect, useState } from "react"
 import { Image, Pressable, StyleSheet, View } from "react-native"
@@ -21,9 +21,19 @@ export function RequestCard({ request }: { request: RequestView }) {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(timer)
   }, [])
-  const after = async (work: Promise<boolean>) => {
-    await work
-    hub.home.refresh()
+  const [retry, setRetry] = useState<{ busy: boolean; at: number | null }>({
+    busy: false,
+    at: null,
+  })
+  // Busy until Home was read again, so the card shows where the try ended.
+  const after = async (work: () => Promise<unknown>) => {
+    setRetry({ busy: true, at: null })
+    try {
+      await work()
+      await hub.home.refresh()
+    } finally {
+      setRetry({ busy: false, at: Date.now() })
+    }
   }
   const failed = request.state === "undelivered"
   return (
@@ -48,10 +58,17 @@ export function RequestCard({ request }: { request: RequestView }) {
           ))}
         </View>
       )}
+      {(unsent || failed) && !!retryOutcome(retry, unsent ? "sent" : "delivered") && (
+        <T accessibilityLiveRegion="polite">{retryOutcome(retry, unsent ? "sent" : "delivered")}</T>
+      )}
       <View style={styles.row}>
         {unsent && (
           <>
-            <Button label="Try now" onPress={() => void hub.start.flush()} />
+            <Button
+              label={retryLabel(retry.busy, "Try now")}
+              disabled={retry.busy}
+              onPress={() => void after(() => hub.start.flush())}
+            />
             <Button
               quiet
               label="Edit"
@@ -65,8 +82,9 @@ export function RequestCard({ request }: { request: RequestView }) {
         )}
         {(failed || (!held && model.stale)) && !model.gone && (
           <Button
-            label={failed ? "Try again" : "Send again"}
-            onPress={() => void after(hub.requests.retry(request))}
+            label={retryLabel(retry.busy, failed ? "Try again" : "Send again")}
+            disabled={retry.busy}
+            onPress={() => void after(() => hub.requests.retry(request))}
           />
         )}
         {(failed || (!held && model.stale)) && (

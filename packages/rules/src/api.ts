@@ -57,7 +57,7 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
   if (head === "batches" && id && action === "retry" && length === 3) {
     const wrong = method(request, "POST")
     if (wrong) return wrong
-    hub.retry(id)
+    await hub.retry(id)
     return { status: 202 }
   }
   if (head === "batches" && id && length === 2) {
