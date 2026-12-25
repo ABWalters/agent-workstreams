@@ -128,6 +128,18 @@ describe("a Decision lasts until the next page write", () => {
     }
   })
 
+  test("the same link label with another target is a new answer", () => {
+    const f = setup()
+    const linked = (to: string) => decided("Deploy").replace(">Deploy<", `>[Here](${to})<`)
+    try {
+      f.hub.putBlock("p", "decision", linked("https://example.com/staging"))
+      f.hub.putBlock("p", "decision", linked("https://example.com/production"))
+      expect(f.page()).toContain("production")
+    } finally {
+      f.cleanup()
+    }
+  })
+
   test("in a list, the old ones leave and only the new one stays", () => {
     const f = setup()
     const list = (...answers: string[]) =>

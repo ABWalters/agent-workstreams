@@ -7,6 +7,7 @@ type Node = {
   type: string
   name?: string | null
   value?: string
+  url?: string
   attributes?: { name: string; value?: string | null }[]
   children?: Node[]
   position?: { start: { offset?: number }; end: { offset?: number } }
@@ -72,6 +73,8 @@ function isDone(node: Node): boolean {
 
 function keyOf(node: Node): string {
   const question = node.attributes?.find((a) => a.name === "question")?.value ?? ""
-  const text = (n: Node): string => n.value ?? (n.children ?? []).map(text).join(" ")
+  // A link's or picture's target is part of the answer: same label, other address, is a new one.
+  const text = (n: Node): string =>
+    [n.value ?? (n.children ?? []).map(text).join(" "), n.url ?? ""].join(" ")
   return JSON.stringify([question, text(node).replace(/\s+/g, " ").trim()])
 }
