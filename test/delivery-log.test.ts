@@ -65,7 +65,10 @@ test("a subscription lost before the agent read says so", async () => {
 test("an error keeps its kind and place, not its message or a caller's odd id", () => {
   const { hub, file } = local({ delivered: true })
   const stderr = spyOn(console, "error").mockImplementation(() => {})
-  hub.note({ event: "error", where: "test", thread: CANARY }, new TypeError(`bad\n${CANARY}`))
+  hub.note(
+    { event: "error", where: "test", thread: CANARY },
+    new TypeError(`bad\n    at ${CANARY}:1:1\n`),
+  )
   stderr.mockRestore()
 
   expect(file()).toContain('"error":"TypeError"')

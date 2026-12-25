@@ -55,10 +55,20 @@ export function logLine(fact: LogFact, cause?: unknown, at = new Date()): LogLin
   if (cause === undefined) return line
   const error = cause instanceof Error ? cause : undefined
   line.error = error && ID.test(error.name) ? error.name : "unknown"
-  // The frames only: a stack starts with the message, which may run over several lines.
-  const frames = error?.stack?.split("\n").filter((l) => /^\s+at .+:\d+:\d+\)?$/.test(l))
+  const frames = framesOf(error)
   if (frames?.length) line.stack = frames.slice(0, 8).map((l) => l.trim())
   return line
+}
+
+// The stack's frames, never its message: that may run over several lines that look like frames.
+// A stack the message cannot be found in is left out whole.
+function framesOf(error: Error | undefined): string[] | undefined {
+  const stack = error?.stack
+  if (!error || !stack) return undefined
+  const at = stack.indexOf(error.message)
+  if (at < 0) return undefined
+  const rest = stack.slice(at + error.message.length)
+  return rest.split("\n").filter((l) => /^\s+at .+:\d+:\d+\)?$/.test(l))
 }
 
 // What writing `now` over `was` means for delivery.
