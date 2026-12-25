@@ -596,12 +596,10 @@ export function Page(props: { id: string }) {
                         when={!shell()}
                         fallback={
                           <NativePage
-                            drafts={drafts}
-                            finished={v().thread.state === "finished"}
-                            open={openHere()}
-                            clear={attention().length === 0}
+                            thread={props.id}
+                            page={page}
+                            command={controller.command}
                             next={next()}
-                            sends={sends()}
                             covered={!shellBox() && !!drafts.state().compose}
                             onAnswer={answerFirst}
                             onComments={showPending}
@@ -613,7 +611,6 @@ export function Page(props: { id: string }) {
                                 })
                               }
                               setOpen(false)
-                              void refetch()
                             }}
                             onRejected={(rejected) => controller.fromShell({ rejected })}
                           />

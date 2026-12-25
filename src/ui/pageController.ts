@@ -1,6 +1,7 @@
 // The web page's half of the core's page controller (packages/core/src/page.ts): it reads the page,
 // keeps it current and drops stale drafts. The composer here is in the same document, so the
 // controller is given this page's own drafts and sender, and nothing to command.
+import type { PageCommand } from "@threadwrangler/contract"
 import {
   type Change,
   createPage,
@@ -11,7 +12,9 @@ import {
 } from "@threadwrangler/core"
 import { type Accessor, createEffect, createSignal, on, onCleanup } from "solid-js"
 import { getThread } from "./api.ts"
+import { uploadsBlocked } from "./attachments.ts"
 import type { Drafts } from "./drafts.ts"
+import { tell } from "./native.ts"
 import { nextFrame, ports } from "./platform.ts"
 import { pageSender } from "./sends.ts"
 import { useStore } from "./useStore.ts"
@@ -36,6 +39,7 @@ export function createWebPage(
     rejected: null,
   })
   let changed = () => {}
+  let hear = (_: PageCommand) => {}
   const composer: PageComposer = {
     drafts,
     sender: {
@@ -46,9 +50,19 @@ export function createWebPage(
         return sender.subscribe(listener)
       },
     },
-    attachPage() {},
+    // A shell that owns the composer hears what the page holds, and commands it. The web draws its
+    // own comment box (NativeComments), so the controller's is not passed on.
+    attachPage(post) {
+      hear = post
+    },
     detachPage() {},
-    receive() {},
+    receive(request) {
+      if (!shell()) return
+      if (request.type === "page.state" || request.type === "page.result") {
+        tell(request.type, request.payload)
+      }
+    },
+    uploading: () => uploadsBlocked(thread),
     send: sender.send,
     undo: sender.undo,
     // Posts what the hub has not had, else asks it to deliver again what it could not.
@@ -81,6 +95,7 @@ export function createWebPage(
     page,
     snapshot,
     opening,
+    command: (command: PageCommand) => hear(command),
     fromShell: (change: Partial<Shell>) => setFromShell((held) => ({ ...held, ...change })),
   }
 }
