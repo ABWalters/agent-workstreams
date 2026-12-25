@@ -3,6 +3,7 @@ import {
   createHttpTransport,
   createNotices,
   createNudger,
+  createRequestActions,
   createSettings,
   createShelfActions,
   createTray,
@@ -64,6 +65,7 @@ export const ports: Ports = {
 
 export const notices = createNotices()
 export const tray = createTray(storage)
+export const requestActions = createRequestActions(transport, notices)
 export const shelfActions = createShelfActions(transport, notices)
 export const nudge = createNudger(transport)
 export const settings = createSettings(ports, notices)

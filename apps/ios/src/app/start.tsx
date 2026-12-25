@@ -69,7 +69,7 @@ export default function Start() {
               return
             }
             const request = hub.home.getSnapshot().requests.find((r) => r.id === retry)
-            if (request) await hub.requests.retry(request, s.id)
+            if (request) await hub.requests.retry(request, hub.home.refresh, s.id)
             hub.home.refresh()
             router.back()
           }}

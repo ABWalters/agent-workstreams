@@ -75,7 +75,7 @@ export function ListPane(props: {
         <For each={withStarting(props.state.requests, start(), props.state.now)}>
           {(request) => (
             <div class="mb-2">
-              <RequestCard request={request} />
+              <RequestCard request={request} reread={props.reread} />
             </div>
           )}
         </For>

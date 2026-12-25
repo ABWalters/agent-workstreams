@@ -4,7 +4,7 @@ import { requestModel, retryLabel, retryOutcome, uploadUrl } from "@threadwrangl
 import { router } from "expo-router"
 import { useEffect, useState } from "react"
 import { Image, Pressable, StyleSheet, View } from "react-native"
-import { useHub } from "../ui/hub.tsx"
+import { useHub, useStore } from "../ui/hub.tsx"
 import { Button, T } from "../ui/kit.tsx"
 import { PictureViewer } from "../ui/PictureViewer.tsx"
 import { color, font } from "../ui/theme.ts"
@@ -21,20 +21,7 @@ export function RequestCard({ request }: { request: RequestView }) {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(timer)
   }, [])
-  const [retry, setRetry] = useState<{ busy: boolean; at: number | null }>({
-    busy: false,
-    at: null,
-  })
-  // Busy until Home was read again, so the card shows where the try ended.
-  const after = async (work: () => Promise<unknown>) => {
-    setRetry({ busy: true, at: null })
-    try {
-      await work()
-      await hub.home.refresh()
-    } finally {
-      setRetry({ busy: false, at: Date.now() })
-    }
-  }
+  const retry = useStore(hub.requests)[request.id] ?? { busy: false, at: null }
   const failed = request.state === "undelivered"
   return (
     <View style={styles.card}>
@@ -67,7 +54,9 @@ export function RequestCard({ request }: { request: RequestView }) {
             <Button
               label={retryLabel(retry.busy, "Try now")}
               disabled={retry.busy}
-              onPress={() => void after(() => hub.start.flush())}
+              onPress={() =>
+                void hub.requests.tryNow(request, () => hub.start.flush(), hub.home.refresh)
+              }
             />
             <Button
               quiet
@@ -84,7 +73,7 @@ export function RequestCard({ request }: { request: RequestView }) {
           <Button
             label={retryLabel(retry.busy, failed ? "Try again" : "Send again")}
             disabled={retry.busy}
-            onPress={() => void after(() => hub.requests.retry(request))}
+            onPress={() => void hub.requests.retry(request, hub.home.refresh)}
           />
         )}
         {(failed || (!held && model.stale)) && (

@@ -66,9 +66,11 @@ export function createHome(
     },
   })
   // Cancelling first: a read already under way may predate the write that asks for this one.
-  const refresh = () => {
-    void client.cancelQueries({ queryKey: ["home"] }).then(() => observer.refetch())
-  }
+  // Resolves once the new reading is in.
+  const refresh = () =>
+    client.cancelQueries({ queryKey: ["home"] }).then(async () => {
+      await observer.refetch()
+    })
 
   return {
     getSnapshot: store.getSnapshot,

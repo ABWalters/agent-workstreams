@@ -1,6 +1,8 @@
 // A "start a thread" request as Home shows it, and what the user can do with it.
 import type { RequestView } from "@threadwrangler/contract"
 import type { Notices } from "./notices.ts"
+import type { Retrying } from "./retry-words.ts"
+import { createStore } from "./store.ts"
 import type { TransportPort } from "./transport.ts"
 
 // After this long with no thread the card says the session may be busy.
@@ -33,16 +35,37 @@ export function showsRequestCard(r: RequestView, now: number): boolean {
   return requestModel(r, now).stale
 }
 
-export function createRequestActions(transport: TransportPort, notices: Notices) {
+// Retry for start-thread requests. A request is busy until Home has been read again, so its card
+// shows where the try ended.
+export function createRequestActions(
+  transport: Pick<TransportPort, "retryRequest">,
+  notices: Pick<Notices, "notify">,
+) {
+  const store = createStore<Record<string, Retrying>>({})
+  const put = (id: string, retry: Retrying) => store.set({ ...store.getSnapshot(), [id]: retry })
+
+  async function attempt(id: string, work: () => Promise<unknown>, reread: () => unknown) {
+    if (store.getSnapshot()[id]?.busy) return false
+    put(id, { busy: true, at: null })
+    try {
+      await work()
+      await reread()
+      return true
+    } catch (error) {
+      notices.notify({ text: (error as Error).message })
+      return false
+    } finally {
+      put(id, { busy: false, at: Date.now() })
+    }
+  }
+
   return {
-    async retry(r: RequestView, to?: string): Promise<boolean> {
-      try {
-        await transport.retryRequest(r.id, to)
-        return true
-      } catch (error) {
-        notices.notify({ text: (error as Error).message })
-        return false
-      }
-    },
+    getSnapshot: store.getSnapshot,
+    subscribe: store.subscribe,
+    retry: (r: RequestView, reread: () => unknown, to?: string) =>
+      attempt(r.id, () => transport.retryRequest(r.id, to), reread),
+    // A message the server never had is posted again.
+    tryNow: (r: RequestView, post: () => Promise<unknown>, reread: () => unknown) =>
+      attempt(r.id, post, reread),
   }
 }

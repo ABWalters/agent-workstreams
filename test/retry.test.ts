@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import type { SentSend } from "@threadwrangler/contract"
+import type { RequestView, SentSend } from "@threadwrangler/contract"
 import { onlyNoListener } from "@threadwrangler/contract"
 import {
   composerModel,
   createDraftStore,
+  createRequestActions,
   createSender,
   localSide,
   pagePart,
@@ -20,7 +21,7 @@ const memory = (): StoragePort => {
   return { get: (k) => map.get(k) ?? null, set: (k, v) => void map.set(k, v) }
 }
 
-function sender(retryBatch: () => Promise<void>) {
+function sender(retryBatch: (id: string) => Promise<void>) {
   const drafts = createDraftStore("ws", memory())
   return createSender({
     thread: "ws",
@@ -47,6 +48,14 @@ describe("a Retry is seen to happen", () => {
     read()
     await first
     expect(s.getSnapshot()).toMatchObject({ retrying: false, triedAt: 1000 })
+  })
+
+  test("a post whose answer was lost does not stop the stored send being retried", async () => {
+    const retried: string[] = []
+    const s = sender(async (id) => void retried.push(id))
+    void s.send()
+    await s.redeliver(["b1"])
+    expect(retried).toEqual(["b1"])
   })
 
   test("a request that fails says why", async () => {
@@ -107,5 +116,22 @@ describe("a send that only waits for an agent to subscribe", () => {
         clear: false,
       }),
     )
+  })
+})
+
+describe("a start-thread request's Retry", () => {
+  const request = { id: "req_1" } as RequestView
+
+  test("is busy until Home has been read again", async () => {
+    let read = () => {}
+    const actions = createRequestActions({ retryRequest: async () => {} }, { notify: () => 0 })
+    const done = actions.retry(request, () => new Promise<void>((ok) => (read = ok)))
+    await Bun.sleep(0)
+    expect(actions.getSnapshot().req_1).toEqual({ busy: true, at: null })
+
+    read()
+    expect(await done).toBe(true)
+    expect(actions.getSnapshot().req_1?.busy).toBe(false)
+    expect(actions.getSnapshot().req_1?.at).not.toBeNull()
   })
 })

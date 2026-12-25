@@ -347,8 +347,9 @@ export function createSender(options: {
       if (store.getSnapshot().retrying) return
       set({ error: null, retrying: true })
       try {
+        // Both: a post whose answer was lost is stored, and posting it again delivers nothing.
         if (entries.some((e) => e.state === "unsent")) await flush()
-        else for (const id of ids) await transport.retryBatch(id)
+        for (const id of ids) await transport.retryBatch(id)
         await after?.()
       } catch (error) {
         set({ error: (error as Error).message })
