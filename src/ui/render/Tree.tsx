@@ -258,6 +258,7 @@ function Plain(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.
       <Match when={props.node.type === "mermaid"}>
         <Diagram
           svg={props.node.svg as string | undefined}
+          narrow={props.node.narrow as string | undefined}
           source={String(props.node.value ?? "")}
         />
       </Match>

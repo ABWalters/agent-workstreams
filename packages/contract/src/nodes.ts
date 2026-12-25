@@ -32,7 +32,8 @@ export type PageNode =
       lines: Tok[][]
     }
   | { type: "diffBlock"; n: number; title?: string; fold: string[]; files: DiffFileView[] }
-  | { type: "mermaid"; value: string; svg: string }
+  // `narrow` is the same diagram laid out for a phone, when `svg` is wider than one.
+  | { type: "mermaid"; value: string; svg: string; narrow?: string }
   // A ```gherkin fence, set as requirements: rules, their scenarios, their steps.
   | Parent<"requirements">
   | Parent<"reqRule">

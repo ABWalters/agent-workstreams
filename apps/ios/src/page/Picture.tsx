@@ -39,6 +39,9 @@ const PELE = {
   "--pele-font-mono": mono,
 }
 
+// Fitted to a phone, lines are in the page's ink.
+const INK = { ...PELE, "--pele-line": color.foreground, "--pele-border": color.foreground }
+
 const scaled = (size: Size, width: number): Size => ({
   width,
   height: (width * size.height) / size.width,
@@ -77,28 +80,49 @@ function Zoom(props: {
   )
 }
 
+const SHRINKS = 400
+
 // A drawing fits the width it has; a diagram keeps its size and scrolls, so its text stays readable.
-function Drawing(props: { xml: string; label: string; css?: boolean; natural?: boolean }) {
+function Drawing(props: {
+  xml: string
+  label: string
+  css?: boolean
+  natural?: boolean
+  // The same drawing laid out for a phone, used where `xml` is wider than the space.
+  narrow?: string
+}) {
   const [width, setWidth] = useState(0)
-  const size = svgSize(props.xml) ?? { width: 320, height: 240 }
-  const shown = scaled(size, props.natural ? size.width : Math.min(size.width, width || size.width))
+  const wide = svgSize(props.xml) ?? { width: 320, height: 240 }
+  const fit = !!props.narrow && width > 0 && wide.width > width
+  const xml = fit ? (props.narrow ?? props.xml) : props.xml
+  const size = fit ? (svgSize(xml) ?? wide) : wide
+  // A fitted drawing scales down the last few points; anything much wider scrolls.
+  const natural = props.natural && !(fit && size.width <= SHRINKS)
+  const shown = scaled(size, natural ? size.width : Math.min(size.width, width || size.width))
   const Xml = props.css ? SvgCss : SvgXml
   const zoom = (
     <Zoom label={props.label} size={shown}>
-      {(s) => <Xml xml={props.xml} width={s.width} height={s.height} />}
+      {(s) => <Xml xml={xml} width={s.width} height={s.height} />}
     </Zoom>
   )
   return (
-    <View style={styles.box} onLayout={(e) => setWidth(e.nativeEvent.layout.width - 26)}>
-      {props.natural ? <ScrollView horizontal>{zoom}</ScrollView> : zoom}
+    <View
+      style={[styles.box, fit && styles.bare]}
+      // The width inside the frame, whether or not the frame is drawn.
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width - 26)}
+    >
+      {natural ? <ScrollView horizontal>{zoom}</ScrollView> : zoom}
     </View>
   )
 }
 
 export function Diagram({ node }: { node: Extract<PageNode, { type: "mermaid" }> }) {
-  const xml = useMemo(
-    () => (node.svg ? flattenSvg(node.svg, { vars: PELE, font: font.sans }) : ""),
-    [node.svg],
+  const [xml, narrow] = useMemo(
+    () => [
+      node.svg ? flattenSvg(node.svg, { vars: PELE, font: font.sans }) : "",
+      node.narrow ? flattenSvg(node.narrow, { vars: INK, font: font.sans }) : "",
+    ],
+    [node.svg, node.narrow],
   )
   if (!xml) {
     return (
@@ -112,7 +136,7 @@ export function Diagram({ node }: { node: Extract<PageNode, { type: "mermaid" }>
       </View>
     )
   }
-  return <Drawing xml={xml} label="Diagram" natural />
+  return <Drawing xml={xml ?? ""} {...(narrow ? { narrow } : {})} label="Diagram" natural />
 }
 
 // `vector` marks an SVG whose address does not say so.
@@ -184,6 +208,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: "hidden",
   },
+  bare: { borderWidth: 0, padding: 0, marginHorizontal: 0 },
   photo: { marginVertical: 8, minHeight: 40 },
   frame: {
     alignSelf: "flex-start",

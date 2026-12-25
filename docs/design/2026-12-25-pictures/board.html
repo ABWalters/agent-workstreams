@@ -1,0 +1,71 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pictures that explain a page</title><link rel="stylesheet" href="tokens.css"><style>
+*{box-sizing:border-box}body{margin:0;color:var(--foreground);background:#fff;font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}main{max-width:1240px;margin:auto;padding:56px 24px 110px}
+h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.015em;text-wrap:balance;margin:0}h1{font-size:clamp(36px,5vw,54px);line-height:1.06;max-width:17ch}h2{font-size:32px;line-height:1.15}h3{font:600 17px/1.4 var(--sans);margin:0}p{margin:12px 0 0;max-width:66ch;text-wrap:pretty}section{margin-top:88px}a{color:var(--agent-ink);text-underline-offset:3px}
+ol.top{margin:26px 0 0;padding-left:24px;max-width:66ch}ol.top li,.ask li{margin-top:10px;padding-left:6px}.row{display:grid;grid-template-columns:repeat(2,minmax(0,350px)) minmax(0,1fr);gap:32px;margin-top:30px;align-items:start}.pair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:26px;align-items:start}.wide{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:26px}
+figure{margin:0}figcaption{font-size:15px;line-height:1.45;color:var(--muted-foreground);margin-bottom:12px}figcaption b{color:var(--foreground);display:block;font-weight:600;font-size:16px}img{display:block;width:100%;height:auto;border:1px solid var(--border-strong)}.p img{border-radius:20px}.w img{border-radius:10px}
+.srcs{min-width:0}.src{margin-top:18px}.src b{font-weight:500;font-size:15px;color:var(--muted-foreground)}pre{margin:6px 0 0;background:var(--muted);border-radius:10px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13px/1.6 var(--mono);font-variant-ligatures:none}
+table{border-collapse:collapse;width:100%;max-width:980px;margin-top:22px;font-size:16px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--border)}th{font-weight:500;color:var(--muted-foreground);font-size:15px}td:nth-child(2){font-weight:600}tr.no td:last-child{font-weight:600}
+.plain{padding-left:20px;max-width:66ch}.plain li{margin-top:9px}
+@media(max-width:1000px){.row{grid-template-columns:1fr 1fr}.srcs{grid-column:1/-1}.pair{grid-template-columns:1fr 1fr}}@media(max-width:640px){main{padding:32px 16px 80px}section{margin-top:64px}.row{grid-template-columns:1fr}.wide{grid-template-columns:1fr}.pair{gap:14px}th,td{padding-right:12px}table{font-size:15px}}
+</style></head><body><main>
+<h1>Pictures that explain a page</h1>
+<p>You asked for pictures beside the scenarios, using the same parts as every other page. Most of what you need is there already. I recommend one repair and two additions, in this order:</p>
+<ol class="top"><li><b>Make diagrams fit the phone.</b> No new part. This also improves every other page that has one.</li><li><b>Add a timeline.</b> The biggest gap: nothing today compares two runs and how each one ends.</li><li><b>Add a chart.</b> Useful, but it can wait, because the repair also makes today’s charts readable.</li></ol>
+<p>None of them belongs to requirements. A picture is its own block, placed before the rule it explains.</p>
+<section id="have"><h2>What the pages can already show</h2><table><thead><tr><th>To show</th><th>Use</th><th>Good enough today?</th></tr></thead><tbody><tr class=""><td>How something flows, who talks to whom, which states exist</td><td>Mermaid diagram</td><td>Yes, but too wide for a phone. Fixed below</td></tr><tr class=""><td>What happens in each combination</td><td>Table</td><td>Yes</td></tr><tr class=""><td>A screen, or how it should look</td><td>Picture</td><td>Yes</td></tr><tr class=""><td>Something to try</td><td>Live preview</td><td>Yes</td></tr><tr class=""><td>A plan with owners and dates</td><td>Proposed steps</td><td>Yes</td></tr><tr class=""><td>Why it was settled this way</td><td>Decision</td><td>Yes</td></tr><tr class=""><td>What changed in code</td><td>Code and diff</td><td>Yes</td></tr><tr class=""><td>Anything drawn by hand</td><td>SVG drawing</td><td>Yes, but the agent has to place every line</td></tr><tr class="no"><td>When things happened, and how long it took</td><td>Mermaid timeline or Gantt</td><td>No. The timeline refuses times like 9:42, and neither names the wait</td></tr><tr class="no"><td>Two runs of the same events</td><td>Mermaid Gantt</td><td>Partly. It draws bars, without how each run ends</td></tr><tr class="no"><td>How many, how much, before and after</td><td>Mermaid chart</td><td>Partly. It draws bars and lines, but cannot say which one matters</td></tr></tbody></table></section>
+<section id="diagrams"><h2>1. Diagrams that fit</h2><p>The hub draws Mermaid diagrams at their natural width, so a phone cuts them off. The tool that draws them can be given a width. These are its real drawings at phone width, without the frame and in the page’s ink.</p><div class="row"><figure class="p"><figcaption><b>Order states</b> Beside the rule for staff. <a href="thread.html?d=diagram-req">Open the page</a></figcaption><a href="shots/diagram-req-390.webp"><img loading="lazy" width="780" height="2654" src="shots/diagram-req-390.webp" alt="Order states"></a></figure><figure class="p"><figcaption><b>Signing in by email</b> Nothing to do with requirements. <a href="thread.html?d=diagram-else">Open the page</a></figcaption><a href="shots/diagram-else-390.webp"><img loading="lazy" width="780" height="1724" src="shots/diagram-else-390.webp" alt="Signing in by email"></a></figure><div class="srcs"><h3>What the agent writes</h3><div class="src"><b>Beside the requirements</b><pre tabindex="0"><code>```mermaid
+stateDiagram-v2
+  [*] --> Waiting
+  Waiting --> Cancelled: anyone cancels
+  Waiting --> Packing: packer starts
+  Packing --> Cancelled: staff cancel
+  Packing --> Sent: parcel leaves
+  Sent --> Returned: customer sends it back
+```</code></pre></div><div class="src"><b>On the other page</b><pre tabindex="0"><code>```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Shop
+  participant E as Email
+  B->>S: Sam types an address
+  S->>E: Sends a link
+  E->>B: Sam opens the link
+  B->>S: Uses the link
+  S-->>B: Signed in for 30 days
+```</code></pre></div></div></div>
+<div class="pair"><figure class="p"><figcaption><b>Today</b> The Email column is cut off.</figcaption><a href="shots/diagram-else-now-390.webp"><img loading="lazy" width="780" height="1688" src="shots/diagram-else-now-390.webp" alt="Today"></a></figure></div></section>
+<section id="timeline"><h2>2. Timeline</h2><p>For anything where the time decides. One column tells what happened. Two columns compare. A longer wait gets more room, and one that takes most of the time is named for you.</p><div class="row"><figure class="p"><figcaption><b>In time, or too late</b> Both start the same, and part at 9:42. <a href="thread.html?d=timeline-req">Open the page</a></figcaption><a href="shots/timeline-req-390.webp"><img loading="lazy" width="780" height="2936" src="shots/timeline-req-390.webp" alt="In time, or too late"></a></figure><figure class="p"><figcaption><b>A late alert</b> The 29 minutes are the story. <a href="thread.html?d=timeline-else">Open the page</a></figcaption><a href="shots/timeline-else-390.webp"><img loading="lazy" width="780" height="1882" src="shots/timeline-else-390.webp" alt="A late alert"></a></figure><div class="srcs"><h3>What the agent writes</h3><div class="src"><b>Beside the requirements</b><pre tabindex="0"><code>```timeline
+        | She confirms in time | She confirms too late
+9:38    | Opens her order | Opens her order
+9:40    | *Confirms* -> Cancelled. £24 goes back to her |
+9:42 -- Packing starts
+9:45    | | *Confirms* -> Not cancelled. The page says packing has started
+```</code></pre></div><div class="src"><b>On the other page</b><pre tabindex="0"><code>```timeline
+2:10 Greenhouse drops below 2 °C
+2:12 The sensor reports it
+2:41 *The alert leaves the queue*
+2:43 Sam’s phone rings
+2:50 The heater is on
+```</code></pre></div></div></div>
+<div class="pair"><figure class="p"><figcaption><b>Comment on one moment</b> Tap it, like a paragraph.</figcaption><a href="shots/timeline-req-comment-390.webp"><img loading="lazy" width="780" height="1688" src="shots/timeline-req-comment-390.webp" alt="Comment on one moment"></a></figure><figure class="p"><figcaption><b>The same in Mermaid</b> Gantt bars. No outcomes.</figcaption><a href="shots/timeline-req-mermaid-390.webp"><img loading="lazy" width="780" height="1688" src="shots/timeline-req-mermaid-390.webp" alt="The same in Mermaid"></a></figure><figure class="p"><figcaption><b>The same in Mermaid</b> Even spacing hides the wait, and the colours mean nothing.</figcaption><a href="shots/timeline-else-mermaid-390.webp"><img loading="lazy" width="780" height="1688" src="shots/timeline-else-mermaid-390.webp" alt="The same in Mermaid"></a></figure></div></section>
+<section id="chart"><h2>3. Chart</h2><p>Bars for amounts, a line for change over time. Stars mark the one that matters. Everything else stays quiet, and the numbers are written on the chart, so there is no scale to read.</p><div class="row"><figure class="p"><figcaption><b>What customers ask</b> Why the rule asks for the amount and the date. <a href="thread.html?d=chart-req">Open the page</a></figcaption><a href="shots/chart-req-390.webp"><img loading="lazy" width="780" height="2100" src="shots/chart-req-390.webp" alt="What customers ask"></a></figure><figure class="p"><figcaption><b>Did the fix work?</b> The change and the goal are on the chart. <a href="thread.html?d=chart-else">Open the page</a></figcaption><a href="shots/chart-else-390.webp"><img loading="lazy" width="780" height="1712" src="shots/chart-else-390.webp" alt="Did the fix work?"></a></figure><div class="srcs"><h3>What the agent writes</h3><div class="src"><b>Beside the requirements</b><pre tabindex="0"><code>```chart title="Questions after cancelling, November"
+*Where is my money?* 38
+Did it work? 17
+Can I undo it? 6
+Will I pay for delivery? 4
+```</code></pre></div><div class="src"><b>On the other page</b><pre tabindex="0"><code>```chart title="Seconds until the album shows"
+Mon 6.1
+Tue 6.4
+Wed 5.9
+Thu 6.2
+-- Smaller photos
+Fri 2.3
+Sat 2.1
+*Sun 1.9*
+goal 3
+```</code></pre></div></div></div>
+<div class="pair"><figure class="p"><figcaption><b>The same in Mermaid</b> After the width repair. You estimate each number.</figcaption><a href="shots/chart-req-mermaid-390.webp"><img loading="lazy" width="780" height="1688" src="shots/chart-req-mermaid-390.webp" alt="The same in Mermaid"></a></figure><figure class="p"><figcaption><b>The same in Mermaid</b> It cannot show when the fix went in.</figcaption><a href="shots/chart-else-mermaid-390.webp"><img loading="lazy" width="780" height="1688" src="shots/chart-else-mermaid-390.webp" alt="The same in Mermaid"></a></figure></div></section>
+<section id="wide"><h2>On a wide screen</h2><div class="wide"><figure class="w"><figcaption><b>Timeline</b></figcaption><a href="shots/timeline-req-1440.webp"><img loading="lazy" width="2160" height="1350" src="shots/timeline-req-1440.webp" alt="Timeline"></a></figure><figure class="w"><figcaption><b>Chart</b></figcaption><a href="shots/chart-else-1440.webp"><img loading="lazy" width="2160" height="1350" src="shots/chart-else-1440.webp" alt="Chart"></a></figure></div></section>
+<section id="build"><h2>Web and iPhone</h2><p><b>No new native part is needed.</b> I checked this against the code. I have not run the drawings on an iPhone.</p><ul class="plain"><li><b>Timeline and bars</b> are ordinary text and boxes on both, so text can be selected and each row can take a comment.</li><li><b>The line chart</b> uses the drawing library that the iPhone app already has.</li><li><b>Diagrams</b> are drawn by the hub, as now. A page keeps its old drawing until the agent writes that block again, and a very wide diagram still scrolls.</li><li><b>An app that has not been updated</b> can show the words instead, if the hub sends them along with the picture.</li><li><b>A mistake</b> in the text is refused when the agent writes it, with the line number, as with Mermaid today.</li></ul></section>
+<section id="left"><h2>What I left out</h2><ul class="plain"><li><b>A new flow or state part.</b> Mermaid does this well once it fits.</li><li><b>Pie, stacked and two-line charts.</b> Mermaid can draw some of these. Add them when a page really needs one.</li><li><b>Pictures side by side.</b> Good for before and after, but two pictures under each other work.</li><li><b>Pictures inside the Gherkin text.</b> Keeping them apart means each can be used alone.</li></ul></section>
+<section id="ask"><h2>Questions for you</h2><ol class="ask"><li><b>Build the diagram repair and the timeline first,</b> and the chart after? That is what I recommend.</li><li><b>One picture per rule at most?</b> I would allow it only where it is quicker than the scenarios, such as anything about time.</li></ol></section>
+</main></body></html>
