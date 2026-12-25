@@ -78,7 +78,7 @@ Start a new thread when a request needs its own title, done, area, plan or decis
 
 Answers arrive as an "answers" event: subscribe when you open a thread (help topic "listening"), read with get_responses. Images: get_asset. Nudges: help "nudges".
 
-Write GFM, linking references: help "markdown". Be brief: help "limits".
+Write GFM and enough to decide: help "markdown"; length limits: help "limits".
 
 Skills: "threads" (skill://threads/SKILL.md) and "thread-cleanup" (skill://thread-cleanup/SKILL.md); else use the prompts of the same names. Syntax and MDX rules: help.
 

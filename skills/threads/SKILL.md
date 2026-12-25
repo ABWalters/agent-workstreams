@@ -50,15 +50,21 @@ split: create the thread, answer there, leave one line here linking it. Unsure? 
 - When most of the page is stale, rewrite it with `put_blocks` and `reset: true`.
 - When a block no longer applies, remove it. Do not leave a "Done" or "Superseded" stub.
 - Use `notify` for a progress note that needs no reply, never for a question.
+- When the user settles a question, replace its `Ask` with a one-line `Decision` and delete the
+  debate. A `Decision` stays only until your next page write; do not send it again.
+- A page has a soft size limit. Over it, a write is saved with a warning to check the page is up to date and on one topic. Topic `limits` has the numbers.
+- When a write result names stale blocks, check each and remove what no longer matters.
 
 ## Write for a reader with no context
 
 Assume the user is switching from other work and has not seen the chat or the code. A
 decision they cannot understand in ten seconds is one they cannot make.
 
-- **The context rule.** Every decision or question says, in a line or two: what it is about,
-  why it matters now, the options and what each costs, and a link to the evidence (PR, file,
-  log). Keep the `Ask` question to one line; put the rest in the block above it.
+- **The context rule.** Write enough to decide with no other context: lead with the answer, then
+  the situation (what happens now, with a real example), the options and their costs, a picture
+  where it helps (diagram, table, or code or sample output), and evidence as a link with its point
+  stated. Cut repetition, narration and hedging, not context or examples. Put long detail in a
+  `<details>` fold. The `Ask` question stays one line; its context goes in the block above it.
 - **Write GitHub-flavoured Markdown.** Tables for comparisons, task lists for checklists,
   `> [!NOTE]` / `[!TIP]` / `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]` for callouts, a
   `mermaid` for a flow or state, `svg` for a drawing, `gherkin` for how a product behaves.
@@ -82,16 +88,6 @@ page URL in chat.
 - Keep the page current. Replace an answered question with a one-line `Decision`; it leaves the
   page at your next page write. When a PR or review changes, update its status. When the work is
   done, call `finish_thread`.
-
-## Write less
-
-The page is read on a phone, so keep every part short.
-
-- A question or decision is one line. A note is a sentence. Do not recap earlier rounds.
-- When the user settles a question, replace its `Ask` with a one-line `Decision` and delete the
-  debate. A `Decision` stays only until your next page write; do not send it again.
-- A page has a size limit. Make room by removing or settling blocks. Topic `limits` has the numbers.
-- When a write result names stale blocks, check each and remove what no longer matters.
 
 ## Asking well
 

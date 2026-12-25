@@ -24,28 +24,49 @@ const fill = (count: number) =>
   )
 
 describe("page limits", () => {
-  test("one block too many is refused with the totals, and nothing is saved", () => {
+  test("one block too many is saved, with a hint to check the page", () => {
     fill(LIMITS.pageBlocks)
-    expect(() => put("extra", "More")).toThrow(`${LIMITS.pageBlocks + 1} live blocks`)
-    expect(ids()).not.toContain("extra")
-    expect(() => put("b0", "Edited")).not.toThrow()
+    const result = put("extra", "More")
+    expect(ids()).toContain("extra")
+    expect(result.warnings).toHaveLength(1)
+    expect(result.warnings[0]).toContain(`${LIMITS.pageBlocks + 1} live blocks`)
+    expect(result.warnings[0]).toContain("up to date and on one topic")
+    expect(put("b0", "Edited").warnings).toHaveLength(1)
   })
 
-  test("prose over the budget is refused, but code and details do not count", () => {
+  test("prose over the budget is saved with the hint, but code and details do not count", () => {
     const long = "a".repeat(LIMITS.pageChars)
-    put("code", `\`\`\`\n${long}\n\`\`\``)
-    put("more", `<details>\n<summary>Log</summary>\n\n${long}\n\n</details>`)
-    expect(() => put("body", `${long}a`)).toThrow(`${LIMITS.pageChars} characters`)
+    expect(put("code", `\`\`\`\n${long}\n\`\`\``).warnings).toEqual([])
+    expect(
+      put("more", `<details>\n<summary>Log</summary>\n\n${long}\n\n</details>`).warnings,
+    ).toEqual([])
+    const over = put("body", `${long}a`)
+    expect(ids()).toContain("body")
+    // The block is also over its own soft limit, so the page hint is the second warning.
+    expect(over.warnings.join("\n")).toContain(`${LIMITS.pageChars} characters`)
   })
 
-  test("an over-limit page loads and can only be shrunk", () => {
+  test("a write to a page over its limits, from before they existed, is saved with the hint", () => {
     put("body", "Short")
     // As a page written before the limit existed.
     const file = `${fixture.root}/page/blocks/body.mdx`
     writeFileSync(file, "a".repeat(LIMITS.pageChars * 2))
     expect(ids()).toEqual(["body"])
-    expect(() => put("other", "More")).toThrow("the limit is")
-    expect(() => put("body", "a".repeat(LIMITS.pageChars + 1))).not.toThrow()
+    expect(put("other", "More").warnings[0]).toContain("the soft limit is")
+    expect(ids()).toContain("other")
+    // Shrinking the page back within its limits brings no hint.
+    expect(put("body", "Short again").warnings).toEqual([])
+  })
+
+  test("a reset writes the page as a whole, and the hint comes once", () => {
+    const result = hub().putBlocks(
+      "page",
+      Array.from({ length: LIMITS.pageBlocks + 2 }, (_, i) => ({ id: `r${i}`, mdx: `Block ${i}` })),
+      true,
+    )
+    const hints = result.flatMap((block) => block.warnings)
+    expect(hints).toHaveLength(1)
+    expect(hints[0]).toContain(`${LIMITS.pageBlocks + 2} live blocks`)
   })
 })
 
