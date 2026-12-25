@@ -1,6 +1,7 @@
 # Rename to Threadwrangler and "threads"
 
-Status: code done; the cut-over below has not been run.
+Status: done. The code and both cut-overs have run. The cut-over scripts and the data-move script
+were removed afterwards, as the last step below says.
 
 ## What changes
 
@@ -68,8 +69,8 @@ iOS:
 - [ ] You: `eas build --platform ios --profile production`, then `eas submit`. Install from
       TestFlight and turn notifications on again if asked.
 
-Afterwards: remove `scripts/move-data.ts`, its test and both cut-over scripts; delete the
-`WORKSTREAMS_BUNDLE_ID` variables.
+Afterwards (done): `scripts/move-data.ts`, its test and both cut-over scripts were removed. Still
+to do by hand: delete the `WORKSTREAMS_BUNDLE_ID` variables.
 
 ## Roll back the local hub
 

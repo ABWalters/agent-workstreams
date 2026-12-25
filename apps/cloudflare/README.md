@@ -59,8 +59,10 @@ pnpm test    # local workerd, no credentials
    [Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/), which
    adds its DNS records. No API key is needed. Depending on the plan, mail may only go to verified
    destination addresses; then verify `OWNER_EMAIL` as one.
-3. `wrangler d1 create threadwrangler-auth`, its id in an untracked copy of
-   `wrangler.jsonc` (such as `.wrangler/local.jsonc`, with its paths adjusted), then
+3. `wrangler d1 create threadwrangler-auth`, then put its id in an untracked copy of
+   `wrangler.jsonc` (such as `.wrangler/local.jsonc`, with its paths adjusted). The id is the
+   `uuid` of the database named `threadwrangler-auth` in `wrangler d1 list --json`. Do not use
+   `wrangler d1 info`: it answers from the placeholder id in `wrangler.jsonc`. Then run
    `wrangler d1 migrations apply DB --remote --env="" -c <copy>`. Pass `-c <copy>` below too.
 4. `wrangler turnstile widget create threadwrangler-login --domain <hostname> --mode managed`, then
    `wrangler secret put` for `PUBLIC_ORIGIN`, `BETTER_AUTH_SECRET`, `OWNER_EMAIL`, `EMAIL_FROM`
