@@ -6,7 +6,7 @@ import type { Settings } from "@threadwrangler/contract"
 import { type NeedsThrottle, needsDue, quietState, summaryText } from "@threadwrangler/core"
 import { HubError } from "@threadwrangler/rules"
 import { readJsonFile, writeJsonFile } from "../settings/file.ts"
-import type { PushProvider } from "./expo.ts"
+import type { PushMessage, PushProvider } from "./expo.ts"
 import { PushTokens } from "./tokens.ts"
 
 export const PUSH_TITLE = "Threadwrangler"
@@ -229,7 +229,7 @@ export class Push {
     }
     this.testedAt.set(to, this.now())
     try {
-      const message = { to, title: PUSH_TITLE, body: TEST_BODY, data: { ref: HOME_REF } }
+      const message = this.message(to, TEST_BODY, HOME_REF)
       if ((await this.provider.send(message)).gone) {
         this.tokens.remove(to)
         throw new Error("the device is gone")
@@ -258,11 +258,17 @@ export class Push {
     return this.hub.threadIds().find((id) => this.tokens.ref(id) === ref)
   }
 
+  // Titled with the phone's own name for this server, and saying which server it is from.
+  private message(to: string, body: string, ref: string): PushMessage {
+    const title = this.tokens.name(to) ?? PUSH_TITLE
+    return { to, title, body, data: { ref, server: this.tokens.id() } }
+  }
+
   private async deliver(body: string, ref: string): Promise<void> {
     await this.checkReceipts()
     for (const to of this.tokens.list()) {
       try {
-        const message = { to, title: PUSH_TITLE, body, data: { ref } }
+        const message = this.message(to, body, ref)
         const outcome = await this.provider.send(message)
         if (outcome.gone) this.tokens.remove(to)
         else if (outcome.ticket) {

@@ -88,6 +88,9 @@ export function createHandler({
       if (isWrite) push?.active()
       if (path === "/events") return changes(req, res, hub)
       if (path === "/api/active" && method === "POST") return (res.writeHead(204).end(), undefined)
+      if (path === "/api/server" && method === "GET" && push) {
+        return json(res, 200, { id: push.tokens.id() })
+      }
       if (path === "/api/push/tokens" && push) return await pushTokens(req, res, push)
       const answer = await serveSettings?.(req, path, () => readJson(req, 4096))
       if (answer) return json(res, answer.status, answer.body)
@@ -110,8 +113,8 @@ async function pushTokens(req: IncomingMessage, res: ServerResponse, push: Push)
   if (req.method !== "POST" && req.method !== "DELETE") {
     return json(res, 405, { error: "use POST or DELETE" })
   }
-  const { token } = await readJson(req, 1024)
-  if (req.method === "POST") push.tokens.add(token)
+  const { token, name } = await readJson(req, 1024)
+  if (req.method === "POST") push.tokens.add(token, name)
   else push.tokens.remove(token)
   res.writeHead(204)
   res.end()

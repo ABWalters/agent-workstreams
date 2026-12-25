@@ -2,7 +2,12 @@
 // Apple. One request per token, so a token from another project cannot fail the others.
 const BASE = "https://exp.host/--/api/v2/push"
 
-export type PushMessage = { to: string; title: string; body: string; data: { ref: string } }
+export type PushMessage = {
+  to: string
+  title: string
+  body: string
+  data: { ref: string; server: string }
+}
 
 // `gone` means the token no longer reaches a device. `ticket` is checked later for a receipt.
 export type Outcome = { gone: boolean; ticket?: string }
