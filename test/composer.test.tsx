@@ -90,7 +90,7 @@ describe("the Composer's tools", () => {
     pick([picture()])
     await until(() => images().length === 1)
     expect(document.querySelector('img[alt="Attachment 1"]')?.getAttribute("src")).toBe(
-      "/api/workstreams/ws/assets/aaaaaaaaaaaa.jpg",
+      "/api/threads/ws/assets/aaaaaaaaaaaa.jpg",
     )
     ;(document.querySelector('button[aria-label="Remove image 1"]') as HTMLElement).click()
     await until(() => images().length === 0)
@@ -203,7 +203,7 @@ describe("review fixes", () => {
     expect(images()).toEqual([])
   })
 
-  test("a page-wide send is held while any composer of the workstream has a picture pending", async () => {
+  test("a page-wide send is held while any composer of the thread has a picture pending", async () => {
     const { uploadsBlocked } = await import("../src/ui/attachments.ts")
     let finish: (name: string) => void = () => {}
     mount(() => new Promise<string>((done) => (finish = done)))

@@ -1,4 +1,4 @@
-// The popover under a piece of a block: its threads, its pending comments and the box. It sits in
+// The popover under a piece of a block: its comments, its pending comments and the box. It sits in
 // the block, so it moves with the page; only the arrow and the offset are worked out.
 import { createSignal, type JSX, onCleanup, onMount } from "solid-js"
 

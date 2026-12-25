@@ -8,8 +8,8 @@ import type {
   MessageSpec,
   MessageState,
   Response,
-} from "@status-hub/contract"
-import { storedAnswerKey } from "@status-hub/contract"
+} from "@threadwrangler/contract"
+import { storedAnswerKey } from "@threadwrangler/contract"
 import { contentOf, sameContent } from "./message-text.ts"
 
 export type MessageInteractive = Extract<Interactive, { type: "message" }>

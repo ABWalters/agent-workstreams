@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { BlockError, describeBlock } from "@status-hub/pages/mdx"
-import { BatchError } from "@status-hub/rules"
-import { checkBatch } from "../src/hub/batch.ts"
+import { BlockError, describeBlock } from "@threadwrangler/pages/mdx"
+import { BatchError, checkBatch } from "@threadwrangler/rules"
 
 const PLAN = `<Steps>
 <Step owner="Agent" when="today">Swap theme.css to the v2 tokens</Step>

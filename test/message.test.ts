@@ -1,7 +1,7 @@
 // Message: an approval covers exactly the text and recipient the user saw; the hub never sends.
 import { afterEach, expect, test } from "bun:test"
-import type { BatchItem, MessageContent } from "@status-hub/contract"
-import { mailto } from "@status-hub/pages/message-text"
+import type { BatchItem, MessageContent } from "@threadwrangler/contract"
+import { mailto } from "@threadwrangler/pages/message-text"
 import { tempHub } from "./support.ts"
 
 const email = (body: string, extra = 'send="agent"', to = "Mara <mara@tents.example>") =>
@@ -43,7 +43,7 @@ test("a waiting message needs you; approval hands the agent the exact text", asy
   await decide("approve")
   expect(block()?.message?.status).toBe("approved")
   expect(hub.list()[0]?.needsYou).toBe(0)
-  const [response] = hub.responses({ workstream: ws }).responses
+  const [response] = hub.responses({ thread: ws }).responses
   expect(response).toMatchObject({
     kind: "message",
     decision: "approve",
@@ -59,7 +59,7 @@ test("a changed draft or recipient needs approval again", async () => {
   hub.putBlock(ws, "m", email("Hi Mara", 'send="agent"', "other@tents.example"))
   expect(block()?.message?.status).toBe("changed")
   expect(hub.list()[0]?.needsYou).toBe(1)
-  expect(hub.responses({ workstream: ws }).responses[0]?.current).toBe(false)
+  expect(hub.responses({ thread: ws }).responses[0]?.current).toBe(false)
 })
 
 test("sent= is refused unless that exact text was approved", async () => {
@@ -127,7 +127,7 @@ test("a message added again does not inherit the old approval, and sent carries 
   hub.removeBlock(ws, "m")
   hub.putBlock(ws, "m", email("Hi Mara"))
   expect(block()?.message?.status).toBe("waiting")
-  expect(hub.responses({ workstream: ws }).responses[0]?.current).toBe(false)
+  expect(hub.responses({ thread: ws }).responses[0]?.current).toBe(false)
   const sent = email("Hi Mara", 'send="agent" sent="2026-12-23T10:00:00Z"')
   expect(() => hub.putBlock(ws, "m", sent)).toThrow(/not approved/)
   hub.putBlock(ws, "m", email("Hi Mara", 'send="agent" failed="No access"'))

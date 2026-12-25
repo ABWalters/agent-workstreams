@@ -1,5 +1,5 @@
 // One column: iPhone and a narrow Split View. Native bars over the list.
-import { activityRows } from "@status-hub/core"
+import { activityRows } from "@threadwrangler/core"
 import { router, Stack, useFocusEffect } from "expo-router"
 import { useCallback, useEffect } from "react"
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native"
@@ -12,7 +12,7 @@ import { List } from "./List.tsx"
 import { homeMenu } from "./menu.ts"
 import { Snack } from "./Snack.tsx"
 
-const open = (id: string) => router.push({ pathname: "/w/[id]", params: { id } })
+const open = (id: string) => router.push({ pathname: "/thread/[id]", params: { id } })
 
 export function Compact() {
   const hub = useHub()
@@ -35,7 +35,7 @@ export function Compact() {
       <Stack.Toolbar placement="left">
         {state.awayView ? (
           <Stack.Toolbar.Button icon="chevron.left" onPress={() => hub.home.navigate("#needs")} />
-        ) : (
+        ) : hub.hosted ? null : (
           <Stack.Toolbar.Button
             icon={
               state.picked.length > 0

@@ -6,10 +6,10 @@ import type { FocusPort, NetworkPort, StreamLike } from "./ports.ts"
 // What a live `change` carries. `batch` is set when a submission lands, is undone or is sent.
 // `home` is false only for a page write that leaves Home as it was.
 export type Change = {
-  workstream: string
+  thread: string
   home: boolean
   batch?: { id: string; state: string }
-  // Settings changed; no workstream did.
+  // Settings changed; no thread did.
   settings?: boolean
 }
 
@@ -64,10 +64,10 @@ export function connectLive(
   }
 }
 
-// Which reads a write needs on a page for one workstream: its own page always when the write is
+// Which reads a write needs on a page for one thread: its own page always when the write is
 // for it, and Home only when Home's list may have changed.
-export function readsFor(change: Change, workstream: string): { view: boolean; home: boolean } {
-  return { view: change.workstream === workstream, home: change.home }
+export function readsFor(change: Change, thread: string): { view: boolean; home: boolean } {
+  return { view: change.thread === thread, home: change.home }
 }
 
 // Runs `fn` at most once per turn of `frame` (a browser passes its animation frame), however often

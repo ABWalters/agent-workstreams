@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test"
-import type { BatchItem } from "@status-hub/contract"
-import { attentionItems, batchItems, createDraftStore } from "@status-hub/core"
-import { sentLines } from "../src/ui/sent.ts"
+import type { BatchItem } from "@threadwrangler/contract"
+import { attentionItems, batchItems, createDraftStore, sentLines } from "@threadwrangler/core"
 import { submitSeen, tempHub } from "./support.ts"
 
 const ask = (attrs: string) =>
@@ -31,7 +30,7 @@ test("a skip is told to the agent, counts as handled and settles as Skipped", as
   expect((await fixture.hub.home()).home[0]?.needsYou).toBe(0)
   expect(sentLines(view.sends[0]?.items ?? [], view.blocks)[0]?.text).toBe("One? → Skipped")
 
-  const [first, second] = fixture.hub.responses({ workstream: "page" }).responses
+  const [first, second] = fixture.hub.responses({ thread: "page" }).responses
   expect(first).toMatchObject({ question: "one", skipped: true, choice: [] })
   expect(second?.skipped).toBeUndefined()
   expect(fixture.hub.getPage("page").blocks[0]?.mdx).toContain(">Skipped</Decision>")

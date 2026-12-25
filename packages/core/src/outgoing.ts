@@ -1,8 +1,8 @@
 // What was sent but the hub's page does not show yet, in the page's own shape.
-import type { BatchItem, BlockView, Response, SentSend } from "@status-hub/contract"
+import type { BatchItem, BlockView, Response, SentSend } from "@threadwrangler/contract"
 
 export function asSend(
-  workstream: string,
+  thread: string,
   entry: { id: string; items: BatchItem[]; at: number; until: number; failed?: boolean },
   now: number,
 ): SentSend {
@@ -24,7 +24,7 @@ export function asSend(
           type: "response",
           id: `${entry.id}-${i}`,
           batch: entry.id,
-          workstream,
+          thread,
           at,
           block: "block" in item ? item.block : null,
         }) as unknown as Response,

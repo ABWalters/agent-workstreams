@@ -1,11 +1,11 @@
 // The page's reply bar, drawn by the app over the core's reply controller.
-import { type Reply, replyView } from "@status-hub/core"
+import { type Reply, replyView } from "@threadwrangler/core"
 import type { SFSymbol } from "expo-symbols"
 import { useRef, useState, useSyncExternalStore } from "react"
 import { Keyboard, Pressable, StyleSheet, View } from "react-native"
 import { composerExpanded } from "../logic/composer-layout.ts"
 import { choosePicture } from "../native/pictures.ts"
-import { useStore } from "../ui/hub.tsx"
+import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, Icon, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
 import { Actions } from "./Actions.tsx"
@@ -17,7 +17,7 @@ import { useDictation } from "./useDictation.ts"
 
 type Props = {
   reply: Reply
-  // Where this workstream's pictures are served.
+  // Where this thread's pictures are served.
   assets: string
   onHome: () => void
   onPage: (id: string) => void
@@ -139,6 +139,8 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
 }
 
 function Tool(props: { icon: SFSymbol; label: string; disabled?: boolean; onPress: () => void }) {
+  // A hosted hub takes neither pictures nor recordings yet.
+  if (useHub().hosted) return null
   return (
     <Pressable
       accessibilityRole="button"

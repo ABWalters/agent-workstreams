@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
-import type { ChangeEntry } from "@status-hub/contract"
+import type { ChangeEntry } from "@threadwrangler/contract"
+import { MAX_REMOVED } from "@threadwrangler/rules"
 import { Hub } from "../src/hub/hub.ts"
-import { MAX_REMOVED } from "../src/hub/reads.ts"
 import { Store } from "../src/store/store.ts"
 import { submitSeen, tempHub } from "./support.ts"
 

@@ -1,5 +1,5 @@
 // This device alone: whether it gets notifications, and a test that reaches only it.
-import { clock, type SettingsController } from "@status-hub/core"
+import { clock, type SettingsController } from "@threadwrangler/core"
 import { useState } from "react"
 import { pushToken, register } from "../../native/push.ts"
 import { Row, Section, SwitchRow } from "./pieces.tsx"

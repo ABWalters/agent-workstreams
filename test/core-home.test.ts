@@ -1,19 +1,20 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { type HomeEntry, type HomeResponse, UNTIL_REPLY } from "@status-hub/contract"
+import { type HomeEntry, type HomeResponse, UNTIL_REPLY } from "@threadwrangler/contract"
 import {
   createHome,
   createHttpTransport,
   createNotices,
   createShelfActions,
+  deriveHome,
   type Ports,
   parseRoute,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 
 // Home as any client drives it: a fake hub behind the real transport, and fake ports. No DOM.
 
 const entry = (id: string, over: Partial<HomeEntry> = {}, owner = "ses_a"): HomeEntry =>
   ({
-    workstream: { id, title: id, state: "active", summary: "", owner },
+    thread: { id, title: id, state: "active", summary: "", owner },
     turn: { turn: "agent", since: null },
     needsYou: 0,
     latestNote: null,
@@ -78,7 +79,7 @@ function client(home: HomeEntry[], saved: Record<string, string> = {}) {
     stored,
     listeners,
     write: (homeChanged: boolean) =>
-      change?.({ data: JSON.stringify({ workstream: "x", home: homeChanged }) }),
+      change?.({ data: JSON.stringify({ thread: "x", home: homeChanged }) }),
     reads: () => hub.calls.filter((c) => c === "GET /api/home").length,
   }
 }
@@ -99,15 +100,43 @@ async function open(c: ReturnType<typeof client>, hash = "") {
 describe("Home in the core", () => {
   test("groups by whose turn it is, and keeps the snapshot until something changes", async () => {
     const done = entry("done")
-    done.workstream.state = "finished"
+    done.thread.state = "finished"
     const home = await open(client([asking("seeds"), entry("frost"), done]))
     const state = home.getSnapshot()
-    expect(state.counts).toEqual({ needs: 1, moving: 1, idle: 1 })
+    expect(state.counts).toEqual({ needs: 1, moving: 1 })
     expect(state.brief).toBe("1 thing needs you.")
-    expect(state.shown.map((e) => e.workstream.id)).toEqual(["seeds"])
+    expect(state.shown.map((e) => e.thread.id)).toEqual(["seeds"])
+    expect(state.finished.map((e) => e.thread.id)).toEqual(["done"])
     expect(home.getSnapshot()).toBe(state)
-    home.choose("idle")
-    expect(home.getSnapshot().shown.map((e) => e.workstream.id)).toEqual(["done"])
+    home.choose("moving")
+    expect(home.getSnapshot().shown.map((e) => e.thread.id)).toEqual(["frost"])
+    expect(home.getSnapshot().finished).toEqual([])
+  })
+
+  test("finished threads sit under You, and never count as needing the user", () => {
+    const done = entry("done", { needsYou: 1, turn: { turn: "you", since: null } })
+    done.thread.state = "finished"
+    const state = deriveHome(
+      { home: [done, asking("seeds")], sessions: [], requests: [], away: [] } as HomeResponse,
+      [],
+      { tab: "needs", awayView: null },
+    )
+    expect(state.counts.needs).toBe(1)
+    expect(state.brief).toBe("1 thing needs you.")
+    expect(state.shown.map((e) => e.thread.id)).toEqual(["seeds"])
+    expect(state.finished.map((e) => e.thread.id)).toEqual(["done"])
+    expect(state.empty).toBe(false)
+  })
+
+  test("the Snoozed and Archived lists show no finished threads", () => {
+    const done = entry("done")
+    done.thread.state = "finished"
+    const state = deriveHome(
+      { home: [done], sessions: [], requests: [], away: [] } as HomeResponse,
+      [],
+      { tab: "needs", awayView: "archived" },
+    )
+    expect(state.finished).toEqual([])
   })
 
   test("the session filter narrows every group and is remembered", async () => {
@@ -116,7 +145,7 @@ describe("Home in the core", () => {
     home.chooseSessions(["ses_a"])
     expect(home.getSnapshot().counts.needs).toBe(1)
     expect(home.getSnapshot().elsewhere).toBe("1 more needs you in other sessions")
-    expect(c.stored.get("status-hub:home-sessions")).toBe('["ses_a"]')
+    expect(c.stored.get("threadwrangler:home-sessions")).toBe('["ses_a"]')
     const again = createHome(c.ports, { search: "", hash: "" })
     expect(again.getSnapshot().picked).toEqual(["ses_a"])
   })
@@ -147,6 +176,10 @@ describe("Home in the core", () => {
     expect(parseRoute("#snoozed")).toEqual({ tab: "needs", awayView: "snoozed" })
   })
 
+  test("a hash from the removed Idle tab opens You", () => {
+    expect(parseRoute("#idle")).toEqual({ tab: "needs", awayView: null })
+  })
+
   test("archiving offers an Undo, and a refusal is said instead", async () => {
     const c = client([])
     const notices = createNotices()
@@ -155,10 +188,7 @@ describe("Home in the core", () => {
     expect(await shelve("seeds", "archive", undefined, () => reread++)).toBe(true)
     notices.getSnapshot()[0]?.action?.run()
     await settle()
-    expect(c.hub.calls).toEqual([
-      "POST /api/workstreams/seeds/shelf",
-      "POST /api/workstreams/seeds/shelf",
-    ])
+    expect(c.hub.calls).toEqual(["POST /api/threads/seeds/shelf", "POST /api/threads/seeds/shelf"])
     expect(reread).toBe(2)
 
     notices.clear()
@@ -170,13 +200,13 @@ describe("Home in the core", () => {
   test("snoozing until the agent replies is listed after the timed ones, with an Undo", async () => {
     const away = (id: string, until?: string) =>
       entry(id, {
-        workstream: { ...entry(id).workstream, snoozed: { at: "", until, open: [] } },
+        thread: { ...entry(id).thread, snoozed: { at: "", until, open: [] } },
       })
     const c = client([])
     c.hub.response.away = [away("reply"), away("later", "2026-12-25T09:00:00.000Z")]
     c.hub.response.away.push(away("soon", "2026-12-24T09:00:00.000Z"))
     const home = await open(c)
-    const ids = home.getSnapshot().snoozed.map((e) => e.workstream.id)
+    const ids = home.getSnapshot().snoozed.map((e) => e.thread.id)
     expect(ids).toEqual(["soon", "later", "reply"])
 
     const notices = createNotices()

@@ -9,8 +9,13 @@ config.watchFolders = [...(config.watchFolders ?? []), packages]
 
 const shared = (name) => path.join(packages, name, "src/index.ts")
 config.resolver.resolveRequest = (context, name, platform) => {
-  if (name === "@status-hub/contract") return { type: "sourceFile", filePath: shared("contract") }
-  if (name === "@status-hub/core") return { type: "sourceFile", filePath: shared("core") }
+  if (name === "@threadwrangler/contract")
+    return { type: "sourceFile", filePath: shared("contract") }
+  if (name === "@threadwrangler/core") return { type: "sourceFile", filePath: shared("core") }
+  // A diff kept as a file is parsed on screen, as the web page does.
+  if (name === "@threadwrangler/pages/code-model") {
+    return { type: "sourceFile", filePath: path.join(packages, "pages/src/code-model.ts") }
+  }
   const outside = context.originModulePath.startsWith(packages) && !name.startsWith(".")
   const from = outside ? { ...context, originModulePath: __filename } : context
   return from.resolveRequest(from, name, platform)

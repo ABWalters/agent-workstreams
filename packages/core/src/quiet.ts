@@ -1,7 +1,7 @@
 // When it is quiet. Pure time math over the quiet rules, used by the hub (to hold pushes) and by
 // the clients (to say it). Wall-clock times are read in the rules' zone, so 22:00 stays 22:00
 // when the clocks change.
-import type { QuietRules } from "@status-hub/contract"
+import type { QuietRules } from "@threadwrangler/contract"
 
 const MINUTE = 60_000
 const DAY = 86_400_000

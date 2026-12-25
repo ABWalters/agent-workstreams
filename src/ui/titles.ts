@@ -1,8 +1,8 @@
 // The titles Home has shown, kept for this tab: a page opened from there (a full load) can put its
 // title up at once. From a link nothing is known.
-import type { HomeResponse } from "@status-hub/contract"
+import type { HomeResponse } from "@threadwrangler/contract"
 
-const KEY = "status-hub:titles"
+const KEY = "threadwrangler:titles"
 
 function read(): Record<string, string> {
   try {
@@ -14,7 +14,7 @@ function read(): Record<string, string> {
 
 export function rememberTitles(home: HomeResponse): void {
   const titles = read()
-  for (const { workstream } of home.home) titles[workstream.id] = workstream.title
+  for (const { thread } of home.home) titles[thread.id] = thread.title
   try {
     sessionStorage.setItem(KEY, JSON.stringify(titles))
   } catch {}

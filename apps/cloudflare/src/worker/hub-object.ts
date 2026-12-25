@@ -1,33 +1,91 @@
-// The one Durable Object: it holds the hub's SQLite and serves MCP, so the event layer and the
-// data live together. Only the Worker can reach it. An alarm routes each batch after its hold.
+// An account's Durable Object: it holds that hub's SQLite and runs the shared hub over it, so the
+// rules, the data, MCP and the live stream live together. Only the Worker can reach it, and it has
+// checked the caller and picked the account. An alarm ends holds and snoozes that a timer lost to eviction would have.
 import { DurableObject } from "cloudflare:workers"
-import type { CreateWorkstreamBody, ReplyBatchBody } from "@status-hub/contract"
-import { createAnswersService, createPagesService, HubError, type Result } from "@status-hub/rules"
+import { BatchError, type DeskPort, Hub, HubError } from "@threadwrangler/rules"
 import { createHubMcp } from "../mcp/server.ts"
+import { copyHub, countRows, readRows } from "../storage/copy-hub.ts"
 import { sendBudget } from "../storage/send-budget.ts"
-import { sqliteStore } from "../storage/sqlite-store.ts"
+import { sqliteListeners, sqliteStore } from "../storage/sqlite-store.ts"
 import type { Env } from "./env.ts"
+import { oldHub } from "./hubs.ts"
+import { prompts, readCard } from "./mcp-files.ts"
+import { serveApi } from "./serve-api.ts"
+import { changeStream } from "./stream.ts"
 
 export const PRINCIPAL_HEADER = "x-hub-principal"
+
+// There is no OpenCode server to start a thread in, so the desk is empty.
+const NO_DESK: DeskPort = {
+  seen: () => {},
+  check: (request) => {
+    throw new HubError(`no request "${request}"`, 404)
+  },
+  start: () => {},
+  views: async () => [],
+  flushHeld: async () => {},
+}
 
 export class HubObject extends DurableObject<Env> {
   private readonly store = sqliteStore(this.ctx.storage.sql, (write) =>
     this.ctx.storage.transactionSync(write),
   )
-  private readonly hub = createAnswersService(this.store, {
-    holdMs: this.env.HOLD_MS ? Number(this.env.HOLD_MS) : undefined,
-  })
+  private readonly listeners = sqliteListeners(this.ctx.storage.sql)
+  private readonly hub = new Hub(
+    this.store,
+    async () => ({ delivered: false, reason: "a hosted hub cannot wake a session" }),
+    () => NO_DESK,
+    {
+      holdMs: this.env.HOLD_MS ? Number(this.env.HOLD_MS) : undefined,
+      wakeFallback: false,
+      listening: this.listeners.book,
+    },
+  )
   private readonly sends = sendBudget(this.ctx.storage.sql)
-  private readonly pages = createPagesService(this.store)
-  private readonly mcp = createHubMcp(this.hub, this.pages, {
-    pageUrl: (id) => `${this.env.PUBLIC_ORIGIN}/w/${id}`,
-    wrote: () => this.arm(),
+  private readonly mcp = createHubMcp(this.hub, {
+    prompts,
+    card: readCard,
+    readAsset: (ref) => this.store.readAsset(ref),
+    pageUrl: (id) => `${this.env.PUBLIC_ORIGIN}/thread/${id}`,
+    heard: (thread, session) => this.listeners.heard(thread, session),
   })
 
   override async fetch(request: Request): Promise<Response> {
     const principal = request.headers.get(PRINCIPAL_HEADER)
     if (!principal) return new Response("Forbidden", { status: 403 })
-    return this.mcp(request, principal)
+    await this.expire()
+    const path = new URL(request.url).pathname
+    try {
+      if (path === "/mcp") return await this.mcp(request, principal)
+      if (path === "/events") return changeStream(this.hub)
+      return await serveApi(this.hub, this.store, request)
+    } catch (error) {
+      if (error instanceof BatchError) {
+        return Response.json({ error: error.message, items: error.items }, { status: 400 })
+      }
+      if (error instanceof HubError) {
+        return Response.json({ error: error.message }, { status: error.status })
+      }
+      throw error
+    } finally {
+      await this.arm()
+    }
+  }
+
+  // The one-time copy: this account's object pulls, the old hub's only reads.
+  async copyOldHub() {
+    const old = oldHub(this.env)
+    const copied = await copyHub(this.ctx.storage, (table, after) => old.readRows(table, after))
+    await this.arm()
+    return copied
+  }
+
+  countRows() {
+    return countRows(this.ctx.storage.sql)
+  }
+
+  readRows(table: string, after: number) {
+    return readRows(this.ctx.storage.sql, table, after)
   }
 
   // A stranger's request asks too, and records nothing, so both take the same path.
@@ -35,44 +93,19 @@ export class HubObject extends DurableObject<Env> {
     return owner && this.sends()
   }
 
-  list() {
-    return this.run(() => this.hub.list())
-  }
-
-  home() {
-    return this.run(() => this.pages.home())
-  }
-
-  view(workstream: string) {
-    return this.run(() => this.pages.view(workstream))
-  }
-
-  create(body: CreateWorkstreamBody, owner: string | null) {
-    return this.run(() => this.hub.create(body, owner))
-  }
-
-  reply(workstream: string, body: ReplyBatchBody) {
-    return this.run(() => this.hub.reply(workstream, body))
-  }
-
   override async alarm(): Promise<void> {
-    this.hub.routeDue()
+    await this.expire()
+    await this.hub.runDue()
     await this.arm()
+  }
+
+  // A subscription that stopped asking has ended: what it had not read waits for another.
+  private async expire(): Promise<void> {
+    for (const id of this.listeners.lapsed()) await this.hub.unlisten(id)
   }
 
   private async arm(): Promise<void> {
     const due = this.hub.nextDue()
-    if (due !== undefined) await this.ctx.storage.setAlarm(due)
-  }
-
-  private async run<T>(work: () => T): Promise<Result<T>> {
-    try {
-      const value = work()
-      await this.arm()
-      return { ok: true, value }
-    } catch (error) {
-      if (!(error instanceof HubError)) throw error
-      return { ok: false, status: error.status, error: error.message }
-    }
+    if (due !== undefined) await this.ctx.storage.setAlarm(Math.max(due, Date.now() + 100))
   }
 }

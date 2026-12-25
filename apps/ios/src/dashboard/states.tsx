@@ -1,5 +1,5 @@
 // Offline, loading and empty.
-import { clock, type HomeSnapshot } from "@status-hub/core"
+import { clock, type HomeSnapshot } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
@@ -49,7 +49,6 @@ export function Loading() {
 const EMPTY = {
   needs: "You get a notification when an agent asks something.",
   moving: "Nothing is with an agent.",
-  idle: "Nothing is idle.",
   snoozed: "Nothing is snoozed.",
   archived: "Nothing is archived.",
 }

@@ -11,7 +11,7 @@ import {
   SendUnanswered,
   type StoragePort,
   type TransportPort,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 
 function memory(): StoragePort {
   const map = new Map<string, string>()
@@ -77,7 +77,7 @@ function rig(split: boolean, server = hub()) {
       restore: async (sent) => state.reachable && near.restore(sent),
     }
     const sender = createSender({
-      workstream: "ws",
+      thread: "ws",
       storage,
       transport: server.transport,
       page: remote,

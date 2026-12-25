@@ -1,5 +1,5 @@
 {
-  "name": "@status-hub/rules",
+  "name": "@threadwrangler/rules",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -8,7 +8,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@status-hub/contract": "workspace:*",
-    "@status-hub/pages": "workspace:*"
+    "@threadwrangler/contract": "workspace:*",
+    "@threadwrangler/core": "workspace:*",
+    "@threadwrangler/pages": "workspace:*"
   }
 }

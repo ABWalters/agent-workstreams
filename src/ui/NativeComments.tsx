@@ -1,9 +1,9 @@
 // The page's half of commenting when the shell draws the box: it says what is commented on, keeps
 // what is typed, brings the piece to just above the box, and answers the shell's selection menu.
-import type { CommentBox, PageCommand } from "@status-hub/contract"
-import { commentKey, composeWords, type Place } from "@status-hub/core"
+import type { CommentBox, PageCommand } from "@threadwrangler/contract"
+import { partWord } from "@threadwrangler/contract"
+import { commentKey, composeWords, type Place } from "@threadwrangler/core"
 import { createEffect, createMemo, onCleanup } from "solid-js"
-import { partWord } from "../shared/anchor.ts"
 import type { Drafts } from "./drafts.ts"
 import { onCommand, tell } from "./native.ts"
 import { quoteInReply } from "./quote.ts"
@@ -46,7 +46,7 @@ export function NativeComments(props: { drafts: Drafts; ui: PageUi }) {
     return c ? commentKey(c) : null
   })
   const shownAt = () => target(compose() ?? { block: "" }, props.ui.quoteRange())
-  // Just above the box, which is just under the web view. A thread's popover goes there instead.
+  // Just above the box, which is just under the web view. A comment's popover goes there instead.
   const reveal = () => {
     if (!compose()) return
     const at = document.querySelector("[data-popover]") ?? shownAt()
@@ -69,7 +69,7 @@ export function NativeComments(props: { drafts: Drafts; ui: PageUi }) {
     // A whole piece's words are already highlighted: only chosen words are quoted in the box.
     const pointed = shownAt()
     const lead = pointed && "getAttribute" in pointed ? pointed.getAttribute("data-lead") : null
-    const quote = c.thread || c.quote === lead ? undefined : c.quote
+    const quote = c.replyTo || c.quote === lead ? undefined : c.quote
     const words = composeWords({ ...c, quote }, kindOf(c.anchor))
     const rect = pointed?.getBoundingClientRect()
     const mid = rect ? (rect.left + rect.width / 2) / (window.innerWidth || 1) : 0.5

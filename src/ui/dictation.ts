@@ -9,7 +9,7 @@ import {
   insertAt,
   MAX_SECONDS,
   type Take,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createSignal, onCleanup } from "solid-js"
 import { type Clip, transcribe as hubTranscribe } from "./compose-api.ts"
 

@@ -1,5 +1,5 @@
 // The ⋯ menu of Home and the unread activity the bell counts.
-import { activityRows, markAllSeen } from "@status-hub/core"
+import { activityRows, markAllSeen } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { ActionSheetIOS } from "react-native"
 import type { Hub } from "../ui/hub.tsx"

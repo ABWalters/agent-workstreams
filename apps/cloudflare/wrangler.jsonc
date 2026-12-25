@@ -1,12 +1,17 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "status-hub",
+  "name": "threadwrangler",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
   "send_metrics": false,
+  // The chat card, its fonts and the skills travel in the Worker.
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html", "**/*.md"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }
+  ],
   // Production never contains the dev sender (scripts/check-bundle.mjs checks the build).
   "define": { "__DEV_SENDER__": "false" },
   // Secrets, set with `wrangler secret put` and never committed:
@@ -30,7 +35,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "status-hub-auth",
+      "database_name": "threadwrangler-auth",
       // Placeholder until the database is created.
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
@@ -46,7 +51,7 @@
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "status-hub-auth-dev",
+          "database_name": "threadwrangler-auth-dev",
           "database_id": "00000000-0000-0000-0000-000000000000",
           "migrations_dir": "migrations"
         }

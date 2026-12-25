@@ -1,8 +1,8 @@
 // The To picker's list: a search box, the recent sessions, then every session by project. A session
 // that has ended stays in its group, greyed, and cannot be chosen.
 
-import type { KnownSession } from "@status-hub/contract"
-import { agoText, arrange, selectable } from "@status-hub/core"
+import type { KnownSession } from "@threadwrangler/contract"
+import { agoText, arrange, selectable } from "@threadwrangler/core"
 import { createSignal, For, Show } from "solid-js"
 import { Icon } from "./ui.tsx"
 
@@ -48,7 +48,7 @@ export function SessionList(props: {
         <Show when={view().groups.length === 0}>
           <p class="px-3 py-4 text-small text-muted-foreground">
             {props.sessions.length === 0
-              ? "The hub has not met a session yet. Ask an agent to open a workstream first."
+              ? "The hub has not met a session yet. Ask an agent to open a thread first."
               : "No session matches."}
           </p>
         </Show>
@@ -87,7 +87,7 @@ function Row(props: {
         <span class="block truncate text-caption text-muted-foreground">
           {gone() ? "ended" : props.s.status === "online" ? "online" : "status unknown"} ·{" "}
           {agoText(props.s.lastSeen, props.now)}
-          {props.s.workstreams > 0 ? ` · ${props.s.workstreams} workstreams` : ""}
+          {props.s.threads > 0 ? ` · ${props.s.threads} threads` : ""}
         </span>
       </span>
       <Show when={props.selected}>

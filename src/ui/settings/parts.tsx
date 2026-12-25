@@ -1,5 +1,5 @@
 // The web Settings' sections and rows.
-import { DAY_NAMES } from "@status-hub/core"
+import { DAY_NAMES } from "@threadwrangler/core"
 import { For, type ParentProps, Show } from "solid-js"
 
 export function Section(props: ParentProps<{ title: string; note?: string; off?: boolean }>) {

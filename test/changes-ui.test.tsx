@@ -11,7 +11,7 @@ const realFrame = globalThis.requestAnimationFrame
 const realFetch = globalThis.fetch
 
 beforeAll(async () => {
-  dom = installDom("http://hub.test/w/fair")
+  dom = installDom("http://hub.test/thread/fair")
   realCustomEvent = globalThis.CustomEvent
   Object.assign(globalThis, {
     CustomEvent: dom.win.CustomEvent,
@@ -66,7 +66,7 @@ function fair() {
   globalThis.fetch = mock(async (url: string, init?: RequestInit) => {
     const path = String(url)
     if (path === "/api/home") return Response.json(await hub.home())
-    if (path === "/api/workstreams/fair/reads") {
+    if (path === "/api/threads/fair/reads") {
       if (refuseReads) return new Response(null, { status: 503 })
       hub.markRead("fair", JSON.parse(String(init?.body)))
       return new Response(null, { status: 204 })
@@ -96,14 +96,11 @@ function fair() {
 }
 
 describe("changes on the page", () => {
-  test("a first visit shows one New page badge and no block marks", async () => {
+  test("a first visit marks no blocks, and is recorded", async () => {
     const { hub, open } = fair()
     await open()
-    expect(text()).toContain("New page")
     expect(doc().querySelector(".change-bar")).toBeNull()
     expect(hub.view("fair").changes.opened).toBe(true)
-    await open()
-    expect(text()).not.toContain("New page")
   })
 
   test("changes are marked, shown in place, read all at once and marked unread again", async () => {

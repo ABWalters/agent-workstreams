@@ -1,6 +1,6 @@
 // Settings, one page. Its sub-screens open in the same column, so beside the list on a wide screen
-// they stay where a workstream would be.
-import { pauseTimes, type Headline as Words } from "@status-hub/core"
+// they stay where a thread would be.
+import { pauseTimes, type Headline as Words } from "@threadwrangler/core"
 import Constants from "expo-constants"
 import { useEffect, useState } from "react"
 import { Platform, ScrollView, StyleSheet, View } from "react-native"
@@ -10,6 +10,7 @@ import { color, font } from "../theme.ts"
 import { choose } from "./choose.ts"
 import { DeviceSection } from "./DeviceSection.tsx"
 import { Headline } from "./Headline.tsx"
+import { HubSection } from "./HubSection.tsx"
 import { KeyScreen } from "./KeyScreen.tsx"
 import { Languages } from "./Languages.tsx"
 import { PauseUntil } from "./PauseUntil.tsx"
@@ -30,6 +31,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const hub = useHub()
   const state = useStore(hub.settings)
   const home = useStore(hub.home)
+  const native = useStore(hub.nativePage)
   const { device, set, askMic } = useDevice(hub.origin, (text) => hub.notices.notify({ text }))
   const [screen, setScreen] = useState<Screen>("main")
   const [now, setNow] = useState(() => Date.now())
@@ -38,7 +40,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const off = status === "offline"
   const save = hub.settings.save
 
-  useEffect(() => hub.settings.connect(), [hub])
+  useEffect(() => (hub.hosted ? undefined : hub.settings.connect()), [hub])
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), TICK_MS)
     return () => clearInterval(timer)
@@ -64,6 +66,15 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const back = () => (screen === "main" ? onClose() : setScreen("main"))
 
   const main = () => (
+    <>
+      {!hub.hosted && shared()}
+      <HubSection connected={!off && !home.offline} />
+      <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
+    </>
+  )
+
+  // What only a local hub has.
+  const shared = () => (
     <>
       <Headline
         state={state}
@@ -97,7 +108,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
               onChange={(needs) => void save({ notify: { needs } })}
             />
             <SwitchRow
-              label="A workstream finishes"
+              label="A thread finishes"
               on={data.settings.notify.finished}
               onChange={(finished) => void save({ notify: { finished } })}
             />
@@ -127,14 +138,14 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
           askMic={() => void askMic()}
         />
       )}
-      <Section title="Hub">
-        <Row
-          label={hub.origin.replace(/^https:\/\//, "")}
-          note={off || home.offline ? "Not connected" : "Connected"}
+      <Section title="Pages">
+        <SwitchRow
+          label="Native page"
+          note="Draws a thread without a web view. Turn off to use the web page instead."
+          on={native}
+          onChange={hub.setNativePage}
         />
-        <Row label="Change hub address" onPress={() => void hub.change()} />
       </Section>
-      <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
     </>
   )
 

@@ -1,6 +1,6 @@
 // The Settings screen's state and commands, shared by the app and the web. The hub owns the
 // values; a copy is kept on the device so the screen shows at once and can be read offline.
-import type { SettingsPatch, SettingsResponse } from "@status-hub/contract"
+import type { SettingsPatch, SettingsResponse } from "@threadwrangler/contract"
 import { connectLive } from "./live.ts"
 import type { Notices } from "./notices.ts"
 import type { Ports } from "./ports.ts"

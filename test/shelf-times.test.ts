@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { sayTime, snoozeTimes } from "@status-hub/core"
+import { sayTime, snoozeTimes } from "@threadwrangler/core"
 
 const at = (text: string) => new Date(text)
 const offered = (now: string) =>

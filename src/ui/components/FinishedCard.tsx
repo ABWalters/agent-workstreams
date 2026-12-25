@@ -1,8 +1,9 @@
 // The Finished card at the top of a finished page: the only status shown there. A ring and a check
 // are drawn in once (see `.finished-mark` in theme.css), then the serif "Finished.", the one-line
 // summary, and when it finished and how long it took. Reduced motion shows the mark whole.
+
+import { finishedLine } from "@threadwrangler/core"
 import { Show } from "solid-js"
-import { finishedLine } from "../finished.ts"
 
 // The mark plays once per browser tab session for each finish, so a reload or a return is still.
 function playsOnce(key: string): boolean {
@@ -21,7 +22,7 @@ export function FinishedCard(props: {
   createdAt: string
   at: string
 }) {
-  const play = playsOnce(`status-hub:finished:${props.id}:${props.at}`)
+  const play = playsOnce(`threadwrangler:finished:${props.id}:${props.at}`)
   return (
     <section
       data-finished-card

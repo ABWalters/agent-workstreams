@@ -1,7 +1,8 @@
 // The marks on a changed block: a 2px cobalt bar on its left edge and a caption label at its top
 // right. Updated markdown blocks can show a word diff against the previous MDX.
+
+import { wordDiff } from "@threadwrangler/core"
 import { For, Show } from "solid-js"
-import { wordDiff } from "../diff.ts"
 import type { Unseen } from "../seen.ts"
 import { clock } from "./Updates.tsx"
 

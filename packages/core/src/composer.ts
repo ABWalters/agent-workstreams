@@ -2,7 +2,7 @@
 // writes on it. The web's Dock and the app's native composer both read this.
 import { type BarInput, type BarKind, type BarTone, barState } from "./bar.ts"
 import type { Counts } from "./draft-shapes.ts"
-import type { NextWorkstream } from "./next.ts"
+import type { NextThread } from "./next.ts"
 
 // "Send 3 answers + 2 comments": the one Send says what it sends.
 export function sendLabel(c: Counts): string {
@@ -37,7 +37,7 @@ export type ComposerModel = {
   primary: {
     action: ComposerAction
     label: string
-    // Open questions on "Answer", or how many need you on the next workstream.
+    // Open questions on "Answer", or how many need you on the next thread.
     badge: number | null
     disabled: boolean
   }
@@ -46,7 +46,7 @@ export type ComposerModel = {
 }
 
 export function composerModel(
-  input: Omit<BarInput, "hasNext"> & { next: NextWorkstream | null; clear: boolean },
+  input: Omit<BarInput, "hasNext"> & { next: NextThread | null; clear: boolean },
 ): ComposerModel {
   const bar = barState({ ...input, hasNext: input.next !== null })
   const primary = (action: ComposerAction, label: string, badge: number | null = null) => ({

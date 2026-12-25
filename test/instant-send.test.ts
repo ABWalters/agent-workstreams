@@ -11,7 +11,7 @@ import {
   SendUnanswered,
   type StoragePort,
   type TransportPort,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 
 // Sent at once, with a few seconds to undo: the outbox and the tray the snackbar reads.
 
@@ -54,7 +54,7 @@ function rig() {
     restore: drafts.restore,
   })
   const sender = createSender({
-    workstream: "ws",
+    thread: "ws",
     title: () => "Offline maps",
     storage,
     transport,
@@ -158,7 +158,7 @@ describe("a send", () => {
   })
 })
 
-test("a message that starts a workstream is kept until the hub has it, under one id", async () => {
+test("a message that starts a thread is kept until the hub has it, under one id", async () => {
   const storage = memory()
   const posts: string[] = []
   const net = { down: true }

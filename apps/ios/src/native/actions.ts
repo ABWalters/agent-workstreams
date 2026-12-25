@@ -1,11 +1,8 @@
 // What each bridge request does. There is deliberately no request that opens a URL or reads the
 // keychain.
+
+import { type BridgeReply, type BridgeRequest, reply } from "@threadwrangler/contract"
 import * as Haptics from "expo-haptics"
-import {
-  type BridgeReply,
-  type BridgeRequest,
-  reply,
-} from "../../../../packages/contract/src/bridge.ts"
 import { pushToken } from "./push.ts"
 
 const PLAY = {

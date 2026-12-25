@@ -1,8 +1,16 @@
 // Renders the restricted MDX tree the server stored. Only the component names the server allows
 // are handled; anything else renders its children, so an unknown node can never run.
 
-import type { BlockView, TreeNode } from "@status-hub/contract"
-import type { DiffFileView, Tok } from "@status-hub/pages/code-model"
+import type { BlockView, TreeNode } from "@threadwrangler/contract"
+import {
+  deadLink,
+  fileOf,
+  type Piece,
+  rowsOf,
+  type sectionsOf,
+  staysOpen,
+} from "@threadwrangler/core"
+import type { DiffFileView, Tok } from "@threadwrangler/pages/code-model"
 import { For, type JSX, Match, Show, Switch } from "solid-js"
 import type { Actions } from "../actions.ts"
 import { ActionRequired } from "../components/ActionRequired.tsx"
@@ -22,10 +30,10 @@ import { type FoldSlots, SectionShell } from "../components/Section.tsx"
 import { Steps } from "../components/Steps.tsx"
 import { authoredDisplay, Icon, Status } from "../components/ui.tsx"
 import { WorkRow } from "../components/WorkInProgress.tsx"
-import { type Piece, type sectionsOf, staysOpen } from "../sections.ts"
+import { FileLink, FileRows, FileText, useFiles } from "../files/FileRows.tsx"
 
 export type Ctx = {
-  workstream: string
+  thread: string
   block: BlockView
   actions: Actions
   assetUrl: (name: string) => string
@@ -94,7 +102,36 @@ function Node(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.E
   return <div class="md-keep">{node()}</div>
 }
 
+// Paths of attached files show as rows or links; everything else renders as itself.
 function Content(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.Element {
+  const files = useFiles()
+  const rows = () => files && rowsOf(props.node, files.look())
+  const link = () => files && fileOf(props.node, files.look())
+  return (
+    <Show
+      when={rows()}
+      fallback={
+        <Show
+          when={link()}
+          fallback={
+            <Show
+              when={files && deadLink(props.node, files.look())}
+              fallback={<Plain {...props} />}
+            >
+              <Children node={props.node} ctx={props.ctx} />
+            </Show>
+          }
+        >
+          {(file) => <FileLink file={file()} />}
+        </Show>
+      }
+    >
+      {(list) => <FileRows files={list()} />}
+    </Show>
+  )
+}
+
+function Plain(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.Element {
   const attr = (name: string) =>
     props.node.attributes?.find((a) => a.name === name)?.value ?? undefined
   return (
@@ -263,7 +300,9 @@ function Content(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JS
           <Children node={props.node} ctx={props.ctx} />
         </Link>
       </Match>
-      <Match when={props.node.type === "text"}>{String(props.node.value ?? "")}</Match>
+      <Match when={props.node.type === "text"}>
+        <FileText value={String(props.node.value ?? "")} />
+      </Match>
       <Match when={props.node.type === "break"}>
         <br />
       </Match>

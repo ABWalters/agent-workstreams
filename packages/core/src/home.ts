@@ -1,7 +1,8 @@
 // Home's controller: it reads the hub, keeps the reading current and holds the user's choices. A
 // view renders `getSnapshot()` and calls the commands; it decides nothing itself.
-import type { HomeResponse } from "@status-hub/contract"
+
 import { QueryClient, QueryObserver } from "@tanstack/query-core"
+import type { HomeResponse } from "@threadwrangler/contract"
 import { deriveHome, type HomeSnapshot, type HomeTab, type Link, parseRoute } from "./home-model.ts"
 import { coalesce, connectLive } from "./live.ts"
 import { STALE_RECHECK_MS } from "./nudge.ts"
@@ -9,6 +10,8 @@ import type { Ports } from "./ports.ts"
 import { keepRows } from "./rows.ts"
 import { FILTER_KEY, initialSessions } from "./session-filter.ts"
 import { createStore } from "./store.ts"
+
+const REQUEST_CLOCK_MS = 30_000
 
 export type HomeController = ReturnType<typeof createHome>
 
@@ -18,7 +21,7 @@ export function createHome(
   at: { search: string; hash: string },
   // How re-reads asked for close together become one.
   frame?: (cb: () => void) => unknown,
-  // Show this session's workstreams only. The user's remembered filter is left alone.
+  // Show this session's threads only. The user's remembered filter is left alone.
   only: string | null = null,
 ) {
   let data: HomeResponse | undefined
@@ -39,7 +42,7 @@ export function createHome(
     structuralSharing: (prev, next) => {
       const before = prev as HomeResponse | undefined
       const after = next as HomeResponse
-      return { ...after, home: keepRows(before?.home, after.home, (e) => e.workstream.id) }
+      return { ...after, home: keepRows(before?.home, after.home, (e) => e.thread.id) }
     },
   })
   // Cancelling first: a read already under way may predate the write that asks for this one.
@@ -73,16 +76,21 @@ export function createHome(
         },
         ports,
       )
-      // Time passing changes which workstreams are stale, and no write says so: read now and then.
+      // Time passing changes which threads are stale, and no write says so: read now and then.
       const tick = setInterval(refresh, STALE_RECHECK_MS)
+      // A request's card appears after a long wait, which no read and no write announces.
+      const clock = setInterval(() => {
+        if (data?.requests?.length) render()
+      }, REQUEST_CLOCK_MS)
       return () => {
+        clearInterval(clock)
         clearInterval(tick)
         disconnect()
         off()
         client.clear()
       }
     },
-    // The session filter: which main chats' workstreams Home shows, remembered on this device.
+    // The session filter: which main chats' threads Home shows, remembered on this device.
     chooseSessions(ids: string[]) {
       if (only) return
       picked = ids

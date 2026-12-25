@@ -6,6 +6,7 @@ import { expoProvider } from "../push/expo.ts"
 import { Push } from "../push/push.ts"
 import { SettingsStore } from "../settings/store.ts"
 import { VoiceKey } from "../settings/voice-key.ts"
+import { toolLog } from "../store/tool-calls.ts"
 import { createHub, loadConfig } from "./create.ts"
 
 const config = loadConfig()
@@ -45,6 +46,7 @@ const server = createServer(
     viewerDir: config.viewerDir,
     allowed: config.allowed,
     publicUrl: config.publicUrl,
+    toolLog: toolLog(config.root),
     voice,
     push,
     settings: { store: settings, key, defaultModel: speech.model },
@@ -52,5 +54,5 @@ const server = createServer(
 )
 
 server.listen(config.port, config.host, () => {
-  console.log(`status-hub on ${config.publicUrl} (root ${config.root})`)
+  console.log(`threadwrangler on ${config.publicUrl} (root ${config.root})`)
 })

@@ -1,5 +1,5 @@
 // The bottom pill (the tabs) and the round Start button.
-import { HOME_TABS } from "@status-hub/core"
+import { HOME_TABS } from "@threadwrangler/core"
 import { router } from "expo-router"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
@@ -41,14 +41,16 @@ export function BottomBar() {
           </Pressable>
         ))}
       </Glass>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Start a workstream"
-        onPress={() => router.push("/start")}
-        style={styles.start}
-      >
-        <Icon name="square.and.pencil" size={22} tint={color.onPrimary} />
-      </Pressable>
+      {!hub.hosted && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Start a thread"
+          onPress={() => router.push("/start")}
+          style={styles.start}
+        >
+          <Icon name="square.and.pencil" size={22} tint={color.onPrimary} />
+        </Pressable>
+      )}
     </View>
   )
 }

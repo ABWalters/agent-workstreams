@@ -1,6 +1,6 @@
 // Home's controller for a view, with the address bar kept in step: the tab and the filter live in
 // the URL.
-import { createHome, type HomeController, type HomeTab, searchWith } from "@status-hub/core"
+import { createHome, type HomeController, type HomeTab, searchWith } from "@threadwrangler/core"
 import { createEffect, on, onCleanup, onMount } from "solid-js"
 import { moved } from "./desk/route.ts"
 import { onHome } from "./panel.ts"
@@ -8,7 +8,7 @@ import { nextFrame, ports } from "./platform.ts"
 import { showCarried } from "./shelf.ts"
 import { useStore } from "./useStore.ts"
 
-// `only` is the side panel's session: its workstreams alone.
+// `only` is the side panel's session: its threads alone.
 export function useHome(only: string | null = null) {
   const home = createHome(ports, location, nextFrame, only)
   const state = useStore(home)

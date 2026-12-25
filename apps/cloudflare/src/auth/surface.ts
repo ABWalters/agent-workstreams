@@ -5,7 +5,7 @@ import type { Auth } from "./auth.ts"
 // What stands between a request for a code and a mail.
 export type SendGuard = {
   human: (request: Request) => Promise<boolean>
-  isOwner: (email: string) => boolean
+  mayUse: (email: string) => boolean
   // Records one mail to the owner, or says that the budget is spent.
   takeSend: (owner: boolean) => Promise<boolean>
 }
@@ -51,7 +51,7 @@ async function send(auth: Auth, request: Request, guard: SendGuard): Promise<Res
     return Response.json({ message: "The human check failed. Try again." }, { status: 400 })
   }
   const email = String(body.email ?? "")
-  const owner = guard.isOwner(email)
+  const owner = guard.mayUse(email)
   // With the budget spent, the request goes on as a stranger's: no code is made or replaced, and
   // the address limit counts it the same, so the answers stay alike.
   const forwarded =

@@ -1,5 +1,5 @@
-// The previous and next workstream around the one shown, by the core's queue.
-import { createQueuePlace } from "@status-hub/core"
+// The previous and next thread around the one shown, by the core's queue.
+import { createQueuePlace } from "@threadwrangler/core"
 import { useMemo } from "react"
 import { useHub, useStore } from "./hub.tsx"
 

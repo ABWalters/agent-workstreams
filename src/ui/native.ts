@@ -1,5 +1,5 @@
 // The viewer's side of the native shell. Every call works in a plain browser too: it checks the
-// shell's capabilities and falls back. The shell injects `window.workstreamsNative` after a page
+// shell's capabilities and falls back. The shell injects `window.threadwranglerNative` after a page
 // loads and raises READY_EVENT, so anything that depends on it waits with `onNative`.
 import {
   type BridgeReply,
@@ -14,27 +14,27 @@ import {
   REPLY_EVENT,
   type RequestType,
   reply,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import { registerPushToken } from "./api.ts"
 
 // The app sets this before the page loads: it draws the loader over the page itself.
 export const shellDrawsLoader = () =>
-  !!(window as { workstreamsShellLoader?: boolean }).workstreamsShellLoader
+  !!(window as { threadwranglerShellLoader?: boolean }).threadwranglerShellLoader
 
 export type NativeHost = { capabilities: readonly string[]; send: (message: unknown) => void }
 
 declare global {
   interface Window {
-    workstreamsNative?: NativeHost
+    threadwranglerNative?: NativeHost
   }
 }
 
 export const can = (capability: Capability) =>
-  window.workstreamsNative?.capabilities.includes(capability) ?? false
+  window.threadwranglerNative?.capabilities.includes(capability) ?? false
 
 // Calls `run` once a shell is there; never in a browser.
 export function onNative(run: () => void): void {
-  if (window.workstreamsNative) {
+  if (window.threadwranglerNative) {
     run()
     return
   }
@@ -50,12 +50,14 @@ export function request(
   timeoutMs = 120_000,
 ): Promise<BridgeReply> {
   const id = `web-${Date.now().toString(36)}-${counter++}`
-  const host = window.workstreamsNative
+  const host = window.threadwranglerNative
   if (!host || !can(CAPABILITY_OF[type])) return Promise.resolve(reply(id, "unsupported"))
+  // The timeout can fire after the page is gone, so it keeps the window it listens on.
+  const page = window
   return new Promise((resolve) => {
     const done = (answer: BridgeReply) => {
       clearTimeout(timer)
-      window.removeEventListener(REPLY_EVENT, listen)
+      page.removeEventListener(REPLY_EVENT, listen)
       resolve(answer)
     }
     const listen = (event: Event) => {
@@ -63,7 +65,7 @@ export function request(
       if (answer?.id === id) done(answer)
     }
     const timer = setTimeout(() => done(reply(id, "error", { message: "no answer" })), timeoutMs)
-    window.addEventListener(REPLY_EVENT, listen)
+    page.addEventListener(REPLY_EVENT, listen)
     host.send({ v: 1, id, type, payload })
   })
 }

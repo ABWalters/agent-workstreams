@@ -1,0 +1,100 @@
+// Your own hub: one address. The app asks the address which kind of hub it is.
+import { useState } from "react"
+import { StyleSheet, TextInput, View } from "react-native"
+import { parseHubAddress } from "../../logic/links.ts"
+import { probe } from "../../native/auth.ts"
+import { T } from "../kit.tsx"
+import { color, font } from "../theme.ts"
+import { Action, Screen, Title } from "./kit.tsx"
+
+type Props = {
+  onFound: (origin: string, kind: "hosted" | "local") => void
+  onBack?: (() => void) | undefined
+}
+
+export function OwnHub({ onFound, onBack }: Props) {
+  const [text, setText] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
+  const origin = parseHubAddress(text)
+  const connect = async () => {
+    if (!origin || busy) return
+    setBusy(true)
+    setFailed(null)
+    const kind = await probe(origin)
+    setBusy(false)
+    if (kind) onFound(origin, kind)
+    else setFailed(origin.replace(/^https:\/\//, ""))
+  }
+  const label = busy ? "Looking for the hub" : failed ? "Try again" : "Connect"
+  return (
+    <Screen
+      onBack={onBack}
+      foot={<Action label={label} off={!origin || busy} onPress={() => void connect()} />}
+    >
+      <Title>Where is your own hub?</Title>
+      <View style={styles.field}>
+        <T style={styles.label}>Hub address</T>
+        <TextInput
+          style={[styles.input, failed !== null && styles.wrong]}
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={() => void connect()}
+          placeholder="threads.example.org"
+          placeholderTextColor={color.mutedForeground}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          returnKeyType="go"
+          accessibilityLabel="Hub address"
+        />
+        {failed !== null && (
+          <T accessibilityRole="alert" style={styles.error}>
+            No hub answered at {failed}. Check the address, and that this device is on the hub’s
+            network.
+          </T>
+        )}
+      </View>
+      {failed === null && (
+        <View>
+          <Kind
+            name="On your own computer"
+            note="Over your tailnet or local network. No sign-in."
+          />
+          <Kind name="On your own Cloudflare" note="You sign in with your email." />
+        </View>
+      )}
+    </Screen>
+  )
+}
+
+function Kind({ name, note }: { name: string; note: string }) {
+  return (
+    <View style={styles.kind}>
+      <T style={styles.label}>{name}</T>
+      <T style={styles.note}>{note}</T>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  field: { gap: 7 },
+  label: { fontFamily: font.medium, fontSize: 14 },
+  input: {
+    height: 52,
+    borderWidth: 1,
+    borderColor: color.borderStrong,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    fontFamily: font.sans,
+    fontSize: 17,
+  },
+  wrong: { borderColor: color.destructive },
+  error: { fontSize: 15, color: color.destructive },
+  kind: {
+    paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: color.border,
+  },
+  note: { fontSize: 15, color: color.mutedForeground },
+})

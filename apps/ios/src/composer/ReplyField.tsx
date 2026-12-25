@@ -1,6 +1,6 @@
 // The message field alone, so a key press redraws nothing else. Its text is the app's own store;
 // code changes it only for Send, Undo, a quote, a restore and dictation.
-import type { Reply } from "@status-hub/core"
+import type { Reply } from "@threadwrangler/core"
 import { useSyncExternalStore } from "react"
 import { StyleSheet, TextInput } from "react-native"
 import { color, font } from "../ui/theme.ts"

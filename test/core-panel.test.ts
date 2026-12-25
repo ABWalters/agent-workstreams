@@ -1,6 +1,6 @@
 // The side panel's controller as any client drives it: a fake hub behind the real transport.
 import { describe, expect, test } from "bun:test"
-import { createHttpTransport, createPanel, type Ports } from "@status-hub/core"
+import { createHttpTransport, createPanel, type Ports } from "@threadwrangler/core"
 
 function client(asked: string) {
   const hub = { status: "online", down: false }
@@ -29,7 +29,7 @@ function client(asked: string) {
   const panel = createPanel(ports, asked)
   const settled = () => new Promise((r) => setTimeout(r, 5))
   const write = async () => {
-    change?.({ data: JSON.stringify({ workstream: "maps", home: true }) })
+    change?.({ data: JSON.stringify({ thread: "maps", home: true }) })
     await settled()
   }
   return { hub, panel, settled, write }

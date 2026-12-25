@@ -60,7 +60,7 @@
   --agent-soft: oklch(0.945 0.022 268);
   --agent-ink: oklch(0.42 0.16 272);
 
-  /* Workstream state: a dot colour; the label always says the state too. */
+  /* Thread state: a dot colour; the label always says the state too. */
   --state-active: oklch(0.62 0.075 155);
   --state-waiting: oklch(0.503 0.192 272);
   --state-blocked: oklch(0.55 0.16 27);
@@ -273,7 +273,7 @@ body {
     width: calc(var(--container-column) + 4rem);
   }
 }
-/* A workstream page: one reading column (and the reply box under it). From 760 px it keeps 80 px
+/* A thread page: one reading column (and the reply box under it). From 760 px it keeps 80 px
    clear of the right edge for the Needs-you stops; the sliver sits in the margin on a phone. From
    1024 px the left side keeps the same, so the column is centred. */
 .page-single {
@@ -610,8 +610,14 @@ body {
   left: 0.5rem;
 }
 
+/* A block's tree is drawn inside a wrapper with no box, and a heading that folds sits inside its
+   section and a part: the margin to drop is on whatever comes first inside them. */
 .block-body > :first-child,
-.block-body > .part:first-child > :first-child {
+.block-body > .part:first-child > :first-child,
+.block-body > .contents:first-child > :first-child,
+.block-body > .contents:first-child > .part:first-child > :first-child,
+.block-body > .contents:first-child > .md-section:first-child > .md-section-head,
+.block-body > .contents:first-child > .md-section:first-child > .md-section-head > .part > * {
   margin-top: 0 !important;
 }
 
@@ -637,7 +643,7 @@ body {
 }
 
 /* The Finished check draws in once, then stays. Under reduced motion it is simply shown. */
-@keyframes status-hub-draw {
+@keyframes threadwrangler-draw {
   from {
     stroke-dashoffset: 24;
   }
@@ -647,7 +653,7 @@ body {
 }
 .check-draw path {
   stroke-dasharray: 24;
-  animation: status-hub-draw 600ms ease-out both;
+  animation: threadwrangler-draw 600ms ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {
   .check-draw path {
@@ -656,7 +662,7 @@ body {
 }
 
 /* Change marks: a block that arrives eases in, and a new or updated one flashes once (1.2 s). */
-@keyframes status-hub-enter {
+@keyframes threadwrangler-enter {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -666,7 +672,7 @@ body {
     transform: none;
   }
 }
-@keyframes status-hub-flash {
+@keyframes threadwrangler-flash {
   from {
     box-shadow: 0 0 0 4px var(--agent-soft);
   }
@@ -675,15 +681,15 @@ body {
   }
 }
 .block-enter {
-  animation: status-hub-enter 200ms ease-out both;
+  animation: threadwrangler-enter 200ms ease-out both;
 }
 .block-flash > .block-body {
-  animation: status-hub-flash 1200ms ease-out;
+  animation: threadwrangler-flash 1200ms ease-out;
   border-radius: 8px;
 }
 /* A block the attention navigator jumped to glows for 1.6 s; under reduced motion it is an outline. */
 .block-glow > .block-body {
-  animation: status-hub-flash 1600ms ease-out;
+  animation: threadwrangler-flash 1600ms ease-out;
   border-radius: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -698,7 +704,7 @@ body {
 }
 
 /* The text a comment quotes stays marked while its comment box is open. */
-::highlight(status-hub-quote) {
+::highlight(threadwrangler-quote) {
   background-color: var(--secondary);
 }
 
@@ -721,24 +727,24 @@ body {
   transform-origin: 50% 50%;
 }
 .orb-spin {
-  animation: status-hub-spin 16s linear infinite;
+  animation: threadwrangler-spin 16s linear infinite;
 }
 .orb-drift {
-  animation: status-hub-spin 26s linear infinite reverse;
+  animation: threadwrangler-spin 26s linear infinite reverse;
 }
 .orb-breathe {
-  animation: status-hub-breathe 3.4s ease-in-out infinite;
+  animation: threadwrangler-breathe 3.4s ease-in-out infinite;
 }
 .orb-blocked {
   filter: saturate(0.12);
   opacity: 0.68;
 }
-@keyframes status-hub-spin {
+@keyframes threadwrangler-spin {
   to {
     transform: rotate(360deg);
   }
 }
-@keyframes status-hub-breathe {
+@keyframes threadwrangler-breathe {
   0%,
   100% {
     transform: scale(0.9);
@@ -756,7 +762,7 @@ body {
 }
 
 /* The snackbar slides up and fades in over 150 ms; under reduced motion it simply appears. */
-@keyframes status-hub-snackbar-in {
+@keyframes threadwrangler-snackbar-in {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -790,7 +796,7 @@ body {
 }
 
 .snackbar-enter {
-  animation: status-hub-snackbar-in 150ms ease-out;
+  animation: threadwrangler-snackbar-in 150ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
   .snackbar-enter {

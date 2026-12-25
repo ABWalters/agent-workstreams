@@ -24,7 +24,7 @@ function clockHub(leaseMs = 60_000) {
 }
 
 describe("the inventory the cleanup skill reads", () => {
-  test("reports ages, waiting time, open threads and the lease", async () => {
+  test("reports ages, waiting time, open comments and the lease", async () => {
     const { hub, advance } = clockHub()
     hub.create({ title: "Old", id: "old", owner: "root" })
     hub.putBlock("old", "q", ask)
@@ -42,7 +42,7 @@ describe("the inventory the cleanup skill reads", () => {
       waitingOnUser: true,
       waitingDays: 10,
       needsYou: 2,
-      openThreads: 1,
+      openComments: 1,
       leaseActive: false,
     })
     expect(old?.lastUserActivityAt).not.toBeNull()
@@ -98,7 +98,7 @@ describe("archive and delete", () => {
     hub.create({ title: "Spike", id: "spike", owner: null })
     hub.putBlock("spike", "notes", "Kept")
 
-    hub.archiveWorkstream("spike", "abandoned")
+    hub.archiveThread("spike", "abandoned")
     expect((await hub.home()).home).toEqual([])
     expect(hub.inventory()).toEqual([])
     expect(hub.inventory({ state: "archived" })[0]).toMatchObject({
@@ -107,7 +107,7 @@ describe("archive and delete", () => {
     })
     expect(hub.view("spike").blocks).toHaveLength(1)
 
-    hub.unarchiveWorkstream("spike")
+    hub.unarchiveThread("spike")
     expect((await hub.home()).home).toHaveLength(1)
     expect(hub.inventory()[0]?.archived).toBeNull()
   })
@@ -116,55 +116,55 @@ describe("archive and delete", () => {
     const { hub, advance } = clockHub(60_000)
     hub.create({ title: "Busy", id: "busy", owner: null })
     hub.renewLease("busy", "sub")
-    expect(() => hub.archiveWorkstream("busy", "stale")).toThrow("being worked on")
-    expect(() => hub.archiveWorkstream("busy", " ", true)).toThrow("reason")
+    expect(() => hub.archiveThread("busy", "stale")).toThrow("being worked on")
+    expect(() => hub.archiveThread("busy", " ", true)).toThrow("reason")
 
     advance(61_000)
-    hub.archiveWorkstream("busy", "stale")
-    expect(() => hub.archiveWorkstream("busy", "again")).toThrow("already archived")
-    expect(() => hub.unarchiveWorkstream("busy")).not.toThrow()
-    expect(() => hub.unarchiveWorkstream("busy")).toThrow("not archived")
+    hub.archiveThread("busy", "stale")
+    expect(() => hub.archiveThread("busy", "again")).toThrow("already archived")
+    expect(() => hub.unarchiveThread("busy")).not.toThrow()
+    expect(() => hub.unarchiveThread("busy")).toThrow("not archived")
 
     hub.renewLease("busy", "sub")
-    hub.archiveWorkstream("busy", "told to", true)
+    hub.archiveThread("busy", "told to", true)
     expect(hub.inventory({ state: "archived" })).toHaveLength(1)
   })
 
-  test("delete needs the workstream archived and its id repeated, then removes every file", () => {
+  test("delete needs the thread archived and its id repeated, then removes every file", () => {
     const { hub, root } = clockHub()
     hub.create({ title: "Junk", id: "junk", owner: null })
     hub.create({ title: "Keep", id: "keep", owner: null })
 
-    expect(() => hub.deleteWorkstream("junk", "junk")).toThrow("archive junk first")
+    expect(() => hub.deleteThread("junk", "junk")).toThrow("archive junk first")
     expect(existsSync(`${root}/junk/page.json`)).toBe(true)
 
-    hub.archiveWorkstream("junk", "empty test page")
-    expect(() => hub.deleteWorkstream("junk", "keep")).toThrow("nothing was deleted")
-    expect(() => hub.deleteWorkstream("junk", "")).toThrow("nothing was deleted")
+    hub.archiveThread("junk", "empty test page")
+    expect(() => hub.deleteThread("junk", "keep")).toThrow("nothing was deleted")
+    expect(() => hub.deleteThread("junk", "")).toThrow("nothing was deleted")
     expect(existsSync(`${root}/junk/page.json`)).toBe(true)
 
-    hub.deleteWorkstream("junk", "junk")
+    hub.deleteThread("junk", "junk")
     expect(existsSync(`${root}/junk`)).toBe(false)
     expect(existsSync(`${root}/keep/page.json`)).toBe(true)
-    expect(() => hub.get("junk")).toThrow("no workstream")
+    expect(() => hub.get("junk")).toThrow("no thread")
   })
 
-  test("an unarchived workstream cannot be deleted, even with the right confirm", () => {
+  test("an unarchived thread cannot be deleted, even with the right confirm", () => {
     const { hub } = clockHub()
     hub.create({ title: "Live", id: "live", owner: null })
-    hub.archiveWorkstream("live", "x")
-    hub.unarchiveWorkstream("live")
-    expect(() => hub.deleteWorkstream("live", "live")).toThrow("archive live first")
+    hub.archiveThread("live", "x")
+    hub.unarchiveThread("live")
+    expect(() => hub.deleteThread("live", "live")).toThrow("archive live first")
   })
 
-  test("a delivery in flight does not bring a deleted workstream back", async () => {
+  test("a delivery in flight does not bring a deleted thread back", async () => {
     const fixture = tempHub()
     cleanup = fixture.cleanup
     let hub!: Hub
     hub = new Hub(
       new Store(fixture.root),
       async () => {
-        hub.deleteWorkstream("gone", "gone")
+        hub.deleteThread("gone", "gone")
         return { delivered: true }
       },
       { holdMs: 60_000 },
@@ -172,7 +172,7 @@ describe("archive and delete", () => {
     hub.create({ title: "Gone", id: "gone", owner: "root" })
     hub.putBlock("gone", "q", ask)
     submitSeen(hub, "gone", [{ kind: "comment", block: "q", text: "Why?" }])
-    hub.archiveWorkstream("gone", "done")
+    hub.archiveThread("gone", "done")
     await hub.flushHeld()
     expect(existsSync(`${fixture.root}/gone`)).toBe(false)
   })

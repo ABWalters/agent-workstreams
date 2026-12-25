@@ -1,20 +1,20 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
-import type { HomeEntry, NudgeView, Stale } from "@status-hub/contract"
-import * as core from "@status-hub/core"
+import type { HomeEntry, NudgeView, Stale } from "@threadwrangler/contract"
+import * as core from "@threadwrangler/core"
 import { installDom } from "../testing/dom.ts"
 
 let dom: ReturnType<typeof installDom>
 let Home: typeof import("../src/ui/Home.tsx").Home
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
-let ui: typeof import("@status-hub/core")
+let ui: typeof import("@threadwrangler/core")
 
 beforeAll(async () => {
-  dom = installDom("http://hub.test/w/ws")
+  dom = installDom("http://hub.test/thread/ws")
   Home = (await import("../src/ui/Home.tsx")).Home
   Page = (await import("../src/ui/Page.tsx")).Page
   render = (await import("solid-js/web")).render
-  ui = await import("@status-hub/core")
+  ui = await import("@threadwrangler/core")
 })
 afterAll(() => dom.restore())
 
@@ -74,7 +74,7 @@ describe("Home's idle line", () => {
 function entry(over: Partial<HomeEntry> & { state?: "active" | "finished" } = {}): HomeEntry {
   const { state = "active", ...rest } = over
   return {
-    workstream: {
+    thread: {
       id: "ws",
       title: "Home composer",
       state,
@@ -167,9 +167,9 @@ describe("Nudge on Home", () => {
   })
 })
 
-describe("Nudge on the workstream page", () => {
+describe("Nudge on the thread page", () => {
   const view = (state: "active" | "finished", over: Record<string, unknown> = {}) => ({
-    workstream: {
+    thread: {
       id: "ws",
       title: "Home composer",
       state,
@@ -195,7 +195,7 @@ describe("Nudge on the workstream page", () => {
   async function page(v: unknown) {
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const path = String(input)
-      if (path.startsWith("/api/workstreams/ws")) return Response.json(v)
+      if (path.startsWith("/api/threads/ws")) return Response.json(v)
       if (path === "/api/home")
         return Response.json({ home: [], away: [], sessions: [], requests: [] })
       return new Response("{}", { status: 404 })
@@ -227,7 +227,7 @@ describe("Nudge on the workstream page", () => {
 })
 
 describe("request ids", () => {
-  test("a lost answer reuses its id for the same workstream only", async () => {
+  test("a lost answer reuses its id for the same thread only", async () => {
     const { nudge: postNudge } = await import("../src/ui/platform.ts")
     const ids: string[] = []
     const real = globalThis.fetch

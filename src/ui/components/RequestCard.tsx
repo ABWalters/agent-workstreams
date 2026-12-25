@@ -1,9 +1,9 @@
-// The card for a "start a workstream" message, at the top of Home until the agent creates the
-// workstream (then Home shows that workstream's card instead). Sent at once (Undo is in the
-// snackbar), no workstream yet. Not delivered: try again, or send to another session.
+// The card for a "start a thread" message that needs the user: not sent yet, not delivered, or
+// still waiting too long (which pass showsRequestCard in core). A message that went through has
+// no card; the snackbar confirms it, and the thread takes its place.
 
-import type { RequestView } from "@status-hub/contract"
-import { clock, requestModel } from "@status-hub/core"
+import type { RequestView } from "@threadwrangler/contract"
+import { clock, requestModel } from "@threadwrangler/core"
 import { createResource, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { panelSession } from "../panel.ts"
 import { transport } from "../platform.ts"
@@ -74,7 +74,7 @@ export function RequestCard(props: { request: RequestView }) {
           <p class="flex items-center gap-2 text-small text-muted-foreground">
             <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
             {r().state === "held"
-              ? "Waiting for it to start the workstream"
+              ? "Waiting for it to start the thread"
               : `Delivered to the session at ${clock(r().sentAt ?? r().at)}`}
           </p>
           <Show when={stale()}>

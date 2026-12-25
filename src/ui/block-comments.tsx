@@ -1,16 +1,25 @@
 // A block's comment layer: a tap or a text selection that starts one, the count where there are
 // comments, and the popover over them. What a tap does is the core's (comments.ts).
 
-import type { BlockView, Thread, TreeNode } from "@status-hub/contract"
-import { commentTap, type Place, typedIn } from "@status-hub/core"
+import type { BlockView, Comment, TreeNode } from "@threadwrangler/contract"
+import { partKey, partWord } from "@threadwrangler/contract"
+import {
+  type BlockPart,
+  blockNotes,
+  commentedAnchors,
+  type Place,
+  typedIn,
+} from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { partKey, partWord } from "../shared/anchor.ts"
-import { resolveThread } from "./api.ts"
 import { CommentPopover } from "./components/CommentPopover.tsx"
-import { ComposeBox, PendingComment, type ThreadActs, ThreadCard } from "./components/Comments.tsx"
+import {
+  type CommentActs,
+  CommentEntry,
+  ComposeBox,
+  PendingComment,
+} from "./components/Comments.tsx"
 import { Icon } from "./components/ui.tsx"
 import type { CommentDraft, Drafts } from "./drafts.ts"
-import type { Part } from "./parts.ts"
 import { markQuote, quoteInReply } from "./quote.ts"
 import { notify } from "./snackbar.ts"
 import { isTap, OWN_TAP, type PageUi, partAt } from "./target.ts"
@@ -28,7 +37,7 @@ const MENU_HALF_WIDTH = 120
 const SELECTION_MS = 250
 
 type Props = {
-  workstream: string
+  thread: string
   block: BlockView
   drafts: Drafts
   ui: PageUi
@@ -42,7 +51,7 @@ export function createBlockComments(
   frame: {
     content: () => HTMLDivElement
     root: () => HTMLDivElement
-    parts: () => Map<TreeNode, Part>
+    parts: () => Map<TreeNode, BlockPart>
   },
 ) {
   const { parts } = frame
@@ -57,26 +66,11 @@ export function createBlockComments(
     return at?.block === props.block.id ? { block: at.block, anchor: at.anchor } : null
   })
   const pending = () => props.drafts.commentsFor(props.block.id)
-  // The code and diff lines that already have a comment: a draft, or a thread still open.
-  const commented = () =>
-    new Set([
-      ...pending().flatMap((c) => (c.anchor ? [c.anchor] : [])),
-      ...props.block.threads.flatMap((t) =>
-        t.anchor && t.status !== "resolved" ? [t.anchor] : [],
-      ),
-      ...(compose()?.block === props.block.id && compose()?.anchor
-        ? [compose()?.anchor as string]
-        : []),
-    ])
-  const stale = (at: string) => props.block.changed !== null && at < props.block.changed
-
-  const keys = createMemo(() => new Set([...parts().values()].map((p) => partKey(p.anchor))))
-  // Where a comment shows: under its piece, or (null) under the block, which also takes the ones
-  // whose piece is gone or may no longer be the same after a change.
-  const place = (anchor: string | undefined, old = false) => {
-    const key = partKey(anchor)
-    return !old && key && keys().has(key) ? key : null
-  }
+  // The code and diff lines that already have a comment.
+  const commented = () => commentedAnchors(props.block, pending(), compose())
+  const layout = createMemo(() => blockNotes(props.block, pending(), parts().values()))
+  const stale = (at: string) => layout().stale(at)
+  const place = (anchor: string | undefined, old = false) => layout().place(anchor, old)
 
   // The quoted text stays highlighted while its comment box is open.
   createEffect(() => {
@@ -158,26 +152,16 @@ export function createBlockComments(
     quoteInReply(props.drafts, s.quote)
   }
 
-  const discussed = (at: Place) => {
-    const key = place(at.anchor)
-    return (
-      pending().some((c) => place(c.anchor, stale(c.at)) === key) ||
-      props.block.threads.some((t) => place(t.anchor, t.status === "outdated") === key)
-    )
-  }
   const dismiss = () => {
     if (compose()) props.drafts.cancelCompose()
     props.ui.setOpen(null)
   }
-  // A tap elsewhere never throws typed text or pictures away: only Cancel does.
-  const leave = () => {
-    if (!typedIn(compose())) dismiss()
-  }
+  const discussed = (at: Place) => layout().discussed(at.anchor)
   // Opens the box on a new comment, unless another one holds something.
   const begin = (quote?: string, anchor?: string) => {
     if (typedIn(compose())) return
     props.ui.setOpen(null)
-    props.drafts.startCompose(props.block.id, quote, anchor)
+    props.ui.start(props.block, quote, anchor)
   }
 
   // A tap on the block's prose comments on it (a touch device only). Links, buttons, inputs, Ask
@@ -201,26 +185,20 @@ export function createBlockComments(
     if (window.getSelection()?.toString().trim()) return
     const part = partAt(el)
     // Between the pieces of a block there is nothing to pick.
-    const at =
-      parts().size > 0 && !part.anchor ? null : { block: props.block.id, anchor: part.anchor }
-    const now = { open: props.ui.open(), compose: compose() }
-    const todo = commentTap(now, at, !!at && discussed(at))
-    if (todo === "ignore") return
-    dismiss()
-    if (todo === "discussion") props.ui.setOpen(at)
-    if (todo === "compose") props.drafts.startCompose(props.block.id, part.lead, part.anchor)
+    if (parts().size > 0 && !part.anchor) return props.ui.close()
+    props.ui.tap(props.block, part.anchor, part.lead)
   }
 
-  const acts: ThreadActs = {
+  const acts: CommentActs = {
     reply: (t) => {
       props.ui.setOpen(shown())
       props.drafts.startCompose(props.block.id, undefined, t.anchor, t.id)
     },
     resolve: (t, resolved) => {
       const set = (on: boolean) =>
-        void resolveThread(props.workstream, t.id, on).catch(() =>
-          notify({ text: "Could not reach the hub. Try again." }),
-        )
+        void props.ui
+          .resolve(t.id, on)
+          .catch(() => notify({ text: "Could not reach the hub. Try again." }))
       set(resolved)
       if (resolved)
         notify({ text: "Resolved", action: { label: "Undo", run: () => set(false) }, undo: true })
@@ -231,20 +209,20 @@ export function createBlockComments(
   const picked = () => {
     const c = compose()
     const whole = [...parts().values()].some((p) => p.lead === c?.quote)
-    return c?.thread || whole ? undefined : c?.quote
+    return c?.replyTo || whole ? undefined : c?.quote
   }
   const boxFor = () => (
     <div class="px-3 py-2">
       <ComposeBox
         quote={picked()}
-        anchor={compose()?.thread ? undefined : compose()?.anchor}
-        thread={compose()?.thread}
+        anchor={compose()?.replyTo ? undefined : compose()?.anchor}
+        replyTo={compose()?.replyTo}
         kind={partKind()}
         text={compose()?.text ?? ""}
         onText={(t) => props.drafts.setComposeText(t)}
         images={compose()?.images ?? []}
         onImages={(names) => props.drafts.setComposeImages(names)}
-        scope={props.workstream}
+        scope={props.thread}
         editing={compose()?.editing !== undefined}
         onCancel={() => props.drafts.cancelCompose()}
         onAdd={() => props.drafts.addComment()}
@@ -261,7 +239,7 @@ export function createBlockComments(
       <PendingComment
         comment={c}
         stale={stale(c.at)}
-        scope={props.workstream}
+        scope={props.thread}
         onEdit={() => {
           props.ui.setOpen(shown())
           props.drafts.startEdit(c.id)
@@ -271,29 +249,23 @@ export function createBlockComments(
     </Show>
   )
 
-  // What is at one place: its threads, then pending comments that start a thread of their own.
-  const at = (key: string | null) => {
-    const threads = () =>
-      props.block.threads.filter((t) => place(t.anchor, t.status === "outdated") === key)
-    const known = () => new Set(props.block.threads.map((t) => t.id))
-    const fresh = () =>
-      pending().filter(
-        (c) => (!c.thread || !known().has(c.thread)) && place(c.anchor, stale(c.at)) === key,
-      )
-    return { threads, fresh }
-  }
-  const repliesTo = (t: Thread) => pending().filter((c) => c.thread === t.id)
+  // What is at one place: its comments, then pending comments that start a comment of their own.
+  const at = (key: string | null) => ({
+    comments: () => layout().commentsAt(key),
+    fresh: () => layout().freshAt(key),
+  })
+  const repliesTo = (t: Comment) => layout().repliesTo(t)
 
   const popover = () => {
-    const key = () => place(shown()?.anchor)
+    const key = () => layout().placeOf((open() ? compose() : shown()) ?? {})
     const here = () => at(key())
-    const threads = createMemo(() =>
-      [...here().threads()].sort(
+    const comments = createMemo(() =>
+      [...here().comments()].sort(
         (a, b) => Number(a.status === "resolved") - Number(b.status === "resolved"),
       ),
     )
-    // The box sits in the thread it replies to, else at the foot.
-    const inThread = () => threads().some((t) => t.id === compose()?.thread)
+    // The box sits in the comment it replies to, else at the foot.
+    const inComment = () => comments().some((t) => t.id === compose()?.replyTo)
     const target = () => {
       const anchor = shown()?.anchor
       const piece = [...frame.content().querySelectorAll("[data-part]")].find(
@@ -307,22 +279,20 @@ export function createBlockComments(
         target={target}
         root={frame.root}
         column={frame.content}
-        onClose={leave}
+        onClose={props.ui.close}
       >
-        <For each={threads()}>
+        <For each={comments()}>
           {(t) => (
-            <ThreadCard
-              thread={t}
-              scope={props.workstream}
-              acts={props.readOnly ? undefined : acts}
-            >
+            <CommentEntry comment={t} scope={props.thread} acts={props.readOnly ? undefined : acts}>
               <For each={repliesTo(t)}>{pendingCard}</For>
-              <Show when={!props.shellBox && open() && compose()?.thread === t.id}>{boxFor()}</Show>
-            </ThreadCard>
+              <Show when={!props.shellBox && open() && compose()?.replyTo === t.id}>
+                {boxFor()}
+              </Show>
+            </CommentEntry>
           )}
         </For>
         <For each={here().fresh()}>{pendingCard}</For>
-        <Show when={!props.shellBox && open() && !inThread()}>{boxFor()}</Show>
+        <Show when={!props.shellBox && open() && !inComment()}>{boxFor()}</Show>
         <Show when={!open() && !props.readOnly}>
           <button
             type="button"
@@ -346,11 +316,11 @@ export function createBlockComments(
     const waiting = () =>
       pending().filter((c) => place(c.anchor, stale(c.at)) === key).length +
       here
-        .threads()
+        .comments()
         .flatMap(repliesTo)
         .filter((c) => place(c.anchor, stale(c.at)) !== key).length
-    const total = () => here.threads().length + here.fresh().length
-    const open = () => here.threads().filter((t) => t.status !== "resolved").length
+    const total = () => here.comments().length + here.fresh().length
+    const open = () => here.comments().filter((t) => t.status !== "resolved").length
     const anchor = () => [...parts().values()].find((p) => partKey(p.anchor) === key)?.anchor
     const label = () =>
       [

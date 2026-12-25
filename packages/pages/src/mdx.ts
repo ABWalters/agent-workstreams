@@ -9,8 +9,8 @@ import type {
   Option,
   StepSpec,
   TreeNode,
-} from "@status-hub/contract"
-import { expectMinutes } from "@status-hub/pages/work"
+} from "@threadwrangler/contract"
+import { expectMinutes } from "@threadwrangler/pages/work"
 import { fenceNode } from "./code.ts"
 import { type Node as GfmNode, resolveGfm } from "./gfm.ts"
 import { componentLimit, type Written } from "./limits.ts"
@@ -68,7 +68,7 @@ export const COMPONENTS: Record<string, Spec> = {
     attrs: {
       file: { kind: "text" },
       svg: { kind: "text" },
-      // A picture put_asset uploaded to this workstream.
+      // A picture put_asset uploaded to this thread.
       asset: { kind: "text" },
       alt: { kind: "text" },
     },
@@ -205,7 +205,7 @@ export type Described = {
   // The lines of a <Steps> block, in order; empty for any other block.
   steps: StepSpec[]
   images: { file: string; start: number; end: number }[]
-  // The asset names of <Image asset=> elements; the hub checks each is on the workstream.
+  // The asset names of <Image asset=> elements; the hub checks each is on the thread.
   assets: string[]
 }
 
@@ -278,7 +278,7 @@ export function describeBlock(
       const spec = COMPONENTS[name]
       if (!spec) fail(block, node, `<${name || "fragment"}> is not an allowed component`)
       if (name === "Finished" && !opts.internal)
-        fail(block, node, "<Finished> is set by finish_workstream")
+        fail(block, node, "<Finished> is set by finish_thread")
       if (spec.inside && parent !== spec.inside)
         fail(block, node, `<${name}> must sit inside <${spec.inside}>`)
       checkAttributes(block, node, spec)

@@ -1,4 +1,4 @@
-// The native "Start a workstream" composer, over the core's controller. With `retry` it only picks
+// The native "Start a thread" composer, over the core's controller. With `retry` it only picks
 // another session for a request that did not get through.
 import { router, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"

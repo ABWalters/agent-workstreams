@@ -1,7 +1,7 @@
 // Primitives in the v2 design language (DESIGN.md): pills, buttons, cards, the agent mark and the
 // icon set. Classes use the token names from theme.css only.
 
-import type { Display, DisplayKind, WorkstreamState } from "@status-hub/contract"
+import type { Display, DisplayKind, ThreadState } from "@threadwrangler/contract"
 import {
   ArrowLeft,
   ArrowUp,
@@ -19,6 +19,9 @@ import {
   Copy,
   CornerDownRight,
   ExternalLink,
+  File,
+  Files,
+  GitFork,
   History,
   Image as ImageIcon,
   ListChecks,
@@ -35,6 +38,7 @@ import {
   PencilLine,
   Plus,
   Quote,
+  Search,
   Sparkles,
   Square,
   SquareTerminal,
@@ -54,6 +58,12 @@ import { Dynamic } from "solid-js/web"
 // One icon set (Lucide) at one stroke width. Sizes come from the Tailwind size classes.
 const ICONS = {
   plus: Plus,
+  plan: ListChecks,
+  decision: GitFork,
+  finding: Search,
+  other: File,
+  files: Files,
+  reader: Maximize2,
   check: Check,
   chev: ChevronRight,
   down: ChevronDown,
@@ -124,7 +134,7 @@ export function Card(props: ParentProps<{ class?: string; id?: string }>) {
 }
 
 // The status pill: one dot in the tone of its kind, and the word. Colour is never the only cue.
-// No orb here: orbs are the brand mark and Home's workstream cards.
+// No orb here: orbs are the brand mark and Home's thread cards.
 const DOT: Record<DisplayKind, string> = {
   needs: "bg-agent",
   agent: "bg-foreground",
@@ -134,8 +144,7 @@ const DOT: Record<DisplayKind, string> = {
 }
 
 // `time` is the formatted moment the turn passed to the agent, shown after "With agent".
-// `compact` drops the time on a phone, where a bar has no room for it.
-export function Status(props: { display: Display; time?: string; compact?: boolean }) {
+export function Status(props: { display: Display; time?: string }) {
   return (
     <span class="inline-flex h-6 items-center gap-2 whitespace-nowrap rounded-pill bg-muted px-2.5 text-caption text-foreground">
       <span
@@ -145,14 +154,14 @@ export function Status(props: { display: Display; time?: string; compact?: boole
       />
       {props.display.label}
       <Show when={props.display.kind === "agent" && props.time}>
-        <span classList={{ "max-sm:hidden": props.compact }}>· since {props.time}</span>
+        <span>· since {props.time}</span>
       </Show>
     </span>
   )
 }
 
 // A stored state in agent-authored content (`<Status state="…" />`), with no turn to consult.
-const AUTHORED: Record<WorkstreamState, Display> = {
+const AUTHORED: Record<ThreadState, Display> = {
   active: { kind: "active", label: "Active", since: null },
   waiting: { kind: "needs", label: "Waiting on you", since: null },
   blocked: { kind: "blocked", label: "Blocked", since: null },
@@ -160,7 +169,7 @@ const AUTHORED: Record<WorkstreamState, Display> = {
 }
 
 export function authoredDisplay(state: string): Display {
-  return AUTHORED[(state in AUTHORED ? state : "active") as WorkstreamState]
+  return AUTHORED[(state in AUTHORED ? state : "active") as ThreadState]
 }
 
 // The word for a stored state, as the Updates feed names a state change.

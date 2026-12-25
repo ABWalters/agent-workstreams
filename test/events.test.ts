@@ -23,7 +23,7 @@ let base: string
 const open: Client[] = []
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "status-hub-events-"))
+  root = mkdtempSync(join(tmpdir(), "threadwrangler-events-"))
   hub = new Hub(new Store(root), async () => ({ delivered: true }), {
     holdMs: HOLD,
     wakeFallback: false,
@@ -63,13 +63,16 @@ async function subscriber(
   )
   open.push(client)
   await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)))
-  const subscription = await events.subscribe<{ workstream: string; batch: number; count: number }>(
-    { name: "answers", arguments: args, delivery, ...(cursor ? { cursor } : {}) },
-  )
+  const subscription = await events.subscribe<{ thread: string; batch: number; count: number }>({
+    name: "answers",
+    arguments: args,
+    delivery,
+    ...(cursor ? { cursor } : {}),
+  })
   return { client, subscription }
 }
 
-function workstream(id: string) {
+function thread(id: string) {
   hub.create({ title: id, id, owner: null })
   hub.putBlock(id, "decide", ask)
 }
@@ -78,11 +81,11 @@ describe("answers events", () => {
   for (const delivery of ["poll", "push"] as const) {
     test(`a batch reaches a ${delivery} subscriber after its hold, with ids only`, async () => {
       const id = `deliver-${delivery}`
-      workstream(id)
-      const { subscription } = await subscriber(delivery, { workstream: id })
+      thread(id)
+      const { subscription } = await subscriber(delivery, { thread: id })
       submitSeen(hub, id, [{ kind: "comment", block: "decide", text: "secret words" }])
       const next = await subscription[Symbol.asyncIterator]().next()
-      expect(next.value?.data).toEqual({ workstream: id, batch: 1, count: 1 })
+      expect(next.value?.data).toEqual({ thread: id, batch: 1, count: 1 })
       expect(JSON.stringify(next.value)).not.toContain("secret words")
       await subscription.cancel()
     })
@@ -90,8 +93,8 @@ describe("answers events", () => {
 
   test("an undone batch is never announced, and numbers go on after it", async () => {
     const id = "undo-inside"
-    workstream(id)
-    const { subscription } = await subscriber("poll", { workstream: id })
+    thread(id)
+    const { subscription } = await subscriber("poll", { thread: id })
     const undone = submitSeen(hub, id, [{ kind: "comment", block: "decide", text: "oops" }])
     hub.undoBatch(undone.id)
     submitSeen(hub, id, [{ kind: "comment", block: "decide", text: "kept" }])
@@ -102,8 +105,8 @@ describe("answers events", () => {
 
   test("a subscriber that comes back with its cursor hears only what it missed", async () => {
     const id = "resume"
-    workstream(id)
-    const first = await subscriber("poll", { workstream: id })
+    thread(id)
+    const first = await subscriber("poll", { thread: id })
     submitSeen(hub, id, [{ kind: "comment", block: "decide", text: "one" }])
     const iterator = first.subscription[Symbol.asyncIterator]()
     expect((await iterator.next()).value?.data.batch).toBe(1)
@@ -115,16 +118,16 @@ describe("answers events", () => {
 
     submitSeen(hub, id, [{ kind: "comment", block: "decide", text: "two" }])
     await Bun.sleep(HOLD + 100)
-    const second = await subscriber("poll", { workstream: id }, cursor)
+    const second = await subscriber("poll", { thread: id }, cursor)
     const missed = await second.subscription[Symbol.asyncIterator]().next()
     expect(missed.value?.data.batch).toBe(2)
     await second.subscription.cancel()
   })
 
-  test("finishing a workstream ends its subscriptions", async () => {
+  test("finishing a thread ends its subscriptions", async () => {
     const id = "finish-ends"
-    workstream(id)
-    const { subscription } = await subscriber("push", { workstream: id })
+    thread(id)
+    const { subscription } = await subscriber("push", { thread: id })
     hub.finish(id)
     const outcome = await subscription[Symbol.asyncIterator]()
       .next()
@@ -146,7 +149,7 @@ describe("the guard lets event requests through", () => {
         jsonrpc: "2.0",
         id: 1,
         method: "events/poll",
-        params: { name: "answers", arguments: { workstream: "nope" } },
+        params: { name: "answers", arguments: { thread: "nope" } },
       }),
     })
 
@@ -162,18 +165,18 @@ describe("the guard lets event requests through", () => {
 })
 
 describe("telling the agent how to listen", () => {
-  test("create_workstream returns the subscription, with the caller's session when it has one", async () => {
+  test("create_thread returns the subscription, with the caller's session when it has one", async () => {
     const client = new Client({ name: "test-agent", version: "1.0.0" })
     open.push(client)
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)))
     const created = await client.callTool({
-      name: "create_workstream",
+      name: "create_thread",
       arguments: { title: "Hints", id: "hints" },
       _meta: { "ai.opencode/sessionID": "ses_hint" },
     })
     const result = JSON.parse((created.content as { text: string }[])[0]?.text ?? "{}")
     expect(result.listen.event).toBe("answers")
-    expect(result.listen.arguments).toEqual({ workstream: "hints", session: "ses_hint" })
+    expect(result.listen.arguments).toEqual({ thread: "hints", session: "ses_hint" })
     expect(result.listen.how).toContain("tools.automation.create")
     expect(result.listen.how).toContain("McpEvents")
     expect(client.getInstructions()).toContain('"answers" event')

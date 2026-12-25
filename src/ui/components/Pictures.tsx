@@ -1,5 +1,5 @@
 // The pictures that came with a message the user sent: small thumbnails that open the full picture.
-// `scope` is the workstream they were uploaded to, or null for a request that has none yet.
+// `scope` is the thread they were uploaded to, or null for a request that has none yet.
 import { For, Show } from "solid-js"
 import { assetUrl } from "../attachments.ts"
 

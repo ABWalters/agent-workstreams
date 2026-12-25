@@ -13,7 +13,8 @@ export function HtmlFrame(props: { src?: string; height?: string; alt?: string }
   onMount(() => {
     const onMessage = (event: MessageEvent) => {
       if (!frame || event.source !== frame.contentWindow) return
-      const reported = (event.data as { statusHubHeight?: unknown } | null)?.statusHubHeight
+      const reported = (event.data as { threadwranglerHeight?: unknown } | null)
+        ?.threadwranglerHeight
       if (typeof reported !== "number" || !Number.isFinite(reported)) return
       setHeight(Math.min(Math.max(Math.ceil(reported), MIN_HEIGHT), MAX_HEIGHT))
     }

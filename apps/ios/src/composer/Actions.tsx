@@ -1,5 +1,5 @@
 // The quiet second action (Send, or Answer after a reply), then the primary action itself, which changes with the page.
-import type { ComposerModel } from "@status-hub/core"
+import type { ComposerModel } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"

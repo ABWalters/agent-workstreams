@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test"
+import type { FileEntry } from "@threadwrangler/contract"
 import {
   canOpenOutside,
   decide,
   parseHubAddress,
   pushPath,
-  workstreamFromLink,
+  threadFromLink,
 } from "../src/logic/links.ts"
+import { follow } from "../src/page/links.ts"
 
 const HUB = "https://hub.example.com"
 
@@ -16,7 +18,12 @@ describe("hub address", () => {
     expect(parseHubAddress("hub.example.com:8443")).toBe(`${HUB}:8443`)
   })
   test("refuses anything else", () => {
-    for (const bad of ["", "http://hub.example.com", `${HUB}/w/a`, "https://a:@hub.example.com"]) {
+    for (const bad of [
+      "",
+      "http://hub.example.com",
+      `${HUB}/thread/a`,
+      "https://a:@hub.example.com",
+    ]) {
       expect(parseHubAddress(bad)).toBeNull()
     }
   })
@@ -24,7 +31,7 @@ describe("hub address", () => {
 
 describe("navigation", () => {
   test("the main frame stays on the exact hub origin", () => {
-    expect(decide(`${HUB}/w/a`, true, HUB)).toBe("allow")
+    expect(decide(`${HUB}/thread/a`, true, HUB)).toBe("allow")
     for (const url of [
       "https://hub.example.com.evil.test/",
       "https://sub.hub.example.com/",
@@ -37,7 +44,7 @@ describe("navigation", () => {
     }
   })
   test("hub assets leave the main frame", () => {
-    expect(decide(`${HUB}/api/workstreams/a/assets/x.html`, true, HUB)).toBe("external")
+    expect(decide(`${HUB}/api/threads/a/assets/x.html`, true, HUB)).toBe("external")
   })
   test("other schemes go nowhere", () => {
     for (const url of ["file:///etc/passwd", "javascript:alert(1)", "data:text/html,x", "tel:1"]) {
@@ -52,18 +59,37 @@ describe("navigation", () => {
   })
 })
 
+describe("a link on a native page", () => {
+  const files = [{ id: "file:0123456789ab", path: "docs/plans/a.md" }] as FileEntry[]
+  const to = (url: string, from?: string) => follow(url, HUB, "a", files, from)
+
+  test("an attached file opens in the reader, from the page or from another file", () => {
+    const file = { to: "file", id: "file:0123456789ab" } as const
+    expect(to("docs/plans/a.md")).toEqual(file)
+    expect(to("../plans/a.md#top", "docs/decisions/b.md")).toEqual(file)
+  })
+  test("a link to a heading or footnote stays in the app, on the page or in a file", () => {
+    expect(to("#plan:the%20order")).toEqual({ to: "anchor", id: "plan:the order" })
+    expect(to("#fn-plan-1", "docs/plans/a.md")).toEqual({ to: "anchor", id: "fn-plan-1" })
+  })
+  test("a relative link inside a file that is not attached goes nowhere", () => {
+    expect(to("other.md", "docs/plans/a.md")).toEqual({ to: "nowhere" })
+    expect(to("https://example.com/", "docs/plans/a.md").to).toBe("outside")
+  })
+})
+
 describe("links", () => {
-  test("only workstreams://w/<id>", () => {
-    expect(workstreamFromLink("workstreams://w/my-work")).toBe("my-work")
+  test("only threadwrangler://thread/<id>", () => {
+    expect(threadFromLink("threadwrangler://thread/my-work")).toBe("my-work")
     for (const bad of [
-      "workstreams://w/",
-      "workstreams://w/../x",
-      "workstreams://w/a/b",
-      "workstreams://w/a?x=1",
-      "workstreams://settings",
-      "https://w/a",
+      "threadwrangler://thread/",
+      "threadwrangler://thread/../x",
+      "threadwrangler://thread/a/b",
+      "threadwrangler://thread/a?x=1",
+      "threadwrangler://settings",
+      "https://thread/a",
     ]) {
-      expect(workstreamFromLink(bad)).toBeNull()
+      expect(threadFromLink(bad)).toBeNull()
     }
   })
   test("a push carries only a reference", () => {

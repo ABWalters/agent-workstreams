@@ -1,8 +1,15 @@
 import { describe, expect, test } from "bun:test"
-import type { BlockView, SentSend } from "@status-hub/contract"
-import { agentWords, sentLine } from "@status-hub/core"
-import { sentPhase, sentSummary } from "../src/shared/sent.ts"
-import { foldSegments, keptLine, markHeld, sentDay, sentLines, takeStamp } from "../src/ui/sent.ts"
+import type { BlockView, SentSend } from "@threadwrangler/contract"
+import { sentPhase, sentSummary } from "@threadwrangler/contract"
+import {
+  agentWords,
+  foldSegments,
+  keptLine,
+  sentDay,
+  sentLine,
+  sentLines,
+} from "@threadwrangler/core"
+import { markHeld, takeStamp } from "../src/ui/sent.ts"
 
 const MIN = 60_000
 const at = Date.parse("2026-12-21T20:00:00Z")
@@ -95,7 +102,7 @@ describe("what a send contained, read against the page", () => {
           type: "response",
           id: "r1",
           at: iso(at),
-          workstream: "ws",
+          thread: "ws",
           batch: "b",
           block: "decide",
           kind: "answer",
@@ -115,7 +122,7 @@ describe("what a send contained, read against the page", () => {
           type: "response",
           id: "r1",
           at: iso(at),
-          workstream: "ws",
+          thread: "ws",
           batch: "b",
           block: "decide",
           kind: "comment",
@@ -126,7 +133,7 @@ describe("what a send contained, read against the page", () => {
           type: "response",
           id: "r2",
           at: iso(at),
-          workstream: "ws",
+          thread: "ws",
           batch: "b",
           block: null,
           kind: "reply",

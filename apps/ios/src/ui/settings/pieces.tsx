@@ -1,5 +1,5 @@
 // The rows, sections and week line Settings is made of.
-import { DAY_NAMES } from "@status-hub/core"
+import { DAY_NAMES } from "@threadwrangler/core"
 import type { ReactNode } from "react"
 import { Pressable, StyleSheet, Switch, View } from "react-native"
 import { Icon, T } from "../kit.tsx"

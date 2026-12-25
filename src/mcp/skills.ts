@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { SkillCatalog } from "@modelcontextprotocol/server/ext/skills"
 import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node"
+import { parseSkill, type Skill } from "@threadwrangler/mcp"
 
 export const SKILLS_DIR = join(import.meta.dir, "../../skills")
 
@@ -21,17 +22,11 @@ export function hubSkills(): Promise<SkillCatalog> {
   return catalog
 }
 
-export type Skill = { name: string; description: string; body: string }
+export const skillTexts = () =>
+  SKILL_NAMES.map((name) => ({
+    name,
+    text: readFileSync(join(SKILLS_DIR, name, "SKILL.md"), "utf8"),
+  }))
 
-// One skill's frontmatter fields and its body, read from the file.
-export function readSkill(name: string): Skill {
-  const text = readFileSync(join(SKILLS_DIR, name, "SKILL.md"), "utf8")
-  const match = /^---\n([\s\S]*?)\n---\n+([\s\S]*)$/.exec(text)
-  if (!match) throw new Error(`skills/${name}/SKILL.md has no frontmatter`)
-  const description =
-    /^description:\s*(.+)$/m
-      .exec(match[1] ?? "")?.[1]
-      ?.trim()
-      .replace(/^"(.*)"$/, "$1") ?? ""
-  return { name, description, body: match[2] ?? "" }
-}
+export const readSkill = (name: string): Skill =>
+  parseSkill(name, readFileSync(join(SKILLS_DIR, name, "SKILL.md"), "utf8"))

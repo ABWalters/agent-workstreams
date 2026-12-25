@@ -1,7 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
-import type { BlockView, Thread, TreeNode } from "@status-hub/contract"
-import { anchorLabel, validAnchor } from "../src/shared/anchor.ts"
-import { partsOf } from "../src/ui/parts.ts"
+import type { BlockView, Comment, TreeNode } from "@threadwrangler/contract"
+import { anchorLabel, validAnchor } from "@threadwrangler/contract"
+import { createPageComments, type Place, partsOf } from "@threadwrangler/core"
+import { createSignal } from "solid-js"
 import { installDom } from "../testing/dom.ts"
 
 // Comment targets: each piece of a long block takes its own comment.
@@ -83,7 +84,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-const thread = (id: string, text: string, extra: Partial<Thread> = {}): Thread => ({
+const comment = (id: string, text: string, extra: Partial<Comment> = {}): Comment => ({
   id,
   at: "2026-01-01T10:00:00.000Z",
   text,
@@ -91,7 +92,7 @@ const thread = (id: string, text: string, extra: Partial<Thread> = {}): Thread =
   ...extra,
 })
 
-function mount(threads: Thread[] = []) {
+function mount(comments: Comment[] = []) {
   const host = document.createElement("div")
   document.body.appendChild(host)
   const drafts = createDrafts("ws", localStorage)
@@ -100,14 +101,22 @@ function mount(threads: Thread[] = []) {
     kind: "Text",
     tree: TREE,
     interactive: null,
-    threads,
+    comments,
     changed: null,
   } as unknown as BlockView
-  const ui = createPageUi()
+  const [open, setOpen] = createSignal<Place | null>(null)
+  const page = createPageComments({
+    drafts,
+    blocks: () => [block],
+    finished: () => false,
+    box() {},
+    changed: () => setOpen(page.open()),
+  })
+  const ui = createPageUi({ comments: page, resolve: async () => {} }, open)
   dispose = render(
     () => (
       <BlockFrame
-        workstream="ws"
+        thread="ws"
         block={block}
         assetUrl={(name) => name}
         actions={pageActions(drafts)}
@@ -152,9 +161,9 @@ describe("commenting on a piece", () => {
 
   test("comments on the whole block, or on a piece that is gone, are counted under the block", () => {
     const { host, part } = mount([
-      thread("1", "On the whole plan"),
-      thread("2", "On a lost piece", { anchor: "part:paragraph:9" }),
-      thread("3", "On the callout", { anchor: "part:callout:1:Risks" }),
+      comment("1", "On the whole plan"),
+      comment("2", "On a lost piece", { anchor: "part:paragraph:9" }),
+      comment("3", "On the callout", { anchor: "part:callout:1:Risks" }),
     ])
     mark(part("part:callout:1:Risks"))?.click()
     expect(popover()?.textContent).toContain("On the callout")
@@ -165,10 +174,10 @@ describe("commenting on a piece", () => {
     expect(popover()?.textContent).toContain("On a lost piece")
   })
 
-  test("a thread shows the agent's answer, and Reply holds a reply to it", () => {
+  test("a comment shows the agent's answer, and Reply holds a reply to it", () => {
     const at = "2026-01-01T11:00:00.000Z"
     const { drafts, part } = mount([
-      thread("t1", "Which queue?", {
+      comment("t1", "Which queue?", {
         anchor: "part:callout:1:Risks",
         replies: [{ id: "r1", at, by: "agent", text: "The send queue." }],
       }),
@@ -182,6 +191,6 @@ describe("commenting on a piece", () => {
     drafts.setComposeText("Thanks")
     drafts.addComment()
     expect(popover()?.textContent).toContain("Thanks")
-    expect(drafts.items()).toMatchObject([{ kind: "comment", thread: "t1", text: "Thanks" }])
+    expect(drafts.items()).toMatchObject([{ kind: "comment", replyTo: "t1", text: "Thanks" }])
   })
 })

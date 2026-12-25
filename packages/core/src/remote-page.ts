@@ -1,6 +1,6 @@
 // The page's half of the drafts when the page is elsewhere: each question is a command, answered
 // later or not at all.
-import type { PageCommand, PageDrafts, PageResult } from "@status-hub/contract"
+import type { PageCommand, PageDrafts, PageResult } from "@threadwrangler/contract"
 import type { Part } from "./draft-batch.ts"
 import type { DraftSide, Taken } from "./sender.ts"
 

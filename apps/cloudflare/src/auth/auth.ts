@@ -6,8 +6,10 @@ import { mcp } from "@better-auth/mcp"
 import { betterAuth } from "better-auth"
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
 import { emailOTP, jwt } from "better-auth/plugins"
-import { CLIENT_METADATA_URLS, clientMetadataFetch } from "./clients.ts"
+import { APP_SCOPE, appClientId, appResource, checkAppGrant } from "./app-client.ts"
+import { clientMetadataFetch, isAllowedClient } from "./clients.ts"
 import type { EmailSender } from "./email.ts"
+import { mayUse } from "./may-use.ts"
 
 export type AuthEnv = {
   DB: D1Database
@@ -29,12 +31,10 @@ export const LIFETIMES = {
   refreshAbsolute: 90 * 86_400,
 }
 
-export type Background = (task: Promise<unknown>) => void
+const codeMail = (code: string) =>
+  `Your sign-in code is\n\n${code}\n\nIt works for 5 minutes. Enter it only on the page where you asked for it. If you did not ask for it, ignore this email. Nobody can sign in without it.`
 
-export function isOwnerEmail(env: AuthEnv, email: string | undefined): boolean {
-  const owner = env.OWNER_EMAIL?.trim().toLowerCase()
-  return !!owner && email?.trim().toLowerCase() === owner
-}
+export type Background = (task: Promise<unknown>) => void
 
 export const mcpResource = (env: AuthEnv) => `${env.PUBLIC_ORIGIN}/mcp`
 export const issuer = (env: AuthEnv) => `${env.PUBLIC_ORIGIN}/api/auth`
@@ -65,8 +65,8 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
   if (!env.BETTER_AUTH_SECRET || !env.OWNER_EMAIL || !env.PUBLIC_ORIGIN) {
     throw new Error("set PUBLIC_ORIGIN, BETTER_AUTH_SECRET and OWNER_EMAIL")
   }
-  const ownerOnly = (email: string | undefined) => {
-    if (!isOwnerEmail(env, email)) throw new APIError("FORBIDDEN", { message: "Not allowed" })
+  const allowedOnly = (user: { email?: unknown } | null | undefined) => {
+    if (!mayUse(env, user)) throw new APIError("FORBIDDEN", { message: "Not allowed" })
   }
   return betterAuth({
     database: env.DB,
@@ -84,12 +84,12 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
       ...(background ? { backgroundTasks: { handler: background } } : {}),
     },
     databaseHooks: {
-      user: { create: { before: async (user) => ownerOnly(user.email) } },
+      user: { create: { before: async (user) => allowedOnly(user) } },
       session: {
         create: {
           before: async (session, ctx) => {
             const user = await ctx?.context.internalAdapter.findUserById(session.userId)
-            ownerOnly(user?.email)
+            allowedOnly(user)
           },
         },
       },
@@ -98,8 +98,20 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
       before: createAuthMiddleware(async (ctx) => {
         // A session or grant from before OWNER_EMAIL changed gets nothing new.
         if (ctx.path === "/oauth2/authorize" || ctx.path === "/oauth2/consent") {
+          if (ctx.path === "/oauth2/authorize") {
+            checkAppGrant(env.PUBLIC_ORIGIN, ctx.query ?? {})
+            // The app's consent is never remembered: a session already here is asked again. Only
+            // for a browser arriving: giving consent runs authorize again, which must still find it.
+            const app = appClientId(env.PUBLIC_ORIGIN)
+            if (ctx.request?.method === "GET" && ctx.query?.client_id === app) {
+              await ctx.context.adapter.deleteMany({
+                model: "oauthConsent",
+                where: [{ field: "clientId", value: app }],
+              })
+            }
+          }
           const current = await getSessionFromCtx(ctx)
-          if (current) ownerOnly(current.user.email)
+          if (current) allowedOnly(current.user)
           return
         }
         if (ctx.path === "/oauth2/token" && ctx.body?.grant_type === "refresh_token") {
@@ -108,7 +120,7 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
         }
         if (ctx.path !== "/email-otp/send-verification-otp") return
         const email = String(ctx.body?.email ?? "").toLowerCase()
-        if (!isOwnerEmail(env, email)) return
+        if (!mayUse(env, { email })) return
         if (await ctx.context.internalAdapter.findUserByEmail(email)) return
         await ctx.context.internalAdapter.createUser(
           { email, name: "Owner", emailVerified: false },
@@ -123,8 +135,12 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
         expiresIn: LIFETIMES.code,
         allowedAttempts: LIFETIMES.codeAttempts,
         sendVerificationOTP: async ({ email, otp }) => {
-          if (!isOwnerEmail(env, email)) return
-          await sender.send({ to: email, subject: "Your sign-in code", text: `Code: ${otp}` })
+          if (!mayUse(env, { email })) return
+          await sender.send({
+            to: email,
+            subject: "Your Threadwrangler sign-in code",
+            text: codeMail(otp),
+          })
         },
       }),
       jwt({ disableSettingJwtHeader: true }),
@@ -132,21 +148,31 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
         loginPage: "/login",
         consentPage: "/consent",
         resource: mcpResource(env),
-        scopes: ["hub", "offline_access"],
+        scopes: ["hub", APP_SCOPE, "offline_access"],
+        resources: [
+          {
+            identifier: appResource(env.PUBLIC_ORIGIN),
+            allowedScopes: [APP_SCOPE, "offline_access"],
+          },
+        ],
+        // Linked to every client; `checkAppGrant` is what keeps it to the app's.
+        clientRegistrationDefaultResources: [appResource(env.PUBLIC_ORIGIN)],
+        clientRegistrationDefaultScopes: ["hub", "offline_access"],
+        clientRegistrationAllowedScopes: [APP_SCOPE],
         allowDynamicClientRegistration: false,
         accessTokenExpiresIn: LIFETIMES.accessToken,
         refreshTokenExpiresIn: LIFETIMES.refreshIdle,
         refreshTokenReuseInterval: 30,
         // Runs on every token issue, for a code and for a refresh, before anything is stored.
         customTokenResponseFields: ({ user }) => {
-          ownerOnly(user?.email as string | undefined)
+          allowedOnly(user)
           return {}
         },
       }),
       cimd({
         metadataProfile: "mcp-2026-07-28",
-        isMetadataDocumentUrlAllowed: (url) => CLIENT_METADATA_URLS.has(url),
-        fetchClientMetadataResource: clientMetadataFetch,
+        isMetadataDocumentUrlAllowed: (url) => isAllowedClient(env.PUBLIC_ORIGIN, url),
+        fetchClientMetadataResource: clientMetadataFetch(env.PUBLIC_ORIGIN),
       }),
     ],
   })

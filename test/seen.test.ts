@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { wordDiff } from "../src/ui/diff.ts"
+import { wordDiff } from "@threadwrangler/core"
 import { createSeen, readSeen, unseenBlocks } from "../src/ui/seen.ts"
 
 function memoryStorage(): Storage {
@@ -44,7 +44,7 @@ describe("seen state", () => {
     ])
   })
 
-  test("no record for a workstream means nothing is marked", () => {
+  test("no record for a thread means nothing is marked", () => {
     expect(unseenBlocks([{ id: "a", version: 9 }], null)).toEqual([])
   })
 

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import type { Batch } from "@status-hub/contract"
+import type { Batch } from "@threadwrangler/contract"
+import { sentPhase, sentSummary } from "@threadwrangler/contract"
 import { Hub } from "../src/hub/hub.ts"
 import type { WakeResult } from "../src/hub/wake.ts"
-import { sentPhase, sentSummary } from "../src/shared/sent.ts"
 import { Store } from "../src/store/store.ts"
 import { submitSeen, tempHub } from "./support.ts"
 

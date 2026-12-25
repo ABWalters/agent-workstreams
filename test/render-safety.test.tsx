@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, test } from "bun:test"
-import { describeBlock } from "@status-hub/pages/mdx"
+import { describeBlock } from "@threadwrangler/pages/mdx"
 import { Window } from "happy-dom"
 
 // The viewer runs in a browser: a happy-dom window stands in for it. These tests check what a
 // hostile block can make the page do, by rendering it and reading the DOM back.
-const win = new Window({ url: "http://hub.test/w/ws" })
+const win = new Window({ url: "http://hub.test/thread/ws" })
 Object.assign(globalThis, {
   window: win,
   document: win.document,
@@ -31,10 +31,10 @@ function renderMdx(mdx: string): HTMLElement {
   const { tree } = describeBlock("b", mdx)
   // Actions are only used by Ask and ActionRequired; these blocks have none.
   const ctx = {
-    workstream: "ws",
+    thread: "ws",
     block: { id: "b" },
     actions: {},
-    assetUrl: (name: string) => `/api/w/ws/assets/${name}`,
+    assetUrl: (name: string) => `/api/threads/ws/assets/${name}`,
   }
   render(() => <Blocks node={tree} ctx={ctx as never} />, container as unknown as Element)
   return container as unknown as HTMLElement

@@ -3,7 +3,7 @@ import { Window } from "happy-dom"
 
 // A finished page: the Finished card is the one status, the page is folded away, and nothing on it
 // can be replied to or commented on.
-const win = new Window({ url: "http://hub.test/w/ws" })
+const win = new Window({ url: "http://hub.test/thread/ws" })
 Object.assign(globalThis, {
   window: win,
   document: win.document,
@@ -23,13 +23,13 @@ Object.assign(globalThis, {
 
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
-let finishedLine: typeof import("../src/ui/finished.ts").finishedLine
-let duration: typeof import("../src/ui/finished.ts").duration
+let finishedLine: typeof import("@threadwrangler/core").finishedLine
+let duration: typeof import("@threadwrangler/core").duration
 
 beforeAll(async () => {
   Page = (await import("../src/ui/Page.tsx")).Page
   render = (await import("solid-js/web")).render
-  ;({ finishedLine, duration } = await import("../src/ui/finished.ts"))
+  ;({ finishedLine, duration } = await import("@threadwrangler/core"))
 })
 
 const realFetch = globalThis.fetch
@@ -55,7 +55,7 @@ const block = (id: string, text: string) => ({
   answered: false,
   chosen: [],
   changed: null,
-  threads: [],
+  comments: [],
   version: 1,
   createdAt: "2026-12-21T10:00:00Z",
   updatedAt: "2026-12-21T10:00:00Z",
@@ -64,7 +64,7 @@ const block = (id: string, text: string) => ({
 
 function view(state: string) {
   return {
-    workstream: {
+    thread: {
       id: "ws",
       title: "Pricing page",
       state,
@@ -95,7 +95,7 @@ function view(state: string) {
             type: "response",
             id: "r1",
             at: "2026-12-21T11:00:00Z",
-            workstream: "ws",
+            thread: "ws",
             batch: "b1",
             block: "intro",
             kind: "comment",
@@ -110,7 +110,7 @@ function view(state: string) {
 async function open(state: string) {
   globalThis.fetch = mock(async (url: string) => {
     if (String(url) === "/api/home") return Response.json({ home: [], sessions: [] })
-    if (String(url).startsWith("/api/workstreams/ws")) return Response.json(view(state))
+    if (String(url).startsWith("/api/threads/ws")) return Response.json(view(state))
     return new Response("{}", { status: 404 })
   }) as unknown as typeof fetch
   const host = win.document.createElement("div")
@@ -125,7 +125,9 @@ describe("a finished page", () => {
     const { host, dispose } = await open("finished")
     const text = host.textContent ?? ""
     expect(host.querySelectorAll("[data-finished-card]").length).toBe(1)
-    expect(text.match(/Finished/g)?.length).toBe(1)
+    // The bar says it too; on the page itself only the card does.
+    expect(text.match(/Finished/g)?.length).toBe(2)
+    expect(host.querySelector(".page-column")?.textContent?.match(/Finished/g)?.length).toBe(1)
     expect(text).toContain("Plan table rebuilt")
     expect(text).toContain("took 2 h 14 min")
     for (const gone of ["updated", "Mark all seen", "You sent", "the agent replied", "Waiting"]) {
@@ -145,9 +147,12 @@ describe("a finished page", () => {
       b.textContent?.startsWith("Show the page · 2 blocks"),
     ) as unknown as HTMLButtonElement
     expect(show).toBeDefined()
-    // The earlier-version link lives inside the fold, not under the title.
-    expect(fold.textContent).toContain("Earlier version (3 blocks)")
-    expect(host.textContent?.match(/Earlier version/g)?.length).toBe(1)
+    // The earlier version is in the ⋯ menu, not on the page.
+    expect(host.textContent).not.toContain("Earlier version")
+    ;(host.querySelector('[aria-label="More"]') as unknown as HTMLButtonElement).click()
+    await tick()
+    const earlier = host.ownerDocument.querySelector('[data-fact="earlier"]')
+    expect(earlier?.textContent).toContain("3 blocks")
     show.click()
     await tick()
     expect(fold.classList.contains("open")).toBe(true)

@@ -1,8 +1,9 @@
 # Features
 
-A **workstream** is a status page that an agent keeps up to date. A page is made of **blocks**.
-This describes the [local server](deployment.md). The hosted mode can store pages but cannot show
-them yet, so treat every feature below as **local only** unless it says otherwise.
+A **thread** is a status page that an agent keeps up to date. A page is made of **blocks**.
+This describes the [local server](deployment.md). The
+[hosted mode](../../apps/cloudflare/README.md) shows, answers and follows pages the same way; what
+it lacks is in the [parity plan](../plans/2026-12-23-hosted-parity.md).
 
 ## Page blocks
 
@@ -29,7 +30,26 @@ The agent writes blocks. You never need their syntax.
 that text to that recipient. If it cannot, you open it in your own app and mark it as sent. If the
 agent changes an approved message, you have to approve it again.
 
-Removed or replaced blocks move to **Earlier version** on the page, with their comments.
+Removed or replaced blocks move to **Earlier version**, with their comments.
+
+## The top of a page
+
+The bar says whose turn it is, with the owning session under it. Below it are the title and the
+content. **⋯** holds the rest: the session and its project, since when the page has that status,
+its summary, **Earlier version**, and Snooze and Archive. A snoozed page says when it is back in
+the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the title.
+
+## Attached files
+
+An agent can attach a file from its repo, such as a plan, a decision or a finding. The page shows
+it as a small row, or as a link inside a sentence. Files the text does not mention are under
+**Other files**.
+
+- Tap a file to read it full screen. Close it and you are back where you were.
+- Comment on Markdown as on the page. Code, pictures and PDF are read only.
+- A changed file is marked **Updated** and shows what changed. It does not notify you.
+- If the agent's worktree is removed, you see the file from the main checkout, with a note.
+- If the file is deleted or grows past 1 MB, you still see the last copy.
 
 ## Replying and commenting
 
@@ -40,30 +60,72 @@ Removed or replaced blocks move to **Earlier version** on the page, with their c
 - A reply, comment or answer can carry up to 4 pictures. You can also dictate, if an OpenAI key
   is set up.
 - If no agent is listening, the page says so and your answers wait.
+- After you send, the thread is **With agent** until the agent writes back. Questions you have not
+  answered, and a wait or block that still holds, then show as waiting on you again. You are not
+  notified twice about the same question.
 - **Nudge** appears when an agent has written nothing for 30 minutes while it is its turn.
 
 ## Home
 
-Home lists your workstreams and shows which ones need you. You can start a new workstream there by
-sending a message to a known agent session. On a wide screen the list stays beside the open page,
+Home lists your threads and shows which ones need you. You can start a new thread there by
+sending a message to a known agent session. On a wide screen the list stays beside the open page
+(an iPad in landscape; in portrait it is one column, like a phone),
 with keyboard shortcuts (`J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open
 the next).
 
+Home has two tabs. **You** holds the threads that need you, and **Agent** holds the ones an agent
+is working on. Finished threads sit at the bottom of You, under a "Finished" heading. They do not
+count toward the number of things that need you.
+
+Agents are asked to keep one thread per goal. A new goal gets a new thread that links the old
+one, and a finished goal's thread is finished. When a thread has changed a lot since its title
+was set, the agent is asked to rename it or start a new one.
+
+Once your start message is sent, only a short notice confirms it, and the thread appears when
+the agent creates it. A card appears if the message is not delivered, or if no thread has
+appeared after 15 minutes, so you can try again.
+
 ## Snooze, Archive and Tidy up
 
-- **Snooze** hides a workstream for 3 hours, until tomorrow or next week, until a time you pick,
+- **Snooze** hides a thread for 3 hours, until tomorrow or next week, until a time you pick,
   or until the agent replies. A new question brings it back.
   When you end a snooze yourself, Tidy up waits a full quiet period before it nudges.
 - **Archive** hides it until you restore it or the agent writes to it again.
-- **Tidy up** archives finished workstreams, nudges quiet agents and archives ones that stay
+- **Tidy up** archives finished threads, nudges quiet agents and archives ones that stay
   silent. It never touches anything waiting on you. Change or turn off each rule in Settings.
+
+## Pages in the iOS app
+
+The app draws a thread itself: text, code, diffs, diagrams, pictures, previews, cards and attached
+files, with Send and Undo. Tap a paragraph, list item, card or a code line's number to comment on
+it. With VoiceOver, each piece has its own comment button. Sections close, changes are marked and
+can be read back, and earlier versions of the page open in the app. Your own answer to a question
+takes pictures and dictation. A quiet page offers **Nudge**, and a snoozed or archived one says so in the bar.
+In your own build, select words in a paragraph to **Comment** on them or **Quote in reply**. Expo
+Go cannot do this.
+
+Unlike the web page, the app has no marker at the screen's edge for blocks that need you, no
+outline of a long file and no animation for new blocks. Settings → turn **Native page** off to get
+the web page back.
+
+The app also connects to a hosted hub. A build that names an official hub opens on **Sign in**;
+**Use my own hub** takes an address instead. You sign in on the hub's own page with an emailed code.
+Settings shows the hub, **Change** switches between hubs, and **Sign out** ends the sign-in on this
+device. A hosted hub has no Start a thread, dictation, picture attachments, notifications, settings
+or web page view yet.
 
 ## Notifications
 
 Push notifications go only to the [iOS app](../../apps/ios/README.md), and are off until you turn
 them on. The browser does not send any.
 
-- You can be told when an agent needs you, or when a workstream finishes.
+- You can be told when an agent needs you, or when a thread finishes.
 - "Needs you" buzzes at most once every 30 minutes, and not while you are using the app.
 - **Quiet hours** and **Pause** hold notifications. You get one summary when they end, unless you
   turn it off.
+
+## When something looks wrong
+
+`pnpm threadwrangler explain <thread>`, run on the hub's machine, says why a thread has its status,
+whether it would be nudged and what happened to it. The hub also keeps a short, size-limited log of
+the agent's tool calls, without page contents or your words. See [debugging](../debugging.md).

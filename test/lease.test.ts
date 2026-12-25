@@ -12,7 +12,7 @@ let cleanup: () => void = () => {}
 afterEach(() => cleanup())
 
 function leaseHub(leaseMs: number, answers: Record<string, WakeResult> = {}) {
-  const root = mkdtempSync(join(tmpdir(), "status-hub-lease-"))
+  const root = mkdtempSync(join(tmpdir(), "threadwrangler-lease-"))
   const woken: { session: string; text: string }[] = []
   const wake: Waker = async (session, text) => {
     woken.push({ session, text })
@@ -35,7 +35,7 @@ function leaseHub(leaseMs: number, answers: Record<string, WakeResult> = {}) {
 
 const comment = { kind: "comment" as const, block: "decide", text: "Why?" }
 
-describe("a workstream's lease routes its answers", () => {
+describe("a thread's lease routes its answers", () => {
   test("a fresh lease wakes the working subagent, with the reason in the prompt", async () => {
     const { hub, woken } = leaseHub(60_000)
     hub.renewLease("lease", "sub")

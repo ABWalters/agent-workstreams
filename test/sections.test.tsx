@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test"
 import { installDom } from "../testing/dom.ts"
 
-const { win, restore } = installDom("http://hub.test/w/ws")
+const { win, restore } = installDom("http://hub.test/thread/ws")
 const realCustomEvent = globalThis.CustomEvent
 Object.assign(globalThis, {
   IntersectionObserver: class {
@@ -51,7 +51,7 @@ const block = (children: unknown[], extra: object = {}) => ({
   answered: false,
   chosen: [],
   changed: null,
-  threads: [] as object[],
+  comments: [] as object[],
   version: 1,
   createdAt: "2026-12-21T10:00:00Z",
   updatedAt: "2026-12-21T10:00:00Z",
@@ -70,7 +70,7 @@ async function show(shown: ReturnType<typeof block>) {
     String(url) === "/api/home"
       ? Response.json({ home: [], sessions: [] })
       : Response.json({
-          workstream: {
+          thread: {
             id: "ws",
             title: "Work",
             state: "active",
@@ -162,14 +162,14 @@ describe("collapsible headings", () => {
   })
 
   test("a closed section counts its comments and what changed, until it is opened", async () => {
-    const thread = {
+    const comment = {
       id: "t",
       anchor: "part:paragraph:2:Sizes",
       status: "open",
       quote: "two",
       comments: [{ id: "c", author: "user", text: "why?", at: "2026-12-21T10:00:00Z" }],
     }
-    await show(block(doc, { threads: [thread] }))
+    await show(block(doc, { comments: [comment] }))
     chevron("Findings")?.click()
     expect(section("findings")?.querySelector(".md-section-meta")?.textContent).toBe("1 comment")
 

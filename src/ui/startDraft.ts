@@ -1,6 +1,6 @@
-// The web's side of the core's "start a workstream" controller (packages/core/src/start.ts),
+// The web's side of the core's "start a thread" controller (packages/core/src/start.ts),
 // shared by the pill and the waiting card (Undo puts a request back here).
-import { createStart, type StartDraft } from "@status-hub/core"
+import { createStart, type StartDraft } from "@threadwrangler/core"
 import { createSignal } from "solid-js"
 import { storage, transport, tray } from "./platform.ts"
 

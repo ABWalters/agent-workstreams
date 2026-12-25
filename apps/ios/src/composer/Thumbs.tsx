@@ -1,5 +1,6 @@
-import type { Reply, Upload } from "@status-hub/core"
+import type { Reply, Upload } from "@threadwrangler/core"
 import { Image, Pressable, StyleSheet, View } from "react-native"
+import { HubImage } from "../ui/HubImage.tsx"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 
@@ -22,7 +23,7 @@ export function Thumbs({ reply, images, uploads, base }: Props) {
           accessibilityLabel="Remove picture"
           onPress={() => reply.removeImage(name)}
         >
-          <Image source={{ uri: `${base}/${encodeURIComponent(name)}` }} style={styles.thumb} />
+          <HubImage uri={`${base}/${encodeURIComponent(name)}`} style={styles.thumb} />
           <View style={styles.remove}>
             <Icon name="xmark" size={10} />
           </View>

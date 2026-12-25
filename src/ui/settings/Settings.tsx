@@ -46,9 +46,9 @@ export function Settings() {
                       change={(needs) => void settings.save({ notify: { needs } })}
                     />
                   </Row>
-                  <Row label="A workstream finishes">
+                  <Row label="A thread finishes">
                     <Toggle
-                      label="A workstream finishes"
+                      label="A thread finishes"
                       on={data().settings.notify.finished}
                       change={(finished) => void settings.save({ notify: { finished } })}
                     />

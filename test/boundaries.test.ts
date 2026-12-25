@@ -6,7 +6,7 @@ describe("import boundaries", () => {
 
   test("an adapter may use the shared packages and its own libraries", () => {
     const source = `import { Hono } from "hono"
-import type { HubPort } from "@status-hub/rules"
+import type { HubPort } from "@threadwrangler/rules"
 import { x } from "./other.ts"`
     expect(checkImports(http, source)).toEqual([])
   })

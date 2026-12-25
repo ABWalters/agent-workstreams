@@ -28,18 +28,18 @@ export function commentTap(
 }
 
 export function composeWords(
-  compose: { quote?: string; thread?: string; editing?: string },
+  compose: { quote?: string; replyTo?: string; editing?: string },
   kind = "block",
 ): { placeholder: string; action: string } {
   if (compose.editing) return { placeholder: "Edit your comment…", action: "Save" }
-  if (compose.thread) return { placeholder: "Reply…", action: "Add reply" }
+  if (compose.replyTo) return { placeholder: "Reply…", action: "Add reply" }
   const what = compose.quote ? "this text" : `this ${kind}`
   return { placeholder: `Comment on ${what}…`, action: "Add comment" }
 }
 
-// Which box this is: typing in it keeps the key, another place or thread changes it.
+// Which box this is: typing in it keeps the key, another place or comment changes it.
 export const commentKey = (c: Compose) =>
-  [c.block, c.anchor, c.thread, c.editing, c.quote].map((v) => v ?? "").join("|")
+  [c.block, c.anchor, c.replyTo, c.editing, c.quote].map((v) => v ?? "").join("|")
 
 // The pending comment after `last`, round again at the end.
 export function nextPending<T extends { id: string }>(list: T[], last: string | null): T | null {
@@ -47,20 +47,20 @@ export function nextPending<T extends { id: string }>(list: T[], last: string | 
   return list[(at + 1) % list.length] ?? null
 }
 
-// Where a pending comment shows now: a reply with its thread, and a comment on a piece of a block
+// Where a pending comment shows now: a reply with its comment, and a comment on a piece of a block
 // that changed after it was written under the whole block.
 export function commentPlace(
-  comment: { block: string; anchor?: string; thread?: string; at: string },
+  comment: { block: string; anchor?: string; replyTo?: string; at: string },
   blocks: {
     id: string
     changed: string | null
-    threads: { id: string; anchor?: string; status: string }[]
+    comments: { id: string; anchor?: string; status: string }[]
   }[],
 ): Place {
   const block = blocks.find((b) => b.id === comment.block)
-  const thread = block?.threads.find((t) => t.id === comment.thread)
-  if (thread) {
-    const anchor = thread.status === "outdated" ? undefined : thread.anchor
+  const parent = block?.comments.find((t) => t.id === comment.replyTo)
+  if (parent) {
+    const anchor = parent.status === "outdated" ? undefined : parent.anchor
     return { block: comment.block, anchor }
   }
   const stale = !!block?.changed && comment.at < block.changed

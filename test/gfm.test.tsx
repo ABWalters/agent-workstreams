@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, test } from "bun:test"
-import { markdownWarning } from "@status-hub/pages/limits"
-import { BlockError, describeBlock } from "@status-hub/pages/mdx"
+import { markdownWarning } from "@threadwrangler/pages/limits"
+import { BlockError, describeBlock } from "@threadwrangler/pages/mdx"
 import { Window } from "happy-dom"
 import { linkKind } from "../src/shared/links.ts"
 
 // Renders GitHub-flavoured Markdown through the real parser and viewer, then reads the DOM back.
-const win = new Window({ url: "http://hub.test/w/ws" })
+const win = new Window({ url: "http://hub.test/thread/ws" })
 Object.assign(globalThis, {
   window: win,
   document: win.document,
@@ -27,10 +27,10 @@ function page(mdx: string, id = "b"): HTMLElement {
   win.document.body.appendChild(container)
   const { tree } = describeBlock(id, mdx)
   const ctx = {
-    workstream: "ws",
+    thread: "ws",
     block: { id },
     actions: {},
-    assetUrl: (name: string) => `/api/w/ws/assets/${name}`,
+    assetUrl: (name: string) => `/api/threads/ws/assets/${name}`,
   }
   render(() => <Blocks node={tree} ctx={ctx as never} />, container as unknown as Element)
   return container as unknown as HTMLElement
@@ -105,7 +105,9 @@ describe("GFM constructs", () => {
 
   test("a Markdown image names an uploaded picture; remote images are refused", () => {
     const el = page("![A chart](4f2a9c0b1d3e.png)")
-    expect(el.querySelector("img")?.getAttribute("src")).toBe("/api/w/ws/assets/4f2a9c0b1d3e.png")
+    expect(el.querySelector("img")?.getAttribute("src")).toBe(
+      "/api/threads/ws/assets/4f2a9c0b1d3e.png",
+    )
     expect(describeBlock("b", "![x](4f2a9c0b1d3e.png)").assets).toEqual(["4f2a9c0b1d3e.png"])
     expect(() => describeBlock("b", "![x](https://example.com/a.png)", { limits: true })).toThrow(
       /uploaded picture/,
@@ -128,7 +130,7 @@ describe("links", () => {
   })
 
   test("anchors, in-app paths and mail stay in the tab", () => {
-    const el = page("[a](#top) [w](/w/other) [m](mailto:a@example.com)")
+    const el = page("[a](#top) [w](/thread/other) [m](mailto:a@example.com)")
     for (const a of el.querySelectorAll("a")) {
       expect(a.getAttribute("target")).toBeNull()
     }
@@ -136,7 +138,7 @@ describe("links", () => {
 
   test("an absolute link to another origin and a protocol-relative one are external", () => {
     expect(linkKind("//evil.example/x", "http://hub.test")).toBe("external")
-    expect(linkKind("http://hub.test/w/a", "http://hub.test")).toBe("app")
+    expect(linkKind("http://hub.test/thread/a", "http://hub.test")).toBe("app")
     expect(linkKind("#x", "http://hub.test")).toBe("anchor")
   })
 

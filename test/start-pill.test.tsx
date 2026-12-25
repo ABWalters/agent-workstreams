@@ -5,7 +5,7 @@ import type {
   KnownSession,
   RequestView,
   SessionsResponse,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import { installDom } from "../testing/dom.ts"
 
 let dom: ReturnType<typeof installDom>
@@ -44,7 +44,7 @@ const session = (id: string, title: string, project: string, status: KnownSessio
     directory: `/work/${project}`,
     lastSeen: "2026-12-21T09:00:00Z",
     status,
-    workstreams: 1,
+    threads: 1,
   }) satisfies KnownSession
 
 const SESSIONS: SessionsResponse = {
@@ -112,10 +112,10 @@ async function mount() {
   container = document.createElement("div")
   document.body.appendChild(container)
   dispose = render(() => <H />, container)
-  await until(() => container.textContent?.includes("Start a workstream") ?? false)
+  await until(() => container.textContent?.includes("Start a thread") ?? false)
 }
 async function open() {
-  button("Start a workstream")?.click()
+  button("Start a thread")?.click()
   await until(() => !!container.querySelector("textarea"))
   await until(() => container.textContent?.includes("Offline map tiles") ?? false)
 }
@@ -165,7 +165,7 @@ describe("the Home pill", () => {
   test("with no last session, Start stays off until one is chosen", async () => {
     hub({}, { ...SESSIONS, lastUsed: null })
     await mount()
-    button("Start a workstream")?.click()
+    button("Start a thread")?.click()
     await until(() => !!container.querySelector("textarea"))
     type(compose(), "Hello")
     await until(() => container.textContent?.includes("Choose a session") ?? false)
@@ -205,7 +205,7 @@ describe("the Home pill", () => {
       text: "Add an elevation chart",
     })
     await until(() => !container.querySelector("textarea"))
-    expect(container.textContent).toContain("Start a workstream")
+    expect(container.textContent).toContain("Start a thread")
   })
 
   test("Undo on the snackbar withdraws the message and puts it back in the pill", async () => {
@@ -225,17 +225,20 @@ describe("the Home pill", () => {
   })
 })
 
-describe("the waiting card", () => {
-  test("says who it waits for; then the new workstream takes its place, marked New", async () => {
+describe("the request card", () => {
+  test("a message that went through has no card; the new thread takes its place, marked New", async () => {
     const { state } = hub({ requests: [request()] })
     await mount()
-    await until(() => container.textContent?.includes("Waiting for Offline map tiles") ?? false)
-    expect(container.textContent).toContain("Add an elevation chart")
-    // The session creates the workstream with the request id: the hub drops the card.
+    // Sent and within the wait: the snackbar confirms it, Home draws nothing for it.
+    await until(() => container.textContent?.includes("No threads yet.") ?? false)
+    expect(container.textContent).not.toContain("Sent.")
+    expect(container.textContent).not.toContain("Waiting for")
+    expect(container.textContent).not.toContain("Add an elevation chart")
+    // The session creates the thread with the request id: the hub drops the request.
     state.requests = []
     state.home = [
       {
-        workstream: {
+        thread: {
           id: "elevation-chart",
           title: "Elevation chart",
           owner: "ses_a",
@@ -272,6 +275,15 @@ describe("the waiting card", () => {
     await until(() => container.textContent?.includes("Elevation chart") ?? false)
     expect(container.textContent).not.toContain("New")
     dom.win.location.hash = ""
+  })
+
+  test("a wait that has run long shows the card again, with Send again", async () => {
+    const old = new Date(Date.now() - 20 * 60 * 1000).toISOString()
+    hub({ requests: [request({ sentAt: old, at: old })] })
+    await mount()
+    await until(() => container.textContent?.includes("Still waiting") ?? false)
+    expect(container.textContent).toContain("Add an elevation chart")
+    expect(button("Send again")).toBeDefined()
   })
 
   test("not delivered offers Try again and another session; an ended session offers only the second", async () => {

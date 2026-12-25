@@ -19,7 +19,7 @@ let viewerDir: string
 beforeAll(async () => {
   const fixture = tempHub()
   cleanup = fixture.cleanup
-  viewerDir = mkdtempSync(join(tmpdir(), "status-hub-pwa-"))
+  viewerDir = mkdtempSync(join(tmpdir(), "threadwrangler-pwa-"))
   writeFileSync(join(viewerDir, "index.html"), "<!doctype html><title>hub</title>")
   writeFileSync(join(viewerDir, "sw.js"), "// worker")
   writeFileSync(join(viewerDir, "manifest.webmanifest"), "{}")
@@ -67,7 +67,7 @@ describe("the hub behind an HTTPS name", () => {
     expect((await send("/", headers)).status).toBe(200)
     expect((await send("/api/home", headers)).status).toBe(200)
     const write = await send(
-      "/api/w/nope/batches",
+      "/api/threads/nope/batches",
       { ...headers, "content-type": "application/json" },
       "POST",
       "{}",
@@ -75,10 +75,10 @@ describe("the hub behind an HTTPS name", () => {
     expect(write.status).not.toBe(403)
   })
 
-  test("a name that is not in STATUS_HUB_ALLOWED_HOSTS is refused, with the fix in the error", async () => {
+  test("a name that is not in THREADWRANGLER_ALLOWED_HOSTS is refused, with the fix in the error", async () => {
     const res = await send("/", { host: "other.example.test" })
     expect(res.status).toBe(403)
-    expect(res.text).toContain("STATUS_HUB_ALLOWED_HOSTS")
+    expect(res.text).toContain("THREADWRANGLER_ALLOWED_HOSTS")
   })
 })
 

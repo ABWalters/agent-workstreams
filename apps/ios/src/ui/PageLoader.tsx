@@ -15,7 +15,7 @@ import {
   type Opening,
   openingWords,
   trailDash,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { useEffect, useMemo, useState } from "react"
 import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native"
 import Animated, {

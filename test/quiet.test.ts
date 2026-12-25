@@ -1,7 +1,7 @@
 // The quiet rules as time math: zones, clock changes, windows over midnight, pause and skip.
 import { describe, expect, test } from "bun:test"
-import type { QuietRules, Settings } from "@status-hub/contract"
-import { quietHeadline, quietState, summaryText, weekLine } from "@status-hub/core"
+import type { QuietRules, Settings } from "@threadwrangler/contract"
+import { quietHeadline, quietState, summaryText, weekLine } from "@threadwrangler/core"
 
 const rules = (over: Partial<QuietRules> = {}): QuietRules => ({
   quietDays: [],
@@ -79,8 +79,8 @@ describe("quiet times", () => {
     } as Settings
     expect(quietHeadline(settings, at("2026-12-16T12:00Z")).sub).toBe("Quiet from 22:00.")
     expect(quietHeadline(settings, at("2026-12-16T23:00Z")).title).toBe("Quiet until 07:00.")
-    expect(summaryText(3, 0)).toBe("3 workstreams need you")
-    expect(summaryText(1, 2)).toBe("1 workstream needs you, 2 finished")
+    expect(summaryText(3, 0)).toBe("3 threads need you")
+    expect(summaryText(1, 2)).toBe("1 thread needs you, 2 finished")
     expect(summaryText(0, 0)).toBeNull()
   })
 })

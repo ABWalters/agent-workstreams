@@ -1,23 +1,18 @@
 // The shapes the hub stores in a block's tree for a code fence and a diff, and the builders that
 // make them. Tokens are plain strings or [kind, text] pairs; the viewer puts them in the page as
 // text nodes, so nothing here is ever markup.
-import { type DiffFile, parseDiff, SourceError } from "./diff-parse.ts"
+import {
+  type DiffFileView,
+  type DiffHunkView,
+  type DiffRowView,
+  type Tok,
+  tokText,
+} from "@threadwrangler/contract"
+import { parseDiff, SourceError } from "./diff-parse.ts"
 import { highlight } from "./highlight.ts"
 
-export { SourceError }
-export type Tok = string | [string, string]
-export type DiffRowView = { k: "c" | "a" | "d" | "m"; x: Tok[]; o?: number; n?: number }
-export type DiffHunkView = { header: string; context: string; rows: DiffRowView[] }
-export type DiffFileView = {
-  path: string
-  oldPath: string
-  status: DiffFile["status"]
-  similarity?: number
-  mode?: string
-  adds: number
-  dels: number
-  hunks: DiffHunkView[]
-}
+export type { DiffFileView, DiffHunkView, DiffRowView, Tok }
+export { SourceError, tokText }
 
 const ALIASES: Record<string, string> = {
   javascript: "js",
@@ -96,8 +91,6 @@ export function diffModel(text: string): DiffFileView[] {
     }
   })
 }
-
-export const tokText = (t: Tok): string => (typeof t === "string" ? t : t[1])
 
 /** The diff as a patch `git apply` and `diffModel` both read: full file headers, paths and
  * no-newline markers kept. */

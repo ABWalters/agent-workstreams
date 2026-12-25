@@ -1,9 +1,10 @@
 // The root session of a caller: the session with no parent, found by walking parentID up through
-// the local OpenCode server. A workstream is owned by its root, so answers reach the main chat even
+// the local OpenCode server. A thread is owned by its root, so answers reach the main chat even
 // when a subagent made it. Parents never change, so each lookup is cached.
+import type { RootOf, SessionInfo, SessionInfoOf } from "@threadwrangler/rules"
 import { type OpenCodeClient, openCodeClient } from "./wake.ts"
 
-export type RootOf = (session: string) => Promise<string>
+export type { RootOf, SessionInfo, SessionInfoOf }
 
 const MAX_DEPTH = 32
 
@@ -30,9 +31,6 @@ export function openCodeRoots(env: NodeJS.ProcessEnv = process.env): RootOf {
     throw new Error(`the parent chain of ${session} is deeper than ${MAX_DEPTH}`)
   }
 }
-
-export type SessionInfo = { title: string; directory: string }
-export type SessionInfoOf = (session: string) => Promise<SessionInfo | undefined>
 
 // Titles change, so a lookup is kept for this long before OpenCode is asked again.
 const SESSION_TTL_MS = 10 * 60 * 1000

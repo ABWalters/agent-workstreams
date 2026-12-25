@@ -1,5 +1,5 @@
 {
-  "name": "@status-hub/mcp",
+  "name": "@threadwrangler/mcp",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -9,7 +9,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",
-    "@status-hub/rules": "workspace:*",
+    "@threadwrangler/contract": "workspace:*",
+    "@threadwrangler/rules": "workspace:*",
     "zod": "4.6.7"
   }
 }

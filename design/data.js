@@ -1,6 +1,6 @@
-// Content for the mockups and the board: invented workstreams for a made-up hiking app.
+// Content for the mockups and the board: invented threads for a made-up hiking app.
 
-// Status hub events, newest first: 4 notes, 2 state changes, your answer.
+// Threadwrangler events, newest first: 4 notes, 2 state changes, your answer.
 export const updates = [
   { time: "14:03", ago: "2m ago", tone: "neutral", unread: true,
     text: "Design v2 mockups started: brief home, GitHub-style comment flow, reply box at the bottom.",
@@ -21,7 +21,7 @@ export const updates = [
     text: "You answered: progress notes on the page first.",
     meta: "You · woke the session" },
   { time: "13:55", ago: "10m ago", tone: "attention",
-    text: "Status hub is live and registered. First page created; one question waiting for you.",
+    text: "Threadwrangler is live and registered. First page created; one question waiting for you.",
     meta: "Agent · now Waiting on you" },
 ]
 
@@ -30,7 +30,7 @@ export const ws = {
     summary: "Download a region for use without signal.",
     note: "Asks which zoom level to download by default.", time: "14:10",
     ask: { q: "Which zoom level by default?", rec: "Level 14", alt: "Level 17" } },
-  hub: { id: "status-hub", title: "Status hub", state: "waiting", needs: 1,
+  hub: { id: "threadwrangler", title: "Threadwrangler", state: "waiting", needs: 1,
     summary: "v1.1 live: progress notes on the page; selected answers now show a filled circle.",
     note: "Design v2 mockups started: brief home, comment flow, reply box.", time: "14:03" },
   maps: { id: "map-library", title: "Map library upgrade", state: "blocked", needs: 1,
@@ -51,20 +51,20 @@ export const ws = {
   server: { id: "tile-server", title: "Tile server check", state: "active", needs: 0,
     summary: "Disk, memory and cache size on the tile server.",
     note: "Old tiles: 8 GB can be removed. Report next.", time: "10:05" },
-  smoke: { id: "smoke", title: "Status hub v1 smoke", state: "finished", needs: 0,
+  smoke: { id: "smoke", title: "Threadwrangler v1 smoke", state: "finished", needs: 0,
     summary: "Smoke done: page, Ask, ActionRequired and chat cards render.", time: "13:01" },
   units: { id: "unit-settings", title: "Distance units setting",
     state: "finished", needs: 0, summary: "Merged.", time: "Sun" },
 }
 
-// Cross-workstream "Today" for the Home rail (latest notes per workstream).
+// Cross-thread "Today" for the Home rail (latest notes per thread).
 export const today = [
   { time: "14:10", tone: "attention", text: "Asks which zoom level to download by default.",
     meta: "Offline map tiles" },
-  { time: "14:03", tone: "neutral", text: "Design v2 mockups started.", meta: "Status hub" },
+  { time: "14:03", tone: "neutral", text: "Design v2 mockups started.", meta: "Threadwrangler" },
   { time: "13:41", tone: "neutral", text: "Queue design agreed; adding retries.",
     meta: "Photo sync" },
-  { time: "13:01", tone: "done", text: "Smoke done. Finished.", meta: "Status hub v1 smoke" },
+  { time: "13:01", tone: "done", text: "Smoke done. Finished.", meta: "Threadwrangler v1 smoke" },
   { time: "11:32", tone: "attention", text: "Blocked: the test runner needs a newer driver.",
     meta: "Map library upgrade" },
   { time: "10:05", tone: "neutral", text: "Old tiles: 8 GB can be removed.",

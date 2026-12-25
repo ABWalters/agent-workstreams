@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test"
-import type { HomeEntry, HomeResponse } from "@status-hub/contract"
+import type { HomeEntry, HomeResponse } from "@threadwrangler/contract"
 import { installDom } from "../testing/dom.ts"
 
 // Home runs in a browser: a happy-dom window stands in for it, and fetch serves the hub's payload.
@@ -30,7 +30,7 @@ afterEach(() => {
 // A Home entry as the hub lists it. `turn` decides whose turn it is; the rest is what Home reads.
 function entry(id: string, turn: "you" | "agent", needsYou: number, question: string | null) {
   return {
-    workstream: {
+    thread: {
       id,
       title: `Title ${id}`,
       owner: null,
@@ -78,8 +78,8 @@ describe("Home opens on Needs you", () => {
     mountHome()
     await until(() => withAgentLink() !== undefined)
 
-    expect(selectedTab()).toContain("Needs you")
-    expect(container.querySelector('a[href="/w/a"]')).toBeNull()
+    expect(selectedTab()).toContain("You")
+    expect(container.querySelector('a[href="/thread/a"]')).toBeNull()
     expect(container.textContent).toContain("Nothing needs you.")
   })
 
@@ -89,16 +89,37 @@ describe("Home opens on Needs you", () => {
     await until(() => withAgentLink() !== undefined)
 
     withAgentLink()?.click()
-    await until(() => selectedTab()?.includes("With agent") === true)
-    expect(container.querySelector('a[href="/w/a"]')).not.toBeNull()
+    await until(() => selectedTab()?.includes("Agent") === true)
+    expect(container.querySelector('a[href="/thread/a"]')).not.toBeNull()
     expect(dom.win.location.hash).toBe("#moving")
   })
 
   test("a tab named in the URL hash is kept on load", async () => {
     serveHome([entry("a", "agent", 0, null)])
+    dom.win.history.replaceState(null, "", "/#moving")
+    mountHome()
+    await until(() => tabs().length === 2)
+    expect(selectedTab()).toContain("Agent")
+  })
+
+  test("finished threads sit under a Finished heading on You, after the calm empty state", async () => {
+    const done = entry("done", "agent", 0, null)
+    done.thread.state = "finished"
+    serveHome([done])
+    mountHome()
+    await until(() => container.textContent?.includes("Finished") === true)
+    expect(selectedTab()).toContain("You")
+    expect(container.textContent?.indexOf("Nothing needs you.")).toBeLessThan(
+      container.textContent?.indexOf("Finished") ?? -1,
+    )
+    expect(container.querySelector('a[href="/thread/done"]')).not.toBeNull()
+  })
+
+  test("the removed Idle hash opens You", async () => {
+    serveHome([entry("a", "agent", 0, null)])
     dom.win.history.replaceState(null, "", "/#idle")
     mountHome()
-    await until(() => tabs().length === 3)
-    expect(selectedTab()).toContain("Idle")
+    await until(() => tabs().length === 2)
+    expect(selectedTab()).toContain("You")
   })
 })

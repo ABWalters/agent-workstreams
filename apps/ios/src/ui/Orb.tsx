@@ -1,5 +1,5 @@
-// A workstream's mark, in the same colours as on the web (the core picks the mix from the id).
-import { mixFor, type Tint } from "@status-hub/core"
+// A thread's mark, in the same colours as on the web (the core picks the mix from the id).
+import { mixFor, type Tint } from "@threadwrangler/core"
 import { View } from "react-native"
 import { color } from "./theme.ts"
 

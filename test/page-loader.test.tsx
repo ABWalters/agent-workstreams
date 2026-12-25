@@ -8,7 +8,7 @@ let dispose: (() => void) | undefined
 const realFetch = globalThis.fetch
 
 beforeAll(async () => {
-  dom = installDom("http://hub.test/w/ws")
+  dom = installDom("http://hub.test/thread/ws")
   Page = (await import("../src/ui/Page.tsx")).Page
   render = (await import("solid-js/web")).render
 })
@@ -16,7 +16,7 @@ afterAll(() => dom.restore())
 afterEach(() => {
   dispose?.()
   globalThis.fetch = realFetch
-  Reflect.deleteProperty(window, "workstreamsShellLoader")
+  Reflect.deleteProperty(window, "threadwranglerShellLoader")
   document.body.innerHTML = ""
   sessionStorage.clear()
 })
@@ -27,7 +27,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 function failing() {
   let reads = 0
   globalThis.fetch = (async (input: string) => {
-    if (input !== "/api/workstreams/ws") return new Promise<Response>(() => {})
+    if (input !== "/api/threads/ws") return new Promise<Response>(() => {})
     reads++
     return new Response("{}", { status: 500 })
   }) as unknown as typeof fetch
@@ -44,7 +44,7 @@ async function open() {
 
 describe("a page that does not open", () => {
   test("says so under the title Home showed, and reads again on Try again", async () => {
-    sessionStorage.setItem("status-hub:titles", JSON.stringify({ ws: "Garden" }))
+    sessionStorage.setItem("threadwrangler:titles", JSON.stringify({ ws: "Garden" }))
     const reads = failing()
     const root = await open()
     expect(root.querySelector("h1")?.textContent).toBe("Garden")
@@ -58,11 +58,11 @@ describe("a page that does not open", () => {
   test("in the app, the page draws nothing and tells the shell", async () => {
     failing()
     const sent: unknown[] = []
-    Object.assign(window, { workstreamsShellLoader: true })
-    window.workstreamsNative = { capabilities: ["drafts"], send: (m) => sent.push(m) }
+    Object.assign(window, { threadwranglerShellLoader: true })
+    window.threadwranglerNative = { capabilities: ["drafts"], send: (m) => sent.push(m) }
     const root = await open()
     expect(root.textContent).not.toContain("This page did not open.")
     expect(sent).toContainEqual(expect.objectContaining({ type: "page.failed" }))
-    window.workstreamsNative = undefined
+    window.threadwranglerNative = undefined
   })
 })

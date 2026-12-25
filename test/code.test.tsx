@@ -2,13 +2,13 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { diffModel, patchText } from "@status-hub/pages/code-model"
-import { describeBlock } from "@status-hub/pages/mdx"
+import { anchorLabel, validAnchor } from "@threadwrangler/contract"
+import { diffModel, patchText } from "@threadwrangler/pages/code-model"
+import { describeBlock } from "@threadwrangler/pages/mdx"
 import { Window } from "happy-dom"
-import { anchorLabel, validAnchor } from "../src/shared/anchor.ts"
 import { tempHub } from "./support.ts"
 
-const win = new Window({ url: "http://hub.test/w/ws" })
+const win = new Window({ url: "http://hub.test/thread/ws" })
 Object.assign(globalThis, {
   window: win,
   document: win.document,
@@ -121,7 +121,7 @@ describe("diff fences", () => {
     )
     const box = win.document.createElement("div")
     win.document.body.appendChild(box)
-    const ctx = { workstream: "ws", block: { id: "b" }, actions: {}, assetUrl: (n: string) => n }
+    const ctx = { thread: "ws", block: { id: "b" }, actions: {}, assetUrl: (n: string) => n }
     render(() => <Blocks node={tree} ctx={ctx as never} />, box as unknown as Element)
     expect(box.querySelector("script")).toBeNull()
     expect(box.querySelector("img")).toBeNull()
@@ -137,7 +137,7 @@ describe("diff fences", () => {
       win.document.body.appendChild(box)
       const lines = { commented: () => new Set(commented), comment: () => {} }
       const ctx = {
-        workstream: "ws",
+        thread: "ws",
         block: { id: "b" },
         actions: {},
         assetUrl: (n: string) => n,
@@ -162,7 +162,7 @@ describe("diff fences", () => {
       comment: (a: string, q: string) => got.push([a, q]),
     }
     const ctx = {
-      workstream: "ws",
+      thread: "ws",
       block: { id: "b" },
       actions: {},
       assetUrl: (n: string) => n,
@@ -188,7 +188,7 @@ describe("anchors", () => {
     expect(anchorLabel("code:2:5")).toBe("code 2 line 5")
   })
 
-  test("a comment keeps its anchor through the batch, the thread and get_responses", async () => {
+  test("a comment keeps its anchor through the batch, the comment and get_responses", async () => {
     const f = tempHub()
     try {
       f.hub.create({ title: "Anchors", owner: null })
@@ -197,9 +197,9 @@ describe("anchors", () => {
         { kind: "comment", block: "code", quote: "return x", anchor: "code:1:1", text: "why?" },
       ])
       await f.hub.flushHeld()
-      const sent = f.hub.responses({ workstream: "anchors" }).responses[0]
+      const sent = f.hub.responses({ thread: "anchors" }).responses[0]
       expect(sent?.anchor).toBe("code:1:1")
-      expect(f.hub.view("anchors").blocks[0]?.threads[0]?.anchor).toBe("code:1:1")
+      expect(f.hub.view("anchors").blocks[0]?.comments[0]?.anchor).toBe("code:1:1")
       expect(() =>
         f.hub.submitBatch("anchors", [
           { kind: "comment", block: "code", anchor: "nope", text: "x" },
@@ -214,7 +214,7 @@ describe("anchors", () => {
 describe("<Diff file=>", () => {
   let dir: string
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "status-hub-diff-"))
+    dir = mkdtempSync(join(tmpdir(), "threadwrangler-diff-"))
   })
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 

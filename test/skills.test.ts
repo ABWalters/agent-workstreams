@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createServer, type Server } from "node:http"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills"
+import { INSTRUCTIONS } from "@threadwrangler/mcp"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
-import { INSTRUCTIONS } from "../src/mcp/server.ts"
 import { readSkill, SKILL_NAMES } from "../src/mcp/skills.ts"
 import { tempHub } from "./support.ts"
 
@@ -13,7 +13,7 @@ const OTHER = "ses_worker"
 
 describe("the skill files", () => {
   test("there are the two skills, each short and with a name that matches its folder", () => {
-    expect(SKILL_NAMES).toEqual(["workstream-cleanup", "workstreams"])
+    expect(SKILL_NAMES).toEqual(["thread-cleanup", "threads"])
     for (const name of SKILL_NAMES) {
       const skill = readSkill(name)
       expect(skill.description.length).toBeGreaterThan(40)
@@ -43,7 +43,7 @@ describe("the skill files", () => {
   test("the server instructions only point at the skills; they do not repeat them", () => {
     expect(INSTRUCTIONS.length).toBeLessThan(900)
     for (const name of SKILL_NAMES) expect(INSTRUCTIONS).toContain(`skill://${name}/SKILL.md`)
-    expect(INSTRUCTIONS).not.toContain("create_workstream")
+    expect(INSTRUCTIONS).not.toContain("create_thread")
   })
 })
 
@@ -89,13 +89,13 @@ describe("served over the stateless MCP endpoint", () => {
     for (let round = 0; round < 2; round++) {
       const { skills: listed } = await skills.list()
       expect(listed.map((s) => s.uri).sort()).toEqual([
-        "skill://workstream-cleanup/SKILL.md",
-        "skill://workstreams/SKILL.md",
+        "skill://thread-cleanup/SKILL.md",
+        "skill://threads/SKILL.md",
       ])
-      const entry = listed.find((s) => s.uri === "skill://workstreams/SKILL.md")
+      const entry = listed.find((s) => s.uri === "skill://threads/SKILL.md")
       if (!entry) throw new Error("missing entry")
       const file = await skills.read(entry)
-      expect(file.body?.trim()).toBe(readSkill("workstreams").body.trim())
+      expect(file.body?.trim()).toBe(readSkill("threads").body.trim())
     }
   })
 
@@ -119,54 +119,54 @@ describe("served over the stateless MCP endpoint", () => {
     })
     expect(response.status).toBe(200)
     const body = await response.text()
-    expect(body).toContain("status-hub")
+    expect(body).toContain("threadwrangler")
     expect(body).toContain("io.modelcontextprotocol/skills")
   })
 
   test("the same skills are MCP prompts for clients without the extension", async () => {
     const listed = await client.listPrompts()
     expect(listed.prompts.map((p) => p.name).sort()).toEqual(SKILL_NAMES)
-    const prompt = await client.getPrompt({ name: "workstream-cleanup" })
+    const prompt = await client.getPrompt({ name: "thread-cleanup" })
     const first = prompt.messages[0]?.content
-    expect(first && "text" in first ? first.text : "").toBe(readSkill("workstream-cleanup").body)
+    expect(first && "text" in first ? first.text : "").toBe(readSkill("thread-cleanup").body)
   })
 
   test("peek reads without renewing the lease; a plain read does", async () => {
     hub.create({ title: "Held", id: "held", owner: "ses_root" })
-    await call("get_page", { workstream: "held" }, OTHER)
+    await call("get_page", { thread: "held" }, OTHER)
     const worker = hub.view("held").holder
     expect(worker?.session).toBe(OTHER)
 
-    await call("get_page", { workstream: "held", peek: true })
-    await call("get_responses", { workstream: "held", peek: true })
+    await call("get_page", { thread: "held", peek: true })
+    await call("get_responses", { thread: "held", peek: true })
     expect(hub.view("held").holder).toEqual(worker)
 
-    await call("get_page", { workstream: "held" })
+    await call("get_page", { thread: "held" })
     expect(hub.view("held").holder?.session).toBe(SESSION)
   })
 
   test("cleanup tools never take the lease, and delete is guarded", async () => {
     hub.create({ title: "Spare", id: "spare", owner: "ses_root" })
-    await call("rename_workstream", { workstream: "spare", title: "Spare page" })
+    await call("rename_thread", { thread: "spare", title: "Spare page" })
     expect(hub.view("spare").holder).toBeNull()
 
-    const early = await call("delete_workstream", { workstream: "spare", confirm: "spare" })
+    const early = await call("delete_thread", { thread: "spare", confirm: "spare" })
     expect(early.isError).toBe(true)
     expect(text(early)).toContain("archive spare first")
 
-    await call("archive_workstream", { workstream: "spare", reason: "test page" })
-    const listed = JSON.parse(text(await call("list_workstreams", {})))
+    await call("archive_thread", { thread: "spare", reason: "test page" })
+    const listed = JSON.parse(text(await call("list_threads", {})))
     expect(listed.some((e: { id: string }) => e.id === "spare")).toBe(false)
-    const shelved = JSON.parse(text(await call("list_workstreams", { state: "archived" })))
+    const shelved = JSON.parse(text(await call("list_threads", { state: "archived" })))
     expect(shelved.map((e: { id: string }) => e.id)).toEqual(["spare"])
 
-    const wrong = await call("delete_workstream", { workstream: "spare", confirm: "yes" })
+    const wrong = await call("delete_thread", { thread: "spare", confirm: "yes" })
     expect(wrong.isError).toBe(true)
     expect(hub.get("spare").title).toBe("Spare page")
 
-    await call("unarchive_workstream", { workstream: "spare" })
-    await call("archive_workstream", { workstream: "spare", reason: "again" })
-    const done = await call("delete_workstream", { workstream: "spare", confirm: "spare" })
+    await call("unarchive_thread", { thread: "spare" })
+    await call("archive_thread", { thread: "spare", reason: "again" })
+    const done = await call("delete_thread", { thread: "spare", confirm: "spare" })
     expect(done.isError).toBeFalsy()
     expect(() => hub.get("spare")).toThrow()
   })

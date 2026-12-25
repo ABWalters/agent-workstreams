@@ -12,33 +12,33 @@ test("a signed-in agent hears that the owner answered, then reads the answer", {
   const { token, owner } = await agentToken()
   const { client, events } = await mcpClient(token)
   await client.callTool({
-    name: "create_workstream",
+    name: "create_thread",
     arguments: { id: "billing", title: "Billing" },
   })
   const subscription = await events.subscribe({
     name: "answers",
-    arguments: { workstream: "billing" },
+    arguments: { thread: "billing" },
     delivery: "poll",
   })
   // The owner gets the shared viewer; anyone else is sent to sign in.
-  const viewer = await owner("/w/billing")
+  const viewer = await owner("/thread/billing")
   expect(await viewer.text()).toContain('<div id="app">')
   expect(viewer.headers.get("content-security-policy")).toContain("script-src 'self'")
-  expect((await browser()("/w/billing")).status).toBe(302)
-  const listed = (await (await owner("/api/home")).json()) as { home: { workstream: object }[] }
-  expect(listed.home).toMatchObject([{ workstream: { id: "billing" } }])
-  const sent = await owner("/api/w/billing/batches", post(reply("ship it")))
+  expect((await browser()("/thread/billing")).status).toBe(302)
+  const listed = (await (await owner("/api/home")).json()) as { home: { thread: object }[] }
+  expect(listed.home).toMatchObject([{ thread: { id: "billing" } }])
+  const sent = await owner("/api/threads/billing/batches", post(reply("ship it")))
   expect(sent.status).toBe(201)
   // The viewer's Sent card has something to show at once.
-  const view = (await (await owner("/api/workstreams/billing")).json()) as { sends: object[] }
-  expect(view.sends).toMatchObject([{ items: [{ text: "ship it" }], holdUntil: null }])
+  const view = (await (await owner("/api/threads/billing")).json()) as { sends: object[] }
+  expect(view.sends).toMatchObject([{ items: [{ text: "ship it" }], state: "held" }])
 
   const event = await subscription[Symbol.asyncIterator]().next()
-  expect(event.value?.data).toEqual({ workstream: "billing", batch: 1, count: 1 })
+  expect(event.value?.data).toEqual({ thread: "billing", batch: 1, count: 1 })
   expect(JSON.stringify(event.value)).not.toContain("ship it")
   const read = await client.callTool({
     name: "get_responses",
-    arguments: { workstream: "billing" },
+    arguments: { thread: "billing" },
   })
   expect(JSON.stringify(read.content)).toContain("ship it")
   await subscription.cancel()

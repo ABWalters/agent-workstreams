@@ -1,8 +1,8 @@
 // One set of quiet hours: its start, end and days. Each change saves.
 
 import DateTimePicker from "@react-native-community/datetimepicker"
-import type { QuietWindow } from "@status-hub/contract"
-import { sayDays, sayMinutes } from "@status-hub/core"
+import type { QuietWindow } from "@threadwrangler/contract"
+import { sayDays, sayMinutes } from "@threadwrangler/core"
 import { useState } from "react"
 import { View } from "react-native"
 import { T } from "../kit.tsx"

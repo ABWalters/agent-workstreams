@@ -4,13 +4,20 @@
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join, normalize } from "node:path"
-import { createEvents, type Timing } from "@status-hub/mcp"
-import { BatchError, HubError } from "@status-hub/rules"
+import { isFileId } from "@threadwrangler/contract"
+import type { ToolCall } from "@threadwrangler/mcp"
+import { createEvents, type Timing } from "@threadwrangler/mcp"
+import {
+  BatchError,
+  HubError,
+  hubRoute,
+  isThreadId,
+  UPLOAD_LIMIT,
+  upload,
+} from "@threadwrangler/rules"
 import type { Hub } from "../hub/hub.ts"
-import { parseReadRequest } from "../hub/reads.ts"
 import { mcpHandler } from "../mcp/handler.ts"
 import type { Push } from "../push/push.ts"
-import { isWorkstreamId } from "../store/ids.ts"
 import { ASSET_CSP, HTML_CSP, refuse, VIEWER_CSP } from "./security.ts"
 import { type SettingsService, settingsRoutes } from "./settings.ts"
 import { MAX_BODY_BYTES, Voice } from "./voice.ts"
@@ -22,6 +29,8 @@ export type AppOptions = {
   allowed: ReadonlySet<string>
   // Where people open the hub, for example http://127.0.0.1:8780. Tool results link pages with it.
   publicUrl: string
+  // Where MCP tool calls are recorded.
+  toolLog?: (call: ToolCall) => void
   // How often event subscribers are served; tests shorten it.
   eventTiming?: Timing
   // Speech to text for dictation; without one the route answers 503.
@@ -47,17 +56,6 @@ const TYPES: Record<string, string> = {
 }
 
 // A 5 MB picture is about 6.7 MB as base64.
-const UPLOAD_LIMIT = 8 * 1024 * 1024
-
-function upload(body: Record<string, unknown>): { name: string; base64: string } {
-  if (typeof body.name !== "string" || typeof body.base64 !== "string") {
-    throw new HubError("send name and base64")
-  }
-  return { name: body.name, base64: body.base64 }
-}
-
-const READS_LIMIT = 64 * 1024
-
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
 
 export function createHandler({
@@ -65,6 +63,7 @@ export function createHandler({
   viewerDir,
   allowed,
   publicUrl,
+  toolLog,
   eventTiming,
   voice = new Voice(() => null),
   push,
@@ -72,7 +71,7 @@ export function createHandler({
 }: AppOptions) {
   // The events layer is shared by every MCP request, so a poll lease made by one request is found
   // by the next.
-  const serveMcp = mcpHandler(hub, publicUrl, createEvents(hub, eventTiming))
+  const serveMcp = mcpHandler(hub, publicUrl, createEvents(hub, eventTiming), toolLog)
   const serveSettings = settings && settingsRoutes(settings, push)
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     try {
@@ -118,10 +117,10 @@ async function pushTokens(req: IncomingMessage, res: ServerResponse, push: Push)
   res.end()
 }
 
-// Where a tapped push goes: the workstream it referred to, or Home.
+// Where a tapped push goes: the thread it referred to, or Home.
 function pushed(res: ServerResponse, push: Push | undefined, ref: string) {
   const id = push?.resolve(ref)
-  res.writeHead(302, { location: id ? `/w/${id}` : "/", "cache-control": "no-store" })
+  res.writeHead(302, { location: id ? `/thread/${id}` : "/", "cache-control": "no-store" })
   res.end()
 }
 
@@ -144,9 +143,6 @@ function changes(req: IncomingMessage, res: ServerResponse, hub: Hub) {
 
 async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL, voice: Voice) {
   const parts = url.pathname.split("/").slice(2).map(decodeURIComponent)
-  if (req.method === "GET" && parts[0] === "home" && parts.length === 1) {
-    return json(res, 200, await hub.home())
-  }
   if (parts[0] === "sessions" && parts.length === 1) {
     if (req.method !== "GET") return json(res, 405, { error: "use GET" })
     return json(res, 200, await hub.desk.sessions())
@@ -183,14 +179,6 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     if (req.method !== "POST") return json(res, 405, { error: "use POST" })
     return json(res, 200, await voice.handle(await readJson(req, MAX_BODY_BYTES)))
   }
-  // A picture the user attaches: to a workstream (reply, comment, answer) or, with no workstream
-  // yet, to a new request. Both store the checked bytes and answer with the asset name.
-  if (parts[0] === "w" && parts[1] && parts[2] === "assets" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    if (!isWorkstreamId(parts[1])) throw new HubError(`"${parts[1]}" is not a workstream id`)
-    const { name, base64 } = upload(await readJson(req, UPLOAD_LIMIT))
-    return json(res, 201, { asset: hub.attachAsset(parts[1], name, base64) })
-  }
   if (parts[0] === "uploads") {
     if (req.method === "GET" && parts[1] && parts.length === 2) {
       return asset(res, hub.desk.uploadPath(parts[1]))
@@ -201,83 +189,55 @@ async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL
     }
     return json(res, 405, { error: "use POST, or GET on an upload" })
   }
-  // Submit a batch of responses for one workstream; undo a held batch by id.
-  if (parts[0] === "w" && parts[1] && parts[2] === "batches" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    if (!isWorkstreamId(parts[1])) throw new HubError(`"${parts[1]}" is not a workstream id`)
-    const body = await readJson(req)
-    const clientId = body.id === undefined ? undefined : String(body.id)
-    const batch = hub.submitBatch(parts[1], body.items, clientId)
-    const holdMs = hub.holdLeft(batch.holdUntil)
-    return json(res, 201, { batch: batch.id, holdUntil: batch.holdUntil, holdMs })
+  const [head, id, sub, file] = parts
+  if (head === "threads" && id && isThreadId(id) && sub === "files" && file) {
+    return await files(req, res, hub, id, parts.slice(3))
   }
-  // The user asks the agent of an idle workstream for an update. 200 with the outcome, or 409
-  // (not idle, finished) or 429 (nudged within the cooldown).
-  if (parts[0] === "w" && parts[1] && parts[2] === "nudges" && parts.length === 3) {
+  const reply = await hubRoute(hub, {
+    method: req.method ?? "GET",
+    parts,
+    read: (limit) => readJson(req, limit),
+  })
+  if (!reply) return json(res, 404, { error: "no such route" })
+  if ("asset" in reply) return asset(res, reply.asset)
+  if (reply.body !== undefined) return json(res, reply.status, reply.body)
+  res.writeHead(reply.status)
+  res.end()
+}
+
+// One attached file: its content to render, the stored picture or PDF, or that it was read.
+async function files(
+  req: IncomingMessage,
+  res: ServerResponse,
+  hub: Hub,
+  id: string,
+  [file, action]: string[],
+) {
+  if (!isFileId(file as string)) return json(res, 404, { error: "no such file" })
+  if (action === "read") {
     if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    if (!isWorkstreamId(parts[1])) throw new HubError(`"${parts[1]}" is not a workstream id`)
-    const body = await readJson(req)
-    const clientId = body.id === undefined ? undefined : String(body.id)
-    return json(res, 200, await hub.nudge(parts[1], clientId))
-  }
-  if (parts[0] === "batches" && parts[1] && parts[2] === "retry" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    hub.retry(parts[1])
-    res.writeHead(202)
-    res.end()
-    return
-  }
-  if (parts[0] === "batches" && parts[1] && parts.length === 2) {
-    if (req.method !== "DELETE") return json(res, 405, { error: "use DELETE" })
-    hub.undoBatch(parts[1])
+    const { version } = await readJson(req, 256)
+    hub.markFileRead(id, file as string, Number(version))
     res.writeHead(204)
     res.end()
     return
   }
-  if (parts[0] !== "workstreams" || !parts[1] || !isWorkstreamId(parts[1])) {
-    return json(res, 404, { error: "no such route" })
+  if (req.method !== "GET") return json(res, 405, { error: "use GET" })
+  if (action === undefined) return json(res, 200, hub.file(id, file as string))
+  if (action !== "raw") return json(res, 404, { error: "no such route" })
+  const { path, format, name } = hub.fileRaw(id, file as string)
+  // Only pictures and PDF are served as bytes; text is only ever rendered by the viewer.
+  if ((format !== "image" && format !== "pdf") || !existsSync(path)) {
+    return json(res, 404, { error: "no such file" })
   }
-  const id = parts[1]
-  if (parts[2] === "threads" && parts[3] && parts.length === 4) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    const { resolved } = await readJson(req)
-    if (typeof resolved !== "boolean") throw new HubError('"resolved" must be true or false')
-    return json(res, 200, hub.setThreadResolved(id, parts[3], resolved))
-  }
-  // What the user has read, shared by every device.
-  if (parts[2] === "reads" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    const request = parseReadRequest(await readJson(req, READS_LIMIT))
-    if (!request) return json(res, 400, { error: "send action open, all, read or unread" })
-    hub.markRead(id, request)
-    res.writeHead(204)
-    res.end()
-    return
-  }
-  if (parts[2] === "leave" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    return json(res, 200, { archived: hub.tidy.leave(id) })
-  }
-  // The user's Snooze, Archive, End snooze, Restore and Undo.
-  if (parts[2] === "shelf" && parts.length === 3) {
-    if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-    const { action, until } = await readJson(req, 1024)
-    hub.shelf.act(id, String(action), until)
-    res.writeHead(204)
-    res.end()
-    return
-  }
-  if (req.method === "GET" && parts.length === 2) {
-    await hub.checkSession(id)
-    return json(res, 200, await hub.pageView(id))
-  }
-  if (req.method === "GET" && parts[2] === "archive" && parts[3] && parts.length === 4) {
-    return json(res, 200, hub.archiveView(id, parts[3]))
-  }
-  if (req.method === "GET" && parts[2] === "assets" && parts[3]) {
-    return asset(res, hub.assetPath(id, parts[3]))
-  }
-  return json(res, 404, { error: "no such route" })
+  const ext = name.slice(name.lastIndexOf(".")).toLowerCase()
+  res.writeHead(200, {
+    "content-type": format === "pdf" ? "application/pdf" : (TYPES[ext] ?? "image/png"),
+    "content-security-policy": format === "pdf" ? "default-src 'none'" : ASSET_CSP,
+    "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(name)}`,
+    "x-content-type-options": "nosniff",
+  })
+  createReadStream(path).pipe(res)
 }
 
 // Images and SVG are served with a CSP that forbids scripts and loads, so an SVG opened directly
@@ -296,7 +256,7 @@ function asset(res: ServerResponse, path: string | undefined) {
 
 // Reports the page's height to the viewer (postMessage), so the frame fits its content.
 const HEIGHT_REPORTER =
-  '<script>new ResizeObserver(() => parent.postMessage({ statusHubHeight: Math.ceil(document.body.getBoundingClientRect().bottom) }, "*")).observe(document.body)</script>'
+  '<script>new ResizeObserver(() => parent.postMessage({ threadwranglerHeight: Math.ceil(document.body.getBoundingClientRect().bottom) }, "*")).observe(document.body)</script>'
 
 function htmlAsset(res: ServerResponse, path: string) {
   const html = readFileSync(path, "utf8")

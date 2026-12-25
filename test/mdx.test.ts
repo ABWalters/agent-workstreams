@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { BlockError, describeBlock } from "@status-hub/pages/mdx"
+import { BlockError, describeBlock } from "@threadwrangler/pages/mdx"
 
 const ask = `<Ask question="Which path?" allowText>
   <Option id="a" recommended>Do A</Option>
@@ -37,7 +37,7 @@ describe("restricted MDX", () => {
 
   test("rejects components outside the list and Finished from agents", () => {
     expect(() => describeBlock("x", "<Script>hi</Script>")).toThrow(/not an allowed component/)
-    expect(() => describeBlock("x", "<Finished />")).toThrow(/finish_workstream/)
+    expect(() => describeBlock("x", "<Finished />")).toThrow(/finish_thread/)
   })
 
   test("rejects an Ask with one option, a duplicate id, or two interactive blocks", () => {

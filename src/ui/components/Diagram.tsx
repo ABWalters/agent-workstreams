@@ -2,7 +2,7 @@
 // is inserted only if it passes the same check as on the server; otherwise, or when there is no
 // SVG, the diagram's source is shown so the reader still has the content.
 
-import { unsafeSvg } from "@status-hub/pages/diagram"
+import { unsafeSvg } from "@threadwrangler/pages/diagram"
 import { Show } from "solid-js"
 import "./Diagram.css"
 

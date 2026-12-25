@@ -1,17 +1,20 @@
 // The one Snooze and Archive menu: a popover beside its button, or a bottom sheet on a phone.
-import { UNTIL_REPLY } from "@status-hub/contract"
-import { hhmm, month, REPLY_CHOICE, sayTime, snoozeTimes, weekday } from "@status-hub/core"
-import { createSignal, For, onMount, Show } from "solid-js"
+import { UNTIL_REPLY } from "@threadwrangler/contract"
+import { hhmm, month, REPLY_CHOICE, sayTime, snoozeTimes, weekday } from "@threadwrangler/core"
+import { createSignal, For, type JSX, onMount, Show } from "solid-js"
 import { Portal } from "solid-js/web"
 import { useCoarse } from "../pointer.ts"
 import { Sheet } from "./Sheet.tsx"
 
 export function ShelfMenu(props: {
+  // A page's own lines and links, above the choices.
+  facts?: JSX.Element
   snoozed: boolean
   archivable: boolean
   onSnooze: (until: string) => void
   onArchive: () => void
   onEnd: () => void
+  onRestore?: () => void
   onClose: () => void
 }) {
   const coarse = useCoarse()
@@ -21,7 +24,10 @@ export function ShelfMenu(props: {
   let list: HTMLDivElement | undefined
   const items = () => [...(list?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])]
   const focusFirst = () =>
-    queueMicrotask(() => (items()[0] ?? list?.querySelector("input"))?.focus())
+    queueMicrotask(() => {
+      const first = items().find((item) => !item.dataset.fact) ?? list?.querySelector("input")
+      first?.focus()
+    })
   onMount(focusFirst)
 
   const keys = (e: KeyboardEvent) => {
@@ -41,6 +47,7 @@ export function ShelfMenu(props: {
   const Body = () => (
     // biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the items
     <div ref={list} onKeyDown={keys}>
+      <Show when={!custom()}>{props.facts}</Show>
       <div class="flex min-h-11 items-center justify-between px-3">
         <h2 class="font-serif text-lede font-medium text-foreground">{title()}</h2>
         <Show when={narrow()}>
@@ -85,6 +92,11 @@ export function ShelfMenu(props: {
         <Show when={props.snoozed}>
           <button type="button" role="menuitem" class="shelf-item" onClick={props.onEnd}>
             End snooze now
+          </button>
+        </Show>
+        <Show when={props.onRestore}>
+          <button type="button" role="menuitem" class="shelf-item" onClick={props.onRestore}>
+            Restore
           </button>
         </Show>
         <Show when={props.archivable}>

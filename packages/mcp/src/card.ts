@@ -1,0 +1,71 @@
+// The chat card: one MCP App view (`card.html`) that says a thread is waiting for the user, or
+// has finished, and links to its page. There is nothing to answer in chat. Hosts choose views from
+// the tool declaration, so every call of a tool that carries it gets the view; the result says what
+// to show in `_meta`, which the model never sees, and without it the view is zero height.
+import type { Thread } from "@threadwrangler/contract"
+import type { Hub } from "@threadwrangler/rules"
+import { type Mix, mixFor } from "@threadwrangler/rules"
+
+export const CARD_URI = "ui://threadwrangler/card"
+export const CARD_MIME = "text/html;profile=mcp-app"
+export const CARD_META = "threadwrangler/card"
+export const CARD_UI = { ui: { resourceUri: CARD_URI } }
+
+type Card = { title: string; url: string; mix: Mix }
+
+export type ChatCard = Card &
+  (
+    | {
+        kind: "waiting"
+        questions: number
+        actions: number
+        messages: number
+        // The first open item in words, then each open item's kind in page order.
+        first: string
+        kinds: ("q" | "t" | "m")[]
+        newBlocks: number
+      }
+    | { kind: "finished"; summary: string; createdAt: string; finishedAt: string }
+  )
+
+// The view must be one self-contained document, so its two typefaces (base64) travel inside it.
+export const cardView = (html: string, serif: string, sans: string): string =>
+  html.replace("__SERIF__", serif).replace("__SANS__", sans)
+
+export function finishedCard(thread: Thread, url: string): ChatCard {
+  const { id, title, summary, createdAt, updatedAt } = thread
+  const mix = mixFor(id)
+  return { kind: "finished", title, url, mix, summary, createdAt, finishedAt: updatedAt }
+}
+
+export function textResult(text: string) {
+  return { content: [{ type: "text" as const, text }] }
+}
+
+export function cardResult(card: ChatCard | null, text: string) {
+  return { ...textResult(text), ...(card ? { _meta: { [CARD_META]: card } } : {}) }
+}
+
+// Runs a write and says what it left new for the user: a card with everything now waiting, or
+// nothing when the write added no question or action (or reworded none).
+export function watchNeeds<T>(hub: Hub, thread: string, url: string, write: () => T) {
+  const before = new Set(hub.waiting(thread).map((w) => w.key))
+  const saved = write()
+  const now = hub.waiting(thread)
+  if (now.every((w) => before.has(w.key))) return { saved, card: null }
+  const actions = now.filter((w) => w.action).length
+  const messages = now.filter((w) => w.message).length
+  const card: ChatCard = {
+    kind: "waiting",
+    title: hub.get(thread).title,
+    url,
+    mix: mixFor(thread),
+    questions: now.length - actions - messages,
+    actions,
+    messages,
+    first: now[0]?.text ?? "",
+    kinds: now.map((w) => (w.message ? "m" : w.action ? "t" : "q")),
+    newBlocks: hub.newBlocks(thread),
+  }
+  return { saved, card }
+}

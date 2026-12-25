@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type { BatchItem } from "@status-hub/contract"
-import { BatchError, HubError } from "@status-hub/rules"
+import type { BatchItem } from "@threadwrangler/contract"
+import { BatchError, HubError } from "@threadwrangler/rules"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
 import { submitSeen, tempHub } from "./support.ts"
@@ -46,7 +46,7 @@ describe("batches: one submission, one wake", () => {
     expect(prompt).toContain("Reply: Overall fine")
     expect(prompt).toContain('get_page("batch")')
 
-    const stored = hub.responses({ workstream: "batch" }).responses
+    const stored = hub.responses({ thread: "batch" }).responses
     expect(stored.map((r) => r.kind)).toEqual(["answer", "comment", "reply"])
     expect(stored.every((r) => r.batch === batch.id)).toBe(true)
     expect(hub.view("batch").blocks.find((b) => b.id === "q1")?.answered).toBe(true)
@@ -70,7 +70,7 @@ describe("batches: one submission, one wake", () => {
     expect((caught as BatchError).items[0]?.error).toContain('"zzz" is not an option')
     expect((caught as BatchError).items[1]?.error).toContain('no block "missing"')
     expect((caught as BatchError).message).toContain("item 2:")
-    expect(hub.responses({ workstream: "batch" }).responses).toHaveLength(0)
+    expect(hub.responses({ thread: "batch" }).responses).toHaveLength(0)
     expect(hub.list()[0]?.needsYou).toBe(5)
     expect(woken).toHaveLength(0)
   })
@@ -109,7 +109,7 @@ describe("batches: undo inside the hold", () => {
     await hub.flushHeld()
 
     expect(woken).toHaveLength(0)
-    expect(hub.responses({ workstream: "batch" }).responses).toHaveLength(0)
+    expect(hub.responses({ thread: "batch" }).responses).toHaveLength(0)
     expect(hub.getBatch(batch.id)?.state).toBe("undone")
   })
 
@@ -124,7 +124,7 @@ describe("batches: undo inside the hold", () => {
     } catch (error) {
       expect((error as HubError).status).toBe(409)
     }
-    expect(hub.responses({ workstream: "batch" }).responses).toHaveLength(1)
+    expect(hub.responses({ thread: "batch" }).responses).toHaveLength(1)
   })
 
   test("the change feed reports landed, undone and sent batches", async () => {
@@ -207,13 +207,13 @@ describe("grouped asks", () => {
     expect(() =>
       submitSeen(hub, "batch", [{ kind: "answer", block: "design", choice: ["a"] }]),
     ).toThrow(/several questions/)
-    expect(hub.responses({ workstream: "batch" }).responses).toHaveLength(0)
+    expect(hub.responses({ thread: "batch" }).responses).toHaveLength(0)
   })
 
   test("needs you counts each unanswered question of a group", () => {
     const { hub } = page()
     hub.putBlock("batch", "design", group)
-    const needsYou = () => hub.list().find((e) => e.workstream.id === "batch")?.needsYou
+    const needsYou = () => hub.list().find((e) => e.thread.id === "batch")?.needsYou
     expect(needsYou()).toBe(8)
     submitSeen(hub, "batch", [
       { kind: "answer", block: "design", question: "home", choice: ["a"] },
@@ -239,11 +239,11 @@ test("an Undo tapped as the ring ends still counts: the hub holds a little longe
   const first = send()
   expect(Date.parse(first.holdUntil) - clock.at).toBeCloseTo(5000, -1)
   clock.at += 5500
-  expect(hub.responses({ workstream: "grace" }).responses).toHaveLength(0)
+  expect(hub.responses({ thread: "grace" }).responses).toHaveLength(0)
   hub.undoBatch(first.id)
 
   const second = send()
   clock.at += 6000
   expect(() => hub.undoBatch(second.id)).toThrow(/already sent/)
-  expect(hub.responses({ workstream: "grace" }).responses).toHaveLength(1)
+  expect(hub.responses({ thread: "grace" }).responses).toHaveLength(1)
 })

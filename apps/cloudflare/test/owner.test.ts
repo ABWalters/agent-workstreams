@@ -27,12 +27,12 @@ test("a wrong code is refused the same way for every address, however often", as
 })
 
 test("the API needs the owner's session, from the hub's own origin", async () => {
-  expect((await browser()("/api/workstreams")).status).toBe(401)
+  expect((await browser()("/api/threads")).status).toBe(401)
   const { go } = await signIn()
-  expect((await go("/api/workstreams")).status).toBe(200)
+  expect((await go("/api/threads")).status).toBe(200)
   const foreign = post({ id: "x", title: "x" })
   foreign.headers = { ...foreign.headers, origin: "https://evil.example" }
-  expect((await go("/api/workstreams", foreign)).status).toBe(403)
+  expect((await go("/api/threads", foreign)).status).toBe(403)
 })
 
 test("a session stops working when the allowed address changes", async () => {
@@ -42,7 +42,7 @@ test("a session stops working when the allowed address changes", async () => {
     .map((c) => c.split(";")[0])
     .join("; ")
   const answer = await worker.fetch(
-    new Request(`${ORIGIN}/api/workstreams`, { headers: { cookie } }) as never,
+    new Request(`${ORIGIN}/api/threads`, { headers: { cookie } }) as never,
     { ...env, OWNER_EMAIL: "new-owner@example.com" },
   )
   expect(answer.status).toBe(401)

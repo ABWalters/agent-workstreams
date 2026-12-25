@@ -1,5 +1,5 @@
 // The row that takes the tools' place while recording: discard, a live wave, stop, stop and send.
-import { clockText, MAX_SECONDS } from "@status-hub/core"
+import { clockText, MAX_SECONDS } from "@threadwrangler/core"
 import type { SFSymbol } from "expo-symbols"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useReducedMotion } from "react-native-reanimated"
@@ -7,7 +7,9 @@ import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import type { Dictating } from "./useDictation.ts"
 
-export function RecordingBar({ into: { dictation, state } }: { into: Dictating }) {
+// `keep` drops "Stop and send", where there is nothing to send by itself.
+export function RecordingBar(props: { into: Dictating; keep?: boolean }) {
+  const { dictation, state } = props.into
   const still = useReducedMotion()
   const left = Math.max(0, Math.ceil(MAX_SECONDS - state.seconds))
   return (
@@ -34,7 +36,9 @@ export function RecordingBar({ into: { dictation, state } }: { into: Dictating }
         </View>
         <T style={styles.meta}>{clockText(state.seconds)}</T>
         <Round icon="stop.fill" label="Stop and write the text" onPress={() => dictation.stop()} />
-        <Round icon="arrow.up" label="Stop and send" filled onPress={dictation.send} />
+        {!props.keep && (
+          <Round icon="arrow.up" label="Stop and send" filled onPress={dictation.send} />
+        )}
       </View>
     </View>
   )

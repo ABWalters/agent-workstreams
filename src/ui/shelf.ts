@@ -1,11 +1,11 @@
 // Snooze and Archive in this browser. The actions and words are the core's; here are the things
 // only a web page does: leaving for Home with the Undo, keys and motion.
-import { type ShelfAction, said } from "@status-hub/core"
+import { type ShelfAction, said } from "@threadwrangler/core"
 import { goTo, leaving, movesInPlace, pageHref } from "./desk/route.ts"
 import { homeHref } from "./panel.ts"
 import { shelfActions } from "./platform.ts"
 
-const CARRY = "status-hub:undo"
+const CARRY = "threadwrangler:undo"
 const CARRY_MS = 3000
 
 export const shelve = shelfActions.shelve
@@ -55,8 +55,8 @@ export type { ShelfAction }
 
 // The page this tab shows, kept across loads: a phone browser and the panel change pages by
 // loading a new document, which runs no cleanup.
-const SHOWN = "status-hub:shown"
-const showing = (id: string) => location.pathname.endsWith(`/w/${id}`)
+const SHOWN = "threadwrangler:shown"
+const showing = (id: string) => location.pathname.endsWith(`/thread/${id}`)
 
 export function enterPage(id: string): void {
   try {

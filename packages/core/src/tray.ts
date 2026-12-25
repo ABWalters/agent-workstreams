@@ -1,6 +1,6 @@
 // The recent sends the one snackbar shows, saved so it follows the user across pages and reloads.
 // Senders write here; a client draws `pill()` and runs its Undo.
-import type { BatchItem } from "@status-hub/contract"
+import type { BatchItem } from "@threadwrangler/contract"
 import type { StoragePort } from "./ports.ts"
 import { items } from "./sent-line.ts"
 import { createStore } from "./store.ts"
@@ -9,15 +9,15 @@ import { createStore } from "./store.ts"
 export const BAD_MS = 6000
 // The hold assumed until the hub has said its own.
 const DEFAULT_HOLD_MS = 5000
-const KEY = "status-hub:sends"
-const HOLD_KEY = "status-hub:hold-ms"
+const KEY = "threadwrangler:sends"
+const HOLD_KEY = "threadwrangler:hold-ms"
 
 export type TrayEntry = {
   id: string
-  // A batch on a workstream, or a "start a workstream" message.
+  // A batch on a thread, or a "start a thread" message.
   kind: "batch" | "start"
-  workstream?: string
-  // The workstream, or the session a start goes to.
+  thread?: string
+  // The thread, or the session a start goes to.
   title: string
   // What was sent, in words: "2 answers and a reply".
   what: string
@@ -59,11 +59,11 @@ export function sentWhat(items: Pick<BatchItem, "kind">[]): string {
   return parts.length > 2 ? `${items.length} items` : parts.join(" and ")
 }
 
-// What the snackbar says about one send now; null when it says nothing. `here` is the workstream
+// What the snackbar says about one send now; null when it says nothing. `here` is the thread
 // on screen.
 export function pillOf(entry: TrayEntry, now: number, here: string | null): Pill | null {
   if (entry.hidden) return null
-  const away = entry.kind === "start" || entry.workstream !== here
+  const away = entry.kind === "start" || entry.thread !== here
   const pill = (text: string, action: Pill["action"], bad = false): Pill => ({
     id: entry.id,
     entry,
@@ -80,10 +80,10 @@ export function pillOf(entry: TrayEntry, now: number, here: string | null): Pill
   }
   // The ring ran out and the hub never had it. On the page itself the card says so.
   if (entry.state !== "unsent" || now >= entry.until + BAD_MS || !away) return null
-  return pill(`Not sent: ${entry.title}`, entry.workstream ? "Open" : null, true)
+  return pill(`Not sent: ${entry.title}`, entry.thread ? "Open" : null, true)
 }
 
-// An unsent one is kept: it names a workstream that still has something to post.
+// An unsent one is kept: it names a thread that still has something to post.
 const spent = (e: TrayEntry, now: number) => e.state !== "unsent" && now >= e.until
 
 export type Tray = ReturnType<typeof createTray>
@@ -141,10 +141,10 @@ export function createTray(storage: StoragePort, now: () => number = Date.now) {
   }
 }
 
-// Home's line for a workstream with something the hub has not had.
-export function unsentLine(entries: TrayEntry[], workstream: string, now: number): string | null {
+// Home's line for a thread with something the hub has not had.
+export function unsentLine(entries: TrayEntry[], thread: string, now: number): string | null {
   const kept = entries
-    .filter((e) => e.workstream === workstream && e.state === "unsent" && e.until <= now)
+    .filter((e) => e.thread === thread && e.state === "unsent" && e.until <= now)
     .reduce((n, e) => n + e.count, 0)
   return kept ? `Not sent yet · ${items(kept)} kept` : null
 }

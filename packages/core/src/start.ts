@@ -1,18 +1,19 @@
-// "Start a workstream": the draft (kept on this device), who it goes to, and the send.
+// "Start a thread": the draft (kept on this device), who it goes to, and the send.
 import {
   type KnownSession,
   newBatchId,
   type RequestView,
   type SessionsResponse,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 import type { Ports } from "./ports.ts"
+import { showsRequestCard } from "./request.ts"
 import { selectable } from "./session-picker.ts"
 import { createStore } from "./store.ts"
 import { ApiError } from "./transport.ts"
 import type { Tray, TrayEntry } from "./tray.ts"
 
-const KEY = "status-hub:start-draft"
-const OUTBOX = "status-hub:start-outbox"
+const KEY = "threadwrangler:start-draft"
+const OUTBOX = "threadwrangler:start-outbox"
 // An entry is kept this long after its ring, for an Undo tapped at the last moment.
 const KEEP_MS = 60_000
 // How soon an Undo is repeated while its post may still arrive: well within any hold.
@@ -113,14 +114,16 @@ const asRequest = (e: Entry, now: number): RequestView => ({
   reason: null,
 })
 
-// Home's requests with what is on its way: the hub's own copy wins once it has one.
+// Home's requests that get a card, with what is on its way: the hub's own copy wins once it has
+// one. A sent message that is on its way has no card (see showsRequestCard).
 export function withStarting(
   requests: RequestView[],
   state: { outgoing: RequestView[]; gone: string[] },
+  now = Date.now(),
 ): RequestView[] {
   const have = new Set(requests.map((r) => r.id))
   return [...requests, ...state.outgoing.filter((r) => !have.has(r.id))].filter(
-    (r) => !state.gone.includes(r.id),
+    (r) => !state.gone.includes(r.id) && showsRequestCard(r, now),
   )
 }
 
@@ -322,10 +325,10 @@ export function createStart(
     setImages: (images: string[]) => edit({ images }),
     pick: (to: string) => edit({ to }),
     // "Hand to a session": writes a request for the work of a session that ended.
-    handOver(workstream: { id: string; title: string }, items: string[]) {
+    handOver(thread: { id: string; title: string }, items: string[]) {
       const list = items.map((item) => `- ${item}`).join("\n")
       edit({
-        text: `Please pick up "${workstream.title}" (workstream ${workstream.id}). This work was in progress when its session ended:\n${list}`,
+        text: `Please pick up "${thread.title}" (thread ${thread.id}). This work was in progress when its session ended:\n${list}`,
       })
     },
     // Who can be chosen. A failed read keeps what was known.

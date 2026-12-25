@@ -1,6 +1,6 @@
 // The comment box a shell draws for its page. The page says what is being commented on; the text,
 // pictures and dictation are held here and copied back to the page, which keeps them.
-import type { CommentBox, PageCommand } from "@status-hub/contract"
+import type { CommentBox, PageCommand } from "@threadwrangler/contract"
 import { insertAt } from "./dictation.ts"
 import { createStore } from "./store.ts"
 import type { TransportPort } from "./transport.ts"
@@ -24,7 +24,7 @@ const CLOSED: CommentCardState = {
 }
 
 export function createCommentCard(options: {
-  workstream: string
+  thread: string
   transport: Pick<TransportPort, "uploadAsset">
   tell: (command: PageCommand) => void
 }) {
@@ -39,7 +39,7 @@ export function createCommentCard(options: {
     if (box) options.tell({ type: "comment.text", key: box.key, text, images })
   }
   const uploads = createUploads({
-    workstream: options.workstream,
+    thread: options.thread,
     transport: options.transport,
     get: state,
     set,

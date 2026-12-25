@@ -1,4 +1,4 @@
-// Home's "start a workstream" desk: the sessions the user can send to, and the requests sent. The
+// Home's "start a thread" desk: the sessions the user can send to, and the requests sent. The
 // hub owns one and passes it the facts it needs (who owns and holds the pages); the HTTP layer
 // calls it directly.
 import { existsSync } from "node:fs"
@@ -9,26 +9,18 @@ import type {
   PageSession,
   RequestView,
   SessionsResponse,
-} from "@status-hub/contract"
-import { HubError } from "@status-hub/rules"
-import { IMAGE_NAME, imageList } from "../shared/images.ts"
-import { storeUpload } from "./assets.ts"
-import type { RootOf } from "./owner.ts"
-import { type RequestChange, type RequestRecord, Requests } from "./requests.ts"
+} from "@threadwrangler/contract"
+import { IMAGE_NAME, imageList } from "@threadwrangler/contract"
+import { type DeskDeps, HubError, storeUpload } from "@threadwrangler/rules"
+import { saveTo } from "./assets.ts"
+import { type RequestRecord, Requests } from "./requests.ts"
 import { SessionBook, type SessionProbe } from "./sessions.ts"
 import type { Waker } from "./wake.ts"
 
-export type DeskOptions = {
+export type DeskOptions = DeskDeps & {
   root: string
   wake: Waker
-  holdMs: () => number
-  graceMs: number
   probe: SessionProbe
-  roots: RootOf
-  now: () => Date
-  emit: (change: RequestChange) => void
-  // The owner and holder of every workstream page.
-  pages: () => { owner: string | null; holder: Holder | null | undefined }[]
 }
 
 const ROOT_RETRY_MS = 60 * 1000
@@ -90,10 +82,10 @@ export class Desk {
   }
 
   private async known(): Promise<KnownSession[]> {
-    const candidates = new Map<string, { workstreams: number }>()
-    const add = async (session: string, workstreams = 0) => {
+    const candidates = new Map<string, { threads: number }>()
+    const add = async (session: string, threads = 0) => {
       const root = await this.rootOf(session)
-      candidates.set(root, { workstreams: (candidates.get(root)?.workstreams ?? 0) + workstreams })
+      candidates.set(root, { threads: (candidates.get(root)?.threads ?? 0) + threads })
     }
     for (const page of this.options.pages()) {
       if (page.owner) await add(page.owner, 1)
@@ -111,7 +103,7 @@ export class Desk {
     return this.book.list(
       [...candidates].map(([id, c]) => ({
         id,
-        workstreams: c.workstreams,
+        threads: c.threads,
         lastSeen: seen.get(id) ?? null,
       })),
     )
@@ -146,9 +138,9 @@ export class Desk {
     return this.requests.submit({ id, to: input.to, text: input.text, subject, images })
   }
 
-  // A picture uploaded for a request: there is no workstream to hold it yet, so it waits here.
+  // A picture uploaded for a request: there is no thread to hold it yet, so it waits here.
   putUpload(name: string, base64: string): string {
-    return storeUpload(join(this.options.root, "_uploads"), name, base64)
+    return storeUpload(saveTo(join(this.options.root, "_uploads")), name, base64)
   }
 
   uploadPath(name: string): string | undefined {
@@ -206,8 +198,8 @@ export class Desk {
     this.requests.check(id)
   }
 
-  start(id: string, workstream: string): void {
-    this.requests.start(id, workstream)
+  start(id: string, thread: string): void {
+    this.requests.start(id, thread)
   }
 
   flushHeld(): Promise<void> {

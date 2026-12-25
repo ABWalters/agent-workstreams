@@ -1,7 +1,7 @@
 // The Snoozed and Archived lists, and the line under Home's cards that leads to them. The URL hash
 // (#snoozed, #archived) says which list is open.
 
-import { type HomeEntry, needsYou, type SessionSummary } from "@status-hub/contract"
+import { type HomeEntry, needsYou, type SessionSummary } from "@threadwrangler/contract"
 import {
   type AwayView,
   archivedLine,
@@ -9,7 +9,7 @@ import {
   backWhen,
   sayTime,
   snoozedOf,
-} from "@status-hub/core"
+} from "@threadwrangler/core"
 import { createSignal, For, Show } from "solid-js"
 import { pageHref } from "../panel.ts"
 import { SessionFilter } from "../SessionFilter.tsx"
@@ -55,7 +55,7 @@ export function AwayList(props: {
   const archived = () => archivedOf(props.entries)
   const shown = () => (props.view === "snoozed" ? snoozed() : archived())
   const next = () => {
-    const until = snoozed()[0]?.workstream.snoozed?.until
+    const until = snoozed()[0]?.thread.snoozed?.until
     return until ? `Next back ${sayTime(new Date(until))}.` : ""
   }
   return (
@@ -104,8 +104,8 @@ export function AwayList(props: {
         <Show when={shown().length === 0}>
           <p class="py-6 text-body text-muted-foreground">
             {props.view === "snoozed"
-              ? "A snoozed workstream waits here until its time or the agent's reply, or a new question."
-              : "An archived workstream stays here until you restore it or the agent writes to it. Nothing is deleted."}
+              ? "A snoozed thread waits here until its time or the agent's reply, or a new question."
+              : "An archived thread stays here until you restore it or the agent writes to it. Nothing is deleted."}
           </p>
         </Show>
       </div>
@@ -115,7 +115,7 @@ export function AwayList(props: {
 
 export function AwayRow(props: { entry: HomeEntry; reread: () => void }) {
   const [menu, setMenu] = createSignal(false)
-  const w = () => props.entry.workstream
+  const w = () => props.entry.thread
   const who = () => {
     const a = w().archived
     return a ? archivedLine(a) : ""

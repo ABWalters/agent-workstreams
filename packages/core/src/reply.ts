@@ -1,6 +1,6 @@
 // The reply composer of a shell that shows the hub's page: it owns the text, its pictures and the
 // sender, and asks the page for the rest. The view only draws it.
-import type { BridgeRequest, PageCommand, PageState } from "@status-hub/contract"
+import type { BridgeRequest, PageCommand, PageState } from "@threadwrangler/contract"
 import { createCommentCard } from "./comment-card.ts"
 import { debounced } from "./debounced.ts"
 import { insertAt } from "./dictation.ts"
@@ -27,7 +27,7 @@ export type ReplyState = {
 type Transport = Pick<TransportPort, "postBatch" | "undoBatch" | "retryBatch" | "uploadAsset">
 
 export function createReply(options: {
-  workstream: string
+  thread: string
   storage: StoragePort
   transport: Transport
   title?: () => string
@@ -36,9 +36,9 @@ export function createReply(options: {
   onSent?: () => void
   retryMs?: number
 }) {
-  const { workstream, transport } = options
+  const { thread, transport } = options
   const saved = debounced(options.storage)
-  const drafts = createDraftStore(workstream, saved)
+  const drafts = createDraftStore(thread, saved)
   const store = createStore<ReplyState>({ page: null, uploads: [], problem: null, undo: null })
   const state = () => store.getSnapshot()
   const set = (patch: Partial<ReplyState>) => store.set({ ...state(), ...patch })
@@ -60,7 +60,7 @@ export function createReply(options: {
     () => (state().uploads.length > 0 ? "A picture is still uploading." : null),
   )
   const sender = createSender({
-    workstream,
+    thread,
     // The outbox is written at once; only typing waits.
     storage: options.storage,
     transport,
@@ -99,14 +99,14 @@ export function createReply(options: {
   }
 
   const uploads = createUploads({
-    workstream,
+    thread,
     transport,
     get: state,
     set,
     images: () => drafts.getSnapshot().replyImages,
     setImages: (names) => drafts.setReplyImages(names),
   })
-  const card = createCommentCard({ workstream, transport, tell: (command) => remote.tell(command) })
+  const card = createCommentCard({ thread, transport, tell: (command) => remote.tell(command) })
 
   const undo = async (send: string) => {
     await sender.undo(send)
@@ -119,7 +119,7 @@ export function createReply(options: {
   }
 
   return {
-    workstream,
+    thread,
     getSnapshot: store.getSnapshot,
     subscribe: store.subscribe,
     drafts,

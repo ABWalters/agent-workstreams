@@ -1,7 +1,7 @@
-// The Activity card's rows. One row per workstream: its latest agent note (or the finish), with what
+// The Activity card's rows. One row per thread: its latest agent note (or the finish), with what
 // changed on the page since the user last read it. "Unread" is the hub's read record (hub/reads.ts),
 // so the page's change marks, the Home list and this card agree on every device.
-import { displayStatus, type HomeEntry } from "@status-hub/contract"
+import { displayStatus, type HomeEntry } from "@threadwrangler/contract"
 import type { TransportPort } from "./transport.ts"
 
 export type ActivityTone = "attention" | "done" | "neutral"
@@ -35,7 +35,7 @@ export const ACTIVITY_LIMIT = 8
 export function activityRows(entries: HomeEntry[], now: number = Date.now()): ActivityRow[] {
   const updates = entries
     .map((entry): ActivityRow => {
-      const ws = entry.workstream
+      const ws = entry.thread
       const { fresh, updated: changed } = entry.changes
       const kind = displayStatus(ws.state, entry.turn).kind
       const finished = ws.state === "finished"
@@ -54,7 +54,7 @@ export function activityRows(entries: HomeEntry[], now: number = Date.now()): Ac
         at: ws.updatedAt,
         tone: finished ? "done" : kind === "needs" || kind === "blocked" ? "attention" : "neutral",
         unread: fresh + changed > 0,
-        href: `/w/${encodeURIComponent(ws.id)}`,
+        href: `/thread/${encodeURIComponent(ws.id)}`,
         kind: "update",
       }
     })
@@ -62,21 +62,21 @@ export function activityRows(entries: HomeEntry[], now: number = Date.now()): Ac
   return [...updates, ...nudgeRows(entries, now)].sort((a, b) => b.at.localeCompare(a.at))
 }
 
-// The user's latest nudge of each workstream, with what became of it. Their own act, so never unread.
+// The user's latest nudge of each thread, with what became of it. Their own act, so never unread.
 function nudgeRows(entries: HomeEntry[], now: number): ActivityRow[] {
   return entries.flatMap((entry) => {
     const n = entry.nudge
     if (!n || now - Date.parse(n.at) > NUDGE_WINDOW_MS) return []
     return [
       {
-        id: `${entry.workstream.id}:nudge:${n.id}`,
-        title: entry.workstream.title,
+        id: `${entry.thread.id}:nudge:${n.id}`,
+        title: entry.thread.title,
         text: `${n.auto ? "Nudged automatically" : "You nudged"} · ${NUDGE_RESULT[n.state]}`,
         changes: "",
         at: n.at,
         tone: "neutral" as const,
         unread: false,
-        href: `/w/${encodeURIComponent(entry.workstream.id)}`,
+        href: `/thread/${encodeURIComponent(entry.thread.id)}`,
         kind: "nudge" as const,
       },
     ]

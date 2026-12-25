@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
-import { parseReply, parseRequest, READY_EVENT, REPLY_EVENT } from "@status-hub/contract"
+import { parseReply, parseRequest, READY_EVENT, REPLY_EVENT } from "@threadwrangler/contract"
 import { installDom } from "../testing/dom.ts"
 
 let dom: ReturnType<typeof installDom>
@@ -14,7 +14,7 @@ afterAll(() => dom.restore())
 const realFetch = globalThis.fetch
 afterEach(() => {
   globalThis.fetch = realFetch
-  window.workstreamsNative = undefined
+  window.threadwranglerNative = undefined
 })
 
 type Sent = { id: string; type: string }
@@ -22,7 +22,7 @@ type Sent = { id: string; type: string }
 // A shell that answers each request with `payload`, as the app does.
 function shell(capabilities: string[], payload: object = {}) {
   const sent: Sent[] = []
-  window.workstreamsNative = {
+  window.threadwranglerNative = {
     capabilities,
     send: (message) => {
       const request = message as Sent

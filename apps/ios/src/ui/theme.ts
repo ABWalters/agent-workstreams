@@ -16,6 +16,8 @@ export const color = {
   destructive: "#b8332c",
   done: "#6f9a80",
   neutral: "#aaa59e",
+  active: "#649a7c",
+  agentSoft: "#e8ecfc",
 }
 
 // The names expo-font loads in the root layout.
@@ -25,6 +27,7 @@ export const font = {
   sans: "HankenGrotesk_400Regular",
   medium: "HankenGrotesk_500Medium",
   bold: "HankenGrotesk_600SemiBold",
+  italic: "HankenGrotesk_400Regular_Italic",
 }
 
 export const shadow = Platform.select({
@@ -38,5 +41,3 @@ export const shadow = Platform.select({
 })
 
 export const SIDE_WIDTH = 350
-// From here up, the list sits beside the page. A narrow Split View stays one column.
-export const WIDE = 700

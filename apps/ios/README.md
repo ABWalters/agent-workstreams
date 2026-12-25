@@ -1,17 +1,41 @@
 # Threadwrangler for iOS
 
 The hub's app for iPhone and iPad. It is native: Home, filter, snooze and archive, activity,
-starting a workstream and settings, all driven by the shared [core](../../packages/core). Only a
-workstream's content is the hub's web page in a web view, which keeps your answers, comments and
-drafts; the app owns its bars, menus and composer: the reply, its pictures, dictation, Send, Undo
-and Retry, over a saved outbox. A link in the page to anything else of the hub opens the native
-screen; other links open in the browser.
-Settings (⋯ → Settings) is native too: quiet times, notifications, voice and agent timings. iOS
-asks for notification permission only when you turn notifications on there. They are off until then
-on the device. There is no web version inside the app. Also haptics, push
-notices and `workstreams://w/<id>` links. It is its own package: the hub's install, build and
+starting a thread, settings and a thread's page, all driven by the shared
+[core](../../packages/core). The page keeps your answers, comments and drafts, and the composer under
+it sends them, with pictures, dictation, Undo and Retry, over a saved outbox. A link to anything
+else of the hub opens the native screen; other links open in the browser. Settings (⋯ → Settings)
+holds quiet times, notifications, voice and agent timings. iOS asks for notification permission only
+when you turn notifications on there. They are off until then on the device. Also haptics, push
+notices and `threadwrangler://thread/<id>` links. It is its own package: the hub's install, build and
 `mise run ci` never touch it. It runs in Expo Go (no Apple account) or as your own build through
 TestFlight.
+
+Turning **Native page** off in Settings shows the hub's web page in a web view instead. That
+fallback goes later ([plan](../../docs/plans/2026-12-24-native-page.md)).
+
+## A hosted hub
+
+A build can name an **official hub**: then the first screen is just **Sign in**, with no address to
+type, and **Use my own hub** below it. Without one the app asks for an address. Either way it sees
+whether the hub is [hosted](../cloudflare/README.md): the hub's own pages open in the system's
+sign-in browser, you enter the emailed code, and the app opens. The tokens stay in this device's
+keychain, for at most 90 days (14 without use). Settings → **Change** switches hubs and keeps each
+sign-in; **Sign out** ends it.
+
+The official address is `EXPO_PUBLIC_HUB_URL`, from your shell or the EAS environment, never the
+repo. It is inlined into the JavaScript, so setting it needs no new build. For published updates
+and builds, set it in each environment:
+
+```bash
+for env in development preview production; do
+  tools/eas/node_modules/.bin/eas env:set --environment $env --visibility plaintext \
+    --name EXPO_PUBLIC_HUB_URL --value https://hub.example.com
+done
+```
+
+Not on a hosted hub yet, so the app hides them: Start a thread, dictation, attaching pictures,
+notifications, quiet times and voice settings, and the web page view.
 
 An older hub gets an "Update your hub" screen.
 
@@ -22,12 +46,14 @@ Install Expo Go from the App Store. It runs
 is on SDK 58, so it stops opening once the store version moves on, until the app is upgraded.
 
 You need a free Expo account, and the hub reachable from the phone over **https** (with that host
-name in `STATUS_HUB_ALLOWED_HOSTS`). Sign in to the same account in Expo Go. On first launch, type
-the hub's address.
+name in `THREADWRANGLER_ALLOWED_HOSTS`). Sign in to the same account in Expo Go. On first launch, sign in
+or type your hub's address.
 
 What differs from your own build:
 
-- `workstreams://w/<id>` links do not open: the scheme belongs to your own build.
+- On the native page, selecting words offers no **Comment** or **Quote in reply**: Expo Go lacks the
+  native part ([patched](patches) `react-native-uitextview`).
+- `threadwrangler://thread/<id>` links do not open: the scheme belongs to your own build.
 - The icon, name and permission prompts are Expo Go's.
 - Push notices would arrive as Expo Go's and need `EAS_PROJECT_ID`. Not tried. Without the id,
   turning them on reports an error.
@@ -85,7 +111,7 @@ Set it up once:
 Without the token or the id the workflow publishes nothing and says so in its log.
 
 To try a branch without touching what `main` publishes, publish it to a channel of its own. From
-`apps/ios`, with `EAS_PROJECT_ID` and `WORKSTREAMS_EXPO_GO=1` set, then use that channel in the
+`apps/ios`, with `EAS_PROJECT_ID` and `THREADWRANGLER_EXPO_GO=1` set, then use that channel in the
 QR address above:
 
 ```bash
@@ -100,7 +126,7 @@ For internal testing only; each build expires after 90 days.
 
 - An Expo account and a paid Apple Developer account.
 - The hub reachable from the phone over **https**, with that host name in
-  `STATUS_HUB_ALLOWED_HOSTS`, and a hub version that includes the push routes.
+  `THREADWRANGLER_ALLOWED_HOSTS`, and a hub version that includes the push routes.
 
 ## Set up TestFlight once (Linux)
 
@@ -109,8 +135,8 @@ cd apps/ios
 pnpm install --frozen-lockfile --ignore-scripts && (cd tools/eas && pnpm install --frozen-lockfile --ignore-scripts)
 tools/eas/node_modules/.bin/eas login
 
-# Yours, never committed. The bundle id defaults to the placeholder com.example.workstreams.
-export WORKSTREAMS_BUNDLE_ID=com.yourname.workstreams
+# Yours, never committed. The bundle id defaults to the placeholder com.example.threadwrangler.
+export THREADWRANGLER_BUNDLE_ID=com.yourname.threadwrangler
 export EAS_OWNER=your-expo-account        # only if the project is not under your own account
 
 tools/eas/node_modules/.bin/eas init
@@ -127,7 +153,7 @@ Cloud builds do not see your shell, so store the same values with the project:
 ```bash
 for env in development production; do
   tools/eas/node_modules/.bin/eas env:set --environment $env --visibility plaintext \
-    --name WORKSTREAMS_BUNDLE_ID --value "$WORKSTREAMS_BUNDLE_ID"
+    --name THREADWRANGLER_BUNDLE_ID --value "$THREADWRANGLER_BUNDLE_ID"
   tools/eas/node_modules/.bin/eas env:set --environment $env --visibility plaintext \
     --name EAS_PROJECT_ID --value "$EAS_PROJECT_ID"
 done
@@ -152,7 +178,7 @@ type the hub's address.
 
 A change to JavaScript only (nothing native) reaches installed builds without a new build. After a
 merge to `main`, `expo-update.yml` publishes it to the `production` channel once the repository
-variable `WORKSTREAMS_BUNDLE_ID` is set to the same id as the build. By hand:
+variable `THREADWRANGLER_BUNDLE_ID` is set to the same id as the build. By hand:
 
 ```bash
 tools/eas/node_modules/.bin/eas update --channel production --environment production --message "..."
@@ -162,6 +188,15 @@ The runtime version is a fingerprint of the native code, so an update never land
 does not fit; a native change needs `build` and `submit` again. Until the new build is installed,
 the old one gets **no** updates at all, JavaScript ones included. Changes to the web app need
 neither: they ship with the hub.
+
+## Compile check
+
+A simulator build compiles the native code without Apple credentials or a submission. It counts
+against your EAS build allowance:
+
+```bash
+tools/eas/node_modules/.bin/eas build --platform ios --profile simulator
+```
 
 ## Development build
 
@@ -207,6 +242,6 @@ The icon is rendered from `scripts/icon-orbit.svg` by `bun scripts/make-icons.ts
   to the main frame after each load. A sandboxed page opened on its own gets no secret.
 - The bridge (`packages/contract/src/bridge.ts`, `page.ts`) lets the page play a haptic, register
   for push, describe itself and its drafts to the composer, and add a quote or tap Undo and Retry. None opens a URL or reads the keychain. The
-  app's commands are raised in the page as `workstreams:command` events, only on the hub's origin.
+  app's commands are raised in the page as `threadwrangler:command` events, only on the hub's origin.
 - Microphone and camera are for dictation and pictures you attach; in the web view they are granted
   to the hub's host only. There is no Face ID or background mode.

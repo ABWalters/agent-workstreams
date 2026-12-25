@@ -7,8 +7,8 @@ import {
   parseRequest,
   REPLY_EVENT,
   reply,
-} from "@status-hub/contract"
-import { createReply, type Reply, type StoragePort, type TransportPort } from "@status-hub/core"
+} from "@threadwrangler/contract"
+import { createReply, type Reply, type StoragePort, type TransportPort } from "@threadwrangler/core"
 import { installDom } from "../testing/dom.ts"
 
 // The page and the app's reply controller, joined as the bridge joins them.
@@ -22,10 +22,10 @@ let dispose: (() => void) | undefined
 const realFetch = globalThis.fetch
 
 beforeAll(async () => {
-  dom = installDom("http://hub.test/w/ws")
+  dom = installDom("http://hub.test/thread/ws")
   Page = (await import("../src/ui/Page.tsx")).Page
   forgetDrafts = (await import("../src/ui/drafts.ts")).forgetDrafts
-  // Other test files share the registry and may hold a store for the same workstream.
+  // Other test files share the registry and may hold a store for the same thread.
   forgetDrafts()
   forgetSends = (await import("../src/ui/sends.ts")).forgetSends
   render = (await import("solid-js/web")).render
@@ -34,7 +34,7 @@ afterAll(() => dom.restore())
 afterEach(() => {
   dispose?.()
   globalThis.fetch = realFetch
-  window.workstreamsNative = undefined
+  window.threadwranglerNative = undefined
   document.body.innerHTML = ""
   forgetSends()
   forgetDrafts()
@@ -43,7 +43,7 @@ afterEach(() => {
 
 const at = new Date().toISOString()
 const view = {
-  workstream: {
+  thread: {
     id: "ws",
     title: "Garden",
     state: "waiting",
@@ -64,7 +64,7 @@ const view = {
   nudges: [],
 }
 const other = {
-  workstream: { id: "kite", title: "Kite", state: "waiting", owner: null },
+  thread: { id: "kite", title: "Kite", state: "waiting", owner: null },
   turn: { turn: "you", since: null },
   needsYou: 1,
   question: "Which tail?",
@@ -94,8 +94,8 @@ function open(capabilities: string[]) {
       return { batch: id, holdUntil: at }
     },
   } as unknown as TransportPort
-  const app: Reply = createReply({ workstream: "ws", storage: memory(), transport })
-  window.workstreamsNative = {
+  const app: Reply = createReply({ thread: "ws", storage: memory(), transport })
+  window.threadwranglerNative = {
     capabilities,
     send: (message) => {
       const parsed = parseRequest(JSON.parse(JSON.stringify(message)))
@@ -113,14 +113,14 @@ function open(capabilities: string[]) {
   app.attachPage(command, () => {})
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const path = String(input)
-    if (path.startsWith("/api/workstreams/ws")) return Response.json(view)
+    if (path.startsWith("/api/threads/ws")) return Response.json(view)
     if (path === "/api/home") return Response.json({ home: [other], sessions: [], requests: [] })
     return new Response("{}", { status: 404 })
   }) as unknown as typeof fetch
   const host = document.createElement("div")
   document.body.append(host)
   dispose = render(() => <Page id="ws" />, host)
-  const drafts = () => JSON.parse(localStorage.getItem("status-hub:drafts:ws") ?? "{}")
+  const drafts = () => JSON.parse(localStorage.getItem("threadwrangler:drafts:ws") ?? "{}")
   return { host, app, posted, drafts, command }
 }
 
@@ -144,10 +144,10 @@ describe("a shell that owns the composer", () => {
     const { draftsFor } = await import("../src/ui/drafts.ts")
     const words = { type: "paragraph", children: [{ type: "text", value: "Water the beds." }] }
     const block = { id: "plan", kind: "Text", tree: { type: "root", children: [words] } }
-    const rest = { interactive: null, answered: false, chosen: [], changed: null, threads: [] }
-    const was = { blocks: view.blocks, state: view.workstream.state }
+    const rest = { interactive: null, answered: false, chosen: [], changed: null, comments: [] }
+    const was = { blocks: view.blocks, state: view.thread.state }
     view.blocks = [{ ...block, ...rest, version: 1, createdAt: at, updatedAt: at }] as never[]
-    view.workstream.state = "finished"
+    view.thread.state = "finished"
     const page = open(["drafts", "comments"])
     await until(() => !!page.host.querySelector("#block-plan p"))
     const range = document.createRange()
@@ -157,7 +157,7 @@ describe("a shell that owns the composer", () => {
     page.command({ type: "selection", action: "comment" })
     expect(draftsFor("ws").state().compose).toBeNull()
     view.blocks = was.blocks
-    view.workstream.state = was.state
+    view.thread.state = was.state
   })
 
   test("replaces the page's bar and sends its reply with the page's drafts", async () => {
@@ -204,7 +204,7 @@ describe("a shell that owns the composer", () => {
   })
 })
 
-test("a reply leads on to the next workstream while it is held", async () => {
+test("a reply leads on to the next thread while it is held", async () => {
   const ask = {
     id: "ask",
     kind: "ask",
@@ -212,7 +212,7 @@ test("a reply leads on to the next workstream while it is held", async () => {
     interactive: { type: "ask", question: "Which bed?", options: [{ id: "a", label: "North" }] },
     answered: false,
     chosen: [],
-    threads: [],
+    comments: [],
     changed: null,
     version: 1,
     createdAt: at,
@@ -232,7 +232,7 @@ test("a reply leads on to the next workstream while it is held", async () => {
   try {
     const page = open([])
     const action = (slot: string) => page.host.querySelector(`[data-slot=${slot}]`)
-    await until(() => action("go")?.getAttribute("href") === "/w/kite")
+    await until(() => action("go")?.getAttribute("href") === "/thread/kite")
     expect(action("second")?.textContent).toBe("Answer1")
   } finally {
     Object.assign(view, { blocks: [], sends: [] })

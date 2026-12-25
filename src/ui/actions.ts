@@ -1,52 +1,16 @@
 // What a block can do with the viewer's state. The page backs it with drafts (nothing is sent until
 // the composer's Send); a read-only view shows the record. `question` names one Ask of an Asks
 // group; a single Ask leaves it out.
-import { type BlockView, fingerprintOf } from "@status-hub/contract"
-import type { MessageDraft } from "@status-hub/core"
+import { type BlockView, fingerprintOf } from "@threadwrangler/contract"
+import { type AnswerView, answerView, type MessageDraft } from "@threadwrangler/core"
 import { uploadsBlocked } from "./attachments.ts"
 import { type Drafts, sendableCount, sendLabel } from "./drafts.ts"
-
-// The server's record of an answer: a single Ask, or one question of an Asks group.
-export function settledAnswer(
-  block: BlockView,
-  question?: string,
-): { chosen: string[]; text?: string; skipped?: boolean } | null {
-  if (question === undefined) {
-    return block.answered
-      ? { chosen: block.chosen, text: block.text, skipped: block.skipped }
-      : null
-  }
-  const state = block.questions?.find((q) => q.id === question)
-  return state?.answered ? { chosen: state.chosen, text: state.text, skipped: state.skipped } : null
-}
-
-// Blocks still waiting on you: one per Ask or ActionRequired, one per unanswered question of a group.
-export function pendingCount(block: BlockView): number {
-  if (!block.interactive) return 0
-  if (block.interactive.type === "asks")
-    return block.questions?.filter((q) => !q.answered).length ?? 0
-  return block.answered ? 0 : 1
-}
 
 // Block state as the page shows it: the server's record first, then the drafts.
 export function pageActions(drafts: Drafts): Actions {
   return {
     page: true,
-    answer(block, question) {
-      const settled = settledAnswer(block, question)
-      if (settled) {
-        const { chosen, text = "", skipped = false } = settled
-        return { choice: chosen, text, skipped, locked: true, draft: false }
-      }
-      const d = drafts.answerFor(block.id, question)
-      return {
-        choice: d?.choice ?? [],
-        text: d?.text ?? "",
-        skipped: d?.skipped ?? false,
-        locked: false,
-        draft: d !== undefined,
-      }
-    },
+    answer: (block, question) => answerView(block, drafts.answerFor(block.id, question), question),
     // Each draft records the Ask version on the page now, so the hub can tell a stale answer.
     message: {
       get: (block) => drafts.messageFor(block.id),
@@ -65,7 +29,7 @@ export function pageActions(drafts: Drafts): Actions {
       return { on: block.answered || draft, locked: block.answered, draft }
     },
     images: {
-      scope: drafts.workstream,
+      scope: drafts.thread,
       get: (block, question) => drafts.answerFor(block.id, question)?.images ?? [],
       set: (block, names, question) =>
         drafts.setAnswerImages(block.id, names, question, fingerprintOf(block, question)),
@@ -76,13 +40,6 @@ export function pageActions(drafts: Drafts): Actions {
   }
 }
 
-export type AnswerView = {
-  choice: string[]
-  text: string
-  skipped?: boolean
-  locked: boolean
-  draft: boolean
-}
 export type DoneView = { on: boolean; locked: boolean; draft: boolean }
 
 export type Actions = {
@@ -95,7 +52,7 @@ export type Actions = {
   setText(block: BlockView, text: string, question?: string): void
   // Skips a question as a draft, or takes it back. Absent where the view only reads.
   skip?(block: BlockView, question?: string): void
-  // Pictures on the typed answer, uploaded to `scope` (a workstream). Absent where the view only reads,
+  // Pictures on the typed answer, uploaded to `scope` (a thread). Absent where the view only reads,
   // which keeps the plain one-line box.
   images?: {
     scope: string
@@ -114,3 +71,5 @@ export type Actions = {
   leftOut?(block: BlockView, step: string): boolean
   toggleLeave?(block: BlockView, step: string): void
 }
+
+export type { AnswerView }

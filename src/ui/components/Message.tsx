@@ -1,42 +1,22 @@
 // An email or chat message the agent wants to send. Approve, edit, reject or skip are drafts that go
 // with the page's one Send. Where the agent cannot send, the card opens the user's own app and asks
 // whether it was sent. The hub never sends anything.
-import type { BlockView, MessageContent, MessageState } from "@status-hub/contract"
-import { clock, type MessageDraft } from "@status-hub/core"
-import {
-  contentOf,
-  contentProblem,
-  mailto,
-  recipient,
-  sameContent,
-} from "@status-hub/pages/message-text"
+import type { BlockView, MessageContent, MessageState } from "@threadwrangler/contract"
+import { clock, type MessageDraft, messageView } from "@threadwrangler/core"
+import { mailto, recipient } from "@threadwrangler/pages/message-text"
 import { createSignal, Match, Show, Switch } from "solid-js"
 import type { Actions } from "../actions.ts"
 import { copyText } from "../copy.ts"
 import { Editor, Words } from "./MessageParts.tsx"
 import { Button, Icon } from "./ui.tsx"
 
-const LONG_CHARS = 700
-const LONG_LINES = 16
-
 export function MessageCard(props: { block: BlockView; actions: Actions }) {
-  const spec = () => {
-    const i = props.block.interactive
-    return i?.type === "message" ? i : undefined
-  }
-  const state = (): MessageState => {
-    const s = spec()
-    return (
-      props.block.message ?? {
-        status: "waiting",
-        content: s ? contentOf(s) : { to: "", body: "" },
-        edited: false,
-      }
-    )
-  }
-  const email = () => spec()?.channel === "email"
-  const app = () => (email() ? undefined : spec()?.app)
-  const noun = () => (email() ? "Email" : `${app()} message`)
+  const view = () => messageView(props.block, props.actions.message?.get(props.block))
+  const spec = () => view().spec
+  const state = () => view().state
+  const email = () => view().email
+  const app = () => view().app
+  const noun = () => view().noun
   const draft = () => props.actions.message?.get(props.block) ?? {}
   const set = (patch: MessageDraft) =>
     props.actions.message?.set(props.block, { ...draft(), ...patch })
@@ -45,20 +25,13 @@ export function MessageCard(props: { block: BlockView; actions: Actions }) {
   const [note, setNote] = createSignal("")
   const [all, setAll] = createSignal(false)
 
-  const original = () => contentOf(spec() ?? { to: "", body: "" })
-  // The text on the card: the decided one, else the user's edit, else the draft.
-  const settled = () => ["sent", "rejected", "skipped", "approved"].includes(state().status)
-  const shown = () => (settled() ? state().content : (draft().edit ?? state().content))
-  const edited = () => !sameContent(shown(), original()) || state().edited
-  const old = () => {
-    if (state().status === "changed" && !draft().edit) return state().previous
-    return !settled() && draft().edit && edited() ? original() : undefined
-  }
-  const problem = () => contentProblem(email() ? "email" : "chat", shown())
-  const long = () =>
-    shown().body.length > LONG_CHARS || shown().body.split("\n").length > LONG_LINES
-  const theirs = () => spec()?.send === "user" || state().status === "failed"
-  const open = () => !!props.actions.message && !props.block.answered
+  const shown = () => view().shown
+  const edited = () => view().edited
+  const old = () => view().old
+  const problem = () => view().problem
+  const long = () => view().long
+  const theirs = () => view().theirs
+  const open = () => !!props.actions.message && view().open
   const decide = (decision: MessageDraft["decision"], extra: MessageDraft = {}) => {
     setEditing(false)
     setRejecting(false)
@@ -85,11 +58,10 @@ export function MessageCard(props: { block: BlockView; actions: Actions }) {
 
   const title = () => {
     if (editing()) return `Editing the ${noun().replace("Email", "email")}`
-    const s = state().status
-    if (s === "changed") return `${noun()} to approve again`
-    if (draft().decision === "approve" || s === "approved") return `${noun()} approved`
-    if (open() && theirs()) return `${noun()} for you to send`
-    return open() ? `${noun()} to approve` : noun()
+    // Where the page only reads, nothing is left to approve.
+    return props.actions.message
+      ? view().title
+      : messageView({ ...props.block, answered: true }).title
   }
 
   const Secondary = () => (
@@ -108,10 +80,7 @@ export function MessageCard(props: { block: BlockView; actions: Actions }) {
   )
 
   return (
-    <Show
-      when={!["sent", "rejected", "skipped"].includes(state().status)}
-      fallback={<Row state={state()} noun={noun()} chat={app()} />}
-    >
+    <Show when={!view().done} fallback={<Row state={state()} noun={noun()} chat={app()} />}>
       <section class="msg-card" aria-label={title()}>
         <div class="flex min-h-6 items-center gap-2 text-small font-medium text-muted-foreground">
           <Icon name={email() ? "mail" : "comment"} class="size-4" />

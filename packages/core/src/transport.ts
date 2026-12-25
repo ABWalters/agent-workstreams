@@ -1,13 +1,16 @@
 // The hub's HTTP routes, over whatever fetch the client has. Only what moved areas call.
 import type {
+  ArchiveView,
   BatchItem,
+  FileDetail,
   HomeResponse,
   KnownSession,
+  PageResponse,
   ReadRequest,
   SessionsResponse,
   SettingsPatch,
   SettingsResponse,
-} from "@status-hub/contract"
+} from "@threadwrangler/contract"
 
 export type FetchLike = (
   url: string,
@@ -17,7 +20,7 @@ export type FetchLike = (
     body?: string
     signal?: AbortSignal
   },
-) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown>; text?(): Promise<string> }>
 
 export class ApiError extends Error {
   constructor(
@@ -88,6 +91,18 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
   const part = encodeURIComponent
   return {
     getHome: () => get<HomeResponse>("/api/home"),
+    getThread: (id: string) => get<PageResponse>(`/api/threads/${encodeURIComponent(id)}`),
+    // A text the hub stored for a thread, such as a diff too big for a fence.
+    getAssetText: async (thread: string, name: string): Promise<string> => {
+      const res = await fetch(`${base}/api/threads/${part(thread)}/assets/${part(name)}`)
+      if (!res.ok || !res.text) throw new Error(`asset: ${res.status}`)
+      return res.text()
+    },
+    getFile: (thread: string, file: string) =>
+      get<FileDetail>(`/api/threads/${part(thread)}/files/${part(file)}`),
+    markFileRead: async (thread: string, file: string, version: number): Promise<void> => {
+      await call(`/api/threads/${part(thread)}/files/${part(file)}/read`, "POST", { version })
+    },
     // Throws an ApiError 404 on a hub from before Settings.
     getSettings: () => settings("/api/settings", "GET"),
     patchSettings: (patch: SettingsPatch) => settings("/api/settings", "PATCH", patch),
@@ -113,31 +128,43 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
     },
     // A lost call only leaves the mark where it was.
     // False when the hub did not take it, so the change is still unread there.
-    postReads: (workstream: string, request: ReadRequest): Promise<boolean> =>
-      send(`/api/workstreams/${part(workstream)}/reads`, "POST", request).then(
+    async getArchive(thread: string, archive: string): Promise<ArchiveView> {
+      const path = `/api/threads/${part(thread)}/archive/${part(archive)}`
+      const res = await send(path, "GET")
+      if (!res.ok) throw new Error(`archive: ${res.status}`)
+      return (await res.json()) as ArchiveView
+    },
+    // Resolves or reopens one comment. Nothing is sent to the agent.
+    async resolveComment(thread: string, comment: string, resolved: boolean) {
+      const path = `/api/threads/${part(thread)}/comments/${part(comment)}`
+      const res = await send(path, "POST", { resolved })
+      if (!res.ok) throw new Error(`resolve: ${res.status}`)
+    },
+    postReads: (thread: string, request: ReadRequest): Promise<boolean> =>
+      send(`/api/threads/${part(thread)}/reads`, "POST", request).then(
         (res) => res.ok,
         () => false,
       ),
-    shelf: async (workstream: string, action: string, until?: string): Promise<void> => {
-      const res = await send(`/api/workstreams/${part(workstream)}/shelf`, "POST", {
+    shelf: async (thread: string, action: string, until?: string): Promise<void> => {
+      const res = await send(`/api/threads/${part(thread)}/shelf`, "POST", {
         action,
         until,
       })
       if (res.status !== 204) throw await refused(res)
     },
     // True when leaving the page archived it. A lost call leaves it for the next visit.
-    leave: (workstream: string): Promise<boolean> =>
-      send(`/api/workstreams/${part(workstream)}/leave`, "POST", {}).then(
+    leave: (thread: string): Promise<boolean> =>
+      send(`/api/threads/${part(thread)}/leave`, "POST", {}).then(
         async (res) => res.ok && ((await res.json()) as { archived?: boolean }).archived === true,
         () => false,
       ),
     // Resolves with the hub's answer, whatever it is; rejects only when none came.
-    nudge: async (workstream: string, id: string) => {
-      const res = await send(`/api/w/${part(workstream)}/nudges`, "POST", { id })
+    nudge: async (thread: string, id: string) => {
+      const res = await send(`/api/threads/${part(thread)}/nudges`, "POST", { id })
       const data = (await res.json().catch(() => ({}))) as { error?: string }
       return { ok: res.ok, status: res.status, data }
     },
-    // Starts a workstream: a message (and pictures) to a session. The same id returns the request
+    // Starts a thread: a message (and pictures) to a session. The same id returns the request
     // the hub already stored.
     postRequest: async (input: {
       id: string
@@ -171,8 +198,8 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
       return ((await res.json()) as { text: string }).text
     },
     // The same id with the same items returns the batch the hub already stored.
-    postBatch: async (workstream: string, items: BatchItem[], id: string): Promise<BatchSent> => {
-      const res = await send(`/api/w/${part(workstream)}/batches`, "POST", { id, items }).catch(
+    postBatch: async (thread: string, items: BatchItem[], id: string): Promise<BatchSent> => {
+      const res = await send(`/api/threads/${part(thread)}/batches`, "POST", { id, items }).catch(
         () => {
           throw new SendUnanswered()
         },
@@ -201,9 +228,9 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
       const res = await send(`/api/batches/${part(id)}/retry`, "POST")
       if (res.status !== 202) throw await refused(res)
     },
-    // Stores a picture for a workstream and answers with its name.
-    uploadAsset: async (workstream: string, name: string, base64: string): Promise<string> => {
-      const res = await call(`/api/w/${part(workstream)}/assets`, "POST", { name, base64 })
+    // Stores a picture for a thread and answers with its name.
+    uploadAsset: async (thread: string, name: string, base64: string): Promise<string> => {
+      const res = await call(`/api/threads/${part(thread)}/assets`, "POST", { name, base64 })
       return ((await res.json()) as { asset: string }).asset
     },
     undoRequest: async (id: string): Promise<void> => {

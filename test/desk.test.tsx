@@ -17,7 +17,7 @@ afterAll(() => {
 })
 
 const entry = (id: string, title: string) => ({
-  workstream: { id, title, state: "waiting", summary: "", owner: "ses_a", updatedAt: "" },
+  thread: { id, title, state: "waiting", summary: "", owner: "ses_a", updatedAt: "" },
   turn: { turn: "you", since: null },
   needsYou: 1,
   latestNote: null,
@@ -28,7 +28,7 @@ const entry = (id: string, title: string) => ({
   nudge: null,
 })
 
-const snoozed = { ...entry("seed", "Seed order").workstream, snoozed: { at: "", open: [] } }
+const snoozed = { ...entry("seed", "Seed order").thread, snoozed: { at: "", open: [] } }
 
 const until = async (check: () => boolean) => {
   for (let i = 0; i < 100; i++) {
@@ -45,7 +45,7 @@ test("a row opens its page beside the list, and [ hides the list", async () => {
     asked.push(path)
     if (path === "/api/home") {
       const home = [entry("tiles", "Offline maps"), entry("frost", "Frost alert")]
-      const away = [{ ...entry("seed", "Seed order"), workstream: snoozed }]
+      const away = [{ ...entry("seed", "Seed order"), thread: snoozed }]
       return Response.json({ home, away, sessions: [], requests: [] })
     }
     if (path === "/api/sessions") return Response.json({ sessions: [], lastUsed: null })
@@ -63,8 +63,8 @@ test("a row opens its page beside the list, and [ hides the list", async () => {
 
   row()?.click()
   await until(() => row()?.getAttribute("aria-current") === "true")
-  expect(dom.win.location.pathname).toBe("/w/frost")
-  await until(() => asked.includes("/api/workstreams/frost"))
+  expect(dom.win.location.pathname).toBe("/thread/frost")
+  await until(() => asked.includes("/api/threads/frost"))
   // Beside a page, the list's links still name Home.
   const away = container.querySelector<HTMLAnchorElement>('.desk-left a[href$="#snoozed"]')
   expect(away?.getAttribute("href")).toBe("/#snoozed")
@@ -101,7 +101,7 @@ test("triage by keyboard: J and K, a number, and Ctrl+Enter sends and opens the 
     if (path === "/api/home") return Response.json(await hub.home())
     if (path === "/api/sessions") return Response.json({ sessions: [], lastUsed: null })
     const [, , kind, id = "", action] = path.split("/")
-    if (kind === "w" && action === "batches" && init?.method === "POST") {
+    if (kind === "threads" && action === "batches" && init?.method === "POST") {
       const batch = hub.submitBatch(id, JSON.parse(String(init.body)).items)
       sent.push(id)
       return Response.json(
@@ -143,7 +143,7 @@ test("triage by keyboard: J and K, a number, and Ctrl+Enter sends and opens the 
   await until(() => sent.length === 1)
   expect(sent).toEqual([first])
   const other = first === "frost" ? "tiles" : "frost"
-  await until(() => dom.win.location.pathname === `/w/${other}`)
+  await until(() => dom.win.location.pathname === `/thread/${other}`)
   // The send's own snackbar came along, with Undo.
   await until(() => /Sent to (Offline maps|Frost alert)/.test(document.body.textContent ?? ""))
   dispose()

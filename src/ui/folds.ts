@@ -1,49 +1,39 @@
-// Which headings are closed on each workstream, remembered on this device: section id to the hashes
-// its pieces had when it was closed (or last read).
+// The core's fold store for the web page: the open page controller's own, else one for the thread,
+// remembered in this browser.
+import { createFolds, type FoldStore } from "@threadwrangler/core"
 import { createSignal } from "solid-js"
 
-export type Closed = Record<string, string[]>
+export type { Closed } from "@threadwrangler/core"
 
-const key = (workstream: string) => `status-hub:folds:${workstream}`
-
-function createFolds(workstream: string) {
-  let start: Closed = {}
-  try {
-    start = JSON.parse(localStorage.getItem(key(workstream)) ?? "{}") as Closed
-  } catch {}
-  const [closed, setClosed] = createSignal<Closed>(start)
-  const commit = (next: Closed) => {
-    setClosed(next)
-    try {
-      localStorage.setItem(key(workstream), JSON.stringify(next))
-    } catch {
-      // Storage full or disabled: the sections open again on the next load.
-    }
-  }
-  return {
-    get: (id: string): string[] | undefined => closed()[id],
-    set(entries: { id: string; hashes: string[] }[], close: boolean) {
-      const next = { ...closed() }
-      for (const e of entries) {
-        if (close) next[e.id] = e.hashes
-        else delete next[e.id]
-      }
-      commit(next)
-    },
-  }
+function webFolds(core: FoldStore) {
+  const [closed, setClosed] = createSignal(core.getSnapshot())
+  core.subscribe(() => setClosed(core.getSnapshot()))
+  return { get: (id: string): string[] | undefined => closed()[id], set: core.set }
 }
 
-export type Folds = ReturnType<typeof createFolds>
+const own = (thread: string) =>
+  createFolds(
+    {
+      get: (key) => localStorage.getItem(key),
+      set: (key, value) => localStorage.setItem(key, value),
+    },
+    thread,
+  )
+
+export type Folds = ReturnType<typeof webFolds>
 const registry = new Map<string, Folds>()
 
-export function foldsFor(workstream: string): Folds {
-  let folds = registry.get(workstream)
+export function foldsFor(thread: string): Folds {
+  let folds = registry.get(thread)
   if (!folds) {
-    folds = createFolds(workstream)
-    registry.set(workstream, folds)
+    folds = webFolds(own(thread))
+    registry.set(thread, folds)
   }
   return folds
 }
+
+// The page's controller has the thread's store: the blocks use that one.
+export const adoptFolds = (thread: string, core: FoldStore) => registry.set(thread, webFolds(core))
 
 // Test seam: forget the in-memory instances, as a reload would.
 export const forgetFolds = () => registry.clear()

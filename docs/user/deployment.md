@@ -17,6 +17,10 @@ There are two ways to run Threadwrangler. Both are maintained and share their co
 sign-in codes. Follow [Deploying](../../apps/cloudflare/README.md#deploying), which also covers
 running it on your own machine for development.
 
+A hosted hub can use your own domain and keep its stored data in the EU. Each account's threads
+are kept apart. **Upgrading a hub deployed before this:** it looks empty until you run the
+[one-time copy](../../infra/cloudflare/README.md#one-time-copy-to-per-account-hubs).
+
 ## Sign-in and security
 
 **Local has no sign-in.** Anyone who can reach the port can read every page, answer for you and
@@ -37,7 +41,7 @@ out.
 | Sign-in                                          | None                  | Email code, one owner                                   |
 | Where data lives                                 | Files on your machine | Your Cloudflare account                                 |
 | Agent writes pages                               | Yes                   | Partly: no pictures or live previews                    |
-| Agent marks a workstream finished, notes, status | Yes                   | No tools for this yet                                   |
+| Agent marks a thread finished, notes, status     | Yes                   | No tools for this yet                                   |
 | View a page                                      | Yes                   | No                                                      |
 | Home                                             | Yes                   | No                                                      |
 | Text reply                                       | Yes                   | Yes, from a plain reply box                             |

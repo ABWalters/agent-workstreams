@@ -160,14 +160,14 @@ describe("the key and the provider call", () => {
     expect(loadVoiceConfig(dir, {}).key).toBe("from-file")
     expect(loadVoiceConfig(dir, { OPENAI_API_KEY: "generic" }).key).toBe("generic")
     expect(
-      loadVoiceConfig(dir, { OPENAI_API_KEY: "generic", STATUS_HUB_OPENAI_API_KEY: "own" }).key,
+      loadVoiceConfig(dir, { OPENAI_API_KEY: "generic", THREADWRANGLER_OPENAI_API_KEY: "own" }).key,
     ).toBe("own")
     const elsewhere = join(dir, "other.json")
     writeFileSync(elsewhere, JSON.stringify({ openaiApiKey: "other" }))
-    expect(loadVoiceConfig(dir, { STATUS_HUB_CONFIG: elsewhere }).key).toBe("other")
+    expect(loadVoiceConfig(dir, { THREADWRANGLER_CONFIG: elsewhere }).key).toBe("other")
     expect(loadVoiceConfig(join(dir, "missing"), {}).key).toBeNull()
     expect(loadVoiceConfig(dir, {}).model).toBe("gpt-transcribe")
-    const languages = { STATUS_HUB_TRANSCRIBE_LANGUAGES: "en, fr" }
+    const languages = { THREADWRANGLER_TRANSCRIBE_LANGUAGES: "en, fr" }
     expect(loadVoiceConfig(dir, languages).languages).toEqual(["en", "fr"])
     expect(loadVoiceConfig(dir, {}).languages).toEqual([])
     rmSync(dir, { recursive: true, force: true })

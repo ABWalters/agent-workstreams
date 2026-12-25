@@ -1,7 +1,7 @@
-// Commenting on the page: which discussion is open, and what a finger or the pointer picked. The
-// rules are the core's (comments.ts).
-import type { Place } from "@status-hub/core"
-import { createSignal } from "solid-js"
+// Commenting on the page: what a finger or the pointer picked. What a tap does, and which
+// discussion is open, are the page controller's (page-comments.ts).
+import type { PageController, Place } from "@threadwrangler/core"
+import { type Accessor, createSignal } from "solid-js"
 
 const TAP_PX = 10
 const TAP_MS = 300
@@ -19,12 +19,24 @@ export function partAt(el: Element | null | undefined): { anchor?: string; lead?
   return anchor ? { anchor, lead: part?.getAttribute("data-lead") || undefined } : {}
 }
 
-export function createPageUi() {
+export function createPageUi(
+  page: Pick<PageController, "comments" | "resolve">,
   // The discussion whose popover is open.
-  const [open, setOpen] = createSignal<Place | null>(null)
+  open: Accessor<Place | null>,
+) {
   // The range of the quote a comment box is open on, so its text stays highlighted.
   const [quoteRange, setQuoteRange] = createSignal<Range | null>(null)
-  return { open, setOpen, quoteRange, setQuoteRange }
+  const { tap, close, start, show } = page.comments
+  return {
+    open,
+    setOpen: show,
+    tap,
+    close,
+    start,
+    resolve: page.resolve,
+    quoteRange,
+    setQuoteRange,
+  }
 }
 export type PageUi = ReturnType<typeof createPageUi>
 

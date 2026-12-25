@@ -1,7 +1,7 @@
 // Who may reach the hub, and what the browser may run. There is no sign-in: the guard works on the
 // request's Host and Origin, and on the content type of a write.
 //
-// - Host: must be a name the hub answers to (loopback, the bound address, STATUS_HUB_ALLOWED_HOSTS).
+// - Host: must be a name the hub answers to (loopback, the bound address, THREADWRANGLER_ALLOWED_HOSTS).
 //   Stops DNS rebinding, where another site's name is pointed at the hub's address.
 // - Origin: when a browser sends one, it must be one of those names too. A page on another site
 //   cannot read or write the hub. Clients that send no Origin (MCP clients, curl) pass.
@@ -13,13 +13,13 @@ const LOOPBACK = ["localhost", "127.0.0.1", "::1"]
 const WILDCARD = new Set(["0.0.0.0", "::", "[::]"])
 
 // The names the hub answers to: loopback, the bound address unless it is a wildcard, and any extra
-// names (for example a private network name) from STATUS_HUB_ALLOWED_HOSTS.
+// names (for example a private network name) from THREADWRANGLER_ALLOWED_HOSTS.
 export function allowedHosts(bindHost: string, extra: string[] = []): Set<string> {
   const names = [...LOOPBACK, ...(WILDCARD.has(bindHost) ? [] : [bindHost]), ...extra]
   return new Set(names.map(normalize).filter((name) => name !== ""))
 }
 
-// Reads STATUS_HUB_ALLOWED_HOSTS: a comma-separated list of host names.
+// Reads THREADWRANGLER_ALLOWED_HOSTS: a comma-separated list of host names.
 export function parseHostList(value: string | undefined): string[] {
   return (value ?? "")
     .split(",")
@@ -55,7 +55,7 @@ export function refuse(
   if (!host || !allowed.has(hostName(host))) {
     return {
       status: 403,
-      error: `host "${host ?? ""}" is not allowed; add it to STATUS_HUB_ALLOWED_HOSTS`,
+      error: `host "${host ?? ""}" is not allowed; add it to THREADWRANGLER_ALLOWED_HOSTS`,
     }
   }
   const origin = req.headers.origin

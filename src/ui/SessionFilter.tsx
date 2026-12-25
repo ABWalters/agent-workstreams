@@ -2,8 +2,8 @@
 // and one line under them that names those sessions and never wraps. The picker is a popover, or a
 // bottom sheet on a phone (SessionFilter.css); ticks apply at once.
 
-import type { SessionSummary } from "@status-hub/contract"
-import { lastSegment, sessionNames, toggleSession } from "@status-hub/core"
+import type { SessionSummary } from "@threadwrangler/contract"
+import { lastSegment, sessionNames, toggleSession } from "@threadwrangler/core"
 import { createMemo, createSignal, For, onCleanup, onMount, type ParentProps, Show } from "solid-js"
 import { Icon } from "./components/ui.tsx"
 import "./SessionFilter.css"
@@ -17,7 +17,7 @@ export function SessionFilter(
     sessions: SessionSummary[]
     selected: string[]
     onChange: (sessions: string[]) => void
-    // How many workstreams the choice shows.
+    // How many threads the choice shows.
     count: number
   }>,
 ) {
@@ -116,7 +116,7 @@ export function SessionFilter(
                         {s.title}
                       </span>
                       <span class="block truncate text-caption text-muted-foreground">
-                        {lastSegment(s.directory)} · {plural(s.workstreamCount, "workstream")}
+                        {lastSegment(s.directory)} · {plural(s.threadCount, "thread")}
                       </span>
                     </span>
                     <Show when={s.needsYouCount > 0}>
@@ -133,7 +133,7 @@ export function SessionFilter(
               </Show>
             </div>
             <button type="button" class="session-done" onClick={close}>
-              Show {plural(props.count, "workstream")}
+              Show {plural(props.count, "thread")}
             </button>
           </div>
         </Show>

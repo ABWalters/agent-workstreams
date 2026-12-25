@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { type SessionStatus, type Settings, UNTIL_REPLY } from "@status-hub/contract"
+import { type SessionStatus, type Settings, UNTIL_REPLY } from "@threadwrangler/contract"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
 
@@ -14,7 +14,7 @@ afterEach(() => cleanup())
 
 // A hub on a clock the test moves. `restart` is a new hub over the same files.
 function tidyHub(settings: Partial<Settings> = {}) {
-  const root = mkdtempSync(join(tmpdir(), "status-hub-tidy-"))
+  const root = mkdtempSync(join(tmpdir(), "threadwrangler-tidy-"))
   let clock = Date.parse("2026-12-22T09:00:00Z")
   const woken: string[] = []
   const session = { status: "online" as SessionStatus, during: () => {} }
@@ -62,7 +62,7 @@ function tidyHub(settings: Partial<Settings> = {}) {
 
 const ask = `<Ask question="Which?"><Option id="a">A</Option><Option id="b">B</Option></Ask>`
 
-describe("finished workstreams", () => {
+describe("finished threads", () => {
   test("is archived on leaving once read, and Undo keeps it until the agent writes", async () => {
     const t = tidyHub()
     t.create("done")
@@ -181,7 +181,7 @@ describe("quiet agents", () => {
   })
 })
 
-describe("snoozed workstreams", () => {
+describe("snoozed threads", () => {
   test("are never nudged, archived or nudged by hand while snoozed", async () => {
     const t = tidyHub()
     t.create("timed")

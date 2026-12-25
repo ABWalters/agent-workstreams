@@ -1,10 +1,9 @@
 // A fenced code block: a number column that opens a comment on that line, long blocks folded to
 // their first lines. A shell block is a terminal: prompts in place of numbers, and Copy takes the
 // commands only. Tokens are text nodes, never markup.
-import { type Tok, tokText } from "@status-hub/pages/code-model"
+import { codeAnchor, type Tok } from "@threadwrangler/contract"
+import { isShell, lineText, readShell, withoutPrompt } from "@threadwrangler/core"
 import { createMemo, createSignal, For, Show } from "solid-js"
-import { codeAnchor } from "../../shared/anchor.ts"
-import { isShell, readShell } from "../shell.ts"
 import { CodeScroll, CodeShell } from "./CodeShell.tsx"
 
 // How the page lets a code or diff row start a comment, and which anchors already have one.
@@ -17,27 +16,12 @@ const FOLD_OVER = 400
 const FOLD_SHOWS = 20
 const PROSE = new Set(["md", "markdown", "mdx", "txt", "text", "plaintext"])
 
-export const lineText = (toks: Tok[]) => toks.map(tokText).join("")
-
 export function Toks(props: { toks: Tok[] }) {
   return (
     <For each={props.toks}>
       {(t) => (typeof t === "string" ? t : <span class={`tok-${t[0]}`}>{t[1]}</span>)}
     </For>
   )
-}
-
-// A line's tokens without its first `skip` characters (a typed prompt).
-function after(toks: Tok[], skip: number): Tok[] {
-  let left = skip
-  return toks.flatMap((t): Tok[] => {
-    const text = tokText(t)
-    const cut = Math.min(left, text.length)
-    left -= cut
-    if (cut === 0) return [t]
-    if (cut === text.length) return []
-    return [typeof t === "string" ? text.slice(cut) : [t[0], text.slice(cut)]]
-  })
 }
 
 export function CodeBlock(props: {
@@ -88,7 +72,7 @@ export function CodeBlock(props: {
                   <span class="code-no">{no()}</span>
                 </button>
                 <span class="code-t">
-                  <Toks toks={shell() ? after(toks, shell()?.skip ?? 0) : toks} />
+                  <Toks toks={shell() ? withoutPrompt(toks, shell()?.skip ?? 0) : toks} />
                 </span>
               </div>
             )

@@ -19,7 +19,7 @@ let viewerDir: string
 beforeAll(async () => {
   const fixture = tempHub()
   cleanup = fixture.cleanup
-  viewerDir = mkdtempSync(join(tmpdir(), "status-hub-viewer-"))
+  viewerDir = mkdtempSync(join(tmpdir(), "threadwrangler-viewer-"))
   writeFileSync(join(viewerDir, "index.html"), "<!doctype html><title>hub</title>")
   const allowed = allowedHosts("127.0.0.1", [EXTRA_HOST])
   server = createServer(
@@ -67,7 +67,7 @@ describe("who may reach the hub", () => {
   test("a Host that is not a name the hub answers to is refused (DNS rebinding)", async () => {
     const res = await send("/api/home", { headers: { host: "attacker.example:8780" } })
     expect(res.status).toBe(403)
-    expect(res.text).toContain("STATUS_HUB_ALLOWED_HOSTS")
+    expect(res.text).toContain("THREADWRANGLER_ALLOWED_HOSTS")
   })
 
   test("loopback names are allowed, and an extra name from the environment list is allowed", async () => {
@@ -92,13 +92,13 @@ describe("who may reach the hub", () => {
   })
 
   test("a write must be JSON: a form-style post is refused before it reaches the hub", async () => {
-    const form = await send("/api/w/anything/batches", {
+    const form = await send("/api/threads/anything/batches", {
       method: "POST",
       headers: { host: `127.0.0.1:${port}`, "content-type": "application/x-www-form-urlencoded" },
       body: "items=%5B%5D",
     })
     expect(form.status).toBe(415)
-    const json = await send("/api/w/anything/batches", {
+    const json = await send("/api/threads/anything/batches", {
       method: "POST",
       headers: { host: `127.0.0.1:${port}`, ...JSON_HEADERS },
       body: JSON.stringify({ items: [{ kind: "reply", text: "hi" }] }),
@@ -109,7 +109,7 @@ describe("who may reach the hub", () => {
   test("an MCP client with no Origin header still connects and calls tools", async () => {
     const client = new Client({ name: "guard-test", version: "1.0.0" })
     await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)))
-    const result = await client.callTool({ name: "list_workstreams", arguments: {} })
+    const result = await client.callTool({ name: "list_threads", arguments: {} })
     expect(result.isError).toBeFalsy()
     await client.close()
   })

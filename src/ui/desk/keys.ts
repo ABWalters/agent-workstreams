@@ -1,6 +1,6 @@
 // Keyboard triage on the desk. It listens on the window, after everything else has had the key: a
 // card, a menu or a popover that took it keeps it.
-import { deskKey, stepId } from "@status-hub/core"
+import { deskKey, stepId } from "@threadwrangler/core"
 import { onCleanup, onMount } from "solid-js"
 import { current, dismiss } from "../snackbar.ts"
 import { goTo, openId, pageHref } from "./route.ts"
@@ -8,7 +8,8 @@ import { goTo, openId, pageHref } from "./route.ts"
 const CONTROL = "a, button, summary, [role=radio], [role=checkbox], [role=tab]"
 
 // A sheet, dialog or menu is over the desk.
-export const covered = () => !!document.querySelector("[data-sheet], [role=dialog], [role=menu]")
+export const covered = () =>
+  !!document.querySelector("[data-sheet], [data-reader], [role=dialog], [role=menu]")
 
 const row = (id: string) => document.querySelector<HTMLElement>(`.desk-left [data-row="${id}"]`)
 

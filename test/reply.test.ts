@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
-import type { PageState } from "@status-hub/contract"
-import { createReply, replyView, type StoragePort, type TransportPort } from "@status-hub/core"
+import type { PageState } from "@threadwrangler/contract"
+import { createReply, replyView, type StoragePort, type TransportPort } from "@threadwrangler/core"
 
 function memory() {
   const map = new Map<string, string>()
@@ -31,7 +31,7 @@ const page: PageState = {
 }
 
 const make = (storage: StoragePort) =>
-  createReply({ workstream: "ws", storage, transport: {} as TransportPort })
+  createReply({ thread: "ws", storage, transport: {} as TransportPort })
 
 test("typing is saved a moment later, or at once when the app is put away", () => {
   const { map, port } = memory()
@@ -62,7 +62,7 @@ test("a quote from the page and dictation go into the reply", () => {
   expect(reply.drafts.getSnapshot().reply).toBe('"this" ')
 })
 
-test("after a reply the app leads to the next workstream and keeps Answer beside it", () => {
+test("after a reply the app leads to the next thread and keeps Answer beside it", () => {
   const reply = make(memory().port)
   const next = { id: "kite", title: "Kite", needs: 1, question: "Which tail?" }
   const open = { ...page, open: 2, clear: false, next }

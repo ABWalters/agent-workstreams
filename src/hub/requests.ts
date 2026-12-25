@@ -1,12 +1,11 @@
-// "Start a workstream" requests: a message from Home to a chosen session, held for a few seconds
-// (undo), then sent with the direct waker. The session answers by calling create_workstream with
-// the request id, which links the new workstream to the request. Kept under <root>/_requests/ (a
-// directory without a page, so the workstream listing skips it).
+// "Start a thread" requests: a message from Home to a chosen session, held for a few seconds
+// (undo), then sent with the direct waker. The session answers by calling create_thread with
+// the request id, which links the new thread to the request. Kept under <root>/_requests/ (a
+// directory without a page, so the thread listing skips it).
 import { mkdirSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import type { RequestState } from "@status-hub/contract"
-import { HubError, notFound } from "@status-hub/rules"
-import { eventId } from "../store/ids.ts"
+import type { RequestState } from "@threadwrangler/contract"
+import { eventId, HubError, notFound } from "@threadwrangler/rules"
 import { writeAtomic } from "../store/store.ts"
 import type { WakeResult, Waker } from "./wake.ts"
 
@@ -25,11 +24,11 @@ export type RequestRecord = {
   images?: string[]
   wake: WakeResult | null
   sentAt?: string
-  // The workstream the session created for this request.
-  workstream?: string
+  // The thread the session created for this request.
+  thread?: string
 }
 
-export type RequestChange = { id: string; state: RequestState; workstream?: string }
+export type RequestChange = { id: string; state: RequestState; thread?: string }
 
 export class Requests {
   private readonly dir: string
@@ -62,7 +61,7 @@ export class Requests {
       try {
         found.push(JSON.parse(readFileSync(join(this.dir, name), "utf8")) as RequestRecord)
       } catch {
-        console.error(`status-hub: skipping an unreadable request ${name}`)
+        console.error(`threadwrangler: skipping an unreadable request ${name}`)
       }
     }
     return found.sort((a, b) => a.at.localeCompare(b.at))
@@ -140,7 +139,7 @@ export class Requests {
     this.emit({ id, state: "undone" })
   }
 
-  // Sends a request that was not delivered, or has waited with no workstream, again now. `to`
+  // Sends a request that was not delivered, or has waited with no thread, again now. `to`
   // moves it to another session (the caller has checked it).
   retry(id: string, to?: string): void {
     const record = this.need(id)
@@ -154,13 +153,13 @@ export class Requests {
     void this.send(id)
   }
 
-  // The request an agent names in create_workstream. Throws when it cannot start a workstream.
+  // The request an agent names in create_thread. Throws when it cannot start a thread.
   check(id: string): RequestRecord {
     const record = this.get(id)
     if (!record) throw new HubError(`no request "${id}"; pass the request id from the message`)
     if (record.state === "started") {
       throw new HubError(
-        `request "${id}" already started workstream "${record.workstream}"; use that workstream`,
+        `request "${id}" already started thread "${record.thread}"; use that thread`,
         409,
       )
     }
@@ -170,11 +169,11 @@ export class Requests {
     return record
   }
 
-  start(id: string, workstream: string): void {
+  start(id: string, thread: string): void {
     const record = this.need(id)
     this.cancel(id)
-    this.write({ ...record, state: "started", workstream })
-    this.emit({ id, state: "started", workstream })
+    this.write({ ...record, state: "started", thread })
+    this.emit({ id, state: "started", thread })
   }
 
   // Sends every request still held when the process stopped, and waits for the wakes.
@@ -215,7 +214,7 @@ export class Requests {
     } catch (error) {
       wake = { delivered: false, reason: (error as Error).message }
     }
-    // The session may have created the workstream while the wake was in flight.
+    // The session may have created the thread while the wake was in flight.
     const fresh = this.get(id)
     if (!fresh || fresh.state === "started" || fresh.state === "undone") return
     const state = wake.delivered ? "waiting" : "undelivered"
@@ -242,7 +241,7 @@ export class Requests {
 // What the session receives. The first line is the ask; the rest is how to answer it.
 export function requestPrompt(record: RequestRecord): string {
   const lines = [
-    "Please start a workstream based on this message:",
+    "Please start a thread based on this message:",
     "",
     `Request: ${record.id}`,
     ...(record.subject ? [`Subject: ${record.subject}`] : []),
@@ -257,7 +256,7 @@ export function requestPrompt(record: RequestRecord): string {
         ]
       : []),
     "",
-    `Create the workstream with create_workstream and pass request: "${record.id}", so the user's`,
+    `Create the thread with create_thread and pass request: "${record.id}", so the user's`,
     "Home shows it as the answer to this message. Use the subject as the title if it fits, else",
     "name it. If this belongs to another project or you cannot take it on, still create it and say",
     "why in its first block, so the user gets an answer on Home.",

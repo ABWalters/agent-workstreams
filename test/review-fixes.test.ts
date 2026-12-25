@@ -72,7 +72,7 @@ describe("an answer or tick applies only to the version the user saw", () => {
 })
 
 describe("damaged records from an earlier version do not stop startup", () => {
-  test("a batch record with no responses field starts cleanly and the workstream still lists", async () => {
+  test("a batch record with no responses field starts cleanly and the thread still lists", async () => {
     const fixture = tempHub()
     const { root } = fixture
     fixture.hub.create({ title: "Legacy", owner: "ses_owner" })
@@ -82,7 +82,7 @@ describe("damaged records from an earlier version do not stop startup", () => {
       join(batches, "old.json"),
       JSON.stringify({
         id: "old",
-        workstream: "legacy",
+        thread: "legacy",
         state: "sent",
         at: "2026-01-01T00:00:00.000Z",
       }),
@@ -92,7 +92,7 @@ describe("damaged records from an earlier version do not stop startup", () => {
       holdMs: 60_000,
     })
     await expect(restarted.flushHeld()).resolves.toBeUndefined()
-    expect(restarted.list().map((e) => e.workstream.id)).toEqual(["legacy"])
+    expect(restarted.list().map((e) => e.thread.id)).toEqual(["legacy"])
     fixture.cleanup()
   })
 

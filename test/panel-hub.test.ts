@@ -15,7 +15,7 @@ let base = ""
 const fixture = tempHub({ delivered: true }, 60_000, async (s) => (s === "ses_sub" ? "ses_a" : s))
 
 beforeAll(async () => {
-  const viewerDir = mkdtempSync(join(tmpdir(), "status-hub-panel-"))
+  const viewerDir = mkdtempSync(join(tmpdir(), "threadwrangler-panel-"))
   writeFileSync(join(viewerDir, "index.html"), '<html lang="en"></html>')
   server = createServer(
     createHandler({

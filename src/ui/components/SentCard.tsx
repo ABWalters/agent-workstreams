@@ -3,11 +3,19 @@
 // It leaves when the agent first writes (the receipt line replaces it). No spinner: it never claims
 // the agent is working, only how long the send has been with it.
 
-import type { BlockView, SentSend } from "@status-hub/contract"
-import { agentWords, clock, items } from "@status-hub/core"
+import type { BlockView, SentSend } from "@threadwrangler/contract"
+import { pendingSends } from "@threadwrangler/contract"
+import {
+  agentWords,
+  clock,
+  items,
+  keptLine,
+  type SentLine,
+  sentDay,
+  sentLines,
+} from "@threadwrangler/core"
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { pendingSends } from "../../shared/sent.ts"
-import { keptLine, markHeld, type SentLine, sentDay, sentLines } from "../sent.ts"
+import { markHeld } from "../sent.ts"
 import { Pictures } from "./Pictures.tsx"
 import { SentGlyph, SentWord } from "./SentGlyph.tsx"
 import { Button, Card, Icon } from "./ui.tsx"
@@ -147,7 +155,7 @@ function Lines(props: { lines: SentLine[] }) {
             <span class="w-16 shrink-0 text-caption text-muted-foreground">{line.label}</span>
             <span class="min-w-0 text-foreground">
               {line.text}
-              <Pictures scope={line.workstream ?? null} names={line.images} />
+              <Pictures scope={line.thread ?? null} names={line.images} />
             </span>
           </li>
         )}

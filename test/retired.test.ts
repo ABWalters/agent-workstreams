@@ -57,7 +57,7 @@ describe("old comments and answers follow their block", () => {
     hub.putBlocks("retire-b", [{ id: "c1", mdx: "New round." }], true)
 
     expect(hub.view("retire-b").events.some((e) => e.type === "response")).toBe(false)
-    expect(hub.block("retire-b", "c1").threads).toEqual([])
+    expect(hub.block("retire-b", "c1").comments).toEqual([])
   })
 
   test("an answer on a block that was removed no longer counts as answered", async () => {

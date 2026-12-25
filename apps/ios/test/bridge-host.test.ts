@@ -4,7 +4,7 @@ import { bootstrapScript, receive, replyScript } from "../src/logic/bridge-host.
 const HUB = "https://hub.example.com"
 const SECRET = "s".repeat(64)
 const haptic = { v: 1, id: "a", type: "haptics.play", payload: { kind: "light" } }
-const event = (body: unknown, url = `${HUB}/w/a`) => ({ data: JSON.stringify(body), url })
+const event = (body: unknown, url = `${HUB}/thread/a`) => ({ data: JSON.stringify(body), url })
 
 describe("native end of the bridge", () => {
   test("accepts a request with this load's secret", () => {
@@ -12,7 +12,7 @@ describe("native end of the bridge", () => {
     expect(got).toEqual({ kind: "request", request: haptic as never })
   })
   test("ignores a frame without the secret, even on the hub's origin", () => {
-    const asset = `${HUB}/api/workstreams/a/assets/x.html`
+    const asset = `${HUB}/api/threads/a/assets/x.html`
     for (const sent of [
       event(haptic),
       event({ secret: "guess", message: haptic }),
@@ -47,7 +47,7 @@ function run(origin: string, framed = false) {
   }
   window.top = framed ? {} : window
   new Function("window", bootstrapScript(SECRET, HUB))(window)
-  return { host: window.workstreamsNative as { send(m: unknown): void } | undefined, posted }
+  return { host: window.threadwranglerNative as { send(m: unknown): void } | undefined, posted }
 }
 
 describe("injected script", () => {

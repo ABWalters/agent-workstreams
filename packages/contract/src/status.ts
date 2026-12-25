@@ -1,14 +1,14 @@
-// How the hub and every client read a workstream's wire record.
-import type { Turn, WorkstreamState } from "./types.ts"
+// How the hub and every client read a thread's wire record.
+import type { ThreadState, Turn } from "./types.ts"
 
-// The one status a workstream shows, everywhere: the page header, Home cards and tabs, pills and the
+// The one status a thread shows, everywhere: the page header, Home cards and tabs, pills and the
 // Today rail. It reads the stored state and the derived turn, so "Waiting on you" never shows while
 // the turn is with the agent. Finished and blocked win over the turn.
 export type DisplayKind = "finished" | "blocked" | "needs" | "agent" | "active"
 
 export type Display = { kind: DisplayKind; label: string; since: string | null }
 
-export function displayStatus(state: WorkstreamState, turn: Turn): Display {
+export function displayStatus(state: ThreadState, turn: Turn): Display {
   if (state === "finished") return { kind: "finished", label: "Finished", since: null }
   if (state === "blocked") return { kind: "blocked", label: "Blocked", since: null }
   if (turn.turn === "you") return { kind: "needs", label: "Waiting on you", since: turn.since }

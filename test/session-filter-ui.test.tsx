@@ -23,7 +23,7 @@ const session = (id: string, title: string) => ({
   id,
   title,
   directory: `/home/user/dev/${id}`,
-  workstreamCount: 2,
+  threadCount: 2,
   needsYouCount: 1,
 })
 

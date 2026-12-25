@@ -2,24 +2,32 @@
 // that offers Comment or Quote in reply, a count where there are comments, and the popover over
 // them. A block of several pieces (parts.ts) takes comments piece by piece.
 
-import type { BlockView } from "@status-hub/contract"
+import type { BlockView } from "@threadwrangler/contract"
+import { partKey, partWord } from "@threadwrangler/contract"
+import {
+  type BlockPart,
+  comparedParts,
+  foldId,
+  partsOf,
+  type Section,
+  type SectionState,
+  sectionState,
+  sectionsOf,
+  treeDiff,
+  unreadSections,
+} from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { partKey, partWord } from "../shared/anchor.ts"
 import type { Actions } from "./actions.ts"
 import { createBlockComments } from "./block-comments.tsx"
 import type { Mark } from "./changes.ts"
 import { ChangeMark, ComparedWith } from "./components/ChangeMark.tsx"
 import { ReadOnlyBlock } from "./components/ReadOnlyBlock.tsx"
-import type { SectionState } from "./components/Section.tsx"
 import { Icon } from "./components/ui.tsx"
 import type { Drafts } from "./drafts.ts"
 import { foldsFor } from "./folds.ts"
-import { type Part, partsOf } from "./parts.ts"
 import { Blocks } from "./render/Tree.tsx"
-import { changedSince, holds, type Section, sectionsOf } from "./sections.ts"
 import { REVEAL } from "./sent.ts"
 import type { PageUi } from "./target.ts"
-import { treeDiff } from "./tree-diff.ts"
 
 type Selected = {
   quote: string
@@ -30,10 +38,10 @@ type Selected = {
   below: boolean
 }
 
-const FOLD_LEVEL = "status-hub:fold-level"
+const FOLD_LEVEL = "threadwrangler:fold-level"
 
 export function BlockFrame(props: {
-  workstream: string
+  thread: string
   block: BlockView
   assetUrl: (name: string) => string
   actions: Actions
@@ -69,49 +77,39 @@ export function BlockFrame(props: {
     return d && !d.heavy ? d.tree : null
   }
   const apart = () => (inline() ? undefined : before())
-  const parts = createMemo(() => partsOf(inline() ?? props.block.tree))
+  const parts = createMemo(() => {
+    const marked = inline()
+    return marked ? comparedParts(marked, props.block.tree) : partsOf(props.block.tree)
+  })
   const layer = createBlockComments(props, { content: () => content, root: () => root, parts })
   const { commented, shown, place, pending, stale, notes } = layer
   const sections = createMemo(() => sectionsOf(props.block.tree, props.block))
-  const folds = foldsFor(props.workstream)
-  const foldId = (s: Section) => `${props.block.id}/${s.key}`
+  const folds = foldsFor(props.thread)
   const all = () => [...sections().byHeading.values()]
   const fold = (list: Section[], close: boolean) =>
     folds.set(
-      list.map((s) => ({ id: foldId(s), hashes: s.hashes })),
+      list.map((s) => ({ id: foldId(props.block.id, s), hashes: s.hashes })),
       close,
     )
-  const sectionState = (s: Section): SectionState => {
-    const stored = s.foldable ? folds.get(foldId(s)) : undefined
-    const inside = holds(s, parts())
-    const writing = layer.writing() && inside(props.drafts.state().compose?.anchor)
-    return {
-      closed: !!stored && !writing,
-      comments: props.block.threads.filter((t) => inside(t.anchor)).length,
-      pending: pending().filter((c) => inside(c.anchor)).length,
-      updated: stored ? changedSince(s, stored) : 0,
-    }
-  }
-  // A closed section that hides unread text keeps the block's mark: all of a new block, and each
-  // section that differs from what was last read.
-  const lastRead = createMemo(() => {
-    const old = props.mark?.before
-    const sections = old ? [...sectionsOf(old.tree, old).byHeading.values()] : []
-    return new Map(sections.map((s) => [s.key, s.hashes]))
-  })
-  const hides = (s: Section) => {
-    const was = lastRead().get(s.key)
-    return !props.mark?.read && !!props.mark && (!was || changedSince(s, was) > 0)
-  }
+  const stateOf = (s: Section): SectionState =>
+    sectionState(s, {
+      stored: folds.get(foldId(props.block.id, s)),
+      block: props.block,
+      pending: pending(),
+      parts: parts(),
+      writing: layer.writing() ? props.drafts.state().compose?.anchor : undefined,
+    })
+  // A closed section that hides unread text keeps the block's mark.
+  const hides = createMemo(() => unreadSections(props.mark))
   const unread = () =>
     all().filter((s) => {
-      const state = sectionState(s)
-      return state.closed && (state.updated > 0 || hides(s))
+      const state = stateOf(s)
+      return state.closed && (state.updated > 0 || hides()(s))
     })
 
   // Shift-click closes or opens every heading of that level on the page.
   const toggle = (s: Section, shift: boolean) => {
-    const close = !sectionState(s).closed
+    const close = !stateOf(s).closed
     if (!shift) return fold([s], close)
     document.dispatchEvent(new window.CustomEvent(FOLD_LEVEL, { detail: [s.level, close] }))
   }
@@ -135,7 +133,7 @@ export function BlockFrame(props: {
     })
   })
 
-  const tools = (part: Part) => (
+  const tools = (part: BlockPart) => (
     <>
       <Show when={!props.coarse && !props.readOnly}>
         <span aria-hidden="true" class="part-bridge" />
@@ -201,11 +199,7 @@ export function BlockFrame(props: {
           {(old) => (
             <div class="min-w-0 text-muted-foreground">
               <p class="text-caption font-semibold">Before</p>
-              <ReadOnlyBlock
-                workstream={props.workstream}
-                block={old()}
-                assetUrl={props.assetUrl}
-              />
+              <ReadOnlyBlock thread={props.thread} block={old()} assetUrl={props.assetUrl} />
             </div>
           )}
         </Show>
@@ -218,7 +212,7 @@ export function BlockFrame(props: {
             ctx={{
               folds: {
                 sections: sections(),
-                state: sectionState,
+                state: stateOf,
                 toggle,
                 open: (s) => fold([s], false),
               },
@@ -227,7 +221,7 @@ export function BlockFrame(props: {
                 targeted: (part) => !!shown()?.anchor && shown()?.anchor === part.anchor,
                 tools,
               },
-              workstream: props.workstream,
+              thread: props.thread,
               block: props.block,
               stopped: props.stopped,
               actions: props.actions,
