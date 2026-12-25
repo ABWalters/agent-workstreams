@@ -18,6 +18,23 @@ function useReducedMotion() {
   return reduced
 }
 
+function Seconds(props: { left: number }) {
+  const [seconds, setSeconds] = useState(() => Math.ceil(props.left / 1000))
+  useEffect(() => {
+    const end = Date.now() + props.left
+    const timer = setInterval(
+      () => setSeconds(Math.max(0, Math.ceil((end - Date.now()) / 1000))),
+      250,
+    )
+    return () => clearInterval(timer)
+  }, [props.left])
+  return (
+    <View style={styles.ring}>
+      <T style={styles.seconds}>{seconds}</T>
+    </View>
+  )
+}
+
 // Mount it anew (a key) for each run.
 export function Ring(props: { left: number; ms: number; bad?: boolean }) {
   const reduced = useReducedMotion()
@@ -38,13 +55,7 @@ export function Ring(props: { left: number; ms: number; bad?: boolean }) {
   if (props.bad) {
     return <Icon name="exclamationmark.circle" size={22} tint={color.onPrimary} />
   }
-  if (reduced) {
-    return (
-      <View style={styles.ring}>
-        <T style={styles.seconds}>{Math.ceil(props.left / 1000)}</T>
-      </View>
-    )
-  }
+  if (reduced) return <Seconds left={left} />
   const turn = (inputRange: number[], outputRange: string[]) => ({
     transform: [{ rotate: angle.interpolate({ inputRange, outputRange }) }],
   })
