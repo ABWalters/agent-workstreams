@@ -113,7 +113,7 @@ export function exportThreads(env: NodeJS.ProcessEnv = process.env) {
       archives: store.readArchives(id),
       events: store.readEvents(id),
       batches: store.readBatches(id),
-      reads: store.loadReads(store.dir(id)),
+      reads: store.loadReads(id),
     }
     counts.threads++
     counts.blocks += blocks.length

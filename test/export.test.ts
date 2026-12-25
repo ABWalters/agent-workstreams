@@ -23,6 +23,7 @@ test("counts and writes the unfinished threads, and only reads the data", () => 
   }
   f.hub.create({ title: "Open", id: "open", owner: "ses_a" })
   f.hub.putBlock("open", "note", "Some context.")
+  f.hub.markRead("open", { action: "open" })
   f.hub.create({ title: "Done", id: "done", owner: null })
   f.hub.finish("done")
   const env = { THREADWRANGLER_ROOT: f.root }
@@ -36,6 +37,7 @@ test("counts and writes the unfinished threads, and only reads the data", () => 
   expect(threads.map((t: { record: { sources: object } }) => t.record.sources)).toEqual([
     { note: "Some context." },
   ])
+  expect(Object.keys(threads[0].record.reads.blocks)).toEqual(["note"])
   expect(statSync(file).mode & 0o777).toBe(0o600)
   expect(exportThreads(env).counts).toMatchObject({ finishedOrArchived: 1, owned: 1 })
   expect(() => exportCommand(["--out", file], env)).toThrow()
