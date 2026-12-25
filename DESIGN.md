@@ -439,5 +439,8 @@ in reply** and **Copy** are in the selection menu.
 - **Headings show a `#` anchor** on hover or focus (faint always on touch). Footnotes sit under a
   hairline at the end of the block, each with a back arrow. Tables use a semibold header and
   hairline rows; a wide one scrolls sideways. Task items use the same check square as other
-  checklists. A diagram wider than a phone is drawn a second time to fit it, without a frame and in
-  ink; elsewhere, and when even that is too wide, it scrolls sideways instead of shrinking.
+  checklists. A diagram wider than a phone is drawn a second time to fit it, without a frame;
+  elsewhere, and when even that is too wide, it scrolls sideways instead of shrinking. On a phone no
+  diagram has a frame. Flow, sequence and state diagrams use soft shapes: grey without outlines,
+  muted lines, small open arrowheads, a decision as a flat hexagon, and no cobalt. An author's own
+  colours win.

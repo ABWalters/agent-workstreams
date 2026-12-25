@@ -1,0 +1,7 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A thread page</title><link rel="stylesheet" href="page.css"></head><body><script src="diagrams.js"></script><script>
+const q=new URLSearchParams(location.search),k=PAGES[q.get("d")]?q.get("d"):"sequence",s=["today","fine","soft","type","plain"].includes(q.get("s"))?q.get("s"):"today",p=PAGES[k]
+const I=d=>`<i class="ib"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg></i>`
+if(q.has("dark"))document.body.className="dark"
+const D=n=>`<figure class="diagram ${s}" role="img">${SVG[n+"-"+s]}</figure>`
+document.body.innerHTML=q.has("hard")?`<div class="hard">${["sequence","flowchart","state"].map(n=>D("hard-"+n)).join("")}</div>`:`<div class="bar">${I('<path d="m15 18-6-6 6-6"/>')}<span>${p.place}</span>${I('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>')}</div><div class="doc"><h1>${p.title}</h1><p class="lede">${p.lede}</p><p class="t">${p.before}</p><h2>${p.head}</h2>${D(k)}<p>${p.after}</p></div><div class="dock"><p>Reply to the agent…</p><div>${I('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m6 19 7-7 7 7"/>')}${I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}<b>Send</b></div></div>`
+</script></body></html>
