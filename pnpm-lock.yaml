@@ -190,6 +190,9 @@ importers:
       '@threadwrangler/core':
         specifier: workspace:*
         version: link:packages/core
+      '@threadwrangler/guidance':
+        specifier: workspace:*
+        version: link:packages/guidance
       '@threadwrangler/mcp':
         specifier: workspace:*
         version: link:packages/mcp
@@ -351,6 +354,8 @@ importers:
         specifier: workspace:*
         version: link:../contract
 
+  packages/guidance: {}
+
   packages/mcp:
     dependencies:
       '@modelcontextprotocol/server':
@@ -359,6 +364,9 @@ importers:
       '@threadwrangler/contract':
         specifier: workspace:*
         version: link:../contract
+      '@threadwrangler/guidance':
+        specifier: workspace:*
+        version: link:../guidance
       '@threadwrangler/rules':
         specifier: workspace:*
         version: link:../rules
@@ -398,6 +406,9 @@ importers:
       '@threadwrangler/core':
         specifier: workspace:*
         version: link:../core
+      '@threadwrangler/guidance':
+        specifier: workspace:*
+        version: link:../guidance
       '@threadwrangler/pages':
         specifier: workspace:*
         version: link:../pages

@@ -2,6 +2,7 @@
 // ends either) and Archive (until restored, or until the agent writes). Both only change the page record.
 // The Hub calls the hooks `agentWrote`, `replied` and `newQuestions`; the viewer calls `act`.
 import { UNTIL_REPLY } from "@threadwrangler/contract"
+import { guide } from "@threadwrangler/guidance"
 import { HubError, notFound } from "../errors.ts"
 import type { HubStore, Page } from "./ports.ts"
 
@@ -215,11 +216,8 @@ const beforeOf = ({ snoozed, archived, back, kept }: Page): Before => ({
 
 // The message asks for silence: any reply written on the page would bring the thread back.
 export function archivedNotice(page: Pick<Page, "id" | "title">, open: number): string {
+  const archived = guide("hints/archived")
   const left =
-    open === 0 ? "" : ` ${open} ${open === 1 ? "question was" : "questions were"} left unanswered.`
-  return [
-    `Threadwrangler: the user archived "${page.title}" (thread ${page.id}).${left}`,
-    "Stop work on it. Do not write to this thread to confirm: any write returns it to the",
-    "user's Home. Write again only if something needs the user.",
-  ].join(" ")
+    open === 0 ? "" : ` ${archived.item("Left", open === 1 ? "One" : "Many", { count: open })}`
+  return archived.section("Text", { title: page.title, id: page.id, left })
 }

@@ -2,13 +2,12 @@
 // followed up with a write. Capped hard, so it costs few tokens, and each page is named once.
 import type { Batch } from "@threadwrangler/contract"
 import { idleWords } from "@threadwrangler/contract"
+import { guide } from "@threadwrangler/guidance"
 
 // An answered page is left alone this long before it counts as forgotten.
 export const UNUPDATED_MINUTES = 10
 export const REMINDER_LINES = 3
 export const REMINDER_CHARS = 400
-
-const HEAD = "Answered, not updated since. Update these pages:"
 
 export type Unupdated = { id: string; since: string }
 
@@ -25,14 +24,20 @@ export function unupdatedSince(batches: Batch[], now: number): string | null {
 // At most REMINDER_LINES pages, longest waiting first, within REMINDER_CHARS characters.
 export function reminderText(pages: Unupdated[], now: number): string {
   if (pages.length === 0) return ""
+  const upkeep = guide("hints/upkeep")
+  const head = upkeep.section("Head")
   const oldest = [...pages].sort((a, b) => a.since.localeCompare(b.since))
   const lines = oldest.slice(0, REMINDER_LINES).map((p) => {
     const age = idleWords(Math.floor((now - Date.parse(p.since)) / 60_000))
-    return `- ${p.id} (${age})`
+    return upkeep.section("Line", { id: p.id, age })
   })
   for (;;) {
     const more = pages.length - lines.length
-    const text = [HEAD, ...lines, ...(more > 0 ? [`+${more} more`] : [])].join("\n")
+    const text = [
+      head,
+      ...lines,
+      ...(more > 0 ? [upkeep.section("More", { count: more })] : []),
+    ].join("\n")
     if (text.length <= REMINDER_CHARS || lines.length === 0) return text
     lines.pop()
   }

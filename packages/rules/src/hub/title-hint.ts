@@ -1,14 +1,14 @@
 // When a thread has changed a lot since it was titled, the agent's next page write is told to
 // check the title: rename the thread, or start a new one for the new goal. Counts live on the page
 // (so they survive a restart). Renaming starts them again. Pure: the hub stores the result.
+import { guide } from "@threadwrangler/guidance"
 
 export const TITLE_HINT_ANSWERS = 5
 export const TITLE_HINT_REMOVALS = 20
 export const TITLE_HINT_MAX = 2
 const DAY_MS = 24 * 60 * 60 * 1000
 
-export const TITLE_HINT_TEXT =
-  "This thread has changed a lot since it was titled. Rename it, or start a new one?"
+export const TITLE_HINT_TEXT = guide("hints/title").section("Text")
 
 export type TitleWatch = {
   // Decisions settled since the thread was titled, or since the last hint.

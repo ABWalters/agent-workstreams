@@ -4,7 +4,7 @@ import { createServer, type Server } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
-import { findTopic, INSTRUCTIONS, renderTopic, TOPICS, topicFor } from "@threadwrangler/mcp"
+import { allTopics, findTopic, INSTRUCTIONS, renderTopic, topicFor } from "@threadwrangler/mcp"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
 import { tempHub } from "./support.ts"
@@ -29,7 +29,7 @@ afterAll(() => rmSync(files, { recursive: true, force: true }))
 const materialize = (mdx: string) => mdx.replaceAll("/abs/path/to", files)
 
 describe("help examples pass the real validator", () => {
-  const cases = TOPICS.flatMap((topic) =>
+  const cases = allTopics().flatMap((topic) =>
     topic.examples.map((example) => [topic.name, example.title, example.mdx] as const),
   )
 

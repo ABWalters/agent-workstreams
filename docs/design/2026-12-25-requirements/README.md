@@ -9,7 +9,7 @@ settings of the same Gherkin, pairs of examples, and six other forms. All conten
 - Readability only: no sign-off and no progress tracking. A wrong line gets a comment.
 - Pictures and context are ordinary blocks on the page, never drawn inside the requirements.
 
-The agent writes one ` ```gherkin ` fence ([syntax](../../../packages/mcp/src/help.ts), help topic
+The agent writes one ` ```gherkin ` fence ([syntax](../../../packages/guidance/text/help/requirements.md), help topic
 "requirements"). Only layout A is built; the other forms on the board are not.
 
 ![A short spec on a phone](shots/column-390.webp)

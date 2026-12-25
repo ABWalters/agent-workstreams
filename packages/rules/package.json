@@ -10,6 +10,7 @@
   "dependencies": {
     "@threadwrangler/contract": "workspace:*",
     "@threadwrangler/core": "workspace:*",
+    "@threadwrangler/guidance": "workspace:*",
     "@threadwrangler/pages": "workspace:*"
   }
 }

@@ -4,6 +4,7 @@
 // batch number. Which subscription hears of a batch is the hub's routing (@threadwrangler/rules chooseListener);
 // the hub also keeps the list of live subscriptions, fed by the hooks below.
 import { EventsError, EventsExtension } from "@modelcontextprotocol/server/ext/events"
+import { guide } from "@threadwrangler/guidance"
 import { type AnswersRead, HubError, type LogFact } from "@threadwrangler/rules"
 import { z } from "zod"
 
@@ -29,20 +30,21 @@ export const ANSWERS = "answers"
 export type Timing = { checkMs: number; pollMs: number }
 const DEFAULT_TIMING: Timing = { checkMs: 1000, pollMs: 3000 }
 
+// The event's fields, described in packages/guidance/text/hints/answers-event.md.
+const schema = guide("hints/answers-event")
+const field = (section: string, name: string) => schema.item(section, name)
+
 const Arguments = z.object({
-  thread: z.string().describe("The thread whose answers you want."),
-  session: z
-    .string()
-    .optional()
-    .describe("Your own session id, when you have one: answers for you are routed by it."),
+  thread: z.string().describe(field("Arguments", "thread")),
+  session: z.string().optional().describe(field("Arguments", "session")),
 })
 
 const Payload = z.object({
   thread: z.string(),
-  batch: z.number().int().describe("The batch number: the cursor."),
-  count: z.number().int().describe("How many items the batch holds."),
-  kind: z.literal("nudge").optional().describe('"nudge": the user asks for an update; see text.'),
-  text: z.string().optional().describe("On a nudge: what to do. Follow it; read no answers."),
+  batch: z.number().int().describe(field("Payload", "batch")),
+  count: z.number().int().describe(field("Payload", "count")),
+  kind: z.literal("nudge").optional().describe(field("Payload", "kind")),
+  text: z.string().optional().describe(field("Payload", "text")),
 })
 
 export function createEvents(

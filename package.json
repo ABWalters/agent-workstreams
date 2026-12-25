@@ -20,7 +20,7 @@
     "start": "bun src/server/main.ts",
     "threadwrangler": "bun src/cli/main.ts",
     "build": "vite build && pnpm --filter @threadwrangler/cloudflare build",
-    "typecheck": "tsc --noEmit && tsc -p packages/contract && tsc -p packages/core && tsc -p packages/pages && tsc -p packages/rules && pnpm --filter @threadwrangler/cloudflare typecheck && pnpm --filter @threadwrangler/deploy typecheck",
+    "typecheck": "tsc --noEmit && tsc -p packages/contract && tsc -p packages/core && tsc -p packages/guidance && tsc -p packages/pages && tsc -p packages/rules && pnpm --filter @threadwrangler/cloudflare typecheck && pnpm --filter @threadwrangler/deploy typecheck",
     "test": "bun test && pnpm --filter @threadwrangler/cloudflare test",
     "lint": "biome check . && bun scripts/lint-design.ts && bun scripts/lint-core.ts && bun scripts/lint-boundaries.ts",
     "lint:design": "bun scripts/lint-design.ts"
@@ -31,6 +31,7 @@
     "@opencode/client": "2.6.6",
     "@threadwrangler/contract": "workspace:*",
     "@threadwrangler/core": "workspace:*",
+    "@threadwrangler/guidance": "workspace:*",
     "@threadwrangler/mcp": "workspace:*",
     "@threadwrangler/rules": "workspace:*",
     "lucide-solid": "^1.94.0",

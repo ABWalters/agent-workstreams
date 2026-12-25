@@ -9,6 +9,8 @@ const RUNTIME = /^cloudflare:/
 
 export const LAYERS: Record<string, Layer> = {
   contract: { dir: "packages/contract/src", layers: [], packages: null },
+  // The agent-facing text, read from its Markdown files. No code of its own depends on anything.
+  guidance: { dir: "packages/guidance/src", layers: [], packages: null },
   pages: {
     dir: "packages/pages/src",
     layers: ["contract"],
@@ -16,13 +18,13 @@ export const LAYERS: Record<string, Layer> = {
   },
   rules: {
     dir: "packages/rules/src",
-    layers: ["contract", "pages", "core"],
+    layers: ["contract", "pages", "core", "guidance"],
     // Both exist on bun and on Workers.
     packages: /^node:(crypto|path)$/,
   },
   "shared-mcp": {
     dir: "packages/mcp/src",
-    layers: ["contract", "rules"],
+    layers: ["contract", "rules", "guidance"],
     packages: /^(@modelcontextprotocol\/server(\/.*)?|zod)$/,
   },
   storage: { dir: `${WORKER}/storage`, layers: ["contract", "rules"], packages: null },
@@ -56,6 +58,7 @@ const WORKSPACE: Record<string, string> = {
   "@threadwrangler/rules": "rules",
   "@threadwrangler/mcp": "shared-mcp",
   "@threadwrangler/core": "core",
+  "@threadwrangler/guidance": "guidance",
 }
 
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm
