@@ -2,6 +2,7 @@ import type { BatchItem, BlockView, SentSend } from "@threadwrangler/contract"
 import {
   isFileId,
   newBatchId,
+  onlyNoListener,
   onlyUnread,
   pendingSends,
   replied,
@@ -156,7 +157,6 @@ export function Page(props: { id: string }) {
     }
   })
   const actions = pageActions(drafts)
-  const [retrying, setRetrying] = createSignal(false)
   // Whether the page is open under the fold. Closed by default; a new send closes it again.
   const [open, setOpen] = createSignal(false)
   let composerBox: HTMLElement | undefined
@@ -221,11 +221,7 @@ export function Page(props: { id: string }) {
       (b) => !isFinished() && (needsYou(b) || !!b.work),
     )
 
-  // True when every send that failed did so because no agent is subscribed to the thread.
-  const noListener = () => {
-    const failed = sends().filter((s) => s.state === "undelivered")
-    return failed.length > 0 && failed.every((s) => s.noListener)
-  }
+  const noListener = () => onlyNoListener(sends())
 
   // The Sent card's phase: hold, waiting or failed while a send is pending; receipt after the agent
   // has written; null when there is nothing to show.
@@ -338,10 +334,7 @@ export function Page(props: { id: string }) {
   }
   // Sends every undelivered send again. Their items stay on the page.
   const retry = async () => {
-    if (controller.snapshot().sends.some((s) => s.unsent)) return page.retry()
-    setRetrying(true)
     await page.retry()
-    setRetrying(false)
     void refetch()
   }
 
@@ -355,7 +348,7 @@ export function Page(props: { id: string }) {
       open: openHere(),
       counts: drafts.counts(),
       finished: view()?.thread.state === "finished",
-      failed: pendingPhase() === "failed" || sends().some((s) => s.unsent),
+      failed: (pendingPhase() === "failed" && !noListener()) || sends().some((s) => s.unsent),
       sent: replied(sends()) && !sends().some((s) => s.unsent),
       next: next(),
       clear: attention().length === 0,
@@ -517,7 +510,8 @@ export function Page(props: { id: string }) {
                             sends={sends()}
                             blocks={v().blocks}
                             phase={p()}
-                            busy={retrying()}
+                            retry={controller.snapshot().retry}
+                            error={controller.snapshot().error}
                             onRetry={() => (shell() ? tell("sent.retry") : void retry())}
                             onEdit={(send) =>
                               shell() ? tell("sent.undo", { send }) : void undo(send)

@@ -89,7 +89,7 @@ export function Home(props: { session?: KnownSession }) {
             >
               {(request) => (
                 <div class="mt-5">
-                  <RequestCard request={request} />
+                  <RequestCard request={request} reread={reread} />
                 </div>
               )}
             </For>

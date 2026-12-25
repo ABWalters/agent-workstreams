@@ -1,7 +1,7 @@
 // What a page says of itself to the composer over it: the web page in the app's web view, and the
 // app's own native page.
 import type { PageState, SentSend } from "@threadwrangler/contract"
-import { onlyUnread, replied } from "@threadwrangler/contract"
+import { onlyNoListener, onlyUnread, replied } from "@threadwrangler/contract"
 import type { Counts } from "./draft-shapes.ts"
 import type { NextThread } from "./next.ts"
 
@@ -27,6 +27,7 @@ export function pageState(page: {
     held: null,
     undelivered: page.sends.filter((s) => s.state === "undelivered" || s.unread).map((s) => s.id),
     ...(onlyUnread(page.sends) ? { unread: true } : {}),
+    ...(onlyNoListener(page.sends) ? { listenerless: true } : {}),
     sent: replied(page.sends),
     next: page.next,
   }

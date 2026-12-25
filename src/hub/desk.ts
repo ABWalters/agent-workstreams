@@ -156,7 +156,7 @@ export class Desk {
   async retry(id: string, to?: unknown): Promise<void> {
     if (to !== undefined && (typeof to !== "string" || !to)) throw new HubError("choose a session")
     if (typeof to === "string") await this.reachable(to)
-    this.requests.retry(id, to as string | undefined)
+    await this.requests.retry(id, to as string | undefined)
   }
 
   // A session the picker lists and that has not ended.

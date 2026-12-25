@@ -78,7 +78,8 @@ describe("the next prompt", () => {
         sends={sends}
         blocks={[]}
         phase="waiting"
-        busy={false}
+        retry={{ busy: false, at: null }}
+        error={null}
         onRetry={() => {}}
         onEdit={() => {}}
       />

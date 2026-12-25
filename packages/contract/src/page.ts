@@ -32,6 +32,8 @@ export type PageState = {
   undelivered: string[]
   // All of those were delivered and only not read. An older hub's page does not say.
   unread?: boolean
+  // What is undelivered waits for an agent to subscribe: there is nothing to retry.
+  listenerless?: boolean
   // Replied, and the agent has not written since. An older hub's page does not say.
   sent?: boolean
   next: { id: string; title: string; needs: number; question: string | null } | null
@@ -147,6 +149,7 @@ const STATE = shape({
   uploading: boolean,
   undelivered: list(string),
   unread: maybe(boolean),
+  listenerless: maybe(boolean),
   sent: maybe(boolean),
   next: orNull(shape({ id: string, title: string, needs: number, question: orNull(string) })),
 })

@@ -21,6 +21,14 @@ export function onlyUnread(sends: SentSend[]): boolean {
   return pending.some((s) => s.unread) && !pending.some((s) => s.state === "undelivered")
 }
 
+// True when every send that was not delivered waits for an agent to subscribe. The hub sends it then
+// by itself, so there is nothing to retry.
+export function onlyNoListener(sends: SentSend[]): boolean {
+  const pending = sends.filter((s) => !s.ackedAt)
+  const failed = pending.filter((s) => s.state === "undelivered")
+  return failed.length > 0 && failed.every((s) => s.noListener) && !pending.some((s) => s.unread)
+}
+
 // You replied and the agent has not written since: held (Undo is open) or delivered and waiting.
 export function replied(sends: SentSend[]): boolean {
   const phase = sentPhase(sends)

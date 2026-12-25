@@ -1,6 +1,6 @@
 // The page from its title down: the Sent or Finished card and the blocks. Blocks that need nothing
 // fold away while a send waits and on a finished page. The bar above says the status and session.
-import { onlyUnread, sentPhase } from "@threadwrangler/contract"
+import { onlyNoListener, onlyUnread, sentPhase } from "@threadwrangler/contract"
 import {
   finishedAt,
   finishedLine,
@@ -45,8 +45,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
   const finished = thread.state === "finished"
   const phase = sentPhase(sends)
   const waiting = phase === "hold" || phase === "waiting"
-  const failed = sends.filter((s) => s.state === "undelivered")
-  const noListener = failed.length > 0 && failed.every((s) => s.noListener)
+  const noListener = onlyNoListener(sends)
   const receipt = sends.find((s) => s.ackedAt)
   const segments = foldSegments(
     blocks.filter((b) => b.id !== "finished"),

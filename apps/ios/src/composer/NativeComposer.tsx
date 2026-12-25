@@ -71,8 +71,13 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
       {view.failed && (
         <View style={styles.sent}>
           <T style={styles.meta}>{view.unread ? "Not read yet." : "Not delivered."}</T>
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => void reply.redeliver()}>
-            <T style={styles.bold}>Retry</T>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={10}
+            disabled={view.retrying}
+            onPress={() => void reply.redeliver()}
+          >
+            <T style={styles.bold}>{view.retrying ? "Trying…" : "Retry"}</T>
           </Pressable>
         </View>
       )}

@@ -146,6 +146,17 @@ describe("start a thread from Home", () => {
     await expect(hub.desk.retry(sent.id, "ses_old")).rejects.toThrow(/has ended/)
   })
 
+  test("retry resolves only once delivery was tried", async () => {
+    const opts = { delivered: false }
+    const { hub } = setup(opts)
+    const sent = await hub.desk.submit({ to: "ses_a", text: "Try me" })
+    await settle()
+
+    opts.delivered = true
+    await hub.desk.retry(sent.id)
+    expect((await hub.home()).requests[0]?.state).not.toBe("undelivered")
+  })
+
   test("create_thread refuses an unknown, used or withdrawn request id", async () => {
     const { hub } = setup()
     expect(() => hub.create({ title: "X", owner: "ses_a", request: "req_nope" })).toThrow(

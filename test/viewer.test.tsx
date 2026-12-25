@@ -460,6 +460,8 @@ describe("the Sent card on the page", () => {
 
     expect(win.document.querySelector("#sent")?.textContent).toContain("No agent is listening")
     expect(win.document.querySelector("#sent")?.textContent).toContain("when an agent subscribes")
+    // Nothing to retry: the hub sends it by itself.
+    expect(button("Try again")).toBeUndefined()
     dispose()
   })
 
@@ -476,6 +478,31 @@ describe("the Sent card on the page", () => {
     expect(calls.some((c) => c.init?.method === "POST" && c.url === "/api/batches/b4/retry")).toBe(
       true,
     )
+    dispose()
+  })
+
+  test("a Try again that changes nothing says so", async () => {
+    const { sends } = hub(() => Response.json({}, { status: 500 }))
+    sends.push(sent("b7", "undelivered"))
+    const real = globalThis.fetch
+    let answer = () => {}
+    globalThis.fetch = mock(async (url: string, init?: RequestInit) => {
+      if (!String(url).endsWith("/retry")) return real(url, init)
+      await new Promise<void>((done) => {
+        answer = done
+      })
+      return new Response(null, { status: 202 })
+    }) as unknown as typeof fetch
+    const { dispose } = renderPage()
+    await tick()
+
+    button("Try again")?.click()
+    await tick()
+    expect(button("Trying…")?.disabled).toBe(true)
+    answer()
+    await settle()
+    expect(win.document.querySelector("#sent")?.textContent).toContain("Still not delivered")
+    expect(button("Try again")?.disabled).toBe(false)
     dispose()
   })
 

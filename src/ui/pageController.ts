@@ -66,13 +66,12 @@ export function createWebPage(
     uploading: () => uploadsBlocked(thread),
     send: sender.send,
     undo: sender.undo,
-    // Posts what the hub has not had, else asks it to deliver again what it could not.
-    async redeliver() {
+    async redeliver(after) {
       // Judged on the merged list: a send the hub did store is retried there, whatever was lost.
       const { sends } = page.getSnapshot()
-      if (sends.some((s) => s.unsent)) return sender.flush()
       await sender.redeliver(
         sends.filter((s) => s.state === "undelivered" || s.unread).map((s) => s.id),
+        after,
       )
     },
   }

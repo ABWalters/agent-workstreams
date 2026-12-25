@@ -141,7 +141,7 @@ export class Requests {
 
   // Sends a request that was not delivered, or has waited with no thread, again now. `to`
   // moves it to another session (the caller has checked it).
-  retry(id: string, to?: string): void {
+  retry(id: string, to?: string): Promise<void> {
     const record = this.need(id)
     if (record.state !== "undelivered" && record.state !== "waiting") {
       throw new HubError(
@@ -150,7 +150,7 @@ export class Requests {
       )
     }
     if (to) this.write({ ...record, to })
-    void this.send(id)
+    return this.send(id)
   }
 
   // The request an agent names in create_thread. Throws when it cannot start a thread.
