@@ -60,6 +60,19 @@ function ask(hub: ReturnType<typeof fixture>["hub"], title = "Secret project") {
 }
 
 describe("push", () => {
+  test("titles each phone's push with its own name for the server, and says which it is", async () => {
+    const { hub, root, push, sent } = fixture()
+    push.tokens.add(token(1), " Work\nshop ")
+    push.tokens.add(token(2))
+    ask(hub)
+    await push.settled()
+    expect(sent.map((m) => m.title)).toEqual(["Work shop", "Threadwrangler"])
+    const id = push.tokens.id()
+    expect(sent.map((m) => m.data.server)).toEqual([id, id])
+    expect(new PushTokens(root).id()).toBe(id)
+    expect(new PushTokens(root).name(token(1))).toBe("Work shop")
+  })
+
   test("sends nothing until a phone has registered", async () => {
     const { hub, push, sent } = fixture()
     ask(hub)
@@ -179,7 +192,7 @@ describe("push routes", () => {
 describe("Expo provider", () => {
   const answering = (data: unknown) =>
     expoProvider((async () => Response.json({ data })) as unknown as typeof fetch)
-  const message = { to: TOKEN, title: "t", body: "b", data: { ref: "r" } }
+  const message = { to: TOKEN, title: "t", body: "b", data: { ref: "r", server: "s1" } }
 
   test("reads tickets and receipts", async () => {
     const unregistered = { status: "error", details: { error: "DeviceNotRegistered" } }

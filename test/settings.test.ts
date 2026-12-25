@@ -86,7 +86,7 @@ describe("notifications and quiet times", () => {
     push.tick()
     await push.settled()
     expect(f.sent.map((m) => m.body)).toEqual(["2 threads need you"])
-    expect(f.sent[0]?.data).toEqual({ ref: "home" })
+    expect(f.sent[0]?.data).toMatchObject({ ref: "home" })
   })
 
   test("a restart keeps what was held, and sends the summary once", async () => {

@@ -122,6 +122,7 @@ Push notifications go only to the [iOS app](../../apps/ios/README.md), and are o
 them on. The browser does not send any.
 
 - You can be told when an agent needs you, or when a thread finishes.
+- A notification is titled with your name for the server it came from, and opens its thread there.
 - "Needs you" buzzes at most once every 30 minutes, and not while you are using the app.
 - **Quiet hours** and **Pause** hold notifications. You get one summary when they end, unless you
   turn it off.
