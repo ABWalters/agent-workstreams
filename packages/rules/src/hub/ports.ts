@@ -22,6 +22,8 @@ export type Page = Thread & {
   blocks: BlockRef[]
   holder?: Holder | null
   revision?: number
+  // Hashes of Decisions that have left the page (decisions.ts).
+  shownDecisions?: string[]
   // The user brought it back by hand: tidying leaves it until the agent writes.
   kept?: boolean
   // What has changed since the title was set (title-hint.ts). Missing reads as a fresh count.

@@ -368,10 +368,11 @@ Override the target with `OPENCODE_SERVER_URL` and `OPENCODE_SERVER_PASSWORD`.
 Blocks may use `Notification`, `Ask` (with `Option` children), `Asks` (a group of `Ask`s),
 `Image` (`file="/abs/path"`, `asset="…"` from `put_asset`, or `svg="…"`), `Html` (below), `ActionRequired` (`<ActionRequired label="short title">instructions</ActionRequired>`: the label is a title, the instructions may be a list), `Steps` (`<Steps>` of `<Step owner= when=>text</Step>`, one line each, which the user can leave out; a step is identified by its owner, time and text, so reordering keeps the step that was left out), `Decision` and `Decisions` (a Decision waiting for the agent: `<Decision question= by= at= reason= actedOn= supersededBy=>answer</Decision>`), `Status`, GitHub-flavoured Markdown (below), and
 fenced `mermaid` and `svg` diagrams.
-A page is the current state of the thread, not its history. A Decision with `actedOn=` or
-`supersededBy=` is archived at once (it reads under Earlier version); inside `<Decisions>` only the
-settled children are cut out. A Decision still waiting for the agent stays on the page and does not
-count as needing the user.
+A page is the current state of the thread, not its history. A Decision stays on the page only
+until the agent's next page write (put, remove or move a block, or finish), then reads under Earlier
+version; sending the same question and answer again does not bring it back. State changes,
+notifications and comments do not count. A Decision with `actedOn=` or `supersededBy=` is archived
+at once. A Decision never counts as needing the user.
 
 No `import`, `export` or `{expressions}`. `<Finished>` is set only by `finish_thread`. A bad
 block is rejected with its id and line.

@@ -55,6 +55,7 @@ import {
 import { BlockError, type Described, describeBlock } from "@threadwrangler/pages/mdx"
 import { covers, decisionsOn, messageFingerprint } from "@threadwrangler/pages/message"
 import { messageName } from "@threadwrangler/pages/message-text"
+import type { CutDecision } from "@threadwrangler/pages/settled"
 import { explainTurn, turnOf } from "@threadwrangler/pages/turn"
 import {
   answerKeyNow,
@@ -86,6 +87,7 @@ import {
 import { chooseListener } from "../routing.ts"
 import { ASSET_NAME } from "./assets.ts"
 import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
+import { type Leaving, leavingDecisions } from "./decisions.ts"
 import { inlineHtml } from "./html.ts"
 import { eventId, isBlockId, isThreadId, slugify } from "./ids.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
@@ -598,7 +600,11 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
     page.state = "finished"
     if (summary !== undefined) page.summary = summary.trim()
+    const leaving = this.leaving(page)
     this.place(page, this.prepareBlock(id, "finished", "<Finished />", { internal: true }))
+    if (this.sweep(page, leaving, ["finished"], this.stamp())) {
+      page.revision = (page.revision ?? 0) + 1
+    }
     const woke = this.answersSend(page)
     this.touch(page)
     this.store.appendEvent(id, {
@@ -648,18 +654,21 @@ export class Hub<D extends DeskPort = DeskPort> {
     after?: string | null,
   ): { kind: string; interactive: Interactive | null; warnings: string[] } {
     const page = this.page(id)
-    const prepared = this.prepareBlock(id, block, mdx)
-    this.requireRoom(page, [prepared])
+    const leaving = this.leaving(page)
+    const prepared = this.prepareBlock(id, block, mdx, { gone: leaving.shown })
+    this.requireRoom(page, [prepared], leaving)
     this.requireApproval(id, prepared)
     const at = this.stamp()
-    const removed = this.settle(page, prepared, at)
+    const removed = this.settle(page, prepared, at, leaving)
     const revision = (page.revision ?? 0) + 1
     const marked = prepared.source.trim() !== "" && this.place(page, prepared, after, at, revision)
-    if (marked || removed) page.revision = revision
+    const swept = this.sweep(page, leaving, [block], at)
+    if (marked || removed || swept) page.revision = revision
     const away = page.archived !== undefined
     const acked = this.touch(page)
     const ended = this.shelf.newQuestions(id)
-    const home = marked || prepared.source.trim() === "" || acked || ended || away
+    const gone = prepared.source.trim() === "" || swept
+    const home = marked || gone || acked || ended || away
     this.changed(id, undefined, marked ? [block] : [], home)
     return { kind: prepared.kind, interactive: prepared.interactive, warnings: prepared.warnings }
   }
@@ -702,12 +711,13 @@ export class Hub<D extends DeskPort = DeskPort> {
   ): { id: string; kind: string; warnings: string[] }[] {
     const page = this.page(id)
     const seen = new Set<string>()
+    const leaving = this.leaving(page)
     const prepared = items.map((item) => {
       if (seen.has(item.id)) throw new HubError(`block "${item.id}" is listed twice`)
       seen.add(item.id)
-      return this.prepareBlock(id, item.id, item.mdx)
+      return this.prepareBlock(id, item.id, item.mdx, { gone: leaving.shown })
     })
-    this.requireRoom(page, prepared, reset)
+    this.requireRoom(page, prepared, leaving, reset)
     for (const block of prepared) this.requireApproval(id, block)
     const at = this.stamp()
     const cleared = reset && page.blocks.length > 0
@@ -715,7 +725,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const previous = new Map(
       (cleared ? page.blocks : []).map((ref) => [
         ref.id,
-        { source: this.readBlock(id, ref.id), ref },
+        { source: leaving.blocks.get(ref.id)?.live, ref },
       ]),
     )
     if (cleared) this.archive(page, "reset", at, page.blocks)
@@ -723,7 +733,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const revision = (page.revision ?? 0) + 1
     let changed = [...previous.keys()].some((old) => !seen.has(old))
     for (const block of prepared) {
-      if (this.settle(page, block, at)) changed = true
+      if (this.settle(page, block, at, leaving)) changed = true
       if (block.source.trim() === "") continue
       const same = previous.get(block.block)
       const kept = same?.source === block.source ? same.ref : undefined
@@ -737,52 +747,107 @@ export class Hub<D extends DeskPort = DeskPort> {
         if (!kept) changed = true
       }
     }
-    if (changed) page.revision = revision
+    // A reset has already archived every block it did not put back.
+    const touched = [...previous.keys(), ...seen]
+    const swept = this.sweep(page, leaving, touched, at)
+    if (changed || swept) page.revision = revision
     const away = page.archived !== undefined
     const acked = this.touch(page)
     const ended = this.shelf.newQuestions(id)
     // A reset, a removal, a placed block, an acknowledged send or a return from the archive can
     // change Home's counts and list; nothing else does.
-    const removed = cleared || prepared.some((b) => b.source.trim() === "")
+    const removed = cleared || swept || prepared.some((b) => b.source.trim() === "")
     const home = removed || marked.length > 0 || acked || ended || away
     this.changed(id, undefined, marked, home)
     return prepared.map(({ block, kind, warnings }) => ({ id: block, kind, warnings }))
   }
 
-  // Settled Decisions in a block are archived at once. A block that is settled entirely leaves the
-  // page (its earlier version is archived with its comments, as a removal).
-  // True when the block left the page.
-  private settle(page: Page, prepared: Prepared, at: Date): boolean {
-    if (prepared.settled.length === 0) return false
-    page.titleWatch = countChanges(page.titleWatch ?? startWatch(), {
-      answered: prepared.settled.length,
-    })
+  private leaving(page: Page): Leaving {
+    const blocks = page.blocks.map((b) => ({ id: b.id, source: this.readBlock(page.id, b.id) }))
+    return leavingDecisions(blocks, page.shownDecisions)
+  }
+
+  // Archives the Decisions a written block loses. A block left with nothing leaves the page (its
+  // earlier version is archived with its comments, as a removal). True when it did.
+  private settle(page: Page, prepared: Prepared, at: Date, leaving: Leaving): boolean {
     const existing = page.blocks.find((b) => b.id === prepared.block)
     const removed = prepared.source.trim() === "" && existing !== undefined
-    if (removed) this.archive(page, "removed", at, [existing])
-    const stamp = this.stamp()
-    const archive: Archive = {
-      id: eventId(stamp),
-      at: stamp.toISOString(),
-      reason: "removed",
-      blocks: prepared.settled.map((mdx, i) => ({
-        id: `${prepared.block}-${i + 1}`,
-        kind: "Decision",
-        mdx,
-        comments: [],
-      })),
-    }
-    this.store.writeArchive(page.id, archive)
+    if (removed) this.retire(page, existing, at, leaving)
+    // The written version first (it may say what was done), then those it left out. One that had
+    // already left the page and is sent again is dropped without a second copy.
+    const sent = prepared.settled.filter((d) => leaving.onPage(d.key) || !leaving.shown(d.key))
+    const before = leaving.blocks.get(prepared.block)?.cut ?? []
+    this.archiveDecisions(page, prepared.block, [...sent, ...before], leaving)
     return removed
   }
 
+  // Takes a block off the page. One that held only Decisions, with no comments, gets no copy of its
+  // own: the Decisions are archived, and a second copy would show each of them twice.
+  private retire(page: Page, ref: BlockRef, at: Date, leaving: Leaving): void {
+    const only = leaving.blocks.get(ref.id)?.live === ""
+    if (!only || archivedComments(ref, this.store.readEvents(page.id)).length > 0) {
+      this.archive(page, "removed", at, [ref])
+      return
+    }
+    this.store.removeBlock(page.id, ref.id)
+    page.blocks = page.blocks.filter((b) => b.id !== ref.id)
+  }
+
+  // The agent wrote to the page, so the Decisions on the blocks it did not write leave it too.
+  // `touched` blocks are dealt with by the write itself. True when a block changed.
+  private sweep(page: Page, leaving: Leaving, touched: string[], at: Date): boolean {
+    let changed = false
+    for (const [block, { live, cut }] of leaving.blocks) {
+      const ref = page.blocks.find((b) => b.id === block)
+      if (!ref || cut.length === 0 || touched.includes(block)) continue
+      changed = true
+      const was = { version: ref.version, mdx: this.readBlock(page.id, block) }
+      if (live === "") this.retire(page, ref, at, leaving)
+      else {
+        const { kind } = describeBlock(block, live, { internal: true })
+        this.place(page, { block, kind, source: live }, undefined, at, ref.revision ?? 0)
+        // Losing a Decision is not news to the user.
+        const version = page.blocks.find((b) => b.id === block)?.version ?? was.version
+        const now = { version, mdx: live, at: at.toISOString() }
+        const reads = carryRead(this.store.loadReads(page.id), block, was, now)
+        if (reads) this.store.saveReads(page.id, reads)
+      }
+      this.archiveDecisions(page, block, cut, leaving)
+    }
+    page.shownDecisions = leaving.remember()
+    return changed
+  }
+
+  private archiveDecisions(page: Page, block: string, cut: CutDecision[], leaving: Leaving): void {
+    const fresh = cut.filter((d) => {
+      if (leaving.archived.has(d.key)) return false
+      leaving.archived.add(d.key)
+      return true
+    })
+    if (fresh.length === 0) return
+    page.titleWatch = countChanges(page.titleWatch ?? startWatch(), { answered: fresh.length })
+    const stamp = this.stamp()
+    this.store.writeArchive(page.id, {
+      id: eventId(stamp),
+      at: stamp.toISOString(),
+      reason: "removed",
+      blocks: fresh.map((d, i) => ({
+        id: `${block}-${i + 1}`,
+        kind: "Decision",
+        mdx: d.mdx,
+        comments: [],
+      })),
+    })
+  }
+
   // Refuses a write that would grow the page past its limits, before anything changes.
-  private requireRoom(page: Page, prepared: Prepared[], reset = false): void {
+  private requireRoom(page: Page, prepared: Prepared[], leaving: Leaving, reset = false): void {
     const current = new Map(page.blocks.map((b) => [b.id, this.readBlock(page.id, b.id)]))
-    const next = new Map(reset ? [] : current)
+    const next = new Map<string, string>()
+    for (const [id, { live }] of reset ? [] : leaving.blocks) if (live !== "") next.set(id, live)
     for (const block of prepared) {
       if (block.source.trim() !== "") next.set(block.block, block.source)
-      else if (block.settled.length > 0) next.delete(block.block)
+      else next.delete(block.block)
     }
     limited(pageProblem(pageSize(current.values()), pageSize(next.values())))
   }
@@ -808,7 +873,10 @@ export class Hub<D extends DeskPort = DeskPort> {
     const page = this.page(id)
     const ref = page.blocks.find((b) => b.id === block)
     if (!ref) throw notFound(`block "${block}" in ${id}`)
-    this.archive(page, "removed", this.stamp(), [ref])
+    const leaving = this.leaving(page)
+    const at = this.stamp()
+    this.archive(page, "removed", at, [ref])
+    this.sweep(page, leaving, [block], at)
     page.revision = (page.revision ?? 0) + 1
     page.titleWatch = countChanges(page.titleWatch ?? startWatch(), { removed: 1 })
     this.touch(page)
@@ -834,6 +902,9 @@ export class Hub<D extends DeskPort = DeskPort> {
     const rest = page.blocks.filter((b) => b.id !== block)
     rest.splice(this.indexAfter(rest, after, block), 0, page.blocks[at] as BlockRef)
     page.blocks = rest
+    if (this.sweep(page, this.leaving(page), [], this.stamp())) {
+      page.revision = (page.revision ?? 0) + 1
+    }
     this.touch(page)
     this.changed(id)
   }
@@ -1950,7 +2021,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     id: string,
     block: string,
     mdx: string,
-    opts: { internal?: boolean } = {},
+    opts: { internal?: boolean; gone?: (key: string) => boolean } = {},
   ): Prepared {
     // An inline <Html> body is stored as an asset, so only the rewritten element is checked here.
     const inline = isBlockId(block)
@@ -2209,13 +2280,13 @@ export class Hub<D extends DeskPort = DeskPort> {
   }
 }
 
-// `source` is the live MDX (empty when the whole block is settled); `settled` the cut-out Decisions.
+// `source` is the live MDX (empty when nothing is left); `settled` the cut-out Decisions.
 type Prepared = {
   block: string
   source: string
   kind: string
   interactive: Interactive | null
-  settled: string[]
+  settled: CutDecision[]
   warnings: string[]
 }
 
@@ -2240,7 +2311,8 @@ function summaryOf(archive: Archive): ArchiveSummary {
 }
 
 function toThread(page: Page): Thread {
-  const { blocks: _blocks, revision: _revision, kept: _kept, ...rest } = page
+  const { blocks: _blocks, revision: _revision, kept: _kept, ...thread } = page
+  const { shownDecisions: _shown, ...rest } = thread
   return rest
 }
 
