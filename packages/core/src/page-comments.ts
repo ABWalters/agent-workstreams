@@ -83,6 +83,8 @@ export function createPageComments(options: {
 
   return {
     open: () => open,
+    // Opens the discussion at a place, or none: for a view that picks the place itself.
+    show,
     tell,
     // A new page forgets what the composer was told.
     reset() {
@@ -154,5 +156,5 @@ export function createPageComments(options: {
 
 export type PageComments = Omit<
   ReturnType<typeof createPageComments>,
-  "tell" | "reset" | "hear" | "open"
+  "tell" | "reset" | "hear" | "open" | "show"
 >

@@ -164,7 +164,10 @@ export function Page(props: { id: string }) {
   const inDesk = useContext(InDesk)
   // Commenting: the discussion open in the popover; a finger taps a block to start.
   const coarse = useCoarse()
-  const ui = createPageUi()
+  const ui = createPageUi(
+    page,
+    createMemo(() => controller.snapshot().open),
+  )
   const keyboard = keyboardInset()
   const next = createMemo(() => {
     const h = home()

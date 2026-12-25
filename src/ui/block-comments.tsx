@@ -7,12 +7,10 @@ import {
   type BlockPart,
   blockNotes,
   commentedAnchors,
-  commentTap,
   type Place,
   typedIn,
 } from "@threadwrangler/core"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { resolveComment } from "./api.ts"
 import { CommentPopover } from "./components/CommentPopover.tsx"
 import {
   type CommentActs,
@@ -154,20 +152,16 @@ export function createBlockComments(
     quoteInReply(props.drafts, s.quote)
   }
 
-  const discussed = (at: Place) => layout().discussed(at.anchor)
   const dismiss = () => {
     if (compose()) props.drafts.cancelCompose()
     props.ui.setOpen(null)
   }
-  // A tap elsewhere never throws typed text or pictures away: only Cancel does.
-  const leave = () => {
-    if (!typedIn(compose())) dismiss()
-  }
+  const discussed = (at: Place) => layout().discussed(at.anchor)
   // Opens the box on a new comment, unless another one holds something.
   const begin = (quote?: string, anchor?: string) => {
     if (typedIn(compose())) return
     props.ui.setOpen(null)
-    props.drafts.startCompose(props.block.id, quote, anchor)
+    props.ui.start(props.block, quote, anchor)
   }
 
   // A tap on the block's prose comments on it (a touch device only). Links, buttons, inputs, Ask
@@ -191,14 +185,8 @@ export function createBlockComments(
     if (window.getSelection()?.toString().trim()) return
     const part = partAt(el)
     // Between the pieces of a block there is nothing to pick.
-    const at =
-      parts().size > 0 && !part.anchor ? null : { block: props.block.id, anchor: part.anchor }
-    const now = { open: props.ui.open(), compose: compose() }
-    const todo = commentTap(now, at, !!at && discussed(at))
-    if (todo === "ignore") return
-    dismiss()
-    if (todo === "discussion") props.ui.setOpen(at)
-    if (todo === "compose") props.drafts.startCompose(props.block.id, part.lead, part.anchor)
+    if (parts().size > 0 && !part.anchor) return props.ui.close()
+    props.ui.tap(props.block, part.anchor, part.lead)
   }
 
   const acts: CommentActs = {
@@ -208,9 +196,9 @@ export function createBlockComments(
     },
     resolve: (t, resolved) => {
       const set = (on: boolean) =>
-        void resolveComment(props.thread, t.id, on).catch(() =>
-          notify({ text: "Could not reach the hub. Try again." }),
-        )
+        void props.ui
+          .resolve(t.id, on)
+          .catch(() => notify({ text: "Could not reach the hub. Try again." }))
       set(resolved)
       if (resolved)
         notify({ text: "Resolved", action: { label: "Undo", run: () => set(false) }, undo: true })
@@ -291,7 +279,7 @@ export function createBlockComments(
         target={target}
         root={frame.root}
         column={frame.content}
-        onClose={leave}
+        onClose={props.ui.close}
       >
         <For each={comments()}>
           {(t) => (
