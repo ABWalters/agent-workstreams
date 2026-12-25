@@ -149,7 +149,7 @@ async function oauthFlow(client: OAuthClient) {
   const start = await browser()(`/api/auth/oauth2/authorize?${query}`)
   const login = new URL(start.headers.get("location") ?? "", ORIGIN)
   const { go, response } = await signIn({ oauth_query: login.search.slice(1) })
-  // The app, and a client approved before, go straight back with a code.
+  // A client approved before goes straight back with its code; the app is asked every time.
   let next = new URL(((await response.json()) as { url: string }).url, ORIGIN)
   const asked = !next.searchParams.has("code")
   if (asked) {

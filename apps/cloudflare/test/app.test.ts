@@ -1,8 +1,7 @@
 import { env } from "cloudflare:workers"
 import { expect, test } from "vitest"
 import { APP_REDIRECT, appClientId, appResource } from "../src/auth/app-client.ts"
-import { isAppRequest } from "../src/auth/app-consent.ts"
-import { agentToken, appToken, browser, ORIGIN, post, signIn } from "./support.ts"
+import { agentToken, appToken, browser, ORIGIN, post } from "./support.ts"
 
 const bearer = (token: string, path: string, init: RequestInit = {}) =>
   browser()(path, {
@@ -83,12 +82,11 @@ const query = (over: Record<string, string> = {}) =>
     ...over,
   })
 
-test("the app is not asked right after its sign-in; an agent is", async () => {
-  expect((await appToken()).asked).toBe(false)
-  expect((await appToken()).asked).toBe(false)
-  // Agents keep what was approved before, so start from none.
-  await env.DB.prepare("DELETE FROM oauthConsent").run()
-  expect((await agentToken()).asked).toBe(true)
+test("the app is asked right after its sign-in, every time; an agent only once", async () => {
+  expect((await appToken()).asked).toBe(true)
+  expect((await appToken()).asked).toBe(true)
+  await agentToken()
+  expect((await agentToken()).asked).toBe(false)
 })
 
 test("a browser already signed in is asked, whatever was approved before", async () => {
@@ -100,33 +98,6 @@ test("a browser already signed in is asked, whatever was approved before", async
     const page = await (await owner(to.pathname + to.search)).text()
     expect(page).toContain("Let the Threadwrangler app in?")
   }
-})
-
-test("only the app's own request counts for skipping consent", () => {
-  expect(isAppRequest(ORIGIN, query())).toBe(true)
-  const others: Record<string, string>[] = [
-    { client_id: "https://claude.ai/oauth/claude-code-client-metadata" },
-    { client_id: `${appClientId(ORIGIN)}?x` },
-    { redirect_uri: "http://127.0.0.1:1/callback" },
-    { redirect_uri: "threadwrangler://oauth/callback2" },
-    { scope: "app hub offline_access" },
-    { resource: `${ORIGIN}/mcp` },
-    { code_challenge_method: "plain" },
-    { prompt: "consent" },
-  ]
-  for (const over of others) expect(isAppRequest(ORIGIN, query(over))).toBe(false)
-  const twice = query()
-  twice.append("client_id", "another")
-  expect(isAppRequest(ORIGIN, twice)).toBe(false)
-})
-
-test("a sign-in request cannot be rewritten into the app's", async () => {
-  await agentToken()
-  const asked = await browser()(`/api/auth/oauth2/authorize?${query()}`)
-  const signed = new URL(asked.headers.get("location") ?? "", ORIGIN).searchParams
-  signed.set("redirect_uri", "http://127.0.0.1:33418/callback")
-  const { response } = await signIn({ oauth_query: signed.toString() })
-  expect(response.status).toBe(400)
 })
 
 test("the sign-in pages load their own fonts and name who asks", async () => {

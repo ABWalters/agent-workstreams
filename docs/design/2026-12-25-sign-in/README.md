@@ -8,7 +8,7 @@ built. Passkeys follow, with the Sign-ins page.
 
 - The official hub is the default and its address is never shown; your own hub is secondary.
 - The hub's sign-in and consent pages are HTML. Choosing a hub, settings and signing out are native.
-- The iOS app is not asked for consent in the request that just signed the owner in.
+- The iOS app is asked for consent like any client, although the board suggests skipping it.
 
 Left out of the first step: passkeys, the Sign-ins page and its settings row, the "connected" page
 and the web viewer's "sign-in ended" bar.

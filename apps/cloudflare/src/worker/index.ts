@@ -19,7 +19,6 @@ export { HubObject } from "./hub-object.ts"
 
 function sendGuard(env: Env, stub: DurableObjectStub<HubObject>): SendGuard {
   return {
-    origin: env.PUBLIC_ORIGIN,
     // Only the dev environment may run without the check.
     human: async (request) =>
       env.TURNSTILE_SECRET

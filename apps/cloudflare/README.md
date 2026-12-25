@@ -39,9 +39,8 @@ A polling or streaming agent, or an open viewer, keeps the Durable Object in mem
 - The app's token has the scope `app` and the audience `<origin>/api`: it can do what you can in the
   viewer, and nothing on `/mcp`. Only the app's client can ask for it, and agent tokens are refused
   by the viewer's routes.
-- Consent: the app is not asked in the one request that signed the owner in, for its own client ID,
-  redirect and signed query with PKCE. Its consent is never remembered, so a browser that is
-  already signed in is asked again each time: allow it only if you started the sign-in yourself.
+- Consent: the app is asked at every sign-in, and its consent is never remembered, so a browser
+  that is already signed in is asked again. Allow it only if you started the sign-in yourself.
   Another app on the same phone could claim the `threadwrangler://` scheme with the same public
   client ID; only an `https` redirect with associated domains would close that.
 - Sign everyone out (browsers, apps and agents): `pnpm revoke-all -c <your config copy>`. Open streams
