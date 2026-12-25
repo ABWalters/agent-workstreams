@@ -1,6 +1,7 @@
 // The viewer: Home (every thread, generated from state) and one page per thread. Both
 // refetch on a server `change` event, so an agent's edit shows without a reload.
-import { createMemo, onCleanup, Show } from "solid-js"
+import { createQueue } from "@threadwrangler/core"
+import { createEffect, createMemo, onCleanup, Show } from "solid-js"
 import { render } from "solid-js/web"
 import { ArchivePage } from "./Archive.tsx"
 import { Desk } from "./desk/Desk.tsx"
@@ -11,6 +12,7 @@ import { registerPush } from "./native.ts"
 import { Page } from "./Page.tsx"
 import { Panel } from "./Panel.tsx"
 import { panelSession } from "./panel.ts"
+import { tabStorage } from "./platform.ts"
 import { reportPresence } from "./presence.ts"
 import { Settings } from "./settings/Settings.tsx"
 import { leaveEarlier } from "./shelf.ts"
@@ -24,6 +26,12 @@ const path = panel ? location.pathname.slice("/panel".length) || "/" : location.
 function App() {
   const desk = useDesk()
   onCleanup(watchHistory())
+  // Home ends the walk through the queue.
+  createEffect(() => {
+    openId()
+    const here = panel ? location.pathname.slice("/panel".length) || "/" : location.pathname
+    if (here === "/") createQueue(tabStorage).end()
+  })
   const arrived = routeId(path)
   const archive = new URLSearchParams(location.search).get("archive")
   if (path === "/settings") return <Settings />

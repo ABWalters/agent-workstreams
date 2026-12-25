@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { type HomeEntry, type HomeResponse, parsePageState } from "@threadwrangler/contract"
 import {
-  createQueuePlace,
+  createQueue,
   createServersHome,
   nextInQueue,
   queueEntries,
@@ -73,19 +73,25 @@ function two() {
 test("replying to a server's last pending thread moves on to another server's", () => {
   const { hosted, home } = two()
   const key = threadKey(HOSTED, "plan")
-  const around = createQueuePlace(key)
-  const at = () => around(queueEntries(home.getSnapshot(), key), [])
-  expect(at()).toEqual({ previous: null, next: threadKey(LOCAL, "plan") })
+  const queue = createQueue()
+  const at = () => queue.around(key, queueEntries(home.getSnapshot(), key), [])
+  expect(at()).toEqual({
+    previous: threadKey(LOCAL, "garden"),
+    next: threadKey(LOCAL, "plan"),
+  })
   hosted.now([entry("plan", "2026-12-25T12:30:00Z", "agent")])
-  expect(at()).toEqual({ previous: null, next: threadKey(LOCAL, "plan") })
+  expect(at()).toEqual({
+    previous: threadKey(LOCAL, "garden"),
+    next: threadKey(LOCAL, "plan"),
+  })
   expect(nextInQueue(home.getSnapshot(), key)).toMatchObject({ server: LOCAL, id: "plan" })
 })
 
 test("goes back across servers, and steps over one that cannot be reached", () => {
   const { hosted, home } = two()
   const key = threadKey(LOCAL, "garden")
-  const around = createQueuePlace(key)
-  expect(around(queueEntries(home.getSnapshot(), key), []).previous).toBe(threadKey(LOCAL, "plan"))
+  const around = createQueue().around(key, queueEntries(home.getSnapshot(), key), [])
+  expect(around.previous).toBe(threadKey(LOCAL, "plan"))
   expect(nextInQueue(home.getSnapshot(), key)).toMatchObject({ server: HOSTED, id: "plan" })
   hosted.now([entry("plan", "2026-12-25T12:00:00Z")], true)
   expect(nextInQueue(home.getSnapshot(), key)).toMatchObject({ server: LOCAL, id: "plan" })

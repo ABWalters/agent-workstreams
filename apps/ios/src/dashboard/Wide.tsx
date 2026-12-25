@@ -40,6 +40,7 @@ export function Wide() {
     servers.selection.set({ server, id })
   }
   const clear = () => {
+    servers.queue.end()
     setSettings(false)
     servers.selection.set(null)
   }

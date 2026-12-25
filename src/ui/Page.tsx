@@ -12,7 +12,7 @@ import {
 import {
   commentPlace,
   composerModel,
-  createQueuePlace,
+  createQueue,
   finishedAt,
   foldSegments,
   initialSessions,
@@ -88,7 +88,7 @@ import { NativePage } from "./NativePage.tsx"
 import { can, haptic, onNative, shellDrawsLoader, tell } from "./native.ts"
 import { createWebPage } from "./pageController.ts"
 import { homeHref, pageHref, panelSession } from "./panel.ts"
-import { storage } from "./platform.ts"
+import { storage, tabStorage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
@@ -174,15 +174,16 @@ export function Page(props: { id: string }) {
     if (!h) return null
     const only = panelSession()
     const picked = only === null ? initialSessions(location.search, storage) : [only]
-    return nextThread(h.home, picked, props.id)
+    return nextThread([...h.home, ...(h.away ?? [])], picked, props.id)
   })
-  // Previous and next in the queue, keeping this page's place once it is answered.
-  const place = createMemo(() => createQueuePlace(props.id))
+  // Previous and next in the queue. A page is a load of its own, so the walk is kept in the tab.
+  const queue = createQueue(tabStorage)
   const around = createMemo(() => {
     const h = home()
     if (!h) return { previous: null, next: null }
     const only = panelSession()
-    return place()(h.home, only === null ? initialSessions(location.search, storage) : [only])
+    const picked = only === null ? initialSessions(location.search, storage) : [only]
+    return queue.around(props.id, [...h.home, ...(h.away ?? [])], picked)
   })
   // Blocks that arrived or changed while this page was open, for the arrival motion (1.2 s).
   const [arrivals, setArrivals] = createSignal<Record<string, "new" | "updated">>({})

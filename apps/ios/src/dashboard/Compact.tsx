@@ -25,7 +25,13 @@ export function Compact() {
   const filtered = state.picked.length > 0 || state.server !== null
   // Coming back from a page: what it changed is read again.
   const { refresh } = servers.home
-  useFocusEffect(useCallback(() => refresh(), [refresh]))
+  // Being on Home also ends the walk through the queue.
+  useFocusEffect(
+    useCallback(() => {
+      refresh()
+      servers.queue.end()
+    }, [refresh, servers.queue]),
+  )
   // A page that was beside the list when the window became narrow stays on screen.
   const selected = useStore(servers.selection)
   useEffect(() => {

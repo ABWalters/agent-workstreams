@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import type { HomeEntry } from "@threadwrangler/contract"
-import { createQueuePlace } from "@threadwrangler/core"
+import { createQueue } from "@threadwrangler/core"
+
+// One walk, around one page.
+const around =
+  (current: string, queue = createQueue()) =>
+  (entries: HomeEntry[], sessions: string[]) =>
+    queue.around(current, entries, sessions)
 
 const entry = (id: string, needs: boolean, owner = "ses_1") =>
   ({
@@ -11,26 +17,26 @@ const entry = (id: string, needs: boolean, owner = "ses_1") =>
 const all = [entry("a", true), entry("x", false), entry("b", true), entry("c", true, "ses_2")]
 
 describe("the queue around a page", () => {
-  test("steps through what needs you and stops at both ends", () => {
-    expect(createQueuePlace("a")(all, [])).toEqual({ previous: null, next: "b" })
-    expect(createQueuePlace("b")(all, [])).toEqual({ previous: "a", next: "c" })
-    expect(createQueuePlace("c")(all, [])).toEqual({ previous: "b", next: null })
+  test("steps through what needs you and wraps at the ends", () => {
+    expect(around("a")(all, [])).toEqual({ previous: "c", next: "b" })
+    expect(around("b")(all, [])).toEqual({ previous: "a", next: "c" })
+    expect(around("c")(all, [])).toEqual({ previous: "b", next: "a" })
   })
 
   test("honours the session filter", () => {
-    expect(createQueuePlace("b")(all, ["ses_1"])).toEqual({ previous: "a", next: null })
+    expect(around("b")(all, ["ses_1"])).toEqual({ previous: "a", next: "a" })
   })
 
   test("keeps your place once the page is answered, even if it moves up Home", () => {
-    const around = createQueuePlace("b")
-    around(all, [])
+    const step = around("b")
+    step(all, [])
     const answered = [entry("b", false), ...all.filter((e) => e.thread.id !== "b")]
-    expect(around(answered, [])).toEqual({ previous: "a", next: "c" })
+    expect(step(answered, [])).toEqual({ previous: "a", next: "c" })
   })
 
   test("places a page that was never queued by its spot on Home", () => {
-    expect(createQueuePlace("x")(all, [])).toEqual({ previous: "a", next: "b" })
-    expect(createQueuePlace("gone")(all, [])).toEqual({ previous: null, next: "a" })
-    expect(createQueuePlace("x")([entry("x", false)], [])).toEqual({ previous: null, next: null })
+    expect(around("x")(all, [])).toEqual({ previous: "a", next: "b" })
+    expect(around("gone")(all, [])).toEqual({ previous: "c", next: "a" })
+    expect(around("x")([entry("x", false)], [])).toEqual({ previous: null, next: null })
   })
 })

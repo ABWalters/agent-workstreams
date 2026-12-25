@@ -1,4 +1,4 @@
-// The next-thread prompt: the clear way on from a page. When another thread needs you it is
+// The next-thread prompt: the clear way on from a page. When another thread is queued it is
 // a cobalt action (cobalt is the colour of what needs you), with a count badge and its first
 // question. When nothing else needs you it says so and offers Back to Home. Used under the reply
 // box, on the Sent card after a send, and in the D1 panel.
@@ -33,7 +33,11 @@ function NextAction(props: { next: NextThread }) {
     <a
       href={pageHref(props.next.id)}
       title="Next (Shift+N)"
-      aria-label={`Next: ${props.next.title}, ${props.next.needs} ${plural()} you`}
+      aria-label={
+        props.next.needs > 0
+          ? `Next: ${props.next.title}, ${props.next.needs} ${plural()} you`
+          : `Next: ${props.next.title}`
+      }
       class="flex min-h-11 w-full items-center gap-3 rounded-lg bg-agent px-4 py-2.5 text-agent-foreground no-underline transition-opacity hover:opacity-90"
     >
       <Show when={props.next.needs > 0}>
