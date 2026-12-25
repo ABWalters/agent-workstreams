@@ -47,10 +47,16 @@ function diffNode(a: TreeNode, b: TreeNode, count: Count): TreeNode {
     return b
   }
   if (a.type !== b.type || !b.children || opaque(b)) throw new Opaque()
+  // A step's keyword is not among its words: a changed one is kept, to be shown struck out.
+  const was = a.kw !== b.kw ? { was: a.kw } : {}
+  if (a.kw !== b.kw) {
+    count.add++
+    count.del++
+  }
   const children = CONTAINERS.has(b.type)
     ? diffBlocks(a.children ?? [], b.children, b.type === "tableRow", count)
     : diffText(a.children ?? [], b.children, count)
-  return { ...b, children }
+  return { ...b, ...was, children }
 }
 
 // Leaves that are words or sit among them; any other leaf (a code block, a rule) and any component

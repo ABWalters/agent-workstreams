@@ -40,7 +40,8 @@ export type PageNode =
   | Parent<"reqNote">
   | Parent<"reqScenario">
   | Parent<"reqScenarioTitle">
-  | (Parent<"reqStep"> & { kw: string })
+  // `was` is added by a client's diff, when the keyword changed.
+  | (Parent<"reqStep"> & { kw: string; was?: string })
   // The fence inside a <Message>, kept as written.
   | (Leaf<"code"> & { lang?: string | null })
   | Leaf<"text">
