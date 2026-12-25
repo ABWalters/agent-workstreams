@@ -54,23 +54,10 @@ pnpm test    # local workerd, no credentials
 
 ## Deploying
 
-1. A Cloudflare account. `PUBLIC_ORIGIN` is the Worker's free `workers.dev` address; a domain is needed only to send the login email.
-2. A domain on that account onboarded to Cloudflare
-   [Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/), which
-   adds its DNS records. No API key is needed. Depending on the plan, mail may only go to verified
-   destination addresses; then verify `OWNER_EMAIL` as one.
-3. `wrangler d1 create threadwrangler-auth`, then put its id in an untracked copy of
-   `wrangler.jsonc` (such as `.wrangler/local.jsonc`, with its paths adjusted). The id is the
-   `uuid` of the database named `threadwrangler-auth` in `wrangler d1 list --json`. Do not use
-   `wrangler d1 info`: it answers from the placeholder id in `wrangler.jsonc`. Then run
-   `wrangler d1 migrations apply DB --remote --env="" -c <copy>`. Pass `-c <copy>` below too.
-4. `wrangler turnstile widget create threadwrangler-login --domain <hostname> --mode managed`, then
-   `wrangler secret put` for `PUBLIC_ORIGIN`, `BETTER_AUTH_SECRET`, `OWNER_EMAIL`, `EMAIL_FROM`
-   (an address on that domain), `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`.
-   In the config copy, restrict the mail binding to the owner:
-   `"send_email": [{ "name": "EMAIL", "destination_address": "<OWNER_EMAIL, verified>" }]`.
-5. `wrangler deploy --env=""`, which creates the Worker and the Durable Object. Never deploy
-   `--env dev`: it prints sign-in codes to the log.
+[`infra/cloudflare`](../../infra/cloudflare/README.md) holds the whole hosted setup as
+[Alchemy](https://alchemy.run) code: the Worker, its Durable Object, the D1 database and its
+migrations, the assets, the rate limit, the mail binding and the Turnstile widget. Follow its README.
+`wrangler.jsonc` here is for local development and tests, and the deploy reads its settings from it.
 
 After a change to the auth settings, `pnpm migration` rewrites the D1 schema; once deployed, add a
 new migration file in place of rewriting the first.
