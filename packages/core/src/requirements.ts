@@ -24,7 +24,7 @@ const textOf = (node: TreeNode): string => {
   return typeof node.value === "string" ? node.value : (node.children ?? []).map(textOf).join("")
 }
 const marked = (node: TreeNode): boolean =>
-  node.type === "ins" || node.type === "del" || !!node.children?.some(marked)
+  node.type === "ins" || node.type === "del" || !!node.was || !!node.children?.some(marked)
 const removed = (node: TreeNode): boolean =>
   node.type === "del" || (!!node.children?.length && node.children.every(removed))
 const ofType = (node: TreeNode, type: string) =>

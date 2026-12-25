@@ -79,6 +79,13 @@ describe("a gherkin fence", () => {
     expect([...partsOf(tree).values()][4]?.lead).toBe("Then the order is not cancelled")
   })
 
+  test("a changed keyword alone is marked, and opens its scenario", () => {
+    const diff = treeDiff(read(fence(rule("A"))), read(fence(rule("A").replace("Given", "When"))))
+    const [scenario] = requirementsOf(diff?.tree as never).rules[0]?.scenarios ?? []
+    expect(scenario?.changed).toBe(true)
+    expect(scenario?.steps[0]).toMatchObject({ kw: "When", was: "Given" })
+  })
+
   test("a changed step is marked in place and opens its scenario", () => {
     const diff = treeDiff(read(fence(rule("A"))), read(fence(rule("A", "the order is kept"))))
     expect(diff).not.toBeNull()
