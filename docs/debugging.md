@@ -37,6 +37,7 @@ Both modes write one line per step ([`log.ts`](../packages/rules/src/log.ts)):
 | `read`, `answered`                            | the agent read it, then wrote to the thread     |
 | `subscribed`, `unsubscribed`, `listener_lost` | an `answers` subscription began or ended        |
 | `events_error`, `error`                       | what failed (`where`), and the kind of error    |
+| `streams_closed`                              | hosted: a replaced instance ended its streams   |
 
 A line holds ids, times and these codes. It never holds page contents, what you wrote, emails,
 tokens or error messages. A thread id is made from its title, so a title's words do appear.

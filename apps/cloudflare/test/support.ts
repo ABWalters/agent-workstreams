@@ -200,7 +200,7 @@ async function oauthFlow(client: OAuthClient) {
   return { token: body.access_token, owner: go, grant: body, refresh, asked }
 }
 
-export async function mcpClient(token: string) {
+export async function mcpClient(token: string, seen: (request: Request) => void = () => {}) {
   const events = new EventsClientExtension({ pollIntervalFloorMs: 50 })
   const client = new Client(
     { name: "test-agent", version: "1.0.0" },
@@ -209,7 +209,11 @@ export async function mcpClient(token: string) {
   await client.connect(
     new StreamableHTTPClientTransport(new URL(`${ORIGIN}/mcp`), {
       requestInit: { headers: { authorization: `Bearer ${token}` } },
-      fetch: (url, init) => exports.default.fetch(new Request(url, init as RequestInit)),
+      fetch: (url, init) => {
+        const request = new Request(url, init as RequestInit)
+        seen(request)
+        return exports.default.fetch(request)
+      },
     }),
   )
   return { client, events }

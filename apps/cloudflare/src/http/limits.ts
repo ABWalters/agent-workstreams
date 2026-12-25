@@ -26,23 +26,40 @@ export function secured(response: Response, cacheable: boolean): Response {
 // Ends an event stream at `endsAt`, when the token that opened it expires. The client reconnects
 // with a fresh one.
 export function endStreamAt(response: Response, endsAt: number): Response {
+  return endStream(response, (stop) => {
+    const timer = setTimeout(stop, Math.max(0, endsAt - Date.now()))
+    return () => clearTimeout(timer)
+  })
+}
+
+// Ends an event stream when `signal` aborts, or at once if it has.
+export function endStreamOn(response: Response, signal: AbortSignal): Response {
+  return endStream(response, (stop) => {
+    if (signal.aborted) stop()
+    else signal.addEventListener("abort", stop, { once: true })
+    return () => signal.removeEventListener("abort", stop)
+  })
+}
+
+// `arm` says when to stop, and returns how to take that back once the stream is over.
+function endStream(response: Response, arm: (stop: () => void) => () => void): Response {
   if (!response.body) return response
   if (!response.headers.get("content-type")?.startsWith("text/event-stream")) return response
   const reader = response.body.getReader()
-  let timer: ReturnType<typeof setTimeout> | undefined
+  let disarm = () => {}
   const stop = () => {
-    clearTimeout(timer)
+    disarm()
     return reader.cancel().catch(() => {})
   }
   const body = new ReadableStream<Uint8Array>({
     start() {
       // A cancelled reader reads as done, which closes this stream below.
-      timer = setTimeout(stop, Math.max(0, endsAt - Date.now()))
+      disarm = arm(() => void stop())
     },
     async pull(controller) {
       const { done, value } = await reader.read()
       if (!done) return controller.enqueue(value)
-      clearTimeout(timer)
+      disarm()
       controller.close()
     },
     cancel: stop,
