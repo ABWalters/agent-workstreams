@@ -5,6 +5,7 @@ import type { HomeEntry, HomeResponse, RequestView, SessionSummary } from "@thre
 import { deriveHome, type HomeTab, parseRoute } from "./home-model.ts"
 import { nextThread } from "./next.ts"
 import type { StoragePort } from "./ports.ts"
+import { rank } from "./queue.ts"
 import { entryKey } from "./servers.ts"
 import { createStore } from "./store.ts"
 
@@ -44,10 +45,6 @@ export function stateOf(r: ServerReading): ServerState["state"] {
 }
 
 const hidden = (state: ServerState["state"]) => state === "signedOut" || state === "outdated"
-
-// The order the server itself sorts by: the last write, or when it came back.
-const rank = ({ thread: w }: HomeEntry) =>
-  w.back && w.back.at > w.updatedAt ? w.back.at : w.updatedAt
 
 export function deriveServers(readings: ServerReading[], filter: ServerFilter, route: Route) {
   const servers: ServerState[] = readings.map((r) => {
@@ -116,11 +113,11 @@ export function deriveServers(readings: ServerReading[], filter: ServerFilter, r
 
 export type ServersSnapshot = ReturnType<typeof deriveServers>
 
-// The one queue that moving between threads reads, over every server in Home's order. A thread on a
+// What the queue is made from: every server's threads in Home's order. A thread on a
 // server that cannot be reached is stepped over, unless it is the one on screen (`current`, a key).
 export function queueEntries(state: ServersSnapshot, current: string): ServerEntry[] {
   const down = new Set(state.down.map((s) => s.origin))
-  return state.all.filter((e) => !down.has(e.server) || entryKey(e) === current)
+  return [...state.all, ...state.away].filter((e) => !down.has(e.server) || entryKey(e) === current)
 }
 
 // The thread the composer offers once the one on screen is dealt with.

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import type { HomeEntry, HomeResponse, SettingsPatch } from "@threadwrangler/contract"
 import {
   addServer,
-  createQueuePlace,
+  createQueue,
   createServersHome,
   createSharedQuiet,
   parseRoute,
@@ -135,8 +135,8 @@ describe("one Home over several servers", () => {
     const home = createServersHome(store())
     home.setSources([a(), b()])
     home.navigate("#needs")
-    const place = createQueuePlace(`${B} notes`)
-    expect(place(home.getSnapshot().all, [])).toEqual({
+    const around = createQueue().around(`${B} notes`, home.getSnapshot().all, [])
+    expect(around).toEqual({
       previous: `${A} notes`,
       next: `${A} maps`,
     })

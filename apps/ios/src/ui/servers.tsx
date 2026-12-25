@@ -4,6 +4,7 @@ import {
   addServer,
   changeServer,
   createNotices,
+  createQueue,
   createServersHome,
   createSharedQuiet,
   createStore,
@@ -47,6 +48,8 @@ function createApp() {
       nativePage.set(on)
     },
     home: createServersHome(deviceStorage),
+    // The walk through the queue, from Home until back there.
+    queue: createQueue(),
     // The thread open beside the list on a wide screen.
     selection: createStore<Selection | null>(null),
     hub(server: SavedServer): Hub {

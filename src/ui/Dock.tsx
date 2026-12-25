@@ -150,7 +150,11 @@ export function Dock(props: {
                   href={pageHref(next().id)}
                   data-slot="go"
                   title="Next (Shift+N)"
-                  aria-label={`Next: ${next().title}, ${next().needs} ${plural()} you`}
+                  aria-label={
+                    next().needs > 0
+                      ? `Next: ${next().title}, ${next().needs} ${plural()} you`
+                      : `Next: ${next().title}`
+                  }
                   class={`${CTA} ${props.model.reply ? "min-w-0 max-w-2/3" : "flex-1"} ${tone()}`}
                   onClick={press1}
                 >

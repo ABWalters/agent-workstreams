@@ -29,6 +29,8 @@ const stored = (area: () => Storage): StoragePort => ({
 })
 
 export const storage = stored(() => localStorage)
+// This tab's own, over its page loads.
+export const tabStorage = stored(() => sessionStorage)
 const http = createHttpTransport((url, init) => fetch(url, init))
 export const transport: typeof http = {
   ...http,
