@@ -53,8 +53,9 @@ export function createWebPage(
     undo: sender.undo,
     // Posts what the hub has not had, else asks it to deliver again what it could not.
     async redeliver() {
-      const { unsent, sends } = page.getSnapshot()
-      if (unsent) return sender.flush()
+      // Judged on the merged list: a send the hub did store is retried there, whatever was lost.
+      const { sends } = page.getSnapshot()
+      if (sends.some((s) => s.unsent)) return sender.flush()
       await sender.redeliver(sends.filter((s) => s.state === "undelivered").map((s) => s.id))
     },
   }
