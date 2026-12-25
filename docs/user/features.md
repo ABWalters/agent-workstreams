@@ -40,6 +40,9 @@ content. **⋯** holds the rest: the session and its project, since when the pag
 its summary, **Earlier version**, and Snooze and Archive. A snoozed page says when it is back in
 the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the title.
 
+While a page opens, a line draws itself under the title, and goes on while the page updates. A slow
+or failed opening says so and offers **Try again**.
+
 ## Pictures and previews
 
 A picture's space is set aside before it arrives, so the text does not move. It shows a small

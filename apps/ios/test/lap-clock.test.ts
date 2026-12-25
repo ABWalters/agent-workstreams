@@ -24,14 +24,15 @@ mock.module("react-native-reanimated", () => ({
 }))
 const { useLapClock } = await import("../src/ui/useLapClock.ts")
 
+let clock = { value: -1 }
+let mounts = 0
+function Loader({ running }: { update: number; running: boolean }) {
+  useState(() => mounts++)
+  clock = useLapClock(running)
+  return null
+}
+
 test("an update of the page does not restart the line", () => {
-  let clock = { value: -1 }
-  let mounts = 0
-  function Loader(_: { update: number; running: boolean }) {
-    useState(() => mounts++)
-    clock = useLapClock(_.running)
-    return null
-  }
   const draw = (update: number, running = true) => createElement(Loader, { update, running })
 
   let view!: ReturnType<typeof create>
