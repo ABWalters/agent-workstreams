@@ -36,7 +36,7 @@ export default function Pushed() {
     return () => {
       live = false
     }
-  }, [ref, params.server])
+  }, [ref, params.server, entries])
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "" }} />
