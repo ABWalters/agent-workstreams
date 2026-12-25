@@ -6,7 +6,10 @@ import type { StoragePort } from "./ports.ts"
 type Quiet = Pick<
   SettingsPatch,
   "quietDays" | "windows" | "pauseUntil" | "after" | "zoneMode" | "deviceZone"
->
+> & {
+  // The fixed zone every server is to have.
+  zone?: string
+}
 
 const FIELDS = ["quietDays", "windows", "pauseUntil", "after", "zoneMode", "deviceZone"] as const
 const KEY = "quiet-pending"
@@ -28,6 +31,8 @@ function pick(from: Record<string, unknown>): Quiet {
 // A pause that has run out is no pause.
 function said(data: SettingsResponse, now: number): string {
   const q = pick(data.settings)
+  // Where the zone follows devices, each server learns it from whoever last asked.
+  if (q.zoneMode === "fixed") q.zone = data.settings.zone
   const paused = q.pauseUntil && Date.parse(q.pauseUntil) > now
   return JSON.stringify({ ...q, pauseUntil: paused ? q.pauseUntil : null })
 }
@@ -52,7 +57,11 @@ export function createSharedQuiet(storage: StoragePort, now: () => number = Date
     if (!owed) return
     // A pause that ran out while the server was away: servers refuse a time that has passed.
     const over = owed.pauseUntil && Date.parse(owed.pauseUntil) <= now()
-    if (!(await server.put(over ? { ...owed, pauseUntil: null } : owed))) return
+    const { zone, ...patch } = over ? { ...owed, pauseUntil: null } : owed
+    // A server takes a zone only while it follows devices, and fixing it keeps what it has: so a
+    // fixed zone takes two writes.
+    if (zone && !(await server.put({ zoneMode: "auto", deviceZone: zone }))) return
+    if (!(await server.put(patch))) return
     // A later change made meanwhile is still owed.
     if (pending[server.origin] === owed) {
       delete pending[server.origin]
@@ -66,10 +75,20 @@ export function createSharedQuiet(storage: StoragePort, now: () => number = Date
     },
     waiting: (origin: string) => origin in pending,
     flush,
-    async save(servers: QuietServer[], patch: SettingsPatch): Promise<void> {
+    async save(servers: QuietServer[], patch: SettingsPatch & { zone?: string }): Promise<void> {
       const quiet = pick(patch)
+      // Fixing the zone fixes the one on screen, the same everywhere.
+      if (patch.zone) quiet.zone = patch.zone
+      else if (patch.zoneMode === "fixed") {
+        const zone = servers.map((s) => s.data()?.settings.zone).find(Boolean)
+        if (zone) quiet.zone = zone
+      }
       if (Object.keys(quiet).length > 0) {
-        for (const s of servers) pending[s.origin] = { ...pending[s.origin], ...quiet }
+        for (const s of servers) {
+          const owed = { ...pending[s.origin], ...quiet }
+          if (quiet.zoneMode === "auto") delete owed.zone
+          pending[s.origin] = owed
+        }
         keep()
         await Promise.all(servers.map(flush))
       }
@@ -92,7 +111,9 @@ export function createSharedQuiet(storage: StoragePort, now: () => number = Date
       const data = servers.find((s) => s.origin === from)?.data()
       if (!data) return
       const others = servers.filter((s) => s.origin !== from)
-      await this.save(others, pick(data.settings))
+      const quiet = pick(data.settings)
+      if (quiet.zoneMode === "fixed") quiet.zone = data.settings.zone
+      await this.save(others, quiet)
     },
     forget(origin: string) {
       delete pending[origin]
