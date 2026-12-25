@@ -65,6 +65,7 @@ import { NeedsYouSliver } from "./components/NeedsYouSliver.tsx"
 import { NudgeButton } from "./components/NudgeButton.tsx"
 import { PageBar } from "./components/PageBar.tsx"
 import { ShelfButton } from "./components/PageShelf.tsx"
+import { PictureSizesContext } from "./components/picture-sizes.ts"
 import { RemovedLine } from "./components/RemovedLine.tsx"
 import { SentCard, SentReceipt } from "./components/SentCard.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
@@ -376,325 +377,327 @@ export function Page(props: { id: string }) {
       <Show when={panelSession() === null}>
         <ActivityDot entries={() => home()?.home ?? []} />
       </Show>
-      <Show
-        when={view()}
-        fallback={
-          <>
-            <TopBar back column />
-            <div class="page-single">
-              <div class="page-column min-w-0">
-                <Show when={knownTitle(props.id)}>
-                  {(title) => (
-                    <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
-                      {title()}
-                    </h1>
-                  )}
-                </Show>
-                <div ref={setStage} class="mt-3.5" />
-              </div>
-            </div>
-          </>
-        }
-      >
-        {(v) => {
-          const head = () => pageHead(v(), sends())
-          const finished = () => v().thread.state === "finished"
-          const receipt = () => sends().find((s) => s.ackedAt)
-          const foldWhen = () => {
-            const first = pendingSends(sends())[0]
-            const at = first ? (first.sentAt ?? first.at) : v().thread.updatedAt
-            return clock(at)
-          }
-          const removedLine = (after: string | null) => (
-            <Show when={!finished() && removedAfter(after).length > 0}>
-              <RemovedLine
-                thread={props.id}
-                marks={removedAfter(after)}
-                assetUrl={assetUrl(props.id)}
-                onUnread={(ids) => changes.markUnread(...ids)}
-              />
-            </Show>
-          )
-          // Neighbouring WorkInProgress blocks are one list: the run a block is in, or null.
-          const workRun = (block: BlockView) => {
-            if (!block.work) return null
-            const all = v().blocks
-            const at = all.findIndex((b) => b.id === block.id)
-            let from = at
-            let to = at
-            while (all[from - 1]?.work) from--
-            while (all[to + 1]?.work) to++
-            return { first: at === from, last: at === to, blocks: all.slice(from, to + 1) }
-          }
-          const frame = (block: BlockView) => (
+      <PictureSizesContext.Provider value={() => view()?.sizes}>
+        <Show
+          when={view()}
+          fallback={
             <>
-              <Show when={workRun(block)?.first && workRun(block)}>
-                {(run) => (
-                  <div>
-                    <WorkHead
-                      thread={v().thread}
-                      titles={run().blocks.map(workTitle)}
-                      stopped={v().stopped}
-                      nudge={v().nudges.at(-1) ?? null}
-                      onNudged={() => void refetch()}
-                    />
-                  </div>
-                )}
-              </Show>
-              <div
-                data-work={block.work ? "joined" : undefined}
-                data-work-last={workRun(block)?.last ? "" : undefined}
-                class="empty:hidden"
-              >
-                <BlockFrame
-                  thread={props.id}
-                  block={block}
-                  assetUrl={assetUrl(props.id)}
-                  actions={actions}
-                  drafts={drafts}
-                  ui={ui}
-                  coarse={coarse()}
-                  shellBox={shellBox()}
-                  error={problems().blocks[block.id]}
-                  mark={finished() || block.work ? undefined : changes.marks()[block.id]}
-                  readOnly={finished() || !!block.work}
-                  stopped={!!v().stopped}
-                  arrival={arrivals()[block.id]}
-                  onUnread={() => changes.markUnread(block.id)}
-                />
-              </div>
-              {removedLine(block.id)}
-            </>
-          )
-          return (
-            <>
-              <PageBar
-                head={head()}
-                around={around()}
-                menu={
-                  <ShelfButton thread={v().thread} head={head()} reread={() => void refetch()} />
-                }
-              />
-              <div class="page-single pb-6" classList={{ "opening-in": opening().shown }}>
+              <TopBar back column />
+              <div class="page-single">
                 <div class="page-column min-w-0">
-                  <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
-                    {v().thread.title}
-                  </h1>
-                  <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
-                    <div class="mt-3 flex flex-wrap items-center gap-2.5">
-                      <Show when={!v().stopped && v().stale}>
-                        {(stale) => (
-                          <NudgeButton
-                            thread={props.id}
-                            stale={stale()}
-                            nudge={v().nudges.at(-1) ?? null}
-                          />
-                        )}
-                      </Show>
-                      <Show when={v().undelivered.length > 0}>
-                        <span class="text-small text-muted-foreground">
-                          {onlyUnread(sends())
-                            ? "No agent has read your items yet. They are kept here."
-                            : noListener()
-                              ? "No agent is listening. Your items are kept here and arrive when one subscribes."
-                              : "Not delivered: no session to wake. Your items are kept here."}
-                        </span>
-                      </Show>
-                    </div>
+                  <Show when={knownTitle(props.id)}>
+                    {(title) => (
+                      <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
+                        {title()}
+                      </h1>
+                    )}
                   </Show>
-                  <FilesContext.Provider value={files}>
-                    <div class="mt-4 flex flex-col gap-8">
-                      <Show when={!finished() && pendingPhase()}>
-                        {(p) => (
-                          <SentCard
-                            sends={sends()}
-                            blocks={v().blocks}
-                            phase={p()}
-                            retry={controller.snapshot().retry}
-                            error={controller.snapshot().error}
-                            onRetry={() => (shell() ? tell("sent.retry") : void retry())}
-                            onEdit={(send) =>
-                              shell() ? tell("sent.undo", { send }) : void undo(send)
-                            }
-                          />
-                        )}
-                      </Show>
-                      <Show when={!finished() && phase() === "receipt" && receipt()}>
-                        {(send) => <SentReceipt send={send()} />}
-                      </Show>
-                      <Show when={finished()}>
-                        <FinishedCard
-                          id={props.id}
-                          summary={v().thread.summary}
-                          createdAt={v().thread.createdAt}
-                          at={finishedAt(v().thread, v().events)}
-                        />
-                      </Show>
-                      {removedLine(null)}
-                      {/* By position: a re-read makes new runs, and the blocks must stay. */}
-                      <Index each={segments()}>
-                        {(run) => (
-                          <Show
-                            when={run().fold && foldable()}
-                            fallback={<For each={run().blocks}>{(block) => frame(block)}</For>}
-                          >
-                            <div class="flex flex-col">
-                              <FoldRow
-                                open={open()}
-                                count={run().blocks.length}
-                                label={
-                                  !finished() && pendingPhase()
-                                    ? "the page as you sent it"
-                                    : "the page"
-                                }
-                                when={finished() ? undefined : foldWhen()}
-                                onToggle={() => setOpen(!open())}
-                              />
-                              <FoldBody open={open()}>
-                                <div class="flex flex-col gap-8">
-                                  <For each={run().blocks}>{(block) => frame(block)}</For>
-                                </div>
-                              </FoldBody>
-                            </div>
-                          </Show>
-                        )}
-                      </Index>
-                    </div>
-                    <Show when={otherFiles().length > 0}>
-                      <section class="mt-8">
-                        <h2 class="text-ui font-semibold text-foreground">Other files</h2>
-                        <FileRows files={otherFiles()} />
-                      </section>
-                    </Show>
-                  </FilesContext.Provider>
-                  {/* With the shell's comment box open, the dock's fade would cover the piece. */}
-                  <div
-                    class="dock mt-6 pt-10 pb-5"
-                    classList={{ invisible: shellBox() && !!drafts.state().compose }}
-                  >
-                    {/* An unsent one is the Sent card's to say. */}
-                    <Show when={!finished() && !unsent() && sendError()}>
-                      <p class="mb-2 text-small text-destructive">{sendError()}</p>
-                    </Show>
-                    <Show when={!finished() && problems().general.length > 0}>
-                      <p class="mb-2 text-small text-destructive">
-                        {problems().general.join("; ")}
-                      </p>
-                    </Show>
-                    <Show when={refusedNow()}>
-                      <p class="mb-2 text-small text-destructive">
-                        Nothing was sent. Fix the marked items; your drafts are kept.
-                      </p>
-                    </Show>
-                    <Show when={!finished()}>
-                      <ChangesPill
-                        changes={changes}
-                        blocks={v().blocks}
-                        open={listOpen()}
-                        onOpen={setListOpen}
-                        hidden={keyboard() > 0 || (coarse() && !!drafts.state().compose)}
-                      />
-                    </Show>
-                    <div class="dock-box relative" ref={(el) => (composerBox = el)}>
-                      <Show
-                        when={!shell()}
-                        fallback={
-                          <NativePage
-                            thread={props.id}
-                            page={page}
-                            command={controller.command}
-                            next={next()}
-                            covered={!shellBox() && !!drafts.state().compose}
-                            onAnswer={answerFirst}
-                            onComments={showPending}
-                            onSent={(c) => {
-                              if (c.outgoing) {
-                                controller.fromShell({
-                                  outgoing: c.outgoing,
-                                  gone: c.gone ?? [],
-                                })
-                              }
-                              setOpen(false)
-                            }}
-                            onRejected={(rejected) => controller.fromShell({ rejected })}
-                          />
-                        }
-                      >
-                        {/* A finger's comment box has the screen and the keyboard. */}
-                        <Dock
-                          hidden={coarse() && !!drafts.state().compose}
-                          drafts={drafts}
-                          sending={sending()}
-                          model={model()}
-                          next={next()}
-                          clear={attention().length === 0}
-                          finished={v().thread.state === "finished"}
-                          onAnswer={answerFirst}
-                          onSend={() => void send()}
-                          onPending={showPending}
-                        />
-                      </Show>
-                    </div>
-                    <Snackbar
-                      anchor={() => (address.file() ? undefined : composerBox)}
-                      here={props.id}
-                      sends={!shell()}
-                      onUndone={undone}
-                    />
-                  </div>
+                  <div ref={setStage} class="mt-3.5" />
                 </div>
               </div>
-              <Show when={shellBox()}>
-                <NativeComments drafts={drafts} ui={ui} />
-              </Show>
-              <Show when={address.file()}>
-                {(file) => (
-                  <FilesContext.Provider value={files}>
-                    <Reader
-                      thread={props.id}
-                      file={file()}
-                      files={attached()}
-                      open={controller.snapshot().file}
-                      actions={actions}
-                      drafts={drafts}
-                      ui={ui}
-                      coarse={coarse()}
-                      shellBox={shellBox()}
-                      finished={finished()}
-                      onClose={address.close}
-                      foot={
-                        <Show when={!shell() && !finished()}>
-                          <ReaderFoot
-                            drafts={drafts}
-                            sending={sending()}
-                            error={sendError()}
-                            onPending={showPending}
-                            onSend={() => void send()}
-                          />
-                        </Show>
-                      }
-                    />
-                  </FilesContext.Provider>
-                )}
-              </Show>
-              <Show when={inDesk}>
-                <PageContext
-                  id={props.id}
-                  session={v().session}
-                  items={attention()}
-                  changes={changes}
-                  entries={home()?.home ?? []}
+            </>
+          }
+        >
+          {(v) => {
+            const head = () => pageHead(v(), sends())
+            const finished = () => v().thread.state === "finished"
+            const receipt = () => sends().find((s) => s.ackedAt)
+            const foldWhen = () => {
+              const first = pendingSends(sends())[0]
+              const at = first ? (first.sentAt ?? first.at) : v().thread.updatedAt
+              return clock(at)
+            }
+            const removedLine = (after: string | null) => (
+              <Show when={!finished() && removedAfter(after).length > 0}>
+                <RemovedLine
+                  thread={props.id}
+                  marks={removedAfter(after)}
+                  assetUrl={assetUrl(props.id)}
+                  onUnread={(ids) => changes.markUnread(...ids)}
                 />
               </Show>
-              <NeedsYouSliver
-                items={attention()}
-                finished={finished()}
-                covered={keyboard() > 0 || !!drafts.state().compose || !!ui.open()}
-              />
-            </>
-          )
-        }}
-      </Show>
+            )
+            // Neighbouring WorkInProgress blocks are one list: the run a block is in, or null.
+            const workRun = (block: BlockView) => {
+              if (!block.work) return null
+              const all = v().blocks
+              const at = all.findIndex((b) => b.id === block.id)
+              let from = at
+              let to = at
+              while (all[from - 1]?.work) from--
+              while (all[to + 1]?.work) to++
+              return { first: at === from, last: at === to, blocks: all.slice(from, to + 1) }
+            }
+            const frame = (block: BlockView) => (
+              <>
+                <Show when={workRun(block)?.first && workRun(block)}>
+                  {(run) => (
+                    <div>
+                      <WorkHead
+                        thread={v().thread}
+                        titles={run().blocks.map(workTitle)}
+                        stopped={v().stopped}
+                        nudge={v().nudges.at(-1) ?? null}
+                        onNudged={() => void refetch()}
+                      />
+                    </div>
+                  )}
+                </Show>
+                <div
+                  data-work={block.work ? "joined" : undefined}
+                  data-work-last={workRun(block)?.last ? "" : undefined}
+                  class="empty:hidden"
+                >
+                  <BlockFrame
+                    thread={props.id}
+                    block={block}
+                    assetUrl={assetUrl(props.id)}
+                    actions={actions}
+                    drafts={drafts}
+                    ui={ui}
+                    coarse={coarse()}
+                    shellBox={shellBox()}
+                    error={problems().blocks[block.id]}
+                    mark={finished() || block.work ? undefined : changes.marks()[block.id]}
+                    readOnly={finished() || !!block.work}
+                    stopped={!!v().stopped}
+                    arrival={arrivals()[block.id]}
+                    onUnread={() => changes.markUnread(block.id)}
+                  />
+                </div>
+                {removedLine(block.id)}
+              </>
+            )
+            return (
+              <>
+                <PageBar
+                  head={head()}
+                  around={around()}
+                  menu={
+                    <ShelfButton thread={v().thread} head={head()} reread={() => void refetch()} />
+                  }
+                />
+                <div class="page-single pb-6" classList={{ "opening-in": opening().shown }}>
+                  <div class="page-column min-w-0">
+                    <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
+                      {v().thread.title}
+                    </h1>
+                    <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
+                      <div class="mt-3 flex flex-wrap items-center gap-2.5">
+                        <Show when={!v().stopped && v().stale}>
+                          {(stale) => (
+                            <NudgeButton
+                              thread={props.id}
+                              stale={stale()}
+                              nudge={v().nudges.at(-1) ?? null}
+                            />
+                          )}
+                        </Show>
+                        <Show when={v().undelivered.length > 0}>
+                          <span class="text-small text-muted-foreground">
+                            {onlyUnread(sends())
+                              ? "No agent has read your items yet. They are kept here."
+                              : noListener()
+                                ? "No agent is listening. Your items are kept here and arrive when one subscribes."
+                                : "Not delivered: no session to wake. Your items are kept here."}
+                          </span>
+                        </Show>
+                      </div>
+                    </Show>
+                    <FilesContext.Provider value={files}>
+                      <div class="mt-4 flex flex-col gap-8">
+                        <Show when={!finished() && pendingPhase()}>
+                          {(p) => (
+                            <SentCard
+                              sends={sends()}
+                              blocks={v().blocks}
+                              phase={p()}
+                              retry={controller.snapshot().retry}
+                              error={controller.snapshot().error}
+                              onRetry={() => (shell() ? tell("sent.retry") : void retry())}
+                              onEdit={(send) =>
+                                shell() ? tell("sent.undo", { send }) : void undo(send)
+                              }
+                            />
+                          )}
+                        </Show>
+                        <Show when={!finished() && phase() === "receipt" && receipt()}>
+                          {(send) => <SentReceipt send={send()} />}
+                        </Show>
+                        <Show when={finished()}>
+                          <FinishedCard
+                            id={props.id}
+                            summary={v().thread.summary}
+                            createdAt={v().thread.createdAt}
+                            at={finishedAt(v().thread, v().events)}
+                          />
+                        </Show>
+                        {removedLine(null)}
+                        {/* By position: a re-read makes new runs, and the blocks must stay. */}
+                        <Index each={segments()}>
+                          {(run) => (
+                            <Show
+                              when={run().fold && foldable()}
+                              fallback={<For each={run().blocks}>{(block) => frame(block)}</For>}
+                            >
+                              <div class="flex flex-col">
+                                <FoldRow
+                                  open={open()}
+                                  count={run().blocks.length}
+                                  label={
+                                    !finished() && pendingPhase()
+                                      ? "the page as you sent it"
+                                      : "the page"
+                                  }
+                                  when={finished() ? undefined : foldWhen()}
+                                  onToggle={() => setOpen(!open())}
+                                />
+                                <FoldBody open={open()}>
+                                  <div class="flex flex-col gap-8">
+                                    <For each={run().blocks}>{(block) => frame(block)}</For>
+                                  </div>
+                                </FoldBody>
+                              </div>
+                            </Show>
+                          )}
+                        </Index>
+                      </div>
+                      <Show when={otherFiles().length > 0}>
+                        <section class="mt-8">
+                          <h2 class="text-ui font-semibold text-foreground">Other files</h2>
+                          <FileRows files={otherFiles()} />
+                        </section>
+                      </Show>
+                    </FilesContext.Provider>
+                    {/* With the shell's comment box open, the dock's fade would cover the piece. */}
+                    <div
+                      class="dock mt-6 pt-10 pb-5"
+                      classList={{ invisible: shellBox() && !!drafts.state().compose }}
+                    >
+                      {/* An unsent one is the Sent card's to say. */}
+                      <Show when={!finished() && !unsent() && sendError()}>
+                        <p class="mb-2 text-small text-destructive">{sendError()}</p>
+                      </Show>
+                      <Show when={!finished() && problems().general.length > 0}>
+                        <p class="mb-2 text-small text-destructive">
+                          {problems().general.join("; ")}
+                        </p>
+                      </Show>
+                      <Show when={refusedNow()}>
+                        <p class="mb-2 text-small text-destructive">
+                          Nothing was sent. Fix the marked items; your drafts are kept.
+                        </p>
+                      </Show>
+                      <Show when={!finished()}>
+                        <ChangesPill
+                          changes={changes}
+                          blocks={v().blocks}
+                          open={listOpen()}
+                          onOpen={setListOpen}
+                          hidden={keyboard() > 0 || (coarse() && !!drafts.state().compose)}
+                        />
+                      </Show>
+                      <div class="dock-box relative" ref={(el) => (composerBox = el)}>
+                        <Show
+                          when={!shell()}
+                          fallback={
+                            <NativePage
+                              thread={props.id}
+                              page={page}
+                              command={controller.command}
+                              next={next()}
+                              covered={!shellBox() && !!drafts.state().compose}
+                              onAnswer={answerFirst}
+                              onComments={showPending}
+                              onSent={(c) => {
+                                if (c.outgoing) {
+                                  controller.fromShell({
+                                    outgoing: c.outgoing,
+                                    gone: c.gone ?? [],
+                                  })
+                                }
+                                setOpen(false)
+                              }}
+                              onRejected={(rejected) => controller.fromShell({ rejected })}
+                            />
+                          }
+                        >
+                          {/* A finger's comment box has the screen and the keyboard. */}
+                          <Dock
+                            hidden={coarse() && !!drafts.state().compose}
+                            drafts={drafts}
+                            sending={sending()}
+                            model={model()}
+                            next={next()}
+                            clear={attention().length === 0}
+                            finished={v().thread.state === "finished"}
+                            onAnswer={answerFirst}
+                            onSend={() => void send()}
+                            onPending={showPending}
+                          />
+                        </Show>
+                      </div>
+                      <Snackbar
+                        anchor={() => (address.file() ? undefined : composerBox)}
+                        here={props.id}
+                        sends={!shell()}
+                        onUndone={undone}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <Show when={shellBox()}>
+                  <NativeComments drafts={drafts} ui={ui} />
+                </Show>
+                <Show when={address.file()}>
+                  {(file) => (
+                    <FilesContext.Provider value={files}>
+                      <Reader
+                        thread={props.id}
+                        file={file()}
+                        files={attached()}
+                        open={controller.snapshot().file}
+                        actions={actions}
+                        drafts={drafts}
+                        ui={ui}
+                        coarse={coarse()}
+                        shellBox={shellBox()}
+                        finished={finished()}
+                        onClose={address.close}
+                        foot={
+                          <Show when={!shell() && !finished()}>
+                            <ReaderFoot
+                              drafts={drafts}
+                              sending={sending()}
+                              error={sendError()}
+                              onPending={showPending}
+                              onSend={() => void send()}
+                            />
+                          </Show>
+                        }
+                      />
+                    </FilesContext.Provider>
+                  )}
+                </Show>
+                <Show when={inDesk}>
+                  <PageContext
+                    id={props.id}
+                    session={v().session}
+                    items={attention()}
+                    changes={changes}
+                    entries={home()?.home ?? []}
+                  />
+                </Show>
+                <NeedsYouSliver
+                  items={attention()}
+                  finished={finished()}
+                  covered={keyboard() > 0 || !!drafts.state().compose || !!ui.open()}
+                />
+              </>
+            )
+          }}
+        </Show>
+      </PictureSizesContext.Provider>
     </>
   )
 }

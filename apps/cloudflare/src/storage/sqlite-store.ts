@@ -158,6 +158,9 @@ export function sqliteStore(
     asset: (id, name) =>
       ASSET_NAME.test(name) && hasAsset(id, name) ? `${id}/${name}` : undefined,
     hasAsset,
+    assetBytes(id, name) {
+      return this.readAsset(`${id}/${name}`)
+    },
     readAsset(ref) {
       const [thread = "", name = ""] = ref.split("/")
       const parts = [

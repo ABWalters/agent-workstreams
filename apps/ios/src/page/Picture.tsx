@@ -17,6 +17,7 @@ import { SvgCss } from "react-native-svg/css"
 import { useHubSource } from "../ui/HubImage.tsx"
 import { IconButton, T } from "../ui/kit.tsx"
 import { color, font } from "../ui/theme.ts"
+import { Failed, Waiting } from "../ui/Waiting.tsx"
 import { mono, type } from "./text.ts"
 
 type Size = { width: number; height: number }
@@ -49,6 +50,8 @@ function Zoom(props: {
   label: string
   size: Size
   children: (size: Size) => ReactNode
+  // What is tapped, where it is not the drawing at `size`.
+  inline?: ReactNode
   style?: object
 }) {
   const [open, setOpen] = useState(false)
@@ -62,7 +65,7 @@ function Zoom(props: {
         onPress={() => setOpen(true)}
         style={props.style}
       >
-        {props.children(props.size)}
+        {props.inline ?? props.children(props.size)}
       </Pressable>
       <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={[styles.zoom, { paddingTop: insets.top }]}>
@@ -145,15 +148,21 @@ export function Diagram({ node }: { node: Extract<PageNode, { type: "mermaid" }>
   return <Drawing xml={xml ?? ""} {...(narrow ? { narrow } : {})} label="Diagram" natural />
 }
 
-// `vector` marks an SVG whose address does not say so.
-export function Picture(props: { uri?: string; svg?: string; alt?: string; vector?: boolean }) {
-  const { uri, svg, alt } = props
+// `vector` marks an SVG whose address does not say so. `size` is the server's word on a stored one.
+export function Picture(props: {
+  uri?: string
+  svg?: string
+  alt?: string
+  vector?: boolean
+  size?: Size | undefined
+}) {
+  const { uri, svg, alt, size } = props
   if (svg) return <Drawing xml={svg} label={alt ?? "Picture"} css />
   if (!uri) return <Missing alt={alt} />
   return props.vector || uri.endsWith(".svg") ? (
-    <Stored uri={uri} alt={alt} />
+    <Stored key={uri} uri={uri} alt={alt} size={size} />
   ) : (
-    <Photo uri={uri} alt={alt} />
+    <Photo key={uri} uri={uri} alt={alt} size={size} />
   )
 }
 
@@ -161,9 +170,14 @@ function Missing({ alt }: { alt: string | undefined }) {
   return <T style={[type.small, type.muted]}>Image: {alt ?? "not shown"}</T>
 }
 
-function Stored({ uri, alt }: { uri: string; alt: string | undefined }) {
+type StoredProps = { uri: string; alt: string | undefined; size: Size | undefined }
+
+function Stored({ uri, alt, size }: StoredProps) {
   const [xml, setXml] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [width, setWidth] = useState(0)
   const source = useHubSource(uri)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt fetches again
   useEffect(() => {
     if (!source) return
     let live = true
@@ -174,32 +188,76 @@ function Stored({ uri, alt }: { uri: string; alt: string | undefined }) {
     return () => {
       live = false
     }
-  }, [source])
-  if (xml === null) return <View style={styles.box} />
-  return xml ? <Drawing xml={xml} label={alt ?? "Picture"} css /> : <Missing alt={alt} />
+  }, [source, attempt])
+  if (xml) return <Drawing xml={xml} label={alt ?? "Picture"} css />
+  // The drawing's own frame, at the height the drawing will have.
+  const inner = size && Math.min(size.width, width || size.width)
+  return (
+    <View style={styles.box} onLayout={(e) => setWidth(e.nativeEvent.layout.width - 26)}>
+      <View style={size && inner ? scaled(size, inner) : styles.unsized}>
+        {xml === null ? (
+          <Waiting />
+        ) : (
+          <Failed
+            onRetry={() => {
+              setXml(null)
+              setAttempt(attempt + 1)
+            }}
+          />
+        )}
+      </View>
+    </View>
+  )
 }
 
-function Photo({ uri, alt }: { uri: string; alt: string | undefined }) {
-  const [size, setSize] = useState<Size | null>(null)
-  const [failed, setFailed] = useState(false)
+function Photo({ uri, alt, size: told }: StoredProps) {
+  const [measured, setMeasured] = useState<Size | null>(null)
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
+  const [attempt, setAttempt] = useState(0)
   const [width, setWidth] = useState(0)
   const source = useHubSource(uri)
+  const size = told ?? measured
+  // A server that sends no sizes: ask the picture itself.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks again
   useEffect(() => {
-    if (!source) return
+    if (!source || told) return
     Image.getSizeWithHeaders(source.uri, source.headers ?? {}).then(
-      (s) => setSize(s),
-      () => setFailed(true),
+      (s) => setMeasured(s),
+      () => setState("failed"),
     )
-  }, [source])
-  if (failed) return <Missing alt={alt} />
-  const shown = size && width > 0 ? scaled(size, Math.min(size.width, width)) : null
+  }, [source, told, attempt])
+  const shown = size && scaled(size, Math.min(size.width, width || size.width))
+  const picture = source && size && state !== "failed" && (
+    <Image
+      key={attempt}
+      source={source}
+      style={styles.fill}
+      onLoad={() => setState("ready")}
+      onError={() => setState("failed")}
+    />
+  )
+  // Laid out by width and ratio, so the space is right from the first frame.
+  const space = size
+    ? { width: "100%" as const, maxWidth: size.width, aspectRatio: size.width / size.height }
+    : styles.unsized
   return (
     <View style={styles.photo} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {shown && (
-        <Zoom label={alt ?? "Picture"} size={shown} style={styles.frame}>
-          {(s) => <Image source={source} style={s} />}
-        </Zoom>
-      )}
+      <View style={[styles.frame, space, state !== "ready" && styles.wait]}>
+        {shown && picture && (
+          <Zoom label={alt ?? "Picture"} size={shown} inline={picture} style={styles.fill}>
+            {(s) => <Image source={source} style={s} />}
+          </Zoom>
+        )}
+        {state === "loading" && <Waiting />}
+        {state === "failed" && (
+          <Failed
+            onRetry={() => {
+              setState("loading")
+              setAttempt(attempt + 1)
+            }}
+          />
+        )}
+      </View>
     </View>
   )
 }
@@ -216,7 +274,10 @@ const styles = StyleSheet.create({
   },
   centred: { flexGrow: 1, justifyContent: "center" },
   bare: { borderWidth: 0, padding: 0, marginHorizontal: 0 },
-  photo: { marginVertical: 8, minHeight: 40 },
+  photo: { marginVertical: 8 },
+  unsized: { width: "100%", height: 144 },
+  fill: { width: "100%", height: "100%" },
+  wait: { backgroundColor: color.muted },
   frame: {
     alignSelf: "flex-start",
     borderWidth: 1,

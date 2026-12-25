@@ -93,6 +93,7 @@ import { eventId, isBlockId, isThreadId, slugify } from "./ids.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
 import { nudgesOf, nudgeViewOf } from "./nudge.ts"
 import { outdatedHint } from "./outdated.ts"
+import { pictureSizes } from "./picture-sizes.ts"
 import type {
   DeskDeps,
   DeskPort,
@@ -1086,7 +1087,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const page = this.page(id)
     const archive = this.store.readArchives(id).find((a) => a.id === archiveId)
     if (!archive) throw notFound(`archive "${archiveId}" of ${id}`)
-    return {
+    const view = {
       thread: toThread(page),
       archive: summaryOf(archive),
       blocks: archive.blocks.map((b) => {
@@ -1107,6 +1108,11 @@ export class Hub<D extends DeskPort = DeskPort> {
         return { block, comments: b.comments }
       }),
     }
+    return { ...view, sizes: this.sizesOf(id, view.blocks) }
+  }
+
+  private sizesOf(id: string, shown: unknown) {
+    return pictureSizes(shown, (name) => this.store.assetBytes(id, name))
   }
 
   // Stores a whole batch at once, then holds the wake of the owning session for holdMs. Any bad
@@ -1896,7 +1902,8 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.refreshFiles(this.page(id))
     const view = this.view(id)
     const { owner } = view.thread
-    return { ...view, session: owner ? ((await this.desk.session?.(owner)) ?? null) : null }
+    const session = owner ? ((await this.desk.session?.(owner)) ?? null) : null
+    return { ...view, session, sizes: this.sizesOf(id, view.blocks) }
   }
 
   block(id: string, block: string): BlockView {

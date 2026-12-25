@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@threadwrangler/contract": "workspace:*",
+    "image-size": "2.0.2",
     "pele": "1.13.0",
     "remark-gfm": "4.0.1",
     "remark-mdx": "3.1.1",

@@ -1,4 +1,5 @@
 // What every drawn node needs from the page around it.
+import type { PictureSizes } from "@threadwrangler/contract"
 import type { Lookup, PageController, PageSnapshot } from "@threadwrangler/core"
 import { createContext, useContext } from "react"
 import type { ViewInstance } from "react-native"
@@ -17,6 +18,8 @@ export type PageContext = {
   bring?: (target: ViewInstance | null) => void
   // The address of a picture or page the hub stored for this thread.
   asset: (name: string) => string
+  // The sizes the server sent for the stored pictures drawn here.
+  sizes?: PictureSizes | undefined
   // Where a heading or footnote is drawn, for links to it.
   place: (id: string, view: ViewInstance | null) => void
   // What the comment box should stay above.

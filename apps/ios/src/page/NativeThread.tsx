@@ -241,6 +241,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
         openFile: page.openFile,
         origin: hub.origin,
         asset,
+        sizes: snapshot.view?.sizes,
         place,
         reveal,
         screenReader,

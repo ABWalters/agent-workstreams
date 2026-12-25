@@ -12,11 +12,12 @@ import { type Draw, Nodes } from "./Node.tsx"
 import { Picture } from "./Picture.tsx"
 
 export function Asset({ name, svg, alt }: { name?: string; svg?: string; alt?: string }) {
-  const { asset, look } = usePage()
+  const { asset, look, sizes } = usePage()
   // The hub stores no pictures for an attached file.
   return (
     <Picture
       {...(name && !look.inFile ? { uri: asset(name) } : {})}
+      {...(name && sizes?.[name] ? { size: sizes[name] } : {})}
       {...(svg ? { svg } : {})}
       {...(alt ? { alt } : {})}
     />
