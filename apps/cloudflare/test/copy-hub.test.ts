@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers"
 import type { Hub } from "@threadwrangler/rules"
 import { expect, test } from "vitest"
 import type { SqliteStore } from "../src/storage/sqlite-store.ts"
-import { post, signIn } from "./support.ts"
+import { browser, signIn } from "./support.ts"
 
 type Inside = { hub: Hub; store: SqliteStore }
 
@@ -13,7 +13,12 @@ const inOldHub = <T>(work: (inside: Inside, state: DurableObjectState) => T) =>
     work(instance as unknown as Inside, state),
   )
 
-const copy = (go: Awaited<ReturnType<typeof signIn>>["go"]) => go("/api/copy-old-hub", post({}))
+const TOKEN = "t".repeat(43)
+const copy = (token = TOKEN) =>
+  browser()("/admin/copy-old-hub", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+  })
 
 test("the old hub's threads are copied once, and it is left as it was", async () => {
   await inOldHub(({ hub }, state) => {
@@ -27,17 +32,20 @@ test("the old hub's threads are copied once, and it is left as it was", async ()
       )
     }
   })
-  const { go } = await signIn()
-  // Not offered until the operator turns it on.
-  expect((await copy(go)).status).toBe(404)
+  // Not offered until the operator turns it on, and then only to the token.
+  expect((await copy()).status).toBe(404)
 
-  env.COPY_OLD_HUB = "1"
+  env.COPY_OLD_HUB = TOKEN
   try {
-    const done = (await (await copy(go)).json()) as { copied: Record<string, number> }
+    expect((await copy("x".repeat(43))).status).toBe(404)
+    type Counts = Record<string, number>
+    const done = (await (await copy()).json()) as { copied: Counts; old: Counts; new: Counts }
     expect(done.copied).toMatchObject({ threads: 20, asset_parts: 9 })
+    expect(done.new).toEqual(done.old)
+    const { go } = await signIn()
     const list = (await (await go("/api/threads")).json()) as unknown[]
     expect(list).toHaveLength(20)
-    expect((await copy(go)).status).toBe(409)
+    expect((await copy()).status).toBe(409)
   } finally {
     env.COPY_OLD_HUB = undefined
   }

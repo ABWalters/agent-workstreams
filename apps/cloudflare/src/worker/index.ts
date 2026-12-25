@@ -52,6 +52,7 @@ const ROUTES_SERVED: [RegExp, string[], number][] = [
   [/^\/mcp$/, ["GET", "POST", "DELETE"], 1024 * 1024],
   [/^\/api\//, ["GET", "POST", "DELETE"], 64 * 1024],
   [/^\/events$/, ["GET"], 0],
+  [/^\/admin\/copy-old-hub$/, ["POST"], 0],
   [/^\/oauth\/app-client\.json$/, ["GET"], 0],
   // The viewer's pages, and its files (public code; the hashed ones may be cached).
   [/^\/(login|consent|thread\/[a-z0-9-]{1,48})?$/, ["GET"], 0],
@@ -109,6 +110,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       return endStreamAt(await toHub(forwarded, account, account), endsAt)
     })(request)
   }
+  if (path === COPY_PATH) return copyOldHub(env, request)
   if (path === APP_CLIENT_PATH) return Response.json(appClientDocument(env.PUBLIC_ORIGIN))
   // The app sends a token instead of a cookie. No cookie is a fallback for a bad one.
   const viewerApi = path === "/events" || path.startsWith("/api/")
@@ -129,8 +131,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
   if (path.startsWith("/api/")) {
     const account = (incoming: Request) => sessionAccount(auth, env, incoming)
-    const hub = async (checked: Request, id: string) =>
-      path === COPY_PATH && checked.method === "POST" ? copyOldHub(env, id) : toHub(checked, id)
+    const hub = (checked: Request, id: string) => toHub(checked, id)
     return createApi({ hub, account, origin: env.PUBLIC_ORIGIN }).fetch(request)
   }
   if (path.startsWith("/fonts/")) return font(path)

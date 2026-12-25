@@ -24,8 +24,10 @@ type Private = {
   jurisdiction?: "eu" | "fedramp"
   // A custom domain for the Worker, in a zone of the same account. publicOrigin must be it.
   domain?: string
-  // Offers the one-time copy of the old hub.
-  copyOldHub?: boolean
+  // false turns the workers.dev address off.
+  workersDev?: boolean
+  // At least 32 random characters. Offers the one-time copy of the old hub to who sends it.
+  copyToken?: string
 }
 const privateFile =
   process.env.THREADWRANGLER_DEPLOY_CONFIG ?? join(homedir(), ".config/threadwrangler/deploy.json")
@@ -70,7 +72,10 @@ export default Alchemy.Stack(
         date: wrangler.compatibility_date,
         flags: wrangler.compatibility_flags,
       },
-      workersDev: { enabled: wrangler.workers_dev, previewsEnabled: wrangler.preview_urls },
+      workersDev: {
+        enabled: mine.workersDev ?? wrangler.workers_dev,
+        previewsEnabled: wrangler.preview_urls,
+      },
       observability: { enabled: false },
       ...(mine.domain ? { domain: mine.domain } : {}),
       rules: wrangler.rules.map((rule: { type: "Text" | "Data"; globs: string[] }) => ({
@@ -99,7 +104,7 @@ export default Alchemy.Stack(
         TURNSTILE_SITE_KEY: widget.sitekey.pipe(Output.map((key) => Redacted.make(key))),
         TURNSTILE_SECRET: widget.secret,
         ...(jurisdiction ? { HUB_JURISDICTION: jurisdiction } : {}),
-        ...(mine.copyOldHub ? { COPY_OLD_HUB: "1" } : {}),
+        ...(mine.copyToken ? { COPY_OLD_HUB: Redacted.make(mine.copyToken) } : {}),
       },
     }).pipe(Alchemy.RemovalPolicy.retain())
 

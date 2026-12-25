@@ -4,7 +4,7 @@
 import { DurableObject } from "cloudflare:workers"
 import { BatchError, type DeskPort, Hub, HubError } from "@threadwrangler/rules"
 import { createHubMcp } from "../mcp/server.ts"
-import { copyHub, readRows } from "../storage/copy-hub.ts"
+import { copyHub, countRows, readRows } from "../storage/copy-hub.ts"
 import { sendBudget } from "../storage/send-budget.ts"
 import { sqliteListeners, sqliteStore } from "../storage/sqlite-store.ts"
 import type { Env } from "./env.ts"
@@ -78,6 +78,10 @@ export class HubObject extends DurableObject<Env> {
     const copied = await copyHub(this.ctx.storage, (table, after) => old.readRows(table, after))
     await this.arm()
     return copied
+  }
+
+  countRows() {
+    return countRows(this.ctx.storage.sql)
   }
 
   readRows(table: string, after: number) {

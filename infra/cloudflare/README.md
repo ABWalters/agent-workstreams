@@ -18,11 +18,11 @@ state never go in the repo.
   Optional:
   - `turnstileDomains`: every host the widget serves. It replaces the widget's list.
   - `domain`: a custom domain for the Worker, e.g. `hub.example.com`, in a zone of the same
-    account. `publicOrigin` must be `https://` and that name. The `workers.dev` address keeps
-    serving, but sign-in works only on `publicOrigin`.
+    account. `publicOrigin` must be `https://` and that name. Sign-in works only there.
+  - `workersDev`: `false` turns the `workers.dev` address off.
   - `jurisdiction`: `"eu"` (or `"fedramp"`) keeps the auth database and each account's hub there.
     It does not restrict where the Worker runs, or cover the sign-in mail.
-  - `copyOldHub`: offers the [one-time copy](#one-time-copy-to-per-account-hubs).
+  - `copyToken`: offers the [one-time copy](#one-time-copy-to-per-account-hubs).
 - Credentials with rights to Workers, D1 and Turnstile: an `alchemy login` profile, or `CI=true`
   with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 
@@ -55,7 +55,7 @@ they write before it lands in the new hub and makes the copy refuse.
 
 1. Back up: `wrangler d1 export threadwrangler-auth --remote --output auth-backup.sql` (keep it
    private), and the Alchemy state folder.
-2. In `deploy.json` set `"copyOldHub": true`, plus `jurisdiction` and `domain` if you want them
+2. In `deploy.json` set `"copyToken"` to `openssl rand -hex 32`, plus `jurisdiction` and `domain` if you want them
    now. Changing the jurisdiction later reaches empty hubs, and no step here copies those. With a new
    domain, add it to `turnstileDomains` if you set that.
 3. Run `plan`, then `deploy:hub`. With a jurisdiction the plan creates a second database,
@@ -77,16 +77,15 @@ they write before it lands in the new hub and makes the copy refuse.
 
    Leave out `hub_account` if the old database has no such table. These commands need a copy of
    `wrangler.jsonc` (`-c`) that names both databases with their ids.
-6. Sign in on the web at `publicOrigin` as the owner, and run in that page's console:
+6. Send the token, after step 5 and before using the hub:
 
-   ```js
-   await (await fetch("/api/copy-old-hub", {
-     method: "POST", headers: { "content-type": "application/json" }, body: "{}",
-   })).json()
+   ```sh
+   curl -X POST -H "authorization: Bearer $COPY_TOKEN" "$ORIGIN/admin/copy-old-hub"
    ```
 
-   It answers with the rows copied per table. If it stops part way, run it again.
-7. Check your threads, pictures and archives. Then remove `copyOldHub` and deploy again.
+   It answers with the rows copied and the row counts of the old and new hub, per table. If it stops
+   part way, run it again. Once done it answers 409, with the counts.
+7. Check your threads, pictures and archives. Then remove `copyToken` and deploy again.
 8. With a new origin, point the app (`EXPO_PUBLIC_HUB_URL`) and each agent's MCP address at it.
 
 Back out before step 7 is trusted by deploying the previous commit with the previous `deploy.json`:

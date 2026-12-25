@@ -8,7 +8,7 @@ export type Env = AuthEnv & {
   // Keeps accounts' hubs inside one jurisdiction ("eu"). Never set it on a hub with data without
   // copying: the same account then names a different, empty object.
   HUB_JURISDICTION?: DurableObjectJurisdiction
-  // Offers the one-time copy of the hub from before accounts.
+  // A random token that offers the one-time copy of the hub from before accounts.
   COPY_OLD_HUB?: string
   // The built viewer.
   ASSETS: Fetcher

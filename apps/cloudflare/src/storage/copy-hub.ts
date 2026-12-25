@@ -1,6 +1,7 @@
 // The one-time copy of the single hub from before each account had its own. Rows are read a few at
 // a time (a file part is 1 MB) and written by primary key, so a copy that stopped can be run again.
-// Subscriptions and the mail budget are short lived and stay behind.
+// Subscriptions come too, so that one not heard from lapses and what it had not read goes to
+// another. The mail budget stays behind.
 export const COPIED_TABLES = [
   "threads",
   "block_sources",
@@ -10,6 +11,7 @@ export const COPIED_TABLES = [
   "reads",
   "asset_parts",
   "settings",
+  "listeners",
 ]
 const PAGE = 8
 
@@ -31,6 +33,14 @@ export function readRows(sql: SqlStorage, table: string, after: number): RowPage
     next: found.length < PAGE ? null : Number(last),
   }
 }
+
+export const countRows = (sql: SqlStorage): Record<string, number> =>
+  Object.fromEntries(
+    COPIED_TABLES.map((table) => [
+      table,
+      sql.exec<{ n: number }>(`SELECT count(*) AS n FROM ${table}`).one().n,
+    ]),
+  )
 
 // Returns how many rows each table gave, or null where this hub has threads of its own or has
 // been copied into before.
