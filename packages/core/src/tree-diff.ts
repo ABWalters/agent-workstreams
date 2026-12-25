@@ -81,7 +81,16 @@ function diffBlocks(a: TreeNode[], b: TreeNode[], cells: boolean, count: Count):
 }
 
 // Nodes their parent has only one of: a reworded one is compared in place, never doubled.
-const SLOTS = new Set(["reqRuleTitle", "reqNote", "reqScenarioTitle"])
+const SLOTS = new Set([
+  "reqRuleTitle",
+  "reqNote",
+  "reqScenarioTitle",
+  "tlTime",
+  "tlCell",
+  "tlWhat",
+  "tlResult",
+  "tlAll",
+])
 
 // The same kind of node with at least a third of its words in common; higher is more alike.
 function likeness(a: TreeNode, b: TreeNode): number {

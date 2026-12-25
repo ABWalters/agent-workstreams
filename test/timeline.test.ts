@@ -50,6 +50,17 @@ describe("a timeline fence", () => {
     expect(moved?.cells.map((c) => !!c.moment)).toEqual([true, true])
   })
 
+  test("a reworded event keeps its old and new text in the one place", () => {
+    const rows = (what: string, time: string) =>
+      read(`9:00 Cold\n${time} ${what} -> Same end\n9:20 Later\n9:30 Warm`)
+    const diff = treeDiff(rows("Old event", "9:05"), rows("New action", "9:06"))
+    const row = timelineOf(diff?.tree as never).rows[1]
+    for (const word of ["Old", "New"]) {
+      expect(JSON.stringify(row?.cells[0]?.moment?.what)).toContain(word)
+    }
+    expect(JSON.stringify(row?.time)).toContain("9:06")
+  })
+
   test("a write that does not parse is refused with the line", () => {
     const refused = (body: string) => {
       try {

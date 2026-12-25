@@ -126,11 +126,17 @@
 
 /* An event both columns share: a dashed line across, the lines running on under it. */
 .tl-both {
-  position: relative;
   min-height: calc(var(--room) + 2.5rem);
 }
+/* The lines and the label share one grid row, so the row grows with the label and its comments. */
 .tl-both > i {
   grid-row: 1;
+}
+.tl-both > i:nth-of-type(1) {
+  grid-column: 1;
+}
+.tl-both > i:nth-of-type(2) {
+  grid-column: 2;
 }
 .tl-both > i[data-live] {
   margin-left: 5px;
@@ -138,10 +144,11 @@
 }
 .tl-both > p,
 .tl-both > .part {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(var(--room) + 0.25rem);
+  position: relative;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  align-self: start;
+  margin-top: calc(var(--room) + 0.25rem);
 }
 .tl-both p {
   display: flex;
