@@ -198,20 +198,24 @@ export function pageSize(sources: Iterable<string>): PageSize {
   return size
 }
 
-// The problem with a write that takes a page from `before` to `after`, or null. Only growth past a
-// limit is refused, so a page already over it can still be read, edited smaller and cleared.
-export function pageProblem(before: PageSize, after: PageSize): string | null {
-  const tooMany = after.blocks > LIMITS.pageBlocks && after.blocks > before.blocks
-  const tooLong = after.chars > LIMITS.pageChars && after.chars > before.chars
+// The problem with a write that takes a page from `before` to `after`, or null. Only growth in
+// WorkInProgress blocks past its limit is refused.
+export function workProblem(before: PageSize, after: PageSize): string | null {
   if (after.work > LIMITS.pageWork && after.work > before.work) {
     return `the page would show ${after.work} WorkInProgress blocks; the limit is ${LIMITS.pageWork}. Join related work into one.`
   }
-  if (!tooMany && !tooLong) return null
+  return null
+}
+
+// A soft hint for a write that leaves the page over its block or prose limits, or null when it is
+// within both. The write is saved: the agent checks that the page is up to date and on one topic.
+export function pageHint(after: PageSize): string | null {
+  if (after.blocks <= LIMITS.pageBlocks && after.chars <= LIMITS.pageChars) return null
   return (
-    `the page would have ${after.blocks} live blocks and ${after.chars} characters of prose; ` +
-    `the limit is ${LIMITS.pageBlocks} blocks and ${LIMITS.pageChars} characters. ` +
-    "Nothing was saved. Remove blocks (remove_block, or put_blocks with reset: true), settle " +
-    "answered questions (a Decision with actedOn=) or shorten blocks, then send again."
+    `the page has ${after.blocks} live blocks and ${after.chars} characters of prose; the soft ` +
+    `limit is ${LIMITS.pageBlocks} blocks and ${LIMITS.pageChars} characters. The write is saved. ` +
+    "Check that the page is all up to date and on one topic: remove stale blocks (remove_block, " +
+    "or put_blocks with reset: true), or move a new topic into its own thread."
   )
 }
 

@@ -196,7 +196,7 @@ Could you bring the two folding tables on Saturday?
 - **Diagrams:** a fenced \`mermaid\` block (topic "diagrams") for flow, sequence and state, or a fenced \`svg\` block (topic "svg") for a drawing. Remote images are refused; \`![alt](name.png)\` shows an asset you uploaded with \`put_asset\` (topic "images").
 - Not Markdown here: \`<!-- comments -->\`, \`<https://autolinks>\` in angle brackets (write the bare URL), and unescaped \`{\` or \`<\`.
 
-**The context rule.** Write for a person with little context who has not seen the work. Every decision or question must say, in a line or two: what it is about, why it matters now, the options and what each one costs, and link to the evidence (the PR, the file, the log). The \`Ask\` question stays one line, so put that context in a short paragraph or an alert in the block above the \`Ask\`, and the extra detail in a \`<details>\`. Keep to the length limits (topic "limits"): length is solved by structure, not by dropping context.`,
+**The context rule.** Write enough to decide with no other context. Lead with the answer in a sentence or two, then show: the situation (what happens now, with a real example); the options (what each looks like and costs); a picture where it helps (diagram for flow/order, table to compare, code or sample output for anything typed or seen); evidence as a link with its point stated. Cut repetition, process narration and hedging, not context or examples. Put long detail in a fold. Keep one goal per thread; a single topic may be long. The \`Ask\` question stays one line: put its context in a short paragraph or an alert in the block above it, and the extra detail in a \`<details>\`. Keep to the length limits (topic "limits").`,
     examples: [
       {
         title: "A question with its context",
@@ -251,7 +251,7 @@ Plain text with **bold**, _italic_, ~~struck~~, \`code\` and a [link](https://ex
   {
     name: "limits",
     title: "Length limits",
-    body: `Keep each part short. The limits are checked when you write; a value over its limit rejects the call and says how far over it is. Stored content is not changed, so an older long block still reads.
+    body: `Each part has a limit. The limits are checked when you write; a value over its limit rejects the call and says how far over it is. Stored content is not changed, so an older long block still reads.
 
 - A question (\`Ask question=\`, \`Asks title=\`): one line, ${limit(LIMITS.question)}.
 - An \`Option\`'s text: one line, ${limit(LIMITS.optionLabel)}.
@@ -263,7 +263,7 @@ Plain text with **bold**, _italic_, ~~struck~~, \`code\` and a [link](https://ex
 - An \`Image\`'s \`alt=\`: ${limit(LIMITS.alt)}.
 - A Markdown block: no hard limit. Over ${LIMITS.markdownChars} characters or ${LIMITS.markdownLines} lines of prose, the call still saves the block and returns a warning. Fenced code, diagrams, table rows and \`<details>\` bodies do not count. Split the prose, or put the detail in \`<details>\` or the repo.
 
-- A page: at most ${LIMITS.pageBlocks} live blocks and ${LIMITS.pageChars} characters of prose in total. Code, diagrams, tables, \`<details>\` bodies and \`Html\` previews do not count. A write that would grow the page past either is rejected: remove or settle blocks, or shorten them. A page already over stays readable and can always be made smaller.
+- A page: a soft limit of ${LIMITS.pageBlocks} live blocks and ${LIMITS.pageChars} characters of prose in total. Code, diagrams, tables, \`<details>\` bodies and \`Html\` previews do not count. A write that leaves the page over either is still saved, with a warning: check that the page is all up to date and on one topic. Remove stale blocks, or move a new topic into its own thread.
 
 A limit error names the limit, the actual size and what to change. Fix it and send the call again.
 

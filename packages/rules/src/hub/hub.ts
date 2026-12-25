@@ -49,8 +49,9 @@ import {
   LIMITS,
   lengthProblem,
   markdownWarning,
-  pageProblem,
+  pageHint,
   pageSize,
+  workProblem,
 } from "@threadwrangler/pages/limits"
 import { BlockError, type Described, describeBlock } from "@threadwrangler/pages/mdx"
 import { covers, decisionsOn, messageFingerprint } from "@threadwrangler/pages/message"
@@ -657,7 +658,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const page = this.page(id)
     const leaving = this.leaving(page)
     const prepared = this.prepareBlock(id, block, mdx, { gone: leaving.shown })
-    this.requireRoom(page, [prepared], leaving)
+    const room = this.checkRoom(page, [prepared], leaving)
     this.requireApproval(id, prepared)
     const at = this.stamp()
     const removed = this.settle(page, prepared, at, leaving)
@@ -671,7 +672,11 @@ export class Hub<D extends DeskPort = DeskPort> {
     const gone = prepared.source.trim() === "" || swept
     const home = marked || gone || acked || ended || away
     this.changed(id, undefined, marked ? [block] : [], home)
-    return { kind: prepared.kind, interactive: prepared.interactive, warnings: prepared.warnings }
+    return {
+      kind: prepared.kind,
+      interactive: prepared.interactive,
+      warnings: [...prepared.warnings, ...room],
+    }
   }
 
   // Blocks added since the user last read the page; 0 for a page never opened.
@@ -718,7 +723,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       seen.add(item.id)
       return this.prepareBlock(id, item.id, item.mdx, { gone: leaving.shown })
     })
-    this.requireRoom(page, prepared, leaving, reset)
+    const room = this.checkRoom(page, prepared, leaving, reset)
     for (const block of prepared) this.requireApproval(id, block)
     const at = this.stamp()
     const cleared = reset && page.blocks.length > 0
@@ -760,7 +765,12 @@ export class Hub<D extends DeskPort = DeskPort> {
     const removed = cleared || swept || prepared.some((b) => b.source.trim() === "")
     const home = removed || marked.length > 0 || acked || ended || away
     this.changed(id, undefined, marked, home)
-    return prepared.map(({ block, kind, warnings }) => ({ id: block, kind, warnings }))
+    // The page hint is about the write as a whole, so it is given once: with the first block.
+    return prepared.map(({ block, kind, warnings }, i) => ({
+      id: block,
+      kind,
+      warnings: i === 0 ? [...warnings, ...room] : warnings,
+    }))
   }
 
   private leaving(page: Page): Leaving {
@@ -841,8 +851,9 @@ export class Hub<D extends DeskPort = DeskPort> {
     })
   }
 
-  // Refuses a write that would grow the page past its limits, before anything changes.
-  private requireRoom(page: Page, prepared: Prepared[], leaving: Leaving, reset = false): void {
+  // Refuses a write that adds WorkInProgress past its limit, before anything changes. Returns the
+  // soft hint when the page is over its block or prose limits once the write is in (it is saved).
+  private checkRoom(page: Page, prepared: Prepared[], leaving: Leaving, reset = false): string[] {
     const current = new Map(page.blocks.map((b) => [b.id, this.readBlock(page.id, b.id)]))
     const next = new Map<string, string>()
     for (const [id, { live }] of reset ? [] : leaving.blocks) if (live !== "") next.set(id, live)
@@ -850,7 +861,10 @@ export class Hub<D extends DeskPort = DeskPort> {
       if (block.source.trim() !== "") next.set(block.block, block.source)
       else next.delete(block.block)
     }
-    limited(pageProblem(pageSize(current.values()), pageSize(next.values())))
+    const after = pageSize(next.values())
+    limited(workProblem(pageSize(current.values()), after))
+    const hint = pageHint(after)
+    return hint ? [hint] : []
   }
 
   // Names the live blocks left unchanged for several revisions, except those still waiting on the

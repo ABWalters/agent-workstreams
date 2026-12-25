@@ -439,7 +439,7 @@ kept short by putting the context in the block above it.
 Questions, options, decisions, notes, titles and summaries are short, and the server checks that on
 write: a question or a decision is one line, and a note is at most 200 characters. An over-long
 value is rejected with its limit and its actual length. A long Markdown block is saved with a
-warning (code, diagrams, tables and `<details>` do not count). Stored content is never rejected on read. The numbers live in `src/mdx/limits.ts`; agents
+warning (code, diagrams, tables and `<details>` do not count). A page over its soft size limit (live blocks or prose characters) is also saved, with a warning to check that the page is up to date and on one topic. Stored content is never rejected on read. The numbers live in `src/mdx/limits.ts`; agents
 read them with `help` topic `limits`.
 
 ### Mermaid diagrams
