@@ -23,15 +23,22 @@ state never go in the repo.
   - `jurisdiction`: `"eu"` (or `"fedramp"`) keeps the auth database and each account's server there.
     It does not restrict where the Worker runs, or cover the sign-in mail.
   - `copyToken`: offers the [one-time copy](#one-time-copy-to-per-account-servers).
-- Credentials with rights to Workers, D1 and Turnstile: an `alchemy login` profile, or `CI=true`
-  with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
+- Credentials with rights to Workers, D1 and Turnstile, in the environment:
+  `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. The deploy scripts set `CI=true` for Alchemy
+  themselves. Without `CI=true`, Alchemy ignores the token and uses its stored `default` profile,
+  which can fail with "Forbidden". A missing variable stops the script with an error.
 
 ## Deploy
 
 ```sh
-pnpm --filter @threadwrangler/deploy plan        # changes nothing
-pnpm --filter @threadwrangler/deploy deploy:hub  # builds the viewer, then deploys
+export CLOUDFLARE_ACCOUNT_ID=<your-account-id>
+export CLOUDFLARE_API_TOKEN=<token>               # keep it out of shell history and the repo
+pnpm --filter @threadwrangler/deploy plan         # changes nothing
+pnpm --filter @threadwrangler/deploy deploy:hub   # builds the viewer, then deploys
 ```
+
+Both commands go through [`scripts/alchemy.sh`](scripts/alchemy.sh), which checks the two variables
+and sets `CI=true`. Run `alchemy` directly and the `CI=true` step is skipped, so use the scripts.
 
 State goes to `~/.local/state/threadwrangler/alchemy` (`ALCHEMY_DIR` overrides it). It holds secrets:
 keep it private and back it up.
