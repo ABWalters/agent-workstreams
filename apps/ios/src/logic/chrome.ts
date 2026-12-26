@@ -2,7 +2,6 @@
 // and every link to another part of the hub becomes native navigation.
 
 import { isThreadId } from "@threadwrangler/contract"
-import { FILTER_KEY } from "../../../../packages/core/src/session-filter.ts"
 import { toUrl } from "./links.ts"
 
 // The web's own chrome, hidden from the first paint, so none of it shows while the page loads.
@@ -22,13 +21,6 @@ export const hideChrome = `(function () {
   }
   if (document.documentElement) add()
   document.addEventListener("DOMContentLoaded", add)
-})(); true;`
-
-// Gives the page Home's session filter, so its "next thread" skips what Home hides.
-export const filterScript = (saved: string | null) => `(function () {
-  try {
-    localStorage.setItem(${JSON.stringify(FILTER_KEY)}, ${JSON.stringify(saved || "[]")})
-  } catch (e) {}
 })(); true;`
 
 export type Move = { to: "stay" } | { to: "home" } | { to: "page"; id: string }

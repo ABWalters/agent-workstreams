@@ -4,13 +4,7 @@
 // would otherwise launch whatever it refuses, even for a frame.
 
 import { reply as bridgeReply } from "@threadwrangler/contract"
-import {
-  createOpening,
-  createStore,
-  FILTER_KEY,
-  type Reply,
-  type ReplyState,
-} from "@threadwrangler/core"
+import { createOpening, createStore, type Reply, type ReplyState } from "@threadwrangler/core"
 import { getRandomBytes } from "expo-crypto"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
@@ -21,14 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
 import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
-import {
-  filterScript,
-  hideChrome,
-  isReading,
-  type Move,
-  move,
-  shellLoader,
-} from "../logic/chrome.ts"
+import { hideChrome, isReading, type Move, move, shellLoader } from "../logic/chrome.ts"
 import { pageBottom } from "../logic/composer-layout.ts"
 import { canOpenOutside, decide, isHubPage } from "../logic/links.ts"
 import { perform } from "../native/actions.ts"
@@ -174,9 +161,7 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
         if (isHubPage(targetUrl, origin)) go(move(targetUrl, path))
         else openOutside(targetUrl)
       }}
-      injectedJavaScriptBeforeContentLoaded={
-        filterScript(hub.ports.storage.get(FILTER_KEY)) + hideChrome + shellLoader
-      }
+      injectedJavaScriptBeforeContentLoaded={hideChrome + shellLoader}
       onNavigationStateChange={(state) => setAddress(state.url)}
       allowsBackForwardNavigationGestures={reading}
       onLoadStart={() => {

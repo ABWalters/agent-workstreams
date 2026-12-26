@@ -20,9 +20,8 @@ export function Compact() {
   const servers = useServers()
   const state = useServersHome()
   const insets = useSafeAreaInsets()
-  const unread = activityRows(state.all).filter((row) => row.unread).length
-  const filters = servers.entries.length > 1 || servers.entries.some((e) => !e.hub.hosted)
-  const filtered = state.picked.length > 0 || state.server !== null
+  const unread = activityRows(state.all.filter(state.shows)).filter((row) => row.unread).length
+  const filters = servers.entries.length > 1 || state.sessionChoices.length > 0
   // Coming back from a page: what it changed is read again.
   const { refresh } = servers.home
   // Being on Home also ends the walk through the queue.
@@ -52,7 +51,9 @@ export function Compact() {
         ) : !filters ? null : (
           <Stack.Toolbar.Button
             icon={
-              filtered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease"
+              state.filtered
+                ? "line.3.horizontal.decrease.circle.fill"
+                : "line.3.horizontal.decrease"
             }
             accessibilityLabel="Filter"
             onPress={() => router.push("/filter")}

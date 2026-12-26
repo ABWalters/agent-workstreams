@@ -39,9 +39,7 @@ const reading = (home: HomeEntry[]): HomeResponse => ({
 
 function source(origin: string, home: HomeEntry[], over: Partial<ServerSource> = {}) {
   const state = { read: reading(home), offline: false, readAt: 1 }
-  const chosen: string[][] = []
   return {
-    chosen,
     state,
     origin,
     name: origin,
@@ -50,7 +48,6 @@ function source(origin: string, home: HomeEntry[], over: Partial<ServerSource> =
       getSnapshot: () => state,
       subscribe: () => () => {},
       refresh: () => {},
-      chooseSessions: (ids: string[]) => void chosen.push(ids),
     },
     ...over,
   }
@@ -108,15 +105,14 @@ describe("one Home over several servers", () => {
     const home = createServersHome(storage)
     const [one, two] = [a(), b()]
     home.setSources([one, two])
-    home.chooseServer(B)
+    home.toggleServer(B)
     expect(keys(home.getSnapshot().shown)).toEqual([`${B} notes`])
     expect(home.getSnapshot().named).toBe(false)
-    home.chooseSessions(["ses_a"])
-    expect(two.chosen.at(-1)).toEqual(["ses_a"])
-    expect(one.chosen.at(-1)).toEqual([])
     const again = createServersHome(storage)
     again.setSources([a(), b()])
-    expect(again.getSnapshot().server).toBe(B)
+    expect(keys(again.getSnapshot().shown)).toEqual([`${B} notes`])
+    again.showAll()
+    expect(again.getSnapshot().shown).toHaveLength(3)
   })
 
   test("hides a signed-out server and keeps an offline one's last reading", () => {

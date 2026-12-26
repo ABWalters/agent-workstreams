@@ -12,7 +12,7 @@ const TONE = { attention: color.agent, done: color.done, neutral: color.neutral 
 export default function Activity() {
   const servers = useServers()
   const state = useServersHome()
-  const rows = activityRows(state.all)
+  const rows = activityRows(state.all.filter(state.shows))
   const open = (server: string, id: string) => {
     router.back()
     router.push({ pathname: "/thread/[id]", params: { id, server } })

@@ -6,7 +6,9 @@ import { deriveHome, type HomeTab, parseRoute } from "./home-model.ts"
 import { nextThread } from "./next.ts"
 import type { StoragePort } from "./ports.ts"
 import { rank } from "./queue.ts"
+import { narrowOf } from "./server-filter.ts"
 import { entryKey } from "./servers.ts"
+import { toggleSession } from "./session-filter.ts"
 import { createStore } from "./store.ts"
 
 export type ServerReading = {
@@ -31,8 +33,9 @@ export type ServerState = {
   needsYou: number
 }
 
-// Which server is shown (null: all), and which of its sessions.
-export type ServerFilter = { server: string | null; sessions: string[] }
+// What is ticked: whole servers, and single sessions as `threadKey(server, session)`. A thread
+// shows when either covers it; with nothing ticked, all do.
+export type ServerFilter = { servers: string[]; sessions: string[] }
 
 type Route = ReturnType<typeof parseRoute>
 
@@ -61,32 +64,32 @@ export function deriveServers(readings: ServerReading[], filter: ServerFilter, r
     }
   })
   const usable = readings.filter((_, i) => !hidden(servers[i]?.state ?? "signedOut"))
-  // A server that is gone or signed out cannot stay chosen.
-  const chosen = usable.some((r) => r.origin === filter.server) ? filter.server : null
-  const shown = chosen ? usable.filter((r) => r.origin === chosen) : usable
-  // Sessions belong to one server, so they filter only while one server shows.
-  const only = shown.length === 1 ? shown[0] : undefined
-  const picked = only && (chosen || readings.length === 1) ? filter.sessions : []
+  const by = narrowOf(
+    servers.filter((s) => !hidden(s.state)),
+    filter,
+  )
+  const covered = usable.filter((r) => by.covers(r.origin))
   const tag = <T extends object>(list: T[] | undefined, server: string) =>
     (list ?? []).map((item) => ({ ...item, server }))
   const entries = (of: (read: HomeResponse) => HomeEntry[] | undefined): ServerEntry[] =>
-    shown
+    usable
       .flatMap((r) => (r.read ? tag(of(r.read), r.origin) : []))
       .sort((a, b) => rank(b).localeCompare(rank(a)))
-  const read: HomeResponse | undefined = shown.some((r) => r.read)
+  const read: HomeResponse | undefined = usable.some((r) => r.read)
     ? {
         home: entries((x) => x.home),
         away: entries((x) => x.away),
-        sessions: only?.read?.sessions ?? [],
-        requests: shown.flatMap((r) => tag(r.read?.requests, r.origin)),
+        sessions: [],
+        requests: usable.flatMap((r) => tag(r.read?.requests, r.origin)),
       }
     : undefined
-  const times = shown.flatMap((r) => r.readAt ?? [])
-  const home = deriveHome(read, picked, route, {
+  const times = covered.flatMap((r) => r.readAt ?? [])
+  const link = {
     // Each server says for itself that it is offline; the whole list is only when all are.
-    offline: shown.length > 0 && shown.every((r) => r.offline),
+    offline: covered.length > 0 && covered.every((r) => r.offline),
     readAt: times.length > 0 ? Math.max(...times) : null,
-  })
+  }
+  const home = deriveHome(read, [], route, link, null, by.narrow)
   const inState = (state: ServerState["state"]) => servers.filter((s) => s.state === state)
   return {
     ...home,
@@ -100,29 +103,33 @@ export function deriveServers(readings: ServerReading[], filter: ServerFilter, r
     archived: home.archived as ServerEntry[],
     requests: home.requests as ServerRequest[],
     servers,
-    server: chosen,
-    // A card says which server it is from only while more than one shows.
-    named: shown.length > 1,
+    ...by.view,
+    covers: by.covers,
+    // A card says which server it is from only while more than one can show.
+    named: covered.length > 1,
     down: inState("offline"),
     signedOut: inState("signedOut"),
     outdatedServers: inState("outdated"),
     // Only signed-out and outdated ones are left: there is nothing to wait for.
-    loading: home.loading && shown.length > 0,
+    loading: home.loading && usable.length > 0,
   }
 }
 
 export type ServersSnapshot = ReturnType<typeof deriveServers>
 
-// What the queue is made from: every server's threads in Home's order. A thread on a
-// server that cannot be reached is stepped over, unless it is the one on screen (`current`, a key).
+// What the queue is made from: the threads the filter shows, in Home's order. A thread on a
+// server that cannot be reached is stepped over. The one on screen (`current`, a key) is always
+// in, so a thread opened from a link outside the filter still has its place.
 export function queueEntries(state: ServersSnapshot, current: string): ServerEntry[] {
   const down = new Set(state.down.map((s) => s.origin))
-  return [...state.all, ...state.away].filter((e) => !down.has(e.server) || entryKey(e) === current)
+  return [...state.all, ...state.away].filter(
+    (e) => entryKey(e) === current || (!down.has(e.server) && state.shows(e)),
+  )
 }
 
 // The thread the composer offers once the one on screen is dealt with.
 export const nextInQueue = (state: ServersSnapshot, current: string) =>
-  nextThread(queueEntries(state, current), state.picked, current)
+  nextThread(queueEntries(state, current), [], current)
 
 // One server as this reads it: its Home controller and how it is called.
 export type ServerSource = {
@@ -133,19 +140,19 @@ export type ServerSource = {
     getSnapshot(): { read: HomeResponse | undefined; offline: boolean; readAt: number | null }
     subscribe(listener: () => void): () => void
     refresh(): void
-    chooseSessions(ids: string[]): void
   }
 }
 
-const KEY = "server-filter"
+const KEY = "queue-filter"
 
 function saved(storage: StoragePort): ServerFilter {
   try {
     const value = JSON.parse(storage.get(KEY) ?? "null") as Partial<ServerFilter> | null
-    const sessions = Array.isArray(value?.sessions) ? value.sessions : []
-    return { server: typeof value?.server === "string" ? value.server : null, sessions }
+    const strings = (list: unknown) =>
+      Array.isArray(list) ? list.filter((x) => typeof x === "string") : []
+    return { servers: strings(value?.servers), sessions: strings(value?.sessions) }
   } catch {
-    return { server: null, sessions: [] }
+    return { servers: [], sessions: [] }
   }
 }
 
@@ -176,9 +183,6 @@ export function createServersHome(storage: StoragePort) {
   const choose = (next: ServerFilter) => {
     filter = next
     storage.set(KEY, JSON.stringify(next))
-    // A server's own pages (the web ones) read the sessions it was told.
-    const one = next.server ?? (sources.length === 1 ? sources[0]?.origin : null)
-    for (const s of sources) s.home.chooseSessions(s.origin === one ? next.sessions : [])
     render()
   }
   return {
@@ -193,10 +197,12 @@ export function createServersHome(storage: StoragePort) {
     refresh() {
       for (const s of sources) if (s.signedIn) s.home.refresh()
     },
-    // Another server starts with all of its sessions.
-    chooseServer: (server: string | null) => choose({ server, sessions: [] }),
-    chooseSessions: (sessions: string[]) => choose({ server: filter.server, sessions }),
-    showAll: () => choose({ server: null, sessions: [] }),
+    // Ticked sessions under a ticked server are kept, and count again once it is unticked.
+    toggleServer: (origin: string) =>
+      choose({ ...filter, servers: toggleSession(filter.servers, origin) }),
+    toggleSession: (key: string) =>
+      choose({ ...filter, sessions: toggleSession(filter.sessions, key) }),
+    showAll: () => choose({ servers: [], sessions: [] }),
     choose(tab: HomeTab) {
       route = { tab, awayView: null }
       render()

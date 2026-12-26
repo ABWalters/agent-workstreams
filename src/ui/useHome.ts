@@ -3,6 +3,7 @@
 import { createHome, type HomeController, type HomeTab, searchWith } from "@threadwrangler/core"
 import { createEffect, on, onCleanup, onMount } from "solid-js"
 import { moved } from "./desk/route.ts"
+import { filterChanged } from "./filter.ts"
 import { onHome } from "./panel.ts"
 import { nextFrame, ports } from "./platform.ts"
 import { showCarried } from "./shelf.ts"
@@ -51,6 +52,7 @@ export function useHome(only: string | null = null) {
       history.replaceState(null, "", `${location.pathname}${query}${location.hash}`)
     }
     home.chooseSessions(ids)
+    filterChanged()
   }
   return { state, choose, chooseSessions, reread: home.refresh as HomeController["refresh"] }
 }

@@ -13,15 +13,17 @@ import {
   commentPlace,
   composerModel,
   createQueue,
+  FILTER_KEY,
   finishedAt,
   foldSegments,
-  initialSessions,
   nextPending,
   nextThread,
   pageHead,
   pendingCount,
   planView,
   readsFor,
+  searchWith,
+  sessionNames,
   shortcutFor,
   unmentioned,
   workTitle,
@@ -59,6 +61,7 @@ import { BlockFrame } from "./BlockFrame.tsx"
 import { createChanges } from "./changes.ts"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { ChangesPill } from "./components/ChangesPill.tsx"
+import { FilterStrip } from "./components/FilterStrip.tsx"
 import { FinishedCard } from "./components/FinishedCard.tsx"
 import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
@@ -82,6 +85,7 @@ import { createFileAddress } from "./files/address.ts"
 import { FileRows, FilesContext } from "./files/FileRows.tsx"
 import { Reader } from "./files/Reader.tsx"
 import { ReaderFoot } from "./files/ReaderFoot.tsx"
+import { chosenSessions, filterChanged } from "./filter.ts"
 import { coalesce } from "./live.ts"
 import { PageLoader } from "./loader/PageLoader.tsx"
 import { NativeComments } from "./NativeComments.tsx"
@@ -176,7 +180,7 @@ export function Page(props: { id: string }) {
     const h = home()
     if (!h) return null
     const only = panelSession()
-    const picked = only === null ? initialSessions(location.search, storage) : [only]
+    const picked = only === null ? chosenSessions() : [only]
     return nextThread([...h.home, ...(h.away ?? [])], picked, props.id)
   })
   // Previous and next in the queue. A page is a load of its own, so the walk is kept in the tab.
@@ -185,9 +189,23 @@ export function Page(props: { id: string }) {
     const h = home()
     if (!h) return { previous: null, next: null }
     const only = panelSession()
-    const picked = only === null ? initialSessions(location.search, storage) : [only]
+    const picked = only === null ? chosenSessions() : [only]
     return queue.around(props.id, [...h.home, ...(h.away ?? [])], picked)
   })
+  // Said on the page while it narrows the queue; the panel and the desk's list say their own.
+  const filtered = () => {
+    const picked = inDesk || panelSession() !== null ? [] : chosenSessions()
+    return picked.length > 0 ? sessionNames(picked, home()?.sessions ?? []) : ""
+  }
+  const showAll = () => {
+    storage.set(FILTER_KEY, "[]")
+    history.replaceState(
+      history.state,
+      "",
+      `${location.pathname}${searchWith(location.search, [])}${location.hash}`,
+    )
+    filterChanged()
+  }
   // Blocks that arrived or changed while this page was open, for the arrival motion (1.2 s).
   const [arrivals, setArrivals] = createSignal<Record<string, "new" | "updated">>({})
   const versions = new Map<string, number>()
@@ -480,6 +498,11 @@ export function Page(props: { id: string }) {
                   menu={
                     <ShelfButton thread={v().thread} head={head()} reread={() => void refetch()} />
                   }
+                />
+                <FilterStrip
+                  names={filtered()}
+                  alone={!!home() && !around().previous && !around().next}
+                  onClear={showAll}
                 />
                 <div class="page-single pb-6" classList={{ "opening-in": opening().shown }}>
                   <div class="page-column min-w-0">

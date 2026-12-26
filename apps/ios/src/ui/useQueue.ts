@@ -6,7 +6,7 @@ export function useQueue(server: string, id: string) {
   const { queue } = useServers()
   const state = useServersHome()
   const key = id ? threadKey(server, id) : ""
-  const { previous, next } = queue.around(key, queueEntries(state, key), state.picked)
+  const { previous, next } = queue.around(key, queueEntries(state, key), [])
   const at = (found: string | null) => (found ? splitKey(found) : null)
   return { previous: at(previous), next: at(next) }
 }
