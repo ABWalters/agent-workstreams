@@ -321,14 +321,15 @@ in reply** and **Copy** are in the selection menu.
   recording, an error), attach slides in at the left and mic beside the action over about 200 ms,
   and the field makes room; reduced motion places them at once. The row grows only when the text
   needs more lines. Its buttons use the app's short words (below). The "N pending" chip and pictures
-  sit above the row.
+  sit above the row. While questions are left, their count holds the plus's place at rest and
+  cross-fades to the plus, and "Answer" carries no badge.
 
 ### The app's reply bar
 
 One row: **plus** (pictures), the message (to six lines), **mic**, the one action. Plus and mic show
 only once the bar is in use, as in the web viewer. Buttons stay at the bottom as it grows. A line shows above only when there is something to say.
 
-- Its buttons are short: **Send** and a count of all that goes, **Answer 2**, **Next**, or a bare
+- Its buttons are short: **Send** and a count of all that goes, **Answer**, **Next**, or a bare
   arrow once there is a message. A screen reader hears all of it ("Send 3 answers and 2 comments").
   A second action is a small outlined count ("2 ↑").
 - While recording, each place keeps its meaning: plus becomes discard, mic becomes stop, Send stays

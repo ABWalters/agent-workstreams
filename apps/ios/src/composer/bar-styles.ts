@@ -15,6 +15,16 @@ export const styles = StyleSheet.create({
   outer: { paddingHorizontal: 8 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 2 },
   slot: { overflow: "hidden", alignItems: "flex-end" },
+  over: { position: "absolute", top: 0, left: 0 },
+  asks: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: color.muted,
+  },
+  asksCount: { fontSize: pt(14), fontFamily: font.bold, color: color.agentInk },
   // Six lines, then it scrolls.
   field: {
     flex: 1,

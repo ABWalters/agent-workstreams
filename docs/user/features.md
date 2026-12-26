@@ -142,7 +142,8 @@ its own comment button. Sections close, changes are marked and can be read back,
 versions of the page open in the app. Your own answer to a question takes pictures and dictation. A
 quiet page offers **Nudge**, and a snoozed or archived one says so in the bar.
 The reply bar is one row, in the app and in the web viewer: your message and **Send** with a count
-of what goes (only an arrow once you type). **+** for a picture and the mic slide in once you tap
+of what goes (only an arrow once you type). While questions are left, their count sits where **+**
+comes in. **+** for a picture and the mic slide in once you tap
 the message, or while there is a draft, a picture or a recording. While you record, **+** becomes discard, the mic becomes stop (read the words first) and
 **Send** sends straight away. To speak a comment, tap a piece of the page, the mic, then **Add**:
 the comment waits there while it is written down, and you can go on to the next one. Nothing is sent

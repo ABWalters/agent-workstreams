@@ -2,7 +2,8 @@
 
 One row in the native app and in the web viewer. At rest it is "Reply…" and the action. When the
 field has focus, or something is in progress, the plus (picture) slides in at the left and the mic
-beside the action. The row grows only when the text needs more lines. It follows
+beside the action. The row grows only when the text needs more lines. While questions are left, their count holds the plus's place at rest, so
+**Answer** has no badge. It follows
 [the one-row design](../2026-12-26-reply-bar-voice/README.md); the rule is `composerExpanded` in
 `packages/core/src/reply-bar.ts`.
 

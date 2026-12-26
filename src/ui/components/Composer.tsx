@@ -57,6 +57,8 @@ export function Composer(props: {
   bare?: boolean
   // The reply bar: one row. The field and the action; the plus and mic slide in once it is in use.
   row?: boolean
+  // In the row's left place while at rest; it cross-fades to the plus.
+  atRest?: { count: number; label: string } | null
   // Test seam: how pictures are shrunk and uploaded.
   attachEnv?: Partial<AttachEnv>
 }) {
@@ -271,7 +273,24 @@ export function Composer(props: {
         onMouseDown={(e) => e.target !== field && e.preventDefault()}
         onTransitionEnd={grow}
       >
-        <Slot open={expanded() && !recording()}>{attachTool()}</Slot>
+        <Slot open={(expanded() || !!props.atRest) && !recording()}>
+          <div class="relative size-11 shrink-0">
+            <Fade shown={expanded()}>{attachTool()}</Fade>
+            <Show when={props.atRest}>
+              {(rest) => (
+                <Fade shown={!expanded()}>
+                  <span
+                    role="img"
+                    aria-label={rest().label}
+                    class="m-2 flex size-7 items-center justify-center rounded-full bg-muted text-ui font-semibold tabular-nums text-agent"
+                  >
+                    {rest().count}
+                  </span>
+                </Fade>
+              )}
+            </Show>
+          </div>
+        </Slot>
         {messageBox()}
         <Slot open={expanded() && !recording()}>
           <MicButton into={into} />
@@ -353,6 +372,19 @@ function Slot(props: { open: boolean; children: JSX.Element }) {
       data-open={props.open}
       class="flex shrink-0 justify-end transition-all duration-200 motion-reduce:transition-none"
       classList={{ "w-11": props.open, "invisible w-0 overflow-hidden opacity-0": !props.open }}
+    >
+      {props.children}
+    </div>
+  )
+}
+
+// One of two things that share a place: the shown one fades in over the other.
+function Fade(props: { shown: boolean; children: JSX.Element }) {
+  return (
+    <div
+      data-shown={props.shown}
+      class="absolute inset-0 transition-all duration-200 motion-reduce:transition-none"
+      classList={{ "invisible opacity-0": !props.shown }}
     >
       {props.children}
     </div>

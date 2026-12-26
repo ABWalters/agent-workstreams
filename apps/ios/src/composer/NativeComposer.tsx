@@ -13,7 +13,7 @@ import { useRef, useState, useSyncExternalStore } from "react"
 import { Keyboard, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, T } from "../ui/kit.tsx"
-import { AddPicture, Arrow, Mic, Pill, Slot } from "./bar.tsx"
+import { AddPicture, Arrow, Lead, Mic, Pill, Slot } from "./bar.tsx"
 import { styles } from "./bar-styles.ts"
 import { Held } from "./Held.tsx"
 import { ReplyField } from "./ReplyField.tsx"
@@ -84,9 +84,9 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
         word={primary.word}
         label={primary.label}
         count={primary.count}
-        // "Next" goes on; "Answer 2" jumps down to them.
+        // "Next" goes on to the next question; "Answer" jumps down to them.
         icon={
-          primary.action === "answer" && primary.count === null
+          primary.action === "answer" && primary.word === "Next"
             ? "chevron.right"
             : ICON[primary.action]
         }
@@ -148,10 +148,12 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
           </>
         ) : (
           <View style={styles.row}>
-            {model.reply && !hosted && (
-              <Slot open={tools}>
-                <AddPicture count={images.length + state.uploads.length} add={reply.addPicture} />
-              </Slot>
+            {model.reply && (
+              <Lead tools={tools} asks={bar.asks}>
+                {!hosted && (
+                  <AddPicture count={images.length + state.uploads.length} add={reply.addPicture} />
+                )}
+              </Lead>
             )}
             {model.reply ? (
               <ReplyField

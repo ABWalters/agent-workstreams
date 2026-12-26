@@ -60,6 +60,47 @@ export function Slot(props: { open: boolean; children: ReactNode }) {
   )
 }
 
+// The row's left place: the questions left while the bar is at rest, cross-fading to the plus.
+export function Lead(props: {
+  tools: boolean
+  asks: { count: number; label: string } | null
+  // The plus; a hosted hub takes no pictures.
+  children: ReactNode
+}) {
+  const { tools, asks } = props
+  return (
+    <Slot open={tools ? !!props.children : !!asks}>
+      <View style={styles.round}>
+        <Fade shown={tools}>{props.children}</Fade>
+        {asks && (
+          <Fade shown={!tools}>
+            <View accessible accessibilityLabel={asks.label} style={styles.round}>
+              <View style={styles.asks}>
+                <T style={styles.asksCount}>{asks.count}</T>
+              </View>
+            </View>
+          </Fade>
+        )}
+      </View>
+    </Slot>
+  )
+}
+
+// One of two things that share a place: the shown one fades in over the other.
+function Fade({ shown, children }: { shown: boolean; children: ReactNode }) {
+  const style = useAnimatedStyle(() => ({ opacity: withTiming(shown ? 1 : 0, { duration: 180 }) }))
+  return (
+    <Animated.View
+      style={[styles.over, style]}
+      pointerEvents={shown ? "auto" : "none"}
+      accessibilityElementsHidden={!shown}
+      importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
+    >
+      {children}
+    </Animated.View>
+  )
+}
+
 export function AddPicture(props: { count: number; add: (picture: Picture) => void }) {
   return (
     <Tool

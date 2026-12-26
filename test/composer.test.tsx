@@ -42,7 +42,11 @@ const pick = (files: File[]) => {
 }
 
 type Upload = (scope: string | null, blob: Blob) => Promise<string>
-function mount(upload: Upload, sent: string[] = [], options: { row?: boolean } = {}) {
+function mount(
+  upload: Upload,
+  sent: string[] = [],
+  options: { row?: boolean; atRest?: { count: number; label: string } } = {},
+) {
   const host = document.createElement("div")
   document.body.appendChild(host)
   const [text, setText] = createSignal("")
@@ -65,6 +69,7 @@ function mount(upload: Upload, sent: string[] = [], options: { row?: boolean } =
         }}
         primary={{ label: "Send", tone: "ink", onClick: () => sent.push(`${text()}|${images()}`) }}
         row={options.row}
+        atRest={options.atRest}
       />
     ),
     host,
@@ -160,6 +165,21 @@ describe("the reply bar at rest", () => {
     expect(text()).toBe("half a thought")
     expect(shown(plus())).toBe(true)
     expect(shown(mic())).toBe(true)
+  })
+
+  test("the questions left hold the plus's place until the field has focus", () => {
+    mount(async () => "x.jpg", [], {
+      row: true,
+      atRest: { count: 2, label: "2 questions to answer" },
+    })
+    const count = () =>
+      document.querySelector('[aria-label="2 questions to answer"]')?.closest("[data-shown]")
+    const attach = () => document.querySelector("[data-attach]")?.closest("[data-shown]")
+    const state = () => [count(), attach()].map((el) => el?.getAttribute("data-shown"))
+    expect(state()).toEqual(["true", "false"])
+    expect(shown(plus())).toBe(true)
+    focus("focusin")
+    expect(state()).toEqual(["false", "true"])
   })
 
   test("a composer that is not one row keeps its tools", () => {

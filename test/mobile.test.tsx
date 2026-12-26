@@ -186,7 +186,9 @@ describe("one bottom bar, one next action", () => {
     const dispose = await mountPage()
     expect(nextActions()).toHaveLength(0)
     expect(kindOf()).toBe("answer")
-    expect(byText("[data-slot=go]", "Answer")?.textContent).toContain("1")
+    // The count is in the plus's place, not on the button, which still says it.
+    expect(labelled("[data-slot=go]", "Answer 1 question")?.textContent).toBe("Answer")
+    expect(doc().querySelector('[aria-label="1 question to answer"]')?.textContent).toBe("1")
     dispose()
   })
 

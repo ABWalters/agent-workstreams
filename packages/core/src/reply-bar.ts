@@ -50,6 +50,8 @@ export type BarButton = {
 }
 
 export type ReplyBarModel = {
+  // The questions left to answer: shown where the plus comes in, while the bar is at rest.
+  asks: { count: number; label: string } | null
   primary: BarButton
   // The quiet outlined second action.
   also: BarButton | null
@@ -88,7 +90,8 @@ export function replyBar(
           : action === "next"
             ? `Next thread${badge === null ? "" : `, ${badge} need you`}`
             : label
-    return { action, word: label, count: badge, label: said }
+    // "Answer" has its count in the plus's place, not on the button.
+    return { action, word: label, count: action === "answer" ? null : badge, label: said }
   }
   const second = model.secondary
   const also: BarButton | null = !second
@@ -104,5 +107,9 @@ export function replyBar(
       : !typed && counts.comments > 0 && kinds.length > 1
         ? { words: listed(kinds), comments: true }
         : null
-  return { primary: button(), also, line }
+  const open = model.asks
+  const asks = open
+    ? { count: open, label: `${open} question${open === 1 ? "" : "s"} to answer` }
+    : null
+  return { asks, primary: button(), also, line }
 }

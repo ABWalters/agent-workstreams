@@ -129,9 +129,7 @@ export function Dock(props: {
             >
               {short().primary.word}
               <Show when={short().primary.count !== null}>
-                <span
-                  class={`rounded-pill px-2 text-caption font-semibold tabular-nums ${kind() === "answer" ? "bg-agent-foreground text-agent" : "bg-primary-foreground text-primary"}`}
-                >
+                <span class="rounded-pill bg-primary-foreground px-2 text-caption font-semibold tabular-nums text-primary">
                   {short().primary.count}
                 </span>
               </Show>
@@ -216,6 +214,7 @@ export function Dock(props: {
           onImages={(names) => props.drafts.setReplyImages(names)}
           enterSends
           row
+          atRest={short().asks}
           onVoiceSend={() => {
             // The page's one Send: the reply with whatever is staged.
             if (!props.sending && !uploadsBlocked(props.drafts.thread)) props.onSend()
