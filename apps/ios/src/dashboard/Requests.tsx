@@ -7,7 +7,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Button, T } from "../ui/kit.tsx"
 import { PictureViewer } from "../ui/PictureViewer.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 export function RequestCard({ request }: { request: RequestView }) {
   const hub = useHub()
@@ -93,9 +93,9 @@ export function RequestCard({ request }: { request: RequestView }) {
 
 const styles = StyleSheet.create({
   card: { gap: 6, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: color.border },
-  head: { fontFamily: font.serifMedium, fontSize: 18 },
-  context: { fontFamily: font.serifMedium, fontSize: 18, color: color.mutedForeground },
-  to: { color: color.mutedForeground, fontSize: 13 },
+  head: { fontFamily: font.serifMedium, fontSize: pt(18) },
+  context: { fontFamily: font.serifMedium, fontSize: pt(18), color: color.mutedForeground },
+  to: { color: color.mutedForeground, fontSize: pt(13) },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   thumb: { width: 56, height: 56, borderRadius: 10 },
 })

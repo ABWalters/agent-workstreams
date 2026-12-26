@@ -4,7 +4,7 @@ import { router } from "expo-router"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { Button, Icon, T } from "../ui/kit.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 const threads = (n: number) => `${n} ${n === 1 ? "thread" : "threads"}`
 const needs = (n: number) => `${n} ${n === 1 ? "needs" : "need"} you`
@@ -99,9 +99,9 @@ function Check(props: {
 const styles = StyleSheet.create({
   screen: { backgroundColor: color.background },
   content: { padding: 16, gap: 8 },
-  heading: { fontFamily: font.serifMedium, fontSize: 20, marginTop: 8 },
+  heading: { fontFamily: font.serifMedium, fontSize: pt(20), marginTop: 8 },
   muted: { color: color.mutedForeground },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
   grow: { flex: 1 },
-  meta: { fontSize: 13, color: color.mutedForeground },
+  meta: { fontSize: pt(13), color: color.mutedForeground },
 })

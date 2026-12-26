@@ -1,7 +1,7 @@
 import { type HomeSnapshot, sayTime } from "@threadwrangler/core"
 import { StyleSheet } from "react-native"
 import { T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 function words(state: HomeSnapshot): [string, string] {
   if (state.loading) return ["Loading…", ""]
@@ -27,6 +27,6 @@ export function Headline({ state, small }: { state: HomeSnapshot; small?: boolea
 const styles = StyleSheet.create({
   head: { fontFamily: font.serif, letterSpacing: -0.6 },
   context: { fontFamily: font.serifMedium, color: color.mutedForeground },
-  large: { fontSize: 36, lineHeight: 40 },
-  small: { fontSize: 23, lineHeight: 28 },
+  large: { fontSize: pt(36), lineHeight: pt(40) },
+  small: { fontSize: pt(23), lineHeight: pt(28) },
 })

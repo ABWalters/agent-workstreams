@@ -1,7 +1,7 @@
 // Primitives in the v2 design language (DESIGN.md): pills, buttons, cards, the agent mark and the
 // icon set. Classes use the token names from theme.css only.
 
-import type { Display, DisplayKind, ThreadState } from "@threadwrangler/contract"
+import type { Display, DisplayKind } from "@threadwrangler/contract"
 import {
   ArrowLeft,
   ArrowUp,
@@ -158,23 +158,6 @@ export function Status(props: { display: Display; time?: string }) {
       </Show>
     </span>
   )
-}
-
-// A stored state in agent-authored content (`<Status state="…" />`), with no turn to consult.
-const AUTHORED: Record<ThreadState, Display> = {
-  active: { kind: "active", label: "Active", since: null },
-  waiting: { kind: "needs", label: "Waiting on you", since: null },
-  blocked: { kind: "blocked", label: "Blocked", since: null },
-  finished: { kind: "finished", label: "Finished", since: null },
-}
-
-export function authoredDisplay(state: string): Display {
-  return AUTHORED[(state in AUTHORED ? state : "active") as ThreadState]
-}
-
-// The word for a stored state, as the Updates feed names a state change.
-export function stateLabel(state: string): string {
-  return authoredDisplay(state).label
 }
 
 const BUTTON_VARIANT = {

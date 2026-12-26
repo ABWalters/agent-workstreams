@@ -42,10 +42,10 @@ thread.
 
 ## The top of a page
 
-The bar says whose turn it is, with the owning session under it. Below it are the title and the
-content. **⋯** holds the rest: the session and its project, since when the page has that status,
+The bar says whose turn it is, with the owning session under it. Below it are the title, the
+[status line](#status-line) and the content. **⋯** holds the rest: the session and its project, since when the page has that status,
 its summary, **Earlier version**, and Snooze and Archive. A snoozed page says when it is back in
-the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the title.
+the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the status line.
 
 While a page opens, a line draws itself under the title, and goes on while the page updates. A slow
 or failed opening says so and offers **Try again**.
@@ -89,6 +89,13 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
   notified twice about the same question.
 - **Nudge** appears when an agent has written nothing for 30 minutes while it is its turn.
 
+## Status line
+
+Each Home card and page shows the agent's latest note, with its age. If the agent changed the
+thread's one-line summary after that note, the line shows the summary. Once an agent has written
+nothing for 30 minutes on its turn, the line turns grey and gives the time of the last word, next to
+**Nudge**. After you send, the page shows what you sent until the agent writes.
+
 ## Home
 
 Home lists your threads and shows which ones need you. You can start a new thread there by
@@ -121,7 +128,7 @@ appeared after 15 minutes, so you can try again.
 ## Pages in the iOS app
 
 The app draws a thread itself: text, code, diffs, diagrams, pictures, previews, cards and attached
-files, with Send and Undo. Tap a paragraph, list item, card or a code line's number to comment on
+files, with Send and Undo. On an iPad the text is larger (body 17pt, against 15pt on an iPhone). Tap a paragraph, list item, card or a code line's number to comment on
 it. A wide table, code or diff scrolls sideways; a drag is not a tap. With VoiceOver, each piece has
 its own comment button. Sections close, changes are marked and can be read back, and earlier
 versions of the page open in the app. Your own answer to a question takes pictures and dictation. A

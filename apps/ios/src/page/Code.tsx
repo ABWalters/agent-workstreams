@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View, type ViewInstance } from "react-nati
 import { copyText } from "../ui/copy.ts"
 import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
-import { color } from "../ui/theme.ts"
+import { color, pt } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 import { useNotes } from "./notes-context.ts"
 import { Sideways } from "./Sideways.tsx"
@@ -172,11 +172,11 @@ export const styles = StyleSheet.create({
     paddingRight: 10,
     textAlign: "right",
     fontFamily: mono,
-    fontSize: 12,
-    lineHeight: 20,
+    fontSize: pt(12),
+    lineHeight: pt(20),
     color: color.mutedForeground,
   },
-  code: { fontFamily: mono, fontSize: 13, lineHeight: 20, paddingRight: 14 },
+  code: { fontFamily: mono, fontSize: pt(13), lineHeight: pt(20), paddingRight: 14 },
   comment: { fontStyle: "italic" },
   commented: { borderLeftWidth: 3, borderLeftColor: color.agent },
   more: { minHeight: 36, alignItems: "center", justifyContent: "center" },

@@ -4,7 +4,7 @@ import { StyleSheet, TextInput, View } from "react-native"
 import { parseHubAddress } from "../../logic/links.ts"
 import { probe } from "../../native/auth.ts"
 import { T } from "../kit.tsx"
-import { color, font } from "../theme.ts"
+import { color, font, pt } from "../theme.ts"
 import { Action, Screen, Title } from "./kit.tsx"
 
 type Props = {
@@ -85,7 +85,7 @@ function Kind({ name, note }: { name: string; note: string }) {
 
 const styles = StyleSheet.create({
   field: { gap: 7 },
-  label: { fontFamily: font.medium, fontSize: 14 },
+  label: { fontFamily: font.medium, fontSize: pt(14) },
   input: {
     height: 52,
     borderWidth: 1,
@@ -93,14 +93,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 16,
     fontFamily: font.sans,
-    fontSize: 17,
+    fontSize: pt(17),
   },
   wrong: { borderColor: color.destructive },
-  error: { fontSize: 15, color: color.destructive },
+  error: { fontSize: pt(15), color: color.destructive },
   kind: {
     paddingVertical: 13,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: color.border,
   },
-  note: { fontSize: 15, color: color.mutedForeground },
+  note: { fontSize: pt(15), color: color.mutedForeground },
 })

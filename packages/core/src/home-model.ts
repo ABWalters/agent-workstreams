@@ -9,6 +9,7 @@ import {
 } from "@threadwrangler/contract"
 import { sentLine } from "./sent-line.ts"
 import { filterEntries } from "./session-filter.ts"
+import { statusLine } from "./status-line.ts"
 
 export type Tone = "neutral" | "attention" | "done" | "you"
 export type FeedItem = {
@@ -64,12 +65,15 @@ export function rowModel(entry: HomeEntry, now = Date.now()) {
   const open = w.state !== "finished"
   // Blocks changed since the user last read them.
   const unseen = entry.changes.fresh + entry.changes.updated
+  const status = statusLine(w, entry.latestNote, entry.stale, now)
   return {
     display,
-    // The second line: what is on its way to the agent, or the summary. Then the time.
-    line: entry.sent ? sentLine(entry.sent, now) : w.summary,
+    // Under the title: what is on its way to the agent, or the status line. Then its age.
+    line: entry.sent ? sentLine(entry.sent, now) : status.text,
     sending: !!entry.sent,
-    at: entry.latestNote?.at ?? w.updatedAt,
+    old: !entry.sent && status.old,
+    at: status.at,
+    age: status.age,
     orb: orbStateOf(display.kind),
     blocked: display.kind === "blocked",
     isNew: !!w.request && !entry.changes.opened,

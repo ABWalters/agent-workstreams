@@ -2,7 +2,7 @@ import type { Reply, Upload } from "@threadwrangler/core"
 import { Image, Pressable, StyleSheet, View } from "react-native"
 import { HubImage } from "../ui/HubImage.tsx"
 import { Icon, T } from "../ui/kit.tsx"
-import { color } from "../ui/theme.ts"
+import { color, pt } from "../ui/theme.ts"
 
 type Props = {
   reply: Pick<Reply, "removeImage" | "retryUpload" | "dropUpload">
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingBottom: 8 },
   thumb: { width: 64, height: 64, borderRadius: 12, borderWidth: 1, borderColor: color.border },
   waiting: { alignItems: "center", justifyContent: "center", gap: 8 },
-  words: { fontSize: 12 },
+  words: { fontSize: pt(12) },
   preview: { ...StyleSheet.absoluteFill, borderRadius: 12, opacity: 0.35 },
   remove: {
     position: "absolute",

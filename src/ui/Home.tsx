@@ -10,7 +10,6 @@ import {
   type HomeSnapshot,
   type HomeTab,
   rowModel,
-  sentLine,
   withStarting,
 } from "@threadwrangler/core"
 import { For, Show } from "solid-js"
@@ -79,7 +78,9 @@ export function Home(props: { session?: KnownSession }) {
             <Brief text={state().brief} moving={state().counts.moving} />
             <Show when={state().fresh.length > 0}>
               <div class="mt-5 flex flex-col gap-2.5">
-                <For each={state().fresh}>{(entry) => <Row entry={entry} reread={reread} />}</For>
+                <For each={state().fresh}>
+                  {(entry) => <Row entry={entry} now={state().now} reread={reread} />}
+                </For>
               </div>
             </Show>
             <For
@@ -247,7 +248,9 @@ function Cards(props: {
 }) {
   return (
     <div class="mt-5 flex flex-col gap-2.5">
-      <For each={props.state.shown}>{(entry) => <Row entry={entry} reread={props.reread} />}</For>
+      <For each={props.state.shown}>
+        {(entry) => <Row entry={entry} now={props.state.now} reread={props.reread} />}
+      </For>
       <Show when={props.state.shown.length === 0}>
         <div class="py-6 text-body text-muted-foreground">
           <Show
@@ -270,7 +273,7 @@ function Cards(props: {
             Finished
           </h2>
           <For each={props.state.finished}>
-            {(entry) => <Row entry={entry} reread={props.reread} />}
+            {(entry) => <Row entry={entry} now={props.state.now} reread={props.reread} />}
           </For>
         </section>
       </Show>
@@ -297,18 +300,18 @@ function NeedsEmpty(props: { moving: number; onChoose: (tab: HomeTab) => void })
   )
 }
 
-// One thread: the whole card is the link and the hover surface. Two lines: the title (with its
-// status and badges) and the summary, clamped to one line. Time sits at the end of the summary.
-function Row(props: { entry: HomeEntry; reread: () => void }) {
+// One thread: the whole card is the link and the hover surface. The title (with its status, badges
+// and the status line's age), then the status line, clamped to two lines.
+function Row(props: { entry: HomeEntry; now: number; reread: () => void }) {
   const w = () => props.entry.thread
-  const card = () => rowModel(props.entry)
+  const card = () => rowModel(props.entry, props.now)
   const back = () => backUnseen(w(), storage)
   return (
     <ShelfCard id={w().id} title={w().title} reread={props.reread}>
       <a
         draggable={false}
         href={pageHref(w().id)}
-        class="flex gap-3.5 rounded-lg border border-border bg-card p-4 text-card-foreground no-underline shadow-card transition-colors hover:bg-accent"
+        class="home-card flex gap-3.5 rounded-lg border border-border bg-card p-4 text-card-foreground no-underline shadow-card transition-colors hover:bg-accent"
       >
         <Tile id={w().id} state={card().orb} />
         <div class="min-w-0 flex-1">
@@ -329,44 +332,38 @@ function Row(props: { entry: HomeEntry; reread: () => void }) {
                 {card().updated}
               </span>
             </Show>
-            <Show when={card().needs}>
-              <span class="ml-auto inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-agent px-2.5 text-caption text-agent-ink">
-                <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
-                {/* The narrow side panel shows the number alone. */}
-                <span>
-                  {props.entry.needsYou}
-                  <span class="row-need-words">{card().needs?.replace(/^\d+/, "")}</span>
+            <span class="ml-auto flex shrink-0 items-center gap-2.5 self-start">
+              <Show when={card().needs}>
+                <span class="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-agent px-2.5 text-caption text-agent-ink">
+                  <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
+                  {/* The narrow side panel shows the number alone. */}
+                  <span>
+                    {props.entry.needsYou}
+                    <span class="row-need-words">{card().needs?.replace(/^\d+/, "")}</span>
+                  </span>
                 </span>
-              </span>
-            </Show>
+              </Show>
+              <time data-time class="text-small text-muted-foreground tabular-nums">
+                {card().age}
+              </time>
+            </span>
           </div>
-          <div class="mt-1 flex items-baseline gap-3">
-            <Show when={notSent(w().id)}>
-              {(line) => <p class="min-w-0 flex-1 truncate text-body text-destructive">{line()}</p>}
-            </Show>
-            <Show
-              when={!notSent(w().id) && props.entry.sent}
-              fallback={
-                <Show when={!notSent(w().id)}>
-                  <p
-                    class="min-w-0 flex-1 truncate text-body text-muted-foreground"
-                    title={w().summary}
-                  >
-                    {w().summary}
-                  </p>
-                </Show>
-              }
+          <Show when={notSent(w().id)}>
+            {(line) => <p class="mt-1 truncate text-body text-destructive">{line()}</p>}
+          </Show>
+          <Show when={!notSent(w().id)}>
+            <p
+              class="mt-1 line-clamp-2 break-words text-body"
+              classList={{
+                "text-agent-ink": card().sending,
+                "text-muted-foreground": card().old,
+                "text-foreground": !card().sending && !card().old,
+              }}
+              title={card().line}
             >
-              {(sent) => (
-                <p class="min-w-0 flex-1 truncate text-body text-agent-ink">
-                  {sentLine(sent(), Date.now())}
-                </p>
-              )}
-            </Show>
-            <time data-time class="shrink-0 text-small text-muted-foreground tabular-nums">
-              {clock(props.entry.latestNote?.at ?? w().updatedAt)}
-            </time>
-          </div>
+              {card().line}
+            </p>
+          </Show>
           <Show when={back()}>
             {(b) => (
               <p class="mt-1.5 flex items-center gap-1.5 text-small text-foreground">

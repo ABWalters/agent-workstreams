@@ -1,4 +1,4 @@
-// The proposed plan (C7, lines variant): one line per step, its owner and time on the right, and a
+// The proposed plan (C7, lines variant): one line per step, its who and time on the right, and a
 // circle to leave a step out. Leaving a step out is a draft until the page's one Send; a step the
 // server already holds as left out stays struck through. Read-only where there are no actions.
 
@@ -30,7 +30,7 @@ export function Steps(props: { block: BlockView; actions?: Actions }) {
           {(step) => {
             const out = () => outOf(step.id, step.out)
             const locked = () => step.out || !props.actions?.toggleLeave
-            const you = () => step.owner?.toLowerCase() === "you"
+            const you = () => step.who?.toLowerCase() === "you"
             return (
               <li class="flex items-center gap-3 border-t border-border py-2.5 first:border-t-0">
                 <button
@@ -63,13 +63,13 @@ export function Steps(props: { block: BlockView; actions?: Actions }) {
                 >
                   {step.text}
                 </span>
-                <Show when={step.owner || step.when}>
+                <Show when={step.who || step.when}>
                   <span
                     class={`shrink-0 whitespace-nowrap text-caption ${
                       you() ? "font-semibold text-agent-ink" : "text-muted-foreground"
                     }`}
                   >
-                    {[step.owner, step.when].filter(Boolean).join(" · ")}
+                    {[step.who, step.when].filter(Boolean).join(" · ")}
                   </span>
                 </Show>
               </li>

@@ -1,0 +1,76 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A goal, milestones and a status line</title>
+<link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="goals.css"><style>
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100%,1320px);margin:auto;padding:56px 32px 96px}
+h1,.s>h2{font-family:N,serif;font-weight:500;letter-spacing:-.016em;margin:0;text-wrap:balance}h1{font-size:46px;line-height:1.08}.s>h2{font-size:32px;line-height:1.15}
+.s>h2 span{font:600 13px/1 H;background:var(--pri);color:#fff;border-radius:99px;padding:6px 12px;margin-left:12px;vertical-align:7px;letter-spacing:0;white-space:nowrap}
+.intro{max-width:740px}.intro p{margin:16px 0 0}.s{margin-top:80px}.s>p{max-width:740px;margin:10px 0 0}
+.strip{display:flex;gap:24px;margin:24px -32px 0;padding:0 32px 14px;overflow-x:auto;align-items:flex-start}
+figure{margin:0;flex:none}figcaption{font-size:15px;line-height:1.42;color:var(--mut);margin-top:12px;max-width:350px}figcaption b{display:block;color:var(--ink);font-weight:600}
+.how{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 48px;margin-top:28px}.how h3{font:600 17px/24px H;margin:0 0 8px}
+pre{margin:0;font:400 13.5px/1.6 ui-monospace,"JetBrains Mono",monospace;background:var(--fill);border-radius:12px;padding:16px 18px;white-space:pre-wrap;overflow-wrap:anywhere}pre+p{margin:10px 0 0;font-size:15px;color:var(--mut)}
+code{font:400 .86em ui-monospace,monospace;background:var(--fill);border-radius:5px;padding:1px 5px}
+ul.k{margin:0;padding-left:20px;font-size:16px}.k li{margin:0 0 9px}.s>ul.k{max-width:760px;margin-top:16px;font-size:17px}
+.tw{overflow-x:auto;margin-top:24px}table{border-collapse:collapse;width:100%;min-width:820px;font-size:15.5px;line-height:1.45}th{text-align:left;font-weight:600;padding:10px 20px 10px 0;border-bottom:1px solid var(--ink)}td{vertical-align:top;padding:12px 20px 12px 0;border-bottom:1px solid var(--bd)}td:first-child{font-weight:600}
+@media(max-width:860px){main{padding:32px 16px 72px}h1{font-size:36px}.s{margin-top:60px}.strip{margin-inline:-16px;padding-inline:16px}.how{grid-template-columns:minmax(0,1fr)}}
+</style><main>
+<div class="intro"><h1>A goal, milestones and a status line</h1>
+<p>In all three approaches, the agent’s latest note becomes the status line on Home and under the page title. They differ in where the milestones live: on the thread, in a block on the page, or in the notes themselves.</p>
+<p><b>Recommended: A, in two steps.</b> First ship the status line alone, which needs no new writing from agents. Then add the goal and milestones to the thread. Every thread here is invented.</p></div>
+
+<section class="s"><h2>A. On the thread <span>Recommended</span></h2><p>The thread has a goal and a short list of milestones. Home draws one piece for each milestone, with a count. The page shows the list under the status line, and folds it when something needs you.</p><div class="strip" id="sA"></div>
+<div class="how"><div><h3>What the agent sends</h3><pre>set_state(thread: "hall-booking",
+  goal: "Anyone can see the free evenings and book one without a phone call.",
+  milestones: ["x Read the old calendar", "&gt; Show the free evenings",
+    "Booking form", "Reminder emails", "Note about the key", "Go live"])
+
+notify(thread: "hall-booking",
+  text: "Free evenings show. Starting the form and the emails.",
+  done: [2], now: [3, 4])</pre><p><code>x</code> is reached, <code>&gt;</code> is under way, and no sign is ahead. The reply repeats the numbered list. <code>create_thread</code> takes the same two fields.</p></div>
+<div><h3>Data</h3><ul class="k"><li><b>Reused:</b> the notes and their times, whose turn it is, the idle check and Nudge.</li><li><b>New on the thread:</b> <code>goal</code> (100 characters) and up to 12 <code>milestones</code> (60 characters each). The server adds the times.</li><li><b>New on <code>notify</code>:</b> <code>done</code> and <code>now</code>.</li></ul><h3 style="margin-top:20px">What it costs</h3><ul class="k"><li>Two new fields that every client must draw.</li><li>It sits close to <code>Steps</code>. The rule would be: <code>Steps</code> is a plan you approve, and milestones are the plan being done.</li><li><code>WorkInProgress</code> also says what runs now. It would stay only for detail that a milestone does not carry.</li></ul></div></div></section>
+
+<section class="s"><h2>B. In a block on the page</h2><p>The <code>Steps</code> block learns which lines are done and which are under way. Home reads the block and says it in words. You can comment on one line, as on any block.</p><div class="strip" id="sB"></div>
+<div class="how"><div><h3>What the agent sends</h3><pre>put_block(thread: "hall-booking", id: "plan", mdx: `
+&lt;Steps goal="Anyone can see the free evenings and book one without a phone call."&gt;
+  &lt;Step done&gt;Read the old calendar&lt;/Step&gt;
+  &lt;Step done&gt;Show the free evenings&lt;/Step&gt;
+  &lt;Step now&gt;Booking form&lt;/Step&gt;
+  &lt;Step now&gt;Reminder emails&lt;/Step&gt;
+  &lt;Step&gt;Note about the key&lt;/Step&gt;
+  &lt;Step owner="You"&gt;Go live&lt;/Step&gt;
+&lt;/Steps&gt;`)
+
+notify(thread: "hall-booking", text: "Free evenings show. …")</pre><p>The whole block goes again for each tick, and the note is a second call.</p></div>
+<div><h3>Data</h3><ul class="k"><li><b>Reused:</b> the <code>Steps</code> block, its comments and its change marks.</li><li><b>New on the thread:</b> nothing. Home’s entry gains a count and the lines under way, read from the block.</li><li><b>New syntax:</b> <code>goal</code>, <code>done</code> and <code>now</code>.</li></ul><h3 style="margin-top:20px">What it costs</h3><ul class="k"><li>Each tick marks the block as Updated, so progress looks like news you must read.</li><li>The agent can place it anywhere, or write two. The note and the plan can disagree.</li></ul></div></div></section>
+
+<section class="s"><h2>C. In the notes</h2><p>There is no plan. A note can say that something was reached, and those notes build a trail. The status line is the top of it.</p><div class="strip" id="sC"></div>
+<div class="how"><div><h3>What the agent sends</h3><pre>set_state(thread: "hall-booking",
+  goal: "Anyone can see the free evenings and book one without a phone call.")
+
+notify(thread: "hall-booking",
+  text: "Free evenings show. Starting the form and the emails.",
+  reached: "Show the free evenings")</pre><p>One short call, and nothing to keep in step.</p></div>
+<div><h3>Data</h3><ul class="k"><li><b>Reused:</b> the notes, their times and their order.</li><li><b>New on the thread:</b> <code>goal</code> only.</li><li><b>New on <code>notify</code>:</b> <code>reached</code>.</li></ul><h3 style="margin-top:20px">What it costs</h3><ul class="k"><li>It cannot say how much is left, or that two things run at once, except in the note’s words.</li></ul></div></div></section>
+
+<section class="s"><h2>A on iPad</h2><div class="strip" id="pad"></div></section>
+
+<section class="s"><h2>Keeping it honest</h2><ul class="k">
+<li><b>The server sets every time.</b> The agent cannot write “just now”. The age belongs to the note, so a later edit to the page does not make an old note look fresh.</li>
+<li><b>The newest words win.</b> Agents also write a one-line summary. The line shows the note or the summary, whichever is newer, with its own time. The server must start to send the summary’s time.</li>
+<li><b>Quiet for 30 minutes</b> while the agent has the turn: the line turns grey, “Last word at 08:53” replaces the age, the mark goes hollow, and Nudge shows. This is the limit the server uses today.</li>
+<li><b>In A, a tick needs a sentence.</b> After the first list, only <code>notify</code> moves a milestone. Each tick has a time and a reason, and the note and the list move together.</li>
+<li><b>In B, the note and the block have separate times,</b> so Home can show a new note beside an old plan. The hollow mark works, but only the block’s own time tells you the plan is old.</li>
+<li><b>In C, only the note can go stale.</b> What was reached stays true.</li>
+<li><b>A count, never a percentage.</b> Milestones are not equal in size. When the plan grows, the count changes in the open: “2 of 5” becomes “2 of 7”, with “2 added” on the page.</li>
+<li><b>Finishing ticks nothing.</b> What was not reached is listed as left open.</li>
+<li><b>After you send,</b> the “Sent” line takes the place of the status line until the agent writes, as today.</li></ul></section>
+
+<section class="s"><h2>Side by side</h2><div class="tw"><table><tr><th></th><th>A. On the thread</th><th>B. In a block</th><th>C. In the notes</th></tr>
+<tr><td>What is left</td><td>Yes, at a glance on Home</td><td>Yes, on the page; a count on Home</td><td>No</td></tr>
+<tr><td>To tick one</td><td>One note, two short fields</td><td>The block again, and a note</td><td>One note, one short field</td></tr>
+<tr><td>Can the note and plan disagree?</td><td>Rarely; they move in one call</td><td>Yes</td><td>There is no plan</td></tr>
+<tr><td>Comment on a milestone</td><td>Not without more work</td><td>Yes, already</td><td>No</td></tr>
+<tr><td>Best for</td><td>Work over hours or days</td><td>A plan you want to discuss</td><td>Open-ended digging</td></tr></table></div></section>
+
+<section class="s"><h2>Open questions</h2><ul class="k"><li>Should every thread have a goal, or only those with milestones? A suggests optional, because a short thread’s title is enough.</li><li>Can you edit or reorder the milestones, or do you ask the agent? The mocks assume you ask.</li><li>Does a reached milestone send a push? The mocks assume it does not.</li></ul></section>
+</main><script src="screens.js"></script></html>

@@ -4,7 +4,7 @@ import { router } from "expo-router"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Glass, Icon, T } from "../ui/kit.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
-import { color, font, shadow } from "../ui/theme.ts"
+import { color, font, pt, shadow } from "../ui/theme.ts"
 
 const AWAY = [
   { id: "snoozed", label: "Snoozed" },
@@ -61,9 +61,9 @@ const styles = StyleSheet.create({
   pill: { flex: 1, maxWidth: 330, flexDirection: "row", height: 50, borderRadius: 25, padding: 4 },
   tab: { flexGrow: 1, alignItems: "center", justifyContent: "center", borderRadius: 21 },
   on: { backgroundColor: "rgba(0,0,0,0.08)" },
-  label: { fontSize: 13, fontFamily: font.medium },
+  label: { fontSize: pt(13), fontFamily: font.medium },
   onLabel: { fontFamily: font.bold },
-  count: { fontSize: 13, color: color.mutedForeground },
+  count: { fontSize: pt(13), color: color.mutedForeground },
   start: {
     width: 50,
     height: 50,

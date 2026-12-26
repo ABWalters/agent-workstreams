@@ -1,9 +1,7 @@
-// The components that need nothing from their block: pictures, previews, decisions and status. A
-// name the app does not know draws what is inside it, as the web page does.
-import { attrOf, displayStatus, type ThreadState, type TreeNode } from "@threadwrangler/contract"
+// The components that need nothing from their block: pictures, previews and decisions. A name the
+// app does not know draws what is inside it, as the web page does.
+import { attrOf, type TreeNode } from "@threadwrangler/contract"
 import { decisionOf } from "@threadwrangler/core"
-import { View } from "react-native"
-import { Pill } from "../ui/kit.tsx"
 import { usePage } from "./context.ts"
 import { Decision, Decisions } from "./Decision.tsx"
 import { DiffFile } from "./DiffFile.tsx"
@@ -50,14 +48,6 @@ export function Component({ node, draw }: { node: TreeNode; draw: Draw }) {
       return <Decision d={decisionOf(node)}>{inner}</Decision>
     case "Decisions":
       return <Decisions node={node} />
-    case "Status": {
-      const state = (attr("state") ?? "active") as ThreadState
-      return (
-        <View style={{ alignSelf: "flex-start" }}>
-          <Pill text={displayStatus(state, { turn: "you", since: null }).label} />
-        </View>
-      )
-    }
     case "Finished":
       // The page's own card says it.
       return null

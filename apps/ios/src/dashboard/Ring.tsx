@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 const SIZE = 28
 const STROKE = 2.5
@@ -92,5 +92,5 @@ const styles = StyleSheet.create({
     borderTopColor: color.onPrimary,
     borderRightColor: color.onPrimary,
   },
-  seconds: { color: color.onPrimary, fontFamily: font.bold, fontSize: 14 },
+  seconds: { color: color.onPrimary, fontFamily: font.bold, fontSize: pt(14) },
 })

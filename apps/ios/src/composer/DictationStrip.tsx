@@ -2,7 +2,7 @@
 import { clockText } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import type { Dictating } from "./useDictation.ts"
 
 type Props = { into: Dictating; onUndo: (() => void) | null }
@@ -45,8 +45,8 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
 
 const styles = StyleSheet.create({
   strip: { gap: 6, paddingBottom: 6 },
-  words: { fontSize: 13, color: color.mutedForeground },
+  words: { fontSize: pt(13), color: color.mutedForeground },
   failed: { color: color.destructive },
   actions: { flexDirection: "row", gap: 18 },
-  link: { fontSize: 14, fontFamily: font.bold },
+  link: { fontSize: pt(14), fontFamily: font.bold },
 })

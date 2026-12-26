@@ -12,10 +12,14 @@ import {
   View,
   type ViewStyle,
 } from "react-native"
-import { color, font, shadow } from "./theme.ts"
+import { color, font, pt, shadow } from "./theme.ts"
 
 // The face of all text, for what cannot be a <T>.
-export const textStyle: TextStyle = { fontFamily: font.sans, fontSize: 15, color: color.foreground }
+export const textStyle: TextStyle = {
+  fontFamily: font.sans,
+  fontSize: pt(15),
+  color: color.foreground,
+}
 
 export function T({ style, ...props }: TextProps) {
   return <Text {...props} style={[textStyle, style]} />
@@ -114,5 +118,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  pillText: { fontSize: 12 },
+  pillText: { fontSize: pt(12) },
 })

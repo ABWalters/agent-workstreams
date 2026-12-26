@@ -21,7 +21,7 @@ The full workflow is the `threads` skill (`skill://threads/SKILL.md`), or the MC
 A block is one piece of the page. Its id is lowercase letters, digits and dashes, and its MDX is at most 64 KB. Every component and fence, with the topic that explains it:
 
 - `Ask`, `Asks` (with `Option`), `ActionRequired`, `Decision`, `Decisions`: topic "asking".
-- `WorkInProgress`, `Steps` (with `Step`), `Status`, `Notification`: topic "work".
+- `WorkInProgress`, `Steps` (with `Step`), `Notification`: topic "work".
 - `Message` (a `text` fence inside): topic "messages".
 - `Image`, `Html`: topic "images". `mermaid` fence: topic "diagrams". `svg` fence: topic "svg".
 - `code` fences, `diff` fence, `<Diff file=>`: topic "code". `gherkin` fence: topic "requirements". Prose: topic "markdown".

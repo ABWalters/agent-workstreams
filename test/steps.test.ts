@@ -3,26 +3,26 @@ import { BlockError, describeBlock } from "@threadwrangler/pages/mdx"
 import { BatchError, checkBatch } from "@threadwrangler/rules"
 
 const PLAN = `<Steps>
-<Step owner="Agent" when="today">Swap theme.css to the v2 tokens</Step>
-<Step owner="You" when="before the build">Confirm the fonts</Step>
+<Step who="Agent" when="today">Swap theme.css to the v2 tokens</Step>
+<Step who="You" when="before the build">Confirm the fonts</Step>
 </Steps>`
 
 // The same two lines in the other order.
 const REORDERED = `<Steps>
-<Step owner="You" when="before the build">Confirm the fonts</Step>
-<Step owner="Agent" when="today">Swap theme.css to the v2 tokens</Step>
+<Step who="You" when="before the build">Confirm the fonts</Step>
+<Step who="Agent" when="today">Swap theme.css to the v2 tokens</Step>
 </Steps>`
 
 const [SWAP, FONTS] = describeBlock("plan", PLAN).steps.map((s) => s.id)
 
 describe("<Steps> and <Step>", () => {
-  test("parses one line per Step with its owner and time", () => {
+  test("parses one line per Step with its who and time", () => {
     const described = describeBlock("plan", PLAN)
     expect(described.kind).toBe("Steps")
     expect(described.interactive).toBeNull()
     expect(described.steps).toEqual([
-      { id: SWAP, text: "Swap theme.css to the v2 tokens", owner: "Agent", when: "today" },
-      { id: FONTS, text: "Confirm the fonts", owner: "You", when: "before the build" },
+      { id: SWAP, text: "Swap theme.css to the v2 tokens", who: "Agent", when: "today" },
+      { id: FONTS, text: "Confirm the fonts", who: "You", when: "before the build" },
     ])
   })
 
@@ -31,7 +31,7 @@ describe("<Steps> and <Step>", () => {
     expect(moved).toEqual([FONTS, SWAP])
     const twins = describeBlock(
       "plan",
-      `<Steps>\n<Step owner="You">Same line</Step>\n<Step owner="You">Same line</Step>\n</Steps>`,
+      `<Steps>\n<Step who="You">Same line</Step>\n<Step who="You">Same line</Step>\n</Steps>`,
     ).steps.map((s) => s.id)
     expect(twins[0]).not.toBe(twins[1])
     expect(new Set(twins).size).toBe(2)
@@ -44,13 +44,13 @@ describe("<Steps> and <Step>", () => {
   test("rejects a Steps with no Step, anything but Steps inside, and a Step without text", () => {
     expect(() => describeBlock("p", "<Steps>\n</Steps>")).toThrow(BlockError)
     expect(() => describeBlock("p", "<Steps>\nhello\n</Steps>")).toThrow(/only <Step>s/)
-    expect(() => describeBlock("p", `<Steps>\n<Step owner="You"></Step>\n</Steps>`)).toThrow(
+    expect(() => describeBlock("p", `<Steps>\n<Step who="You"></Step>\n</Steps>`)).toThrow(
       /needs its text/,
     )
   })
 
   test("rejects a Step outside Steps", () => {
-    expect(() => describeBlock("p", `<Step owner="You">Do it</Step>`)).toThrow(
+    expect(() => describeBlock("p", `<Step who="You">Do it</Step>`)).toThrow(
       /must sit inside <Steps>/,
     )
   })

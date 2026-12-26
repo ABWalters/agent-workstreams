@@ -69,6 +69,10 @@ button.shelf-more:not(.gutter) {
   pointer-events: none;
   cursor: pointer;
 }
+/* A Home card's age is on its title line. */
+.home-card ~ button.shelf-more:not(.gutter) {
+  top: 14px;
+}
 .shelf-more:focus-visible,
 .shelf-row.menu .shelf-more {
   opacity: 1;

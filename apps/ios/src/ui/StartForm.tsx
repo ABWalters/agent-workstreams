@@ -8,7 +8,7 @@ import { useDictation } from "../composer/useDictation.ts"
 import { choosePicture } from "../native/pictures.ts"
 import { useHub, useStore } from "./hub.tsx"
 import { Button, Icon, T } from "./kit.tsx"
-import { color, font } from "./theme.ts"
+import { color, font, pt } from "./theme.ts"
 
 export function StartForm({ onPick, server }: { onPick: () => void; server?: string }) {
   const hub = useHub()
@@ -143,8 +143,8 @@ const styles = StyleSheet.create({
   failed: { flexDirection: "row", gap: 16, alignItems: "center" },
   bold: { fontFamily: font.bold },
   muted: { color: color.mutedForeground },
-  meta: { fontSize: 13, color: color.mutedForeground },
-  field: { minHeight: 140, fontSize: 17, fontFamily: font.sans, textAlignVertical: "top" },
+  meta: { fontSize: pt(13), color: color.mutedForeground },
+  field: { minHeight: 140, fontSize: pt(17), fontFamily: font.sans, textAlignVertical: "top" },
   images: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   thumb: { width: 72, height: 72, borderRadius: 12 },
   error: { color: color.destructive },

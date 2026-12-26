@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { KeyboardScrollView } from "../KeyboardScrollView.tsx"
 import { IconButton, T } from "../kit.tsx"
 import { Orb } from "../Orb.tsx"
-import { color, font } from "../theme.ts"
+import { color, font, pt } from "../theme.ts"
 
 export function Screen(props: {
   onBack?: (() => void) | undefined
@@ -109,10 +109,15 @@ export const styles = StyleSheet.create({
   back: { alignItems: "flex-start" },
   brand: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
   name: { fontFamily: font.bold },
-  title: { fontFamily: font.serifMedium, fontSize: 32, lineHeight: 37, letterSpacing: -0.5 },
+  title: {
+    fontFamily: font.serifMedium,
+    fontSize: pt(32),
+    lineHeight: pt(37),
+    letterSpacing: -0.5,
+  },
   muted: { color: color.mutedForeground },
   found: { borderWidth: 1, borderColor: color.borderStrong, borderRadius: 18, padding: 17, gap: 4 },
-  said: { fontSize: 15, color: color.mutedForeground },
+  said: { fontSize: pt(15), color: color.mutedForeground },
   foot: { gap: 10, paddingTop: 12 },
   button: {
     minHeight: 52,
@@ -126,7 +131,7 @@ export const styles = StyleSheet.create({
   buttonText: { fontFamily: font.bold },
   onPrimary: { color: color.onPrimary },
   link: { minHeight: 44, justifyContent: "center", alignItems: "center" },
-  linkText: { fontFamily: font.medium, fontSize: 15, textDecorationLine: "underline" },
+  linkText: { fontFamily: font.medium, fontSize: pt(15), textDecorationLine: "underline" },
   scrim: { flex: 1, backgroundColor: "rgba(20,16,10,0.22)" },
   low: {
     position: "absolute",
@@ -139,5 +144,5 @@ export const styles = StyleSheet.create({
     borderTopRightRadius: 26,
     backgroundColor: color.background,
   },
-  sheetTitle: { fontFamily: font.serifMedium, fontSize: 26, lineHeight: 31 },
+  sheetTitle: { fontFamily: font.serifMedium, fontSize: pt(26), lineHeight: pt(31) },
 })

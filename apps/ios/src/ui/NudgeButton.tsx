@@ -5,7 +5,7 @@ import { useState } from "react"
 import { Pressable, StyleSheet } from "react-native"
 import { useHub } from "./hub.tsx"
 import { T } from "./kit.tsx"
-import { color } from "./theme.ts"
+import { color, pt } from "./theme.ts"
 
 export function NudgeButton(props: {
   thread: string
@@ -41,7 +41,7 @@ export function NudgeButton(props: {
 }
 
 const styles = StyleSheet.create({
-  words: { fontSize: 13 },
+  words: { fontSize: pt(13) },
   nudge: {
     alignSelf: "flex-start",
     marginTop: 6,
