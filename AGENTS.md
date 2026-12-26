@@ -81,6 +81,8 @@ The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudfla
   that builds it (board, plan, key images, a README with the chosen direction; see
   `docs/design/README.md`). Keep it public-safe: sample data only.
 - A copied third-party file needs its licence text in `THIRD_PARTY_NOTICES.md`.
+- When you change product terms in UI, code, guidance or docs, use the names in the
+  [glossary](GLOSSARY.md) and update it when a meaning intentionally changes.
 - Agent-facing text (MCP instructions, help topics, tool descriptions, hub prompts and reminders) is
   Markdown in `packages/guidance/text/`, with an index there. Edit the file, not the TypeScript
   ([decision](docs/decisions/2026-12-25-agent-text-in-markdown.md)).
