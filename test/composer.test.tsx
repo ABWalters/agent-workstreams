@@ -42,7 +42,7 @@ const pick = (files: File[]) => {
 }
 
 type Upload = (scope: string | null, blob: Blob) => Promise<string>
-function mount(upload: Upload, sent: string[] = []) {
+function mount(upload: Upload, sent: string[] = [], options: { collapsible?: boolean } = {}) {
   const host = document.createElement("div")
   document.body.appendChild(host)
   const [text, setText] = createSignal("")
@@ -64,11 +64,12 @@ function mount(upload: Upload, sent: string[] = []) {
           release: () => {},
         }}
         primary={{ label: "Send", tone: "ink", onClick: () => sent.push(`${text()}|${images()}`) }}
+        collapsible={options.collapsible}
       />
     ),
     host,
   )
-  return { images, sent }
+  return { images, sent, text }
 }
 const send = () =>
   [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Send") as
@@ -127,6 +128,41 @@ describe("the Composer's tools", () => {
     await until(() => images().length === 1)
     send()?.click()
     expect(sent).toEqual(["|dddddddddddd.jpg"])
+  })
+})
+
+describe("the reply bar at rest", () => {
+  const field = () => document.querySelector("textarea") as HTMLTextAreaElement
+  const plus = () => document.querySelector<HTMLElement>("[data-attach]")
+  const mic = () =>
+    document.querySelector<HTMLElement>('button[aria-label="Dictate"]')?.parentElement
+  const shown = (el: HTMLElement | null | undefined) => el?.classList.contains("hidden") === false
+
+  test("the plus and the mic wait for the field, and stay while it has a draft", () => {
+    const { text } = mount(async () => "x.jpg", [], { collapsible: true })
+    expect(shown(plus())).toBe(false)
+    expect(shown(mic())).toBe(false)
+    // The mic's shortcut stays alive while hidden: it is hidden, not removed.
+    expect(document.querySelector('button[aria-label="Dictate"]')).not.toBeNull()
+
+    field().dispatchEvent(new dom.win.Event("focus") as unknown as Event)
+    expect(shown(plus())).toBe(true)
+    expect(shown(mic())).toBe(true)
+
+    field().dispatchEvent(new dom.win.Event("blur") as unknown as Event)
+    expect(shown(plus())).toBe(false)
+
+    field().value = "half a thought"
+    field().dispatchEvent(new dom.win.Event("input", { bubbles: true }) as unknown as Event)
+    expect(text()).toBe("half a thought")
+    expect(shown(plus())).toBe(true)
+    expect(shown(mic())).toBe(true)
+  })
+
+  test("a composer that is not collapsible keeps its tools", () => {
+    mount(async () => "x.jpg")
+    expect(shown(plus())).toBe(true)
+    expect(shown(mic())).toBe(true)
   })
 })
 

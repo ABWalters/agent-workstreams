@@ -4,6 +4,7 @@
 // placeholder and the primary action. Nothing here knows what the text is for.
 
 import { MAX_IMAGES } from "@threadwrangler/contract"
+import { composerExpanded } from "@threadwrangler/core"
 import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js"
 import { type AttachEnv, assetUrl, createAttachments, holdSends } from "../attachments.ts"
 import { dictateInto, type Field } from "../dictated.ts"
@@ -53,6 +54,8 @@ export function Composer(props: {
   autofocus?: boolean
   // Inside a sheet that is already a card: no border or shadow of its own.
   bare?: boolean
+  // The reply bar: at rest only the field and the action show; the plus and mic come in on focus.
+  collapsible?: boolean
   // Test seam: how pictures are shrunk and uploaded.
   attachEnv?: Partial<AttachEnv>
 }) {
@@ -60,6 +63,8 @@ export function Composer(props: {
   let picker: HTMLInputElement | undefined
   let camera: HTMLInputElement | undefined
   const [menu, setMenu] = createSignal(false)
+  const [focused, setFocused] = createSignal(false)
+  let shell: HTMLElement | undefined
   const into = dictateInto({
     el: () => field,
     get: () => props.text,
@@ -69,6 +74,14 @@ export function Composer(props: {
     },
   })
   const recording = () => into.dictation.phase() === "recording"
+  const expanded = () =>
+    !props.collapsible ||
+    composerExpanded({
+      focused: focused(),
+      drafted: props.text !== "" || props.images.length > 0 || files.pending().length > 0,
+      voice: into.dictation.phase() !== "idle",
+      problem: !!files.error(),
+    })
   // Nothing else sends while a recording is on its way to being sent.
   const held = () => files.blocked() || into.dictation.sendNext()
   const files = createAttachments({
@@ -118,6 +131,7 @@ export function Composer(props: {
         <DictationPanel into={into} />
       </div>
       <section
+        ref={shell}
         aria-label={props.label}
         class={props.bare ? "" : "rounded-lg border border-border bg-card p-3 shadow-float"}
       >
@@ -134,6 +148,8 @@ export function Composer(props: {
           class="block max-h-42 w-full resize-none bg-transparent py-1.5 text-body text-foreground outline-none placeholder:text-muted-foreground"
           classList={{ "mt-2": props.header !== undefined }}
           value={props.text}
+          onFocus={() => setFocused(true)}
+          onBlur={(e) => setFocused(shell?.contains(e.relatedTarget as Node | null) ?? false)}
           onInput={(e) => {
             props.onText(e.currentTarget.value)
             into.settle()
@@ -173,8 +189,15 @@ export function Composer(props: {
           <RecordingBar into={into} canSend={props.onVoiceSend !== undefined} />
         </Show>
         {/* Hidden, not removed: the pickers and the mic's shortcut stay alive. */}
-        <div class="mt-1 flex items-center gap-1" classList={{ hidden: recording() }}>
-          <div class="relative" data-attach>
+        {/* A tap on a tool keeps the focus in the field, so the tools stay while it is tapped. */}
+        <div
+          role="toolbar"
+          aria-label="Tools"
+          class="mt-1 flex items-center gap-1"
+          classList={{ hidden: recording() }}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <div class="relative" data-attach classList={{ hidden: !expanded() }}>
             <button
               type="button"
               class={TOOL}
@@ -234,7 +257,10 @@ export function Composer(props: {
               onChange={() => chosen(camera)}
             />
           </div>
-          <MicButton into={into} />
+          {/* Hidden, not removed: the mic's keyboard shortcut lives in it. */}
+          <div classList={{ hidden: !expanded() }}>
+            <MicButton into={into} />
+          </div>
           <span class="min-w-0 flex-1" />
           {props.secondary}
           <Show

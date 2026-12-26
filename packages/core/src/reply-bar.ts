@@ -26,6 +26,20 @@ const listed = (words: string[]) =>
 export const carried = (c: Staged) =>
   c.answers + c.approvals + c.rejections + c.skips + c.marked + c.done + c.left + c.comments
 
+// Whether the reply bar shows its tools (the plus and the mic). At rest it is the field and the action
+// only; the tools come in when the field has focus, or while something is in progress.
+export function composerExpanded(s: {
+  focused: boolean
+  // A draft, or pictures attached or still uploading.
+  drafted: boolean
+  // A recording, or its text being written.
+  voice: boolean
+  // A failed send, an error or a line that waits for a word.
+  problem: boolean
+}): boolean {
+  return s.focused || s.drafted || s.voice || s.problem
+}
+
 export type BarButton = {
   action: ComposerAction
   // Empty for a bare arrow, or a count beside one.

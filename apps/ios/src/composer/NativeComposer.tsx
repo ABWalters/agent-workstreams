@@ -1,8 +1,15 @@
 // The page's reply bar, drawn by the app over the core's reply controller. One row: the plus, the
 // message, the mic and the page's one action. It grows upwards when the message needs more.
-import { type BarButton, type Reply, replyBar, replyView, voiceKeys } from "@threadwrangler/core"
+import {
+  type BarButton,
+  composerExpanded,
+  type Reply,
+  replyBar,
+  replyView,
+  voiceKeys,
+} from "@threadwrangler/core"
 import type { SFSymbol } from "expo-symbols"
-import { useRef, useSyncExternalStore } from "react"
+import { useRef, useState, useSyncExternalStore } from "react"
 import { Keyboard, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, T } from "../ui/kit.tsx"
@@ -44,6 +51,7 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
     () => reply.drafts.getSnapshot().replyImages,
   )
   const caret = useRef<{ start: number; end: number } | null>(null)
+  const [focused, setFocused] = useState(false)
   const into = useDictation(voiceKeys.reply(reply.thread), (words, send) => {
     // Sending: after what was typed, then the normal Send (staged answers and pictures with it).
     const at = reply.insert(words, send ? null : caret.current)
@@ -98,6 +106,13 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
       <Arrow label="Sending" spinning />
     ) : null
   const spoken = voice.mode === "recording" || voice.mode === "writing"
+  // At rest the plus and the mic wait for the field to have focus, or for something to be in progress.
+  const tools = composerExpanded({
+    focused,
+    drafted: typed || images.length > 0 || state.uploads.length > 0 || state.page.uploading,
+    voice: voice.mode !== "idle",
+    problem: !!(view.failed || view.error || voice.line || state.waiting),
+  })
   return (
     <View style={styles.outer}>
       <Glass style={[styles.card, { marginHorizontal: 0 }]}>
@@ -133,7 +148,7 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
           </>
         ) : (
           <View style={styles.row}>
-            {model.reply && !hosted && (
+            {model.reply && !hosted && tools && (
               <AddPicture count={images.length + state.uploads.length} add={reply.addPicture} />
             )}
             {model.reply ? (
@@ -143,11 +158,12 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
                 onSelection={(selection) => {
                   caret.current = selection
                 }}
+                onFocusChange={setFocused}
               />
             ) : (
               <View style={{ flex: 1 }} />
             )}
-            {model.reply && !hosted && <Mic into={into} mic={voice.mic} />}
+            {model.reply && !hosted && tools && <Mic into={into} mic={voice.mic} />}
             {also && (
               <Pill
                 tone="outline"

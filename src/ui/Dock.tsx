@@ -190,6 +190,7 @@ export function Dock(props: {
           images={props.drafts.state().replyImages}
           onImages={(names) => props.drafts.setReplyImages(names)}
           enterSends
+          collapsible
           onVoiceSend={() => {
             // The page's one Send: the reply with whatever is staged.
             if (!props.sending && !uploadsBlocked(props.drafts.thread)) props.onSend()
