@@ -146,7 +146,8 @@ what goes. While you record, **+** becomes discard, the mic becomes stop (read t
 **Send** sends straight away. To speak a comment, tap a piece of the page, the mic, then **Add**:
 the comment waits there while it is written down, and you can go on to the next one. Nothing is sent
 until you press **Send**. A recording that could not be turned into text is kept, with **Try
-again**, until you discard it or close the app. Offline, it is tried again when you are back.
+again**, until you discard it or close the app. If you move on before the words arrive (another
+comment, or another choice for a question), they are held above the reply bar and change nothing. Offline, it is tried again when you are back.
 
 In your own build, select words in a paragraph to **Comment** on them or **Quote in reply**. Expo
 Go cannot do this.

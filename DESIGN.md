@@ -330,6 +330,8 @@ the bottom as it grows. A line shows above only when there is something to say.
   Send and sends directly.
 - A spoken comment's box closes on **Add**. The comment waits under its block until its words
   arrive, and Send waits for them.
+- Words only go into their own comment box or answer while it is open. Otherwise they are held
+  above the reply bar, with **Add to reply** and **Discard**.
 - A recording is never dropped by the app. Board:
   [docs/design/2026-12-26-reply-bar-voice](docs/design/2026-12-26-reply-bar-voice/README.md).
 - The agent's draft (C15) is the composer prefilled: "Agent's draft · To <thread>".

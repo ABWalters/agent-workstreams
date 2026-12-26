@@ -8,6 +8,7 @@ import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, T } from "../ui/kit.tsx"
 import { AddPicture, Arrow, Mic, Pill } from "./bar.tsx"
 import { styles } from "./bar-styles.ts"
+import { Held } from "./Held.tsx"
 import { ReplyField } from "./ReplyField.tsx"
 import { Thumbs } from "./Thumbs.tsx"
 import { useDictation } from "./useDictation.ts"
@@ -123,6 +124,7 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
           ))
         )}
         {!!view.error && <Line words={view.error} bad />}
+        <Held reply={reply} canAdd={model.reply} />
         <Thumbs reply={reply} images={images} uploads={state.uploads} base={assets} />
         {voice.mode !== "idle" ? (
           <>

@@ -2,7 +2,7 @@
 // takes them with the other drafts.
 import { answerKey, type BlockView } from "@threadwrangler/contract"
 import { assetsUrl, insertAt, voiceKeys } from "@threadwrangler/core"
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { StyleSheet, TextInput, View } from "react-native"
 import { AddPicture, Mic } from "../composer/bar.tsx"
 import { styles as bar } from "../composer/bar-styles.ts"
@@ -28,15 +28,23 @@ export function OwnAnswer({ block, question, text, autoFocus }: Props) {
   const [undo, setUndo] = useState<string | null>(null)
   const now = useRef(text)
   now.current = text
-  const { hosted } = useHub()
-  const into = useDictation(voiceKeys.answer(page.thread, key), (words) => {
+  const { hosted, reply } = useHub()
+  const heard = (words: string) => {
     const before = now.current
     const at = caret.current ?? { start: before.length, end: before.length }
     const result = insertAt(before, at.start, at.end, words)
     caret.current = { start: result.caret, end: result.caret }
     setUndo(before)
+    now.current = result.value
     page.setText(block, result.value, question)
-  })
+  }
+  const latest = useRef(heard)
+  latest.current = heard
+  const into = useDictation(voiceKeys.answer(page.thread, key), heard)
+  useEffect(
+    () => reply(page.thread).openAnswer(key, (words) => latest.current(words)),
+    [reply, page.thread, key],
+  )
   const voice = into.view(undo !== null)
   const undoWords = () => {
     if (undo === null) return

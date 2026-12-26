@@ -192,3 +192,50 @@ test("stopped before the microphone is ready, it never records", async () => {
   await tick()
   expect(recording.getSnapshot().phase).toBe("idle")
 })
+
+// A web page's box: the app's own drafts do not hold it.
+const webBox = (reply: ReturnType<typeof app>["reply"], key: string) =>
+  reply.card.open({
+    key,
+    placeholder: "",
+    action: "Add comment",
+    text: "",
+    images: [],
+    arrow: 0.5,
+  })
+
+test("a closed web box's words never go into another box, and return to their own", async () => {
+  const { reply, voice, jobs, speak } = app()
+  webBox(reply, "a")
+  await speak(voiceKeys.comment("w", "a"))
+  const shown = voice.at(voiceKeys.comment("w", "a"))
+  shown.listen((words) => void reply.card.insert(words, null))
+  expect(reply.addSpoken()).toBe(false)
+  webBox(reply, "b")
+  await tick()
+  jobs[0]?.done("for a")
+  await tick()
+  expect(reply.card.getSnapshot().text).toBe("")
+  expect(reply.held.getSnapshot().held).toMatchObject([{ words: "for a" }])
+
+  webBox(reply, "a")
+  expect(reply.card.getSnapshot().text).toBe("for a")
+  expect(reply.held.getSnapshot().held).toEqual([])
+})
+
+test("words for an answer that was left are held, not applied", async () => {
+  const { reply, jobs, speak } = app()
+  const applied: string[] = []
+  const close = reply.openAnswer("q", (words) => applied.push(words))
+  await speak(voiceKeys.answer("w", "q"))
+  // Skip or an option was chosen: the field goes.
+  close()
+  await tick()
+  jobs[0]?.done("late")
+  await tick()
+  expect(applied).toEqual([])
+  expect(reply.held.getSnapshot().held).toMatchObject([{ words: "late" }])
+
+  reply.openAnswer("q", (words) => applied.push(words))
+  expect(applied).toEqual(["late"])
+})

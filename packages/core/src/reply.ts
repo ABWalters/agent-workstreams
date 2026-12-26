@@ -15,6 +15,7 @@ import type { TransportPort } from "./transport.ts"
 import type { Tray } from "./tray.ts"
 import { createUploads, type Upload } from "./uploads.ts"
 import { type Voice, voiceKeys } from "./voice.ts"
+import { createHeldWords } from "./voice-held.ts"
 import { createVoiceNotes } from "./voice-notes.ts"
 
 export type ReplyState = {
@@ -128,17 +129,35 @@ export function createReply(options: {
     leaving: (was) => keepSpoken(was),
   })
   const notes = createVoiceNotes(drafts)
-  // Leaves a box's recording under what it is about, to be written there. False where there is
-  // none, or the page is not the app's to draw on.
+  const held = createHeldWords()
+  // A box is closing with a recording. Where the app draws the page it waits under what it is
+  // about; a web page's box cannot be written to once closed, so its words are held for it.
   function keepSpoken({ box, place, text, images }: CommentCardState) {
-    if (!box || !place) return false
-    const recording = options.voice?.detach(voiceKeys.comment(thread, box.key))
+    if (!box) return false
+    const key = voiceKeys.comment(thread, box.key)
+    const recording = options.voice?.detach(key)
     if (!recording) return false
+    if (!place) {
+      held.hold(key, box.quote ? `Comment on “${box.quote}”` : "Comment", recording)
+      return false
+    }
     const compose = drafts.getSnapshot().compose
     if (compose && commentKey(compose) === box.key) drafts.cancelCompose()
     notes.add({ ...place, text, images }, recording)
     return true
   }
+  // The open box is a place for what was held for it.
+  let boxed: string | null = null
+  let shut = () => {}
+  card.subscribe(() => {
+    const key = card.getSnapshot().box?.key ?? null
+    if (key === boxed) return
+    boxed = key
+    shut()
+    shut = key
+      ? held.open(voiceKeys.comment(thread, key), (words) => void card.insert(words, null))
+      : () => {}
+  })
 
   const undo = async (send: string) => {
     await sender.undo(send)
@@ -159,9 +178,23 @@ export function createReply(options: {
     ...uploads,
     card,
     notes,
-    // Add, tapped while the comment is still being spoken: the box closes at once.
+    held,
+    // Your own answer's field is on screen. The close keeps its recording for it, so words that
+    // arrive after something else was chosen change nothing.
+    openAnswer(answer: string, into: (words: string) => void) {
+      const key = voiceKeys.answer(thread, answer)
+      const close = held.open(key, into)
+      return () => {
+        close()
+        const recording = options.voice?.detach(key)
+        if (recording) held.hold(key, "Your own answer", recording)
+      }
+    },
+    // Add, tapped while the comment is still being spoken: the box closes at once. False where the
+    // box has to stay open for the words, as a web page's does.
     addSpoken() {
-      if (!keepSpoken(card.getSnapshot())) return false
+      const was = card.getSnapshot()
+      if (!was.place || !keepSpoken(was)) return false
       card.cancel()
       return true
     },
