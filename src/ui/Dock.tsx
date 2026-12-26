@@ -10,6 +10,7 @@ import {
   type ComposerModel,
   homeWords,
   type NextThread,
+  replyBar,
   sendTip,
 } from "@threadwrangler/core"
 import { createEffect, createMemo, on, Show } from "solid-js"
@@ -27,7 +28,7 @@ const TONE = {
 } as const
 
 const CTA =
-  "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-pill px-4 text-ui font-semibold no-underline transition-opacity hover:opacity-90"
+  "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-pill text-ui font-semibold no-underline transition-opacity hover:opacity-90"
 
 export function Dock(props: {
   hidden?: boolean
@@ -63,31 +64,44 @@ export function Dock(props: {
   )
   const chip =
     "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-dashed border-border-strong bg-muted px-3 text-caption text-foreground"
+  // With a reply field the row is narrow: the app's short words (the core's), and the full ones for a
+  // screen reader.
+  const short = createMemo(() =>
+    replyBar({ model: props.model }, counts(), {
+      text: props.drafts.state().reply.trim() !== "",
+      pictures: props.drafts.state().replyImages.length,
+    }),
+  )
+  const line = () => {
+    const said = short().line
+    // Pending comments already have their chip.
+    return said && !said.comments ? said.words : null
+  }
   const home = () => homeWords(!!props.finished, props.clear)
   const tone = () => TONE[props.model.tone]
   const press1 = (e: MouseEvent) => press(e.currentTarget as HTMLElement)
+  // Send with a message and nothing to say beside it is a round arrow.
+  const bare = () => !short().primary.word && short().primary.count === null
   const actions = (own: () => boolean) => {
     // A picture still uploading in any composer of the page (an Ask's own answer too) holds the Send.
     const blocked = () => own() || uploadsBlocked(props.drafts.thread)
     return (
       <>
-        <Show when={props.model.secondary}>
-          {(second) => {
-            const sends = () => second().action === "send"
+        <Show when={short().also}>
+          {(also) => {
+            const sends = () => also().action === "send"
             return (
               <button
                 type="button"
                 data-slot="second"
-                class="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-3 text-ui font-medium text-foreground hover:bg-muted"
+                class="ml-1 inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pill border border-border-strong px-3 text-ui font-semibold text-foreground hover:bg-muted disabled:opacity-45"
+                aria-label={also().label}
                 title={sends() ? sendTip(counts()) : undefined}
                 disabled={sends() && (props.sending || blocked())}
                 onClick={() => (sends() ? props.onSend() : props.onAnswer())}
               >
-                {second().label}
-                <Show when={second().badge !== null}>
-                  <span class="rounded-pill bg-muted px-2 text-caption font-semibold tabular-nums">
-                    {second().badge}
-                  </span>
+                <Show when={also().count !== null}>
+                  <span class="tabular-nums">{also().count}</span>
                 </Show>
                 <Icon name={sends() ? "up" : "down"} class="size-3.5" />
               </button>
@@ -101,7 +115,8 @@ export function Dock(props: {
               ref={(el) => (cta = el)}
               type="button"
               data-slot="go"
-              class={`${CTA} shrink-0 ${tone()} disabled:opacity-100 ${props.model.reply ? "" : "flex-1"}`}
+              class={`${CTA} ml-1 shrink-0 ${tone()} disabled:opacity-100 ${bare() ? "w-11" : "px-4"}`}
+              aria-label={short().primary.label}
               disabled={
                 props.model.primary.disabled || props.sending || (kind() === "send" && blocked())
               }
@@ -112,13 +127,16 @@ export function Dock(props: {
                 else props.onAnswer()
               }}
             >
-              {props.model.primary.label}
-              <Show when={kind() === "answer"}>
-                <span class="rounded-pill bg-agent-foreground px-2 text-caption font-semibold tabular-nums text-agent">
-                  {props.model.primary.badge}
+              {short().primary.word}
+              <Show when={short().primary.count !== null}>
+                <span class="rounded-pill bg-primary-foreground px-2 text-caption font-semibold tabular-nums text-primary">
+                  {short().primary.count}
                 </span>
               </Show>
-              <Icon name={kind() === "send" ? "up" : "down"} class="size-3.5" />
+              <Icon
+                name={kind() === "send" ? "up" : "down"}
+                class={bare() ? "size-5" : "size-3.5"}
+              />
             </button>
           }
         >
@@ -132,7 +150,7 @@ export function Dock(props: {
                 aria-label={
                   props.clear && !props.finished ? "All clear. Back to Home" : "Back to Home"
                 }
-                class={`${CTA} ${props.model.reply ? "shrink-0" : "flex-1"} ${tone()}`}
+                class={`${CTA} px-4 ${props.model.reply ? "ml-1 shrink-0" : "flex-1"} ${tone()}`}
                 onClick={press1}
               >
                 <span class="whitespace-nowrap">
@@ -155,7 +173,7 @@ export function Dock(props: {
                       ? `Next: ${next().title}, ${next().needs} ${plural()} you`
                       : `Next: ${next().title}`
                   }
-                  class={`${CTA} ${props.model.reply ? "min-w-0 max-w-2/3" : "flex-1"} ${tone()}`}
+                  class={`${CTA} px-4 ${props.model.reply ? "ml-1 min-w-0 max-w-2/3" : "flex-1"} ${tone()}`}
                   onClick={press1}
                 >
                   <span class="min-w-0 flex-1 truncate">Next</span>
@@ -183,13 +201,20 @@ export function Dock(props: {
       <Show when={props.model.reply} fallback={<div class={capsule}>{actions(() => false)}</div>}>
         <Composer
           label="Reply to the agent"
-          placeholder={props.model.placeholder}
+          placeholder={props.drafts.state().replyImages.length > 0 ? "Message…" : "Reply…"}
+          notice={
+            <Show when={line()}>
+              {(words) => <p class="px-3 py-1 text-small text-muted-foreground">{words()}</p>}
+            </Show>
+          }
           scope={props.drafts.thread}
           text={props.drafts.state().reply}
           onText={(text) => props.drafts.setReply(text)}
           images={props.drafts.state().replyImages}
           onImages={(names) => props.drafts.setReplyImages(names)}
           enterSends
+          row
+          atRest={short().asks}
           onVoiceSend={() => {
             // The page's one Send: the reply with whatever is staged.
             if (!props.sending && !uploadsBlocked(props.drafts.thread)) props.onSend()
@@ -199,7 +224,7 @@ export function Dock(props: {
           }}
           header={
             <Show when={counts().comments > 0}>
-              <div class="mb-1">
+              <div class="mb-1 px-1.5 pt-1">
                 <Show
                   when={props.onPending}
                   fallback={

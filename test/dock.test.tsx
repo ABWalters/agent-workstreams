@@ -53,7 +53,9 @@ test("typing a reply keeps the same Send button and does not replay its entrance
 
   type("a")
   const send = go()
-  expect(send?.textContent).toBe("Send reply")
+  // A message alone is a round arrow; the words are for a screen reader.
+  expect(send?.textContent).toBe("")
+  expect(send?.getAttribute("aria-label")).toBe("Send your reply")
   // Becoming Send is a change of action: it plays once.
   expect(replays).toBe(1)
   type("ab")

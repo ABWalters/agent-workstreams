@@ -26,6 +26,20 @@ const listed = (words: string[]) =>
 export const carried = (c: Staged) =>
   c.answers + c.approvals + c.rejections + c.skips + c.marked + c.done + c.left + c.comments
 
+// Whether the reply bar shows its tools (the plus and the mic). At rest it is the field and the action
+// only; the tools come in when the field has focus, or while something is in progress.
+export function composerExpanded(s: {
+  focused: boolean
+  // A draft, or pictures attached or still uploading.
+  drafted: boolean
+  // A recording, or its text being written.
+  voice: boolean
+  // A failed send, an error or a line that waits for a word.
+  problem: boolean
+}): boolean {
+  return s.focused || s.drafted || s.voice || s.problem
+}
+
 export type BarButton = {
   action: ComposerAction
   // Empty for a bare arrow, or a count beside one.
@@ -36,6 +50,8 @@ export type BarButton = {
 }
 
 export type ReplyBarModel = {
+  // The questions left to answer: shown where the plus comes in, while the bar is at rest.
+  asks: { count: number; label: string } | null
   primary: BarButton
   // The quiet outlined second action.
   also: BarButton | null
@@ -74,7 +90,8 @@ export function replyBar(
           : action === "next"
             ? `Next thread${badge === null ? "" : `, ${badge} need you`}`
             : label
-    return { action, word: label, count: badge, label: said }
+    // "Answer" has its count in the plus's place, not on the button.
+    return { action, word: label, count: action === "answer" ? null : badge, label: said }
   }
   const second = model.secondary
   const also: BarButton | null = !second
@@ -90,5 +107,9 @@ export function replyBar(
       : !typed && counts.comments > 0 && kinds.length > 1
         ? { words: listed(kinds), comments: true }
         : null
-  return { primary: button(), also, line }
+  const open = model.asks
+  const asks = open
+    ? { count: open, label: `${open} question${open === 1 ? "" : "s"} to answer` }
+    : null
+  return { asks, primary: button(), also, line }
 }

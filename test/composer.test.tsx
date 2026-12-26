@@ -42,7 +42,11 @@ const pick = (files: File[]) => {
 }
 
 type Upload = (scope: string | null, blob: Blob) => Promise<string>
-function mount(upload: Upload, sent: string[] = []) {
+function mount(
+  upload: Upload,
+  sent: string[] = [],
+  options: { row?: boolean; atRest?: { count: number; label: string } } = {},
+) {
   const host = document.createElement("div")
   document.body.appendChild(host)
   const [text, setText] = createSignal("")
@@ -64,11 +68,13 @@ function mount(upload: Upload, sent: string[] = []) {
           release: () => {},
         }}
         primary={{ label: "Send", tone: "ink", onClick: () => sent.push(`${text()}|${images()}`) }}
+        row={options.row}
+        atRest={options.atRest}
       />
     ),
     host,
   )
-  return { images, sent }
+  return { images, sent, text }
 }
 const send = () =>
   [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Send") as
@@ -127,6 +133,60 @@ describe("the Composer's tools", () => {
     await until(() => images().length === 1)
     send()?.click()
     expect(sent).toEqual(["|dddddddddddd.jpg"])
+  })
+})
+
+describe("the reply bar at rest", () => {
+  const field = () => document.querySelector("textarea") as HTMLTextAreaElement
+  const slot = (selector: string) =>
+    document.querySelector(selector)?.closest<HTMLElement>("[data-open]")
+  const plus = () => slot("[data-attach]")
+  const mic = () => slot('button[aria-label="Dictate"]')
+  const shown = (el: HTMLElement | null | undefined) => el?.dataset.open === "true"
+  const focus = (type: "focusin" | "focusout") =>
+    field().dispatchEvent(new dom.win.FocusEvent(type, { bubbles: true }) as unknown as Event)
+
+  test("the plus and the mic wait for the field, and stay while it has a draft", () => {
+    const { text } = mount(async () => "x.jpg", [], { row: true })
+    expect(shown(plus())).toBe(false)
+    expect(shown(mic())).toBe(false)
+    // The mic's shortcut stays alive while hidden: it is hidden, not removed.
+    expect(document.querySelector('button[aria-label="Dictate"]')).not.toBeNull()
+
+    focus("focusin")
+    expect(shown(plus())).toBe(true)
+    expect(shown(mic())).toBe(true)
+
+    focus("focusout")
+    expect(shown(plus())).toBe(false)
+
+    field().value = "half a thought"
+    field().dispatchEvent(new dom.win.Event("input", { bubbles: true }) as unknown as Event)
+    expect(text()).toBe("half a thought")
+    expect(shown(plus())).toBe(true)
+    expect(shown(mic())).toBe(true)
+  })
+
+  test("the questions left hold the plus's place until the field has focus", () => {
+    mount(async () => "x.jpg", [], {
+      row: true,
+      atRest: { count: 2, label: "2 questions to answer" },
+    })
+    const count = () =>
+      document.querySelector('[aria-label="2 questions to answer"]')?.closest("[data-shown]")
+    const attach = () => document.querySelector("[data-attach]")?.closest("[data-shown]")
+    const state = () => [count(), attach()].map((el) => el?.getAttribute("data-shown"))
+    expect(state()).toEqual(["true", "false"])
+    expect(shown(plus())).toBe(true)
+    focus("focusin")
+    expect(state()).toEqual(["false", "true"])
+  })
+
+  test("a composer that is not one row keeps its tools", () => {
+    mount(async () => "x.jpg")
+    expect(document.querySelector('[role="toolbar"] [data-attach]')).not.toBeNull()
+    expect(document.querySelector('[role="toolbar"] button[aria-label="Dictate"]')).not.toBeNull()
+    expect(document.querySelector("[data-open]")).toBeNull()
   })
 })
 

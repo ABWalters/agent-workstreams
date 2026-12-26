@@ -41,6 +41,8 @@ export type ComposerModel = {
     badge: number | null
     disabled: boolean
   }
+  // Questions still open here while the bar leads to them; 0 otherwise.
+  asks: number
   // The quiet second action, when questions remain: Send what is staged, or Answer after a reply.
   secondary: { action: "send" | "answer"; label: string; badge: number | null } | null
 }
@@ -60,6 +62,7 @@ export function composerModel(
     kind: bar.kind,
     tone: bar.tone,
     reply: bar.reply,
+    asks: bar.kind === "answer" || bar.kind === "step" ? input.open : 0,
     placeholder: bar.kind === "next" || bar.kind === "home" ? "Reply…" : "Reply to the agent…",
     primary: next
       ? primary("next", "Next", next.needs || null)
