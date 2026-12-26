@@ -46,7 +46,13 @@ function openOutside(url: string) {
 }
 
 // Stands in until a page speaks.
-const silent = createStore<ReplyState>({ page: null, uploads: [], problem: null, undo: null })
+const silent = createStore<ReplyState>({
+  page: null,
+  uploads: [],
+  problem: null,
+  undo: null,
+  waiting: false,
+})
 
 const idOf = (url: string) => /\/thread\/([^/?#]+)/.exec(url)?.[1]
 

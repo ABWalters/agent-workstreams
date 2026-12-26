@@ -1,0 +1,94 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One-row reply bar and voice</title>
+<link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="voice.css"><style>
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100%,1320px);margin:auto;padding:56px 32px 96px}
+h1,.s>h2{font-family:N,serif;font-weight:500;letter-spacing:-.016em;margin:0;text-wrap:balance}
+h1{font-size:46px;line-height:1.08}.s>h2{font-size:32px;line-height:1.15}
+.tag{font:600 13px/1 H;background:var(--pri);color:#fff;border-radius:99px;padding:6px 12px;margin-left:10px;vertical-align:2px;white-space:nowrap}
+.top{display:flex;gap:64px;align-items:flex-start}.intro{max-width:690px;flex:1}.intro p{margin:16px 0 0}
+.s{margin-top:88px}.s>p{max-width:740px;margin:10px 0 0;color:var(--mut)}.s>h3{font:600 19px/26px H;margin:40px 0 0}.s>h3+p{margin-top:4px}
+.strip{display:flex;gap:28px;margin:20px -32px 0;padding:0 32px 14px;overflow-x:auto;align-items:flex-start}
+figure{margin:0;flex:none}figcaption{font-size:15px;line-height:1.42;color:var(--mut);margin-top:12px;max-width:370px}figcaption b{display:block;color:var(--ink);font-weight:600}
+.bars{display:grid;grid-template-columns:repeat(auto-fill,390px);gap:26px 36px;margin-top:22px;align-items:end}.bars.w360{grid-template-columns:repeat(auto-fill,360px)}
+.bars figcaption{margin:2px 14px 0;min-height:42px}
+ul.k,ol.k{max-width:760px;margin:16px 0 0;padding-left:22px}.k li{margin:10px 0}
+@media(max-width:1100px){.top{flex-direction:column;gap:32px}}
+@media(max-width:860px){main{padding:32px 0 72px}.intro,.s>h2,.s>h3,.s>p{margin-left:16px;margin-right:16px}ul.k,ol.k{padding:0 16px 0 36px}h1{font-size:36px}.s{margin-top:64px}.strip{margin-inline:0;padding-inline:16px}.bars,.bars.w360{grid-template-columns:100%;gap:16px}.bars .ui{max-width:100%}.live .phone{border-radius:0;border-inline:0}.live figcaption{margin-inline:16px}}
+</style>
+<main>
+<div class="top"><div class="intro"><h1>One-row reply bar, and voice from tap to sent</h1>
+<p>The plus is on the left, the message in the middle, and the mic beside Send. While you record, each place keeps its meaning: the plus becomes discard, the mic becomes stop, and Send stays Send.</p>
+<p><b>What voice does today.</b> The app records, the server turns it into text, and only the text is kept. The agent never gets audio. It works in the reply bar, in a comment on a piece of the page, and in your own answer to a question.</p>
+<p><b>What I took “voice annotation” to mean.</b> A spoken comment on a piece of the page. The spoken reply is drawn too, because both use the same row. Your own answer to a question gets the same row without its own Send.</p>
+<p><b>Picked so far:</b> a recording can end with stop or send, and a spoken comment waits until you press Send. One choice is left: where a comment waits for its words. The page and its content are invented.</p></div>
+<figure class="live" id="live"></figure></div>
+
+<section class="s"><h2>The bar</h2><p>One row until your words need more. It then grows upwards to six lines, and the buttons stay at the bottom. A line appears above only when there is something to say.</p><h3>390 points wide</h3><div class="bars" id="b390"></div><h3>360 points wide</h3><p>The short Send leaves more room for your words.</p><div class="bars w360" id="b360"></div>
+<h3>On the page</h3><div class="strip" id="bp"></div></section>
+
+<section class="s"><h2>A spoken reply</h2><h3>Straight to sent</h3><p>Two taps: mic, then Send. Your waiting answer goes with it, as it does now.</p><div class="strip" id="r1"></div><h3>Read it first</h3><p>Tap stop instead of Send. The new words are marked until you change them or send.</p><div class="strip" id="r2"></div></section>
+
+<section class="s"><h2>How a recording ends <span class="tag">Picked</span></h2><p>Stop or send, as today. You choose each time whether to read the words first, so you can catch a misheard name.</p><div class="bars" id="c1a"></div></section>
+
+<section class="s"><h2>A spoken comment on the page</h2><p>Tap a piece of the page, then the mic. The keyboard leaves when recording starts, so you can see what you are talking about.</p><div class="strip" id="n1"></div></section>
+
+<section class="s"><h2>Still to choose: where a comment waits for its words</h2><h3>A. On the page <span class="tag">Recommended</span></h3><p>Tap Add and the box closes at once. The comment sits under its piece while it is written down, so you can go on to the next one. This is more work to build: comments get a “still writing” state, and recordings must queue, because the server does one at a time.</p><div class="strip" id="c2a"></div><h3>B. In the box</h3><p>The box stays open until the words arrive, as today. It is simpler to build, but you wait after each comment.</p><div class="strip" id="c2b"></div></section>
+
+<section class="s"><h2>When it goes wrong</h2><p>An error never loses a recording. It stays until it becomes text, you discard it, or the app closes.</p><div class="strip" id="w1"></div><h3>Smaller cases</h3><div class="bars" id="w2"></div></section>
+
+<section class="s"><h2>On iPad</h2><p>The same row, at most 620 points wide.</p><div class="strip" id="pad"></div></section>
+
+<section class="s"><h2>Rules</h2><ul class="k">
+<li><b>Send stays short.</b> It is always “Send”, a count and an arrow, never a sentence. The count is everything that goes. Once you type, it is only the round arrow. VoiceOver reads what goes: “Send 3 answers and 2 comments”. Answer and Next have the same shape.</li>
+<li><b>Two actions.</b> When Next leads and answers are ready, their Send is a small outlined “2 ↑” beside it. After a send, an open question is “1 ↓” in the same place.</li>
+<li><b>Plus.</b> It opens Photo library and Take a photo, the same two choices as the image button now. The menu opens above the plus. The plus is grey once a message has four pictures.</li>
+<li><b>Tap, not hold.</b> The December voice design chose tap to start and tap to stop. This keeps it.</li>
+<li><b>Add is not Send.</b> A comment waits on the page and goes with the page’s one Send. Its button is therefore a word and not an arrow.</li>
+<li><b>If you asked to send and the writing fails,</b> nothing is sent later by itself. Try again only writes the text.</li>
+<li><b>Hosted servers</b> take no pictures or recordings yet, so the row has only the field and Send.</li>
+<li><b>Reduced motion</b> holds the wave, the spinner and the shimmer still.</li>
+</ul></section>
+
+<section class="s"><h2>New for the app</h2><ul class="k">
+<li>“Open Settings” when the microphone is off. Today there is only Dismiss.</li>
+<li>A kept recording becomes text when the network returns. Today the app tries again only when you reopen it.</li>
+<li>The app knows before you record that a server has no voice key. Today you find out after you speak.</li>
+<li>The keyboard leaves when a recording starts.</li>
+</ul></section>
+
+<section class="s"><h2>Question for you</h2><ol class="k">
+<li>Does a comment wait on the page (A) or in the box (B)?</li></ol></section>
+</main>
+<script src="screens.js"></script><script>
+const $ = (id) => document.getElementById(id)
+const fig = (id, html, a, b) => `<figure id="${id}">${html}<figcaption><b>${a}</b>${b || ""}</figcaption></figure>`
+const bars = (at, list, n = "") => { $(at).innerHTML = list.map(([k, a, b]) => fig(`${at}-${k}`, `<div class="crop ui ${n}">${B[k]()}</div>`, a, b)).join("") }
+const row = (at, list) => { $(at).innerHTML = list.map(([k, a, b]) => fig(`${at}-${k}`, F[k](), a, b)).join("") }
+bars("b390", [["empty", "Empty", "Two questions are open."], ["one", "An answer is ready", "Your screenshot’s state, in one row."], ["step", "Answers ready, a question left", "2 ↑ sends the two answers now."], ["many", "Answers and comments ready", "The line names what goes."], ["typing", "Typing", "Send is an arrow. The line says what goes along."], ["multi", "Several lines", "Buttons stay at the bottom."], ["six", "More than six lines", "The text scrolls."], ["pics", "With pictures", "Send works without a message."], ["upl", "A picture still uploading", "Send waits for it."], ["after", "Nothing left here", "Next, with what waits there."], ["hosted", "On a hosted server", "No pictures or voice there yet."]])
+bars("b360", [["one", "An answer is ready"], ["step", "Two actions"], ["many", "Several kinds"], ["multi", "Several lines"], ["rec", "Recording"], ["writeSend", "Writing, then sending"], ["failed", "Not turned into text"], ["denied", "No microphone"]], "w360")
+row("bp", [["rest", "At rest"], ["menu", "The plus", "Photo library or camera."], ["type", "Typing", "It sits on the keyboard."]])
+row("r1", [["rest", "1. Tap the mic", "It sits beside Send."], ["rec", "2. Speak", "Then tap Send."], ["writeSend", "3. Writing, then sending", "The cross still stops it."], ["sent", "4. Sent", "The words are on the card. Undo brings everything back."]])
+row("r2", [["rec", "1. Speak, then tap stop"], ["write", "2. Writing it down", "Send waits."], ["ready", "3. Ready", "Undo takes the new words out."], ["edit", "4. Change a word", "Tap the text and the keyboard comes."], ["sent", "5. Sent"]])
+bars("c1a", [["rec", "Recording", "Stop, or stop and send."], ["ready", "After stop"], ["writeSend", "After send"]])
+row("n1", [["cTap", "1. Tap a piece", "The box points at it. Tap the mic."], ["cRec", "2. Speak", "Tap Add, or stop to read it first."], ["cPageWrite", "3. Writing it down", "You can already tap the next piece."], ["cPageReady", "4. Ready to send", "Edit it here if a word is wrong."], ["cSent", "5. Sent", "The open question stays, and 1 ↓ goes to it."]])
+row("c2a", [["cPageWrite", "Writing", "If you tap Send now, it waits for the words."], ["cPageReady", "Written"], ["cPageBad", "It failed", "The comment keeps the recording, and Send does not count it."]])
+row("c2b", [["cBoxWrite", "Writing"], ["cBoxReady", "Written", "Then tap Add."]])
+row("w1", [["ask", "The first time", "iOS asks once, after you tap the mic."], ["denied", "Microphone not allowed", "You can still type."], ["failed", "Not turned into text", "Try again, or discard it."], ["offline", "Offline after recording", "It becomes text when you are back. You then send it."], ["unsent", "Offline while sending", "The words are safe on the card."]])
+bars("w2", [["silent", "Silence"], ["recEnd", "Near the five-minute limit"], ["recDraft", "Text was already there", "It stays above while you speak."], ["nokey", "A server without voice"]])
+row("pad", [["padRest", "At rest"], ["padRec", "Speaking a comment"], ["padWrite", "Writing it down"], ["padSent", "Sent"]])
+// The live phone: tap through the reply flow.
+let timer, tick
+const show = (k, x) => { $("live").innerHTML = `${F[k](x)}<figcaption><b>Try it</b>Tap the mic, then stop or Send. No sound is recorded.</figcaption>` }
+const go = (a) => {
+  clearTimeout(timer); clearInterval(tick)
+  if (a === "rec") { let s = 0; show("rec", "0:00"); tick = setInterval(() => { s++; $("live").querySelector(".clk").textContent = `0:${String(s).padStart(2, "0")}` }, 1000) }
+  else if (a === "stop") { show("write"); timer = setTimeout(show, 1800, "ready") }
+  else if (a === "go") { show("writeSend"); timer = setTimeout(show, 1800, "sent") }
+  else if (a === "send") show("sent")
+  else if (a === "undo") show("ready")
+  else if (a === "menu") show("menu")
+  else show("rest")
+}
+$("live").addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (b?.dataset.a) go(b.dataset.a); else if ($("live").querySelector(".menu")) go("rest") })
+show("rest")
+</script></html>

@@ -1,11 +1,12 @@
-import { insertAt, uploadUrl } from "@threadwrangler/core"
+import { insertAt, uploadUrl, voiceKeys } from "@threadwrangler/core"
 import { router } from "expo-router"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Image, Pressable, StyleSheet, TextInput, View } from "react-native"
-import { DictationStrip } from "../composer/DictationStrip.tsx"
-import { RecordingBar } from "../composer/RecordingBar.tsx"
+import { AddPicture, Arrow, Mic } from "../composer/bar.tsx"
+import { styles as bar } from "../composer/bar-styles.ts"
 import { useDictation } from "../composer/useDictation.ts"
-import { choosePicture } from "../native/pictures.ts"
+import { VoiceLineRow, VoiceRow } from "../composer/voice-row.tsx"
+import type { Picture } from "../native/pictures.ts"
 import { useHub, useStore } from "./hub.tsx"
 import { Button, Icon, T } from "./kit.tsx"
 import { color, font, pt } from "./theme.ts"
@@ -17,12 +18,19 @@ export function StartForm({ onPick, server }: { onPick: () => void; server?: str
   // The draft is the core's own store, updated as the key is pressed: it owns the text.
   const text = state.draft.text
   const caret = useRef<{ start: number; end: number } | null>(null)
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
   const [before, setBefore] = useState<string | null>(null)
   const type = (next: string) => {
     setBefore(null)
     hub.start.setText(next)
   }
-  const into = useDictation((words, send) => {
+  const into = useDictation(voiceKeys.start, (words, send) => {
     // The store's text, not this render's: it may have been typed in while transcribing.
     const now = hub.start.getSnapshot().draft.text
     const end = { start: now.length, end: now.length }
@@ -30,20 +38,20 @@ export function StartForm({ onPick, server }: { onPick: () => void; server?: str
     setBefore(send ? null : now)
     hub.start.setText(insertAt(now, at.start, at.end, words).value)
     // Nobody chosen or a picture pending: submit does nothing and the text stays.
-    if (send) void submit()
+    // Not once the form has been closed: the words wait in its draft.
+    if (send && open.current) void submit()
   })
   const undo = before === null ? null : () => type(before)
-  const recording = into.state.phase === "recording"
-  const attach = () =>
-    choosePicture(({ base64, mime }) => {
-      const type = mime.split("/")[1] ?? "jpeg"
-      void hub.start.attach(`photo.${type === "jpeg" ? "jpg" : type}`, base64)
-    })
+  const addPicture = ({ base64, mime }: Picture) => {
+    const type = mime.split("/")[1] ?? "jpeg"
+    void hub.start.attach(`photo.${type === "jpeg" ? "jpg" : type}`, base64)
+  }
   const submit = async () => {
     if (!(await hub.start.submit())) return
     hub.home.refresh()
     router.back()
   }
+  const voice = into.view(before !== null)
   return (
     <>
       <Pressable accessibilityRole="button" onPress={onPick} style={styles.to}>
@@ -74,7 +82,6 @@ export function StartForm({ onPick, server }: { onPick: () => void; server?: str
         multiline
         autoFocus
       />
-      <DictationStrip into={into} onUndo={undo} />
       <View style={styles.images}>
         {state.images.map((name) => (
           <Pressable
@@ -99,32 +106,27 @@ export function StartForm({ onPick, server }: { onPick: () => void; server?: str
         </View>
       ))}
       {!!state.error && <T style={styles.error}>{state.error}</T>}
-      {recording && <RecordingBar into={into} />}
-      <View style={[styles.tools, recording && styles.hidden]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Attach a picture"
-          onPress={attach}
-          style={styles.tool}
-        >
-          <Icon name="photo" size={24} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Dictate"
-          disabled={into.state.phase === "transcribing"}
-          onPress={into.toggle}
-          style={styles.tool}
-        >
-          <Icon name="mic" size={24} />
-        </Pressable>
-        <View style={styles.grow} />
-        <Button
-          label="Start"
-          disabled={!state.canStart || into.state.sendNext}
-          onPress={() => void submit()}
+      {voice.line && <VoiceLineRow line={voice.line} onUndo={undo ?? undefined} />}
+      {voice.mode !== "idle" ? (
+        <VoiceRow
+          into={into}
+          mode={voice.mode}
+          end={
+            voice.mode === "recording" ? (
+              <Arrow label="Stop and start" onPress={into.dictation.send} />
+            ) : voice.mode === "sending" ? (
+              <Arrow label="Starting" spinning />
+            ) : null
+          }
         />
-      </View>
+      ) : (
+        <View style={bar.row}>
+          {!hub.hosted && <AddPicture count={state.images.length} add={addPicture} />}
+          <View style={styles.grow} />
+          {!hub.hosted && <Mic into={into} mic={voice.mic} />}
+          <Button label="Start" disabled={!state.canStart} onPress={() => void submit()} />
+        </View>
+      )}
     </>
   )
 }
@@ -148,7 +150,4 @@ const styles = StyleSheet.create({
   images: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   thumb: { width: 72, height: 72, borderRadius: 12 },
   error: { color: color.destructive },
-  tools: { flexDirection: "row", alignItems: "center" },
-  hidden: { display: "none" },
-  tool: { width: 44, height: 44, justifyContent: "center" },
 })

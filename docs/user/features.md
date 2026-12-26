@@ -141,6 +141,14 @@ it. A wide table, code or diff scrolls sideways; a drag is not a tap. With Voice
 its own comment button. Sections close, changes are marked and can be read back, and earlier
 versions of the page open in the app. Your own answer to a question takes pictures and dictation. A
 quiet page offers **Nudge**, and a snoozed or archived one says so in the bar.
+The reply bar is one row: **+** for a picture, your message, the mic and **Send** with a count of
+what goes. While you record, **+** becomes discard, the mic becomes stop (read the words first) and
+**Send** sends straight away. To speak a comment, tap a piece of the page, the mic, then **Add**:
+the comment waits there while it is written down, and you can go on to the next one. Nothing is sent
+until you press **Send**. A recording that could not be turned into text is kept, with **Try
+again**, until you discard it or close the app. If you move on before the words arrive (another
+comment, or another choice for a question), they are held above the reply bar and change nothing. Offline, it is tried again when you are back.
+
 In your own build, select words in a paragraph to **Comment** on them or **Quote in reply**. Expo
 Go cannot do this.
 

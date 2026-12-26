@@ -19,6 +19,7 @@ One visual language for the viewer and the chat card. Mocks: `design/mockups.htm
 - **One recording row.** While recording, the composer's tools give way to one pill: discard (X),
   a live wave and the time, stop (writes the text, muted) and, where the composer sends, stop and
   send (filled ink arrow). All 44 px. Reduced motion holds the wave still.
+  The app differs: see "The app's reply bar".
 - **Restricted MDX only**, listed in `src/mdx/mdx.ts`.
 
 ## Chat card
@@ -316,6 +317,23 @@ in reply** and **Copy** are in the selection menu.
   reduced motion fades over 120 ms and does not spring. Send's tooltip says what goes ("Sends: 2
   answers, 1 comment and your reply"). Counts change in place without a move.
 - The reply bar is the Composer (see above): attach, mic, send. The "N pending" chip is its header.
+
+### The app's reply bar
+
+One row: **plus** (pictures), the message (to six lines), **mic**, the one action. Buttons stay at
+the bottom as it grows. A line shows above only when there is something to say.
+
+- Its buttons are short: **Send** and a count of all that goes, **Answer 2**, **Next**, or a bare
+  arrow once there is a message. A screen reader hears all of it ("Send 3 answers and 2 comments").
+  A second action is a small outlined count ("2 ↑").
+- While recording, each place keeps its meaning: plus becomes discard, mic becomes stop, Send stays
+  Send and sends directly.
+- A spoken comment's box closes on **Add**. The comment waits under its block until its words
+  arrive, and Send waits for them.
+- Words only go into their own comment box or answer while it is open. Otherwise they are held
+  above the reply bar, with **Add to reply** and **Discard**.
+- A recording is never dropped by the app. Board:
+  [docs/design/2026-12-26-reply-bar-voice](docs/design/2026-12-26-reply-bar-voice/README.md).
 - The agent's draft (C15) is the composer prefilled: "Agent's draft · To <thread>".
 - Every send says **Sent** on tap (see Sends). The Sent card takes the top of the content.
 

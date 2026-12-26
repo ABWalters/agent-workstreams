@@ -1,52 +1,29 @@
-// The core's dictation over the phone's microphone and the hub's transcriber.
-import { createDictationCore } from "@threadwrangler/core"
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
-import { AppState } from "react-native"
-import { useMic } from "../native/mic.ts"
-import { useHub } from "../ui/hub.tsx"
+// A view on one of the server's recordings. Closing the view stops a take; the recording stays.
+import { type VoiceViewInput, voiceView } from "@threadwrangler/core"
+import { useEffect, useMemo, useSyncExternalStore } from "react"
+import { Keyboard } from "react-native"
+import { useHub, useStore } from "../ui/hub.tsx"
 
-const SETTINGS = "Allow it in Settings, or use the keyboard's dictation key."
-const WORDS = {
-  unsupported: "This device cannot record audio. Use the keyboard's dictation key.",
-  blocked: `The microphone is blocked. ${SETTINGS}`,
-  missing: "No microphone was found. Use the keyboard's dictation key.",
-}
-
-export function useDictation(onText: (text: string, send: boolean) => void) {
-  const { ports } = useHub()
-  const mic = useMic()
-  const insert = useRef(onText)
-  insert.current = onText
-  const dictation = useMemo(
-    () =>
-      createDictationCore<string>({
-        mic,
-        words: WORDS,
-        transcribe: ({ audio, mime, seconds }, signal) =>
-          ports.transport.transcribe({ audio, mime, seconds }, signal),
-        now: Date.now,
-        repeat: (fn, ms) => {
-          const timer = setInterval(fn, ms)
-          return () => clearInterval(timer)
-        },
-        online: () => true,
-        onText: (text, send) => insert.current(text, send),
-      }),
-    [mic, ports],
-  )
-  useEffect(() => {
-    const listening = AppState.addEventListener("change", (state) => {
-      if (state === "background") dictation.stop("Recording stopped when you left.")
-      if (state === "active") dictation.reconnected()
-    })
-    return () => {
-      listening.remove()
-      dictation.dispose()
-    }
-  }, [dictation])
+export function useDictation(key: string, onText: (text: string, send: boolean) => void) {
+  const { voice, settings, hosted } = useHub()
+  const dictation = useMemo(() => voice.at(key), [voice, key])
+  dictation.listen(onText)
   const state = useSyncExternalStore(dictation.subscribe, dictation.getSnapshot)
-  const toggle = () => (state.phase === "recording" ? dictation.stop() : dictation.start())
-  return { dictation, state, toggle }
+  useEffect(() => () => dictation.stop(), [dictation])
+  useEffect(() => {
+    if (!hosted) void settings.load()
+  }, [settings, hosted])
+  const noKey = useStore(settings).data?.voiceKey.source === "none"
+  const start = () => {
+    // So what is being talked about can be seen.
+    Keyboard.dismiss()
+    dictation.start()
+  }
+  const view = (undo: boolean, then?: "send" | "add") => {
+    const input: VoiceViewInput = { ...state, clip: dictation.hasClip(), undo, noKey }
+    return voiceView(input, then)
+  }
+  return { dictation, state, start, view }
 }
 
 export type Dictating = ReturnType<typeof useDictation>
