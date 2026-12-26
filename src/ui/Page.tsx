@@ -20,6 +20,7 @@ import {
   nextThread,
   pageHead,
   pendingCount,
+  planView,
   readsFor,
   shortcutFor,
   unmentioned,
@@ -86,6 +87,7 @@ import { PageLoader } from "./loader/PageLoader.tsx"
 import { NativeComments } from "./NativeComments.tsx"
 import { NativePage } from "./NativePage.tsx"
 import { can, haptic, onNative, shellDrawsLoader, tell } from "./native.ts"
+import { Goal, PlanList } from "./Plan.tsx"
 import { createWebPage } from "./pageController.ts"
 import { homeHref, pageHref, panelSession } from "./panel.ts"
 import { storage, tabStorage } from "./platform.ts"
@@ -484,6 +486,9 @@ export function Page(props: { id: string }) {
                     <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
                       {v().thread.title}
                     </h1>
+                    <Show when={!finished()}>
+                      <Goal goal={v().thread.goal} />
+                    </Show>
                     <Show when={!finished() && !pendingPhase()}>
                       <StatusSay thread={v().thread} note={v().notes[0]} stale={v().stale} />
                     </Show>
@@ -509,6 +514,9 @@ export function Page(props: { id: string }) {
                         </Show>
                       </div>
                     </Show>
+                    <Show when={!finished()}>
+                      <PlanList thread={v().thread} turn={v().turn} stale={v().stale} />
+                    </Show>
                     <FilesContext.Provider value={files}>
                       <div class="mt-4 flex flex-col gap-8">
                         <Show when={!finished() && pendingPhase()}>
@@ -533,6 +541,7 @@ export function Page(props: { id: string }) {
                           <FinishedCard
                             id={props.id}
                             summary={v().thread.summary}
+                            plan={planView(v().thread, { stale: null, needs: false })}
                             createdAt={v().thread.createdAt}
                             at={finishedAt(v().thread, v().events)}
                           />

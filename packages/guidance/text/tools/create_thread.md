@@ -26,3 +26,11 @@ One line shown on Home, at most {{limit.summary}} characters.
 ### request
 
 The request id from a "Please start a thread" message. Links the new thread to the user's message on Home.
+
+### goal
+
+Optional. The outcome this thread is for, one line, at most {{limit.goal}} characters.
+
+### milestones
+
+Optional, for work of several steps. Up to {{limit.milestones}} outcomes in order, not tasks, each at most {{limit.milestone}} characters. Start one with "x " if reached or "> " if under way.

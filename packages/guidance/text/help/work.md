@@ -19,6 +19,8 @@ covers: [WorkInProgress, Steps, Step, Notification]
 - `Steps` with `Step` children: a plan, one line each, with an optional `who` and `when`. The user can trim it. A plan never counts as needing the user.
 - `Notification`: a short note.
 - The thread's state is set with `set_state` (`active`, `waiting` or `blocked`). It moves the thread in the bar. Do not write it on the page.
+- For work of several steps, give the thread a `goal` and `milestones` (`create_thread` or `set_state`). Milestones are outcomes the user can tell apart; `Steps` is a plan of tasks they approve.
+- Move them only with `notify`: `done` and `now` take numbers, and the same call says what changed. Finishing ticks nothing.
 - When the goal is reached, `finish_thread` with a one-line summary. It sets the state to finished and shows a finish summary.
 
 ## Examples

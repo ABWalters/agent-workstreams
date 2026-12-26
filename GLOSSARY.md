@@ -83,7 +83,7 @@ A short line from the agent, in a `Notification` block or the `notify` tool. Up 
 
 ### Status line
 
-(Being built.) The latest note, shown under a thread's title.
+The latest note, shown under a thread's title.
 
 - **Is not:** [State](#state). The status line shows text from a note.
 - **Related:** [Note](#note), [State](#state).
@@ -97,14 +97,14 @@ A `Steps` block: a plan of tasks, one `Step` line each, with an optional `who` a
 
 ### Goal
 
-The outcome a thread is for (planned as a field: optional, set on the thread). Until that field exists, the title states it.
+The outcome a thread is for: an optional field on the thread, written by the agent. Without one, the title states it.
 
 - **Is not:** [Milestone](#milestone), a step toward the goal.
 - **Related:** [Milestone](#milestone), [Thread](#thread).
 
 ### Milestone
 
-(Planned, not built.) An outcome on the way to a thread's goal. The agent edits milestones.
+An outcome on the way to a thread's goal: ahead, under way or reached. The agent edits milestones, and moves them with a [note](#note). Finishing a thread reaches none.
 
 - **Is not:** [Steps](#steps), which are tasks.
 - **Related:** [Steps](#steps), [Goal](#goal).

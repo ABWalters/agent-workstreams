@@ -3,6 +3,7 @@ import type { HomeEntry } from "@threadwrangler/contract"
 import { backLine, backUnseen, rowModel, unsentLine } from "@threadwrangler/core"
 import { useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
+import { PlanStrip } from "../page/Plan.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, Pill, T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
@@ -58,6 +59,7 @@ export function Card({ entry, selected, onOpen, from }: Props) {
             {from && <FromLabel from={from} />}
           </View>
         )}
+        {card.plan && <PlanStrip plan={card.plan} />}
         {back && (
           <View style={styles.back}>
             <Icon name={back.from === "archive" ? "archivebox" : "clock"} size={14} />

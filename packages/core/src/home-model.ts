@@ -7,6 +7,7 @@ import {
   needsYou,
   type ThreadState,
 } from "@threadwrangler/contract"
+import { planView } from "./plan.ts"
 import { sentLine } from "./sent-line.ts"
 import { filterEntries } from "./session-filter.ts"
 import { statusLine } from "./status-line.ts"
@@ -68,6 +69,7 @@ export function rowModel(entry: HomeEntry, now = Date.now()) {
   const status = statusLine(w, entry.latestNote, entry.stale, now)
   return {
     display,
+    plan: planView(w, { stale: entry.stale, needs: display.kind === "needs" }, now),
     // Under the title: what is on its way to the agent, or the status line. Then its age.
     line: entry.sent ? sentLine(entry.sent, now) : status.text,
     sending: !!entry.sent,

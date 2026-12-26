@@ -85,6 +85,14 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
   notified twice about the same question.
 - **Nudge** appears when an agent has written nothing for 30 minutes while it is its turn.
 
+## Goal and milestones
+
+For work of several steps, the agent gives a thread a goal and up to 12 milestones. Home shows one
+piece for each milestone and a count. The page shows the goal under the title and the list under the
+status line. It folds to the strip while something needs you. A milestone under way goes hollow when
+the thread goes quiet. A finished thread says what was left open. Only the agent edits them: to
+change one, comment or reply. Reaching one sends no notification.
+
 ## Status line
 
 Each Home card and page shows the agent's latest note, with its age. If the agent changed the

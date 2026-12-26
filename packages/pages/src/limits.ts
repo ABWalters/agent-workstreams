@@ -24,6 +24,10 @@ export const LIMITS = {
   actionItems: 6,
   // A Step's text.
   step: 100,
+  // A thread's goal, each milestone, and how many it holds.
+  goal: 100,
+  milestone: 60,
+  milestones: 12,
   // An Image's alt=.
   alt: 120,
   // <WorkInProgress> title=, its one line, and how many a page holds.
@@ -52,6 +56,8 @@ export const ADVICE = {
   actionBody: "Keep only the steps the user must take. Put background in Markdown above it.",
   actionItems: "Keep at most six list items. Group the rest or move them to the repo.",
   step: "Shorten the step to one line. Put detail in the repo.",
+  goal: "Say the outcome in one line.",
+  milestone: "Name the outcome in a few words.",
   alt: "Describe the image in one short sentence.",
   work: "Say what you are doing in a few words. Put detail in the repo.",
 } as const

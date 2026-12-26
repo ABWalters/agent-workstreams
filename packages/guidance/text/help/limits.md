@@ -15,6 +15,7 @@ Each part has a limit. A limit is checked when you write: a value over it reject
 - An `Option`'s text: one line, {{limit.optionLabel}} characters.
 - A `Decision`: `question=` {{limit.decisionQuestion}} characters; its answer, one line, {{limit.decisionAnswer}} characters; `reason=` {{limit.decisionReason}} characters (optional).
 - A `Notification` or `notify` note: {{limit.notification}} characters.
+- A goal: {{limit.goal}} characters. A thread holds {{limit.milestones}} milestones of {{limit.milestone}} characters each.
 - A thread title: one line, {{limit.title}} characters. A summary (`create_thread`, `set_state`, `finish_thread`): one line, {{limit.summary}} characters.
 - `ActionRequired`: `label=` {{limit.actionLabel}} characters; its instructions {{limit.actionBody}} characters and at most {{limit.actionItems}} list items.
 - A `Step`'s text: {{limit.step}} characters. An `Image`'s `alt=`: {{limit.alt}} characters.

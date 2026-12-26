@@ -7,6 +7,7 @@ import {
   foldSegments,
   type PageSnapshot,
   pendingCount,
+  planView,
   unmentioned,
   workTitle,
 } from "@threadwrangler/core"
@@ -18,6 +19,7 @@ import { color } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 import { FileRows } from "./FileRows.tsx"
 import { MarkedBlock } from "./Marked.tsx"
+import { Goal, PlanList, PlanStrip } from "./Plan.tsx"
 import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
 import { StatusSay } from "./StatusSay.tsx"
@@ -44,6 +46,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
   if (!view) return null
   const { thread } = view
   const finished = thread.state === "finished"
+  const plan = finished ? planView(thread, { stale: null, needs: false }) : null
   const phase = sentPhase(sends)
   const waiting = phase === "hold" || phase === "waiting"
   const noListener = onlyNoListener(sends)
@@ -114,6 +117,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
       <T accessibilityRole="header" style={type.title}>
         {thread.title}
       </T>
+      {!finished && <Goal goal={thread.goal} />}
       {!finished && (!phase || phase === "receipt") && (
         <StatusSay thread={thread} note={view.notes[0]} stale={view.stale} />
       )}
@@ -134,6 +138,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
               : "Not delivered: no session to wake. Your items are kept here."}
         </T>
       )}
+      {!finished && <PlanList thread={thread} turn={view.turn} stale={view.stale} />}
       {card && (
         <View style={styles.cards}>
           {!finished && phase && phase !== "receipt" && (
@@ -144,6 +149,8 @@ export function PageBody({ snapshot, onPlace }: Props) {
             <View style={styles.finished}>
               <T style={type.title}>Finished.</T>
               {!!thread.summary && <T style={type.body}>{thread.summary}</T>}
+              {plan && <PlanStrip plan={plan} />}
+              {!!plan?.leftOpen && <T style={[type.small, type.muted]}>{plan.leftOpen}</T>}
               <T style={[type.small, type.muted]}>
                 {finishedLine(thread.createdAt, finishedAt(thread, view.events), new Date())}
               </T>
