@@ -17,8 +17,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AccessibilityInfo,
   RefreshControl,
-  ScrollView,
-  type ScrollViewInstance,
   StyleSheet,
   View,
   type ViewInstance,
@@ -26,9 +24,10 @@ import {
 import { useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
-import { pageBottom } from "../logic/composer-layout.ts"
+import { dockHasKeyboard, pageBottom } from "../logic/composer-layout.ts"
 import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
+import { type KeyboardScroll, KeyboardScrollView } from "../ui/KeyboardScrollView.tsx"
 import { PageLoader } from "../ui/PageLoader.tsx"
 import { useServersHome } from "../ui/servers.tsx"
 import { ArchiveBody } from "./ArchiveBody.tsx"
@@ -83,7 +82,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   const sent = useSendPill(id)
 
   // A jump follows its block while the page still moves (folds open above it), until a drag.
-  const scroll = useRef<ScrollViewInstance>(null)
+  const scroll = useRef<KeyboardScroll>(null)
   // A place is measured from the page's top, or from the block it sits in.
   const places = useRef(new Map<string, { y: number; parent?: string }>())
   const position = useCallback((id: string): number | undefined => {
@@ -136,13 +135,20 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   // A field of the page has the keyboard: the composer is away and the list makes room itself.
   const typing = !!shown?.hidden && !box
   const open = !!box || (!!shown && !shown.hidden)
-  const bottom = pageBottom({ composer: open ? height : null, keyboard, safe: insets.bottom })
+  // In the composer or the comment box, the page ends above them; else its lists make the room.
+  const [dockFocused, setDockFocused] = useState(false)
+  const docked = dockHasKeyboard({ focused: dockFocused, typing, keyboard })
+  const bottom = pageBottom({
+    composer: open ? height : null,
+    keyboard: docked ? keyboard : 0,
+    safe: insets.bottom,
+  })
   // What was tapped stays above the comment box, once the box and the keyboard are up.
   const frame = useRef<ViewInstance>(null)
   const tapped = useRef<ViewInstance | null>(null)
   const offset = useRef(0)
   // An open file has its own scroll, over the page's, which keeps its place.
-  const fileScroll = useRef<ScrollViewInstance>(null)
+  const fileScroll = useRef<KeyboardScroll>(null)
   const fileOffset = useRef(0)
   const fileId = file?.id
   // biome-ignore lint/correctness/useExhaustiveDependencies: each file starts at its top
@@ -168,6 +174,12 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   const reveal = useCallback((target: ViewInstance | null) => {
     tapped.current = target
   }, [])
+  // Coming from the composer, the page's field took the keyboard while its list stood still.
+  useEffect(() => {
+    if (docked) return
+    const list = inFile.current ? fileScroll : scroll
+    list.current?.assureFocusedInputVisible()
+  }, [docked])
   const boxKey = box?.key
   useEffect(() => {
     if (!boxKey || bottom === 0) return
@@ -254,8 +266,9 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
           collapsable={false}
           style={[styles.page, { marginBottom: typing ? 0 : bottom }]}
         >
-          <ScrollView
+          <KeyboardScrollView
             ref={scroll}
+            enabled={!docked}
             scrollEventThrottle={32}
             onScroll={(e) => {
               offset.current = e.nativeEvent.contentOffset.y
@@ -267,7 +280,6 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
             accessibilityElementsHidden={reading}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
-            automaticallyAdjustKeyboardInsets={typing}
             refreshControl={
               <RefreshControl refreshing={false} onRefresh={() => void page.refresh()} />
             }
@@ -277,7 +289,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
             ) : (
               <PageBody snapshot={snapshot} onPlace={onPlace} />
             )}
-          </ScrollView>
+          </KeyboardScrollView>
           {!archive && !reading && !box && keyboard === 0 && (
             <ChangesPill snapshot={snapshot} open={listOpen} onOpen={setListOpen} onNext={next} />
           )}
@@ -286,6 +298,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
               open={file}
               top={onReading ? insets.top : 0}
               scroll={fileScroll}
+              docked={docked}
               onScroll={(y) => {
                 fileOffset.current = y
               }}
@@ -308,6 +321,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
           shown={shown}
           snack={sent && <SendSnack {...sent} />}
           onHeight={setHeight}
+          onFocusChange={setDockFocused}
           onHome={onHome}
           onPage={onPage}
         />

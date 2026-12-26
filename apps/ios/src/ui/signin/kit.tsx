@@ -1,7 +1,8 @@
 // What the hub choice and sign-in screens are made of (docs/design/2026-12-25-sign-in).
 import type { ReactNode } from "react"
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native"
+import { Modal, Pressable, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { KeyboardScrollView } from "../KeyboardScrollView.tsx"
 import { IconButton, T } from "../kit.tsx"
 import { Orb } from "../Orb.tsx"
 import { color, font } from "../theme.ts"
@@ -16,11 +17,7 @@ export function Screen(props: {
     <View
       style={[styles.screen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }]}
     >
-      <ScrollView
-        contentContainerStyle={styles.body}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
+      <KeyboardScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {props.onBack ? (
           <View style={styles.back}>
             <IconButton icon="chevron.left" label="Back" onPress={props.onBack} />
@@ -32,7 +29,7 @@ export function Screen(props: {
           </View>
         )}
         {props.children}
-      </ScrollView>
+      </KeyboardScrollView>
       <View style={styles.foot}>{props.foot}</View>
     </View>
   )

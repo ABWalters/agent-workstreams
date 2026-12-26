@@ -28,6 +28,8 @@ export function ComposerDock(props: {
   shown: PageState | null
   snack: ReactNode
   onHeight: (height: number) => void
+  // Whether a field of the composer or the comment box has the focus.
+  onFocusChange?: (focused: boolean) => void
   onHome: () => void
   onPage: (id: string, server?: string) => void
 }) {
@@ -51,7 +53,11 @@ export function ComposerDock(props: {
     >
       <View style={{ paddingBottom: insets.bottom }}>
         {snack}
-        <View onLayout={(e) => props.onHeight(e.nativeEvent.layout.height)}>
+        <View
+          onLayout={(e) => props.onHeight(e.nativeEvent.layout.height)}
+          onFocus={() => props.onFocusChange?.(true)}
+          onBlur={() => props.onFocusChange?.(false)}
+        >
           {box ? (
             <CommentCard key={box.key} card={reply.card} assets={assets} />
           ) : (

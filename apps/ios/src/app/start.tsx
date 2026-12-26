@@ -2,9 +2,10 @@
 // session chosen. With `retry` it only picks another session for a request that did not get through.
 import { router, useLocalSearchParams } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
-import { ScrollView, StyleSheet } from "react-native"
+import { StyleSheet } from "react-native"
 import { deviceStorage } from "../native/storage.ts"
 import { useEach } from "../ui/hub.tsx"
+import { KeyboardScrollView } from "../ui/KeyboardScrollView.tsx"
 import { SessionList } from "../ui/SessionList.tsx"
 import { StartForm } from "../ui/StartForm.tsx"
 import { HubScope, useServers } from "../ui/servers.tsx"
@@ -35,11 +36,10 @@ export default function Start() {
   // A retry stays on the server that has the request.
   const offered = retry ? [current] : can
   return (
-    <ScrollView
+    <KeyboardScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
       style={styles.screen}
     >
       {retry || picking ? (
@@ -82,7 +82,7 @@ export default function Start() {
           />
         </HubScope>
       )}
-    </ScrollView>
+    </KeyboardScrollView>
   )
 }
 

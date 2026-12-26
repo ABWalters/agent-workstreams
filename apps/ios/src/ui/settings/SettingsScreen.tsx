@@ -3,8 +3,9 @@
 import { pauseTimes, type Headline as Words } from "@threadwrangler/core"
 import Constants from "expo-constants"
 import { useEffect, useState } from "react"
-import { Platform, ScrollView, StyleSheet, View } from "react-native"
+import { Platform, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../hub.tsx"
+import { KeyboardScrollView } from "../KeyboardScrollView.tsx"
 import { IconButton, T } from "../kit.tsx"
 import { HubScope, useServers } from "../servers.tsx"
 import { color, font } from "../theme.ts"
@@ -159,14 +160,13 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
         </T>
         <View style={styles.spacer} />
       </View>
-      <ScrollView
+      <KeyboardScrollView
         key={title}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
       >
         {content()}
-      </ScrollView>
+      </KeyboardScrollView>
     </View>
   )
 }

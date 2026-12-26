@@ -12,7 +12,8 @@ import {
 } from "@threadwrangler/core"
 import * as WebBrowser from "expo-web-browser"
 import { type Ref, useState } from "react"
-import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native"
+import { Pressable, ScrollView, StyleSheet, View } from "react-native"
+import { type KeyboardScroll, KeyboardScrollView } from "../ui/KeyboardScrollView.tsx"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { Page, type PageContext, usePage } from "./context.ts"
@@ -25,12 +26,14 @@ type Props = {
   open: OpenFile
   // Space for the status bar, where the app hides its own bar for the reader.
   top: number
-  scroll: Ref<ScrollViewInstance>
+  scroll: Ref<KeyboardScroll>
   onScroll: (y: number) => void
   bring: NonNullable<PageContext["bring"]>
+  // The composer or the comment box has the keyboard.
+  docked: boolean
 }
 
-export function Reader({ open, top, scroll, onScroll, bring }: Props) {
+export function Reader({ open, top, scroll, onScroll, bring, docked }: Props) {
   const outer = usePage()
   const { page, snapshot } = outer
   const files = snapshot.view?.files ?? []
@@ -54,9 +57,10 @@ export function Reader({ open, top, scroll, onScroll, bring }: Props) {
           </T>
           <Tool icon="doc.on.doc" label="All files" onPress={() => setList(true)} />
         </View>
-        <ScrollView
+        <KeyboardScrollView
           key={open.id}
           ref={scroll}
+          enabled={!docked}
           scrollEventThrottle={32}
           onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)}
           contentContainerStyle={styles.doc}
@@ -71,7 +75,7 @@ export function Reader({ open, top, scroll, onScroll, bring }: Props) {
             <T style={[type.small, type.muted, styles.missing]}>Loading…</T>
           )}
           {open.detail && <Body detail={open.detail} />}
-        </ScrollView>
+        </KeyboardScrollView>
         {list && (
           <View style={styles.over}>
             <Pressable
