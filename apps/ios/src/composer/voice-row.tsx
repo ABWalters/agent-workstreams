@@ -59,6 +59,7 @@ export function VoiceRow(props: {
     >
       {state.levels.map((level, i) => (
         <View
+          // biome-ignore lint/suspicious/noArrayIndexKey: a bar is its place in the wave
           key={i}
           style={[
             styles.bar,
