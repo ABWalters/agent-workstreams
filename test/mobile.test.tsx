@@ -231,11 +231,11 @@ describe("one bottom bar, one next action", () => {
     dispose()
   })
 
-  test("a finished page has no reply field, only the way on", async () => {
+  test("a finished page takes a reply and still leads on", async () => {
     setup.blocks = [text("intro", "Intro", "Words")]
     setup.finished = true
     const dispose = await mountPage()
-    expect(doc().querySelector('textarea[aria-label="Reply to the agent"]')).toBeNull()
+    expect(doc().querySelector('textarea[aria-label="Reply to the agent"]')).not.toBeNull()
     expect(kindOf()).toBe("next")
     expect(nextActions()).toHaveLength(1)
     setup.others = false
@@ -249,7 +249,7 @@ describe("one bottom bar, one next action", () => {
     const dispose = await mountPage()
     expect(kindOf()).toBe("home")
     expect(doc().querySelector("[data-slot=go]")?.textContent).toContain("Done · back to Home")
-    expect(doc().querySelector('textarea[aria-label="Reply to the agent"]')).toBeNull()
+    expect(doc().querySelector('textarea[aria-label="Reply to the agent"]')).not.toBeNull()
     dispose()
   })
 
@@ -479,8 +479,10 @@ describe("the bar's state", () => {
     expect(barState({ ...base, failed: true })).toMatchObject({ kind: "send", disabled: true })
     expect(barState({ ...base, finished: true, open: 3, hasNext: true })).toMatchObject({
       kind: "next",
-      reply: false,
+      reply: true,
     })
+    const written = { ...base, finished: true, counts: { ...counts, reply: true } }
+    expect(barState(written).kind).toBe("send")
   })
   test("after a reply the way on leads, and Answer sits beside it", () => {
     const replied = { ...base, open: 2, sent: true }

@@ -519,7 +519,7 @@ export function Page(props: { id: string }) {
                     </Show>
                     <FilesContext.Provider value={files}>
                       <div class="mt-4 flex flex-col gap-8">
-                        <Show when={!finished() && pendingPhase()}>
+                        <Show when={pendingPhase()}>
                           {(p) => (
                             <SentCard
                               sends={sends()}
@@ -589,10 +589,10 @@ export function Page(props: { id: string }) {
                       classList={{ invisible: shellBox() && !!drafts.state().compose }}
                     >
                       {/* An unsent one is the Sent card's to say. */}
-                      <Show when={!finished() && !unsent() && sendError()}>
+                      <Show when={!unsent() && sendError()}>
                         <p class="mb-2 text-small text-destructive">{sendError()}</p>
                       </Show>
-                      <Show when={!finished() && problems().general.length > 0}>
+                      <Show when={problems().general.length > 0}>
                         <p class="mb-2 text-small text-destructive">
                           {problems().general.join("; ")}
                         </p>

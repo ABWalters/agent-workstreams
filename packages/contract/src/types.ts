@@ -180,6 +180,8 @@ export type Response = {
   batch: string
   block: string | null
   kind: BatchItem["kind"]
+  // Sent to a finished thread, which this reply reopened.
+  reopened?: boolean
   question?: string
   // The step id of a "leave" item.
   step?: string

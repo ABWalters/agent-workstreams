@@ -148,7 +148,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
       {!finished && <PlanList thread={thread} turn={view.turn} stale={view.stale} />}
       {card && (
         <View style={styles.cards}>
-          {!finished && phase && phase !== "receipt" && (
+          {phase && phase !== "receipt" && (
             <SentCard sends={sends} blocks={view.blocks} phase={phase} />
           )}
           {!finished && phase === "receipt" && receipt && <Receipt send={receipt} />}

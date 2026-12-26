@@ -30,7 +30,7 @@ export type BarState = {
   kind: BarKind
   tone: BarTone
   disabled: boolean
-  // The reply field is shown (a finished page has none).
+  // The reply field is shown.
   reply: boolean
   // Beside the CTA: Send (answers staged, questions remain) or Answer (replied, questions remain).
   extra: "send" | "answer" | null
@@ -45,8 +45,13 @@ export function barState(i: BarInput): BarState {
   const total = staged(i.counts)
   const written = i.counts.comments > 0 || i.counts.reply
   const asking = !i.finished && i.open > 0
-  const reply = !i.finished
-  if (i.finished) return leave(i, reply)
+  const reply = true
+  // A finished page takes only a message, which reopens it; until one is written, the way on leads.
+  if (i.finished) {
+    return i.counts.reply
+      ? { kind: "send", tone: "ink", disabled: false, reply, extra: null }
+      : leave(i, reply)
+  }
   if (total > 0 && (!asking || written)) {
     return { kind: "send", tone: "ink", disabled: false, reply, extra: null }
   }

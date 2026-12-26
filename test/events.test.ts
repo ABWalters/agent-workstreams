@@ -124,20 +124,20 @@ describe("answers events", () => {
     await second.subscription.cancel()
   })
 
-  test("finishing a thread ends its subscriptions", async () => {
-    const id = "finish-ends"
-    thread(id)
-    const { subscription } = await subscriber("push", { thread: id })
-    hub.finish(id)
-    const outcome = await subscription[Symbol.asyncIterator]()
-      .next()
-      .then(
-        (r) => (r.done ? "ended" : "event"),
-        (error: Error) => `error: ${error.message}`,
-      )
-    expect(outcome).not.toBe("event")
-    expect(hub.listenerIds(id)).toEqual([])
-  })
+  for (const delivery of ["poll", "push"] as const) {
+    test(`a reply to a finished thread reaches the ${delivery} subscriber that stayed`, async () => {
+      const id = `reopen-${delivery}`
+      thread(id)
+      const { subscription } = await subscriber(delivery, { thread: id })
+      hub.finish(id)
+      await Bun.sleep(300)
+      submitSeen(hub, id, [{ kind: "reply", text: "one more thing" }])
+      const next = await subscription[Symbol.asyncIterator]().next()
+      expect(next.value?.data).toMatchObject({ thread: id, count: 1 })
+      expect(next.value?.data).toMatchObject({ text: expect.stringContaining("reopened it") })
+      await subscription.cancel()
+    })
+  }
 })
 
 describe("the guard lets event requests through", () => {

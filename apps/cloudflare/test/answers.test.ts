@@ -139,3 +139,20 @@ test("a subscription that stops asking passes its reply to another", async () =>
   const after = await inHub((hub) => hub.answersAfter("moved", "ses_b", before.cursor))
   expect(after.events.map((e) => e.data.count)).toEqual([1])
 })
+
+test("a reply to a finished thread reopens it and waits for the agent that listens", async () => {
+  await make("done", "ses_a")
+  await inHub((hub) => hub.finish("done", "Shipped"))
+  const { go } = await signIn()
+  const sent = await go("/api/threads/done/batches", post(reply("one more thing")))
+  expect(sent.status).toBe(201)
+  const view = (await (await go("/api/threads/done")).json()) as ThreadView
+  expect(view.thread.state).toBe("active")
+  await pastTheHold()
+  await runDurableObjectAlarm(await hubFor())
+  const read = await inHub(async (hub) => {
+    await hub.listen("sub-done", "done", "ses_a")
+    return hub.answersAfter("done", "ses_a", "0")
+  })
+  expect(read.events[0]?.data.text).toContain("reopened")
+})

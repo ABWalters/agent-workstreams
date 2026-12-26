@@ -121,7 +121,7 @@ async function open(state: string) {
 }
 
 describe("a finished page", () => {
-  test("the Finished card is the only status, and there is nothing to reply with", async () => {
+  test("the Finished card is the only status, and a reply field reopens the thread", async () => {
     const { host, dispose } = await open("finished")
     const text = host.textContent ?? ""
     expect(host.querySelectorAll("[data-finished-card]").length).toBe(1)
@@ -133,7 +133,7 @@ describe("a finished page", () => {
     for (const gone of ["updated", "Mark all seen", "You sent", "the agent replied", "Waiting"]) {
       expect(text).not.toContain(gone)
     }
-    expect(host.querySelector('textarea[aria-label="Reply to the agent"]')).toBeNull()
+    expect(host.querySelector('textarea[aria-label="Reply to the agent"]')).not.toBeNull()
     expect(host.querySelector('[aria-label="Comment on this block"]')).toBeNull()
     dispose()
   })

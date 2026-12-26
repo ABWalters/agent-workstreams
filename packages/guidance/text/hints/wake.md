@@ -9,6 +9,10 @@ description: "The prompt that wakes a session with the user responses. Load it w
 
 Threadwrangler: {{count}} {{responses}} on "{{title}}" ({{thread}}), batch {{batch}}.
 
+## Reopened
+
+The thread was finished; this reply reopened it. It is active again and your turn.
+
 ## Pictures
 
 Read a picture with get_asset(thread "{{thread}}", asset <name>).

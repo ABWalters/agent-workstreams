@@ -15,4 +15,4 @@ Subscribe once per thread, right after `create_thread`. The subscription key is 
 
 {{listenSteps}}
 
-A batch goes to exactly one subscriber, after the hold: the session working on the thread (it called the server in the last 15 minutes) if it subscribed, else the thread's owner if it subscribed, else any subscriber. The choice then stays. With no subscriber the batch waits and the page says "no agent listening". A subscription whose session ends hands its unread batches on. Finishing a thread ends its subscriptions.
+A batch goes to exactly one subscriber, after the hold: the session working on the thread (it called the server in the last 15 minutes) if it subscribed, else the thread's owner if it subscribed, else any subscriber. The choice then stays. With no subscriber the batch waits and the page says "no agent listening". A subscription whose session ends hands its unread batches on. Finishing a thread keeps its subscriptions: a reply from the user reopens it (state active, your turn), so do not delete the subscription when you finish.

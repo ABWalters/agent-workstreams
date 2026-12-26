@@ -7,7 +7,7 @@ description: "The get_responses tool: its description and parameters, as an agen
 
 ## Description
 
-Read the user's answers, done clicks, message approvals and comments, oldest first. Pass since = the last cursor to get only new ones; call help with topic "responses" for the fields. {{routing}} {{peek}}
+Read the user's answers, done clicks, message approvals and comments, oldest first. Pass since = the last cursor to get only new ones; call help with topic "responses" for the fields. `reopened` marks a reply that reopened a finished thread: carry on with the work. {{routing}} {{peek}}
 
 ## Parameters
 
