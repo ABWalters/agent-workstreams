@@ -1,16 +1,16 @@
-# Reply bar at rest
+# Reply bar: one row, tools on use
 
-At rest the reply bar shows only the message field and its one action. The plus (picture) and the
-mic come in when the field has focus, or while there is a draft, a picture, a recording or an error.
-The same rule holds in the native app and in the web viewer; it is `composerExpanded` in
+One row in the native app and in the web viewer. At rest it is "Reply…" and the action. When the
+field has focus, or something is in progress, the plus (picture) slides in at the left and the mic
+beside the action. The row grows only when the text needs more lines. It follows
+[the one-row design](../2026-12-26-reply-bar-voice/README.md); the rule is `composerExpanded` in
 `packages/core/src/reply-bar.ts`.
 
 ## Screenshots
 
-Made with the web viewer, on a local server with one invented thread. They are not device captures.
+Invented thread on a local server. None are device captures.
 
-- `shots/before-*` is `main` before the change; `shots/after-*` is this change.
-- `desk` is 1280 px wide, `phone` is 390 px wide.
-- `rest` is the page with nothing focused; `focus` is the page after a tap in the field.
-
-The native app's bar uses the same rule, but these shots do not show it.
+- `shots/before-*` is the web viewer on `main`, which still had two rows.
+- `shots/after-*` is the web viewer with this change. `phone` is 390 px wide, `desk` 1280 px.
+- `shots/native-*` is the app's real bar components drawn on the web with `react-native-web`, at
+  390 px, with stand-ins for icons, glass and animation.

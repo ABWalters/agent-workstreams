@@ -14,6 +14,7 @@ export const styles = StyleSheet.create({
   },
   outer: { paddingHorizontal: 8 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 2 },
+  slot: { overflow: "hidden", alignItems: "flex-end" },
   // Six lines, then it scrolls.
   field: {
     flex: 1,

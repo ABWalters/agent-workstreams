@@ -13,7 +13,7 @@ import { useRef, useState, useSyncExternalStore } from "react"
 import { Keyboard, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, T } from "../ui/kit.tsx"
-import { AddPicture, Arrow, Mic, Pill } from "./bar.tsx"
+import { AddPicture, Arrow, Mic, Pill, Slot } from "./bar.tsx"
 import { styles } from "./bar-styles.ts"
 import { Held } from "./Held.tsx"
 import { ReplyField } from "./ReplyField.tsx"
@@ -148,8 +148,10 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
           </>
         ) : (
           <View style={styles.row}>
-            {model.reply && !hosted && tools && (
-              <AddPicture count={images.length + state.uploads.length} add={reply.addPicture} />
+            {model.reply && !hosted && (
+              <Slot open={tools}>
+                <AddPicture count={images.length + state.uploads.length} add={reply.addPicture} />
+              </Slot>
             )}
             {model.reply ? (
               <ReplyField
@@ -163,7 +165,11 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
             ) : (
               <View style={{ flex: 1 }} />
             )}
-            {model.reply && !hosted && tools && <Mic into={into} mic={voice.mic} />}
+            {model.reply && !hosted && (
+              <Slot open={tools}>
+                <Mic into={into} mic={voice.mic} />
+              </Slot>
+            )}
             {also && (
               <Pill
                 tone="outline"

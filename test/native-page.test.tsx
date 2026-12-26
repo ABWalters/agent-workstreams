@@ -233,7 +233,7 @@ test("a reply leads on to the next thread while it is held", async () => {
     const page = open([])
     const action = (slot: string) => page.host.querySelector(`[data-slot=${slot}]`)
     await until(() => action("go")?.getAttribute("href") === "/thread/kite")
-    expect(action("second")?.textContent).toBe("Answer1")
+    expect(action("second")?.getAttribute("aria-label")).toBe("Answer 1")
   } finally {
     Object.assign(view, { blocks: [], sends: [] })
   }
