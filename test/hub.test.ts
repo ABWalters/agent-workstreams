@@ -131,3 +131,16 @@ describe("hub: progress notes", () => {
     expect(hub.view("feed").notes.map((n) => n.text)).toEqual(["second step", "first step"])
   })
 })
+
+describe("hub: the summary's time", () => {
+  test("new words are stamped; the same summary again is not", async () => {
+    const fixture = tempHub()
+    cleanup = fixture.cleanup
+    const { hub } = fixture
+    const first = hub.create({ title: "Stamps", owner: null, summary: "Started" }).summaryAt
+    expect(first).toBeString()
+    await Bun.sleep(5)
+    expect(hub.setState("stamps", "active", "Started").summaryAt).toBe(first as string)
+    expect(hub.rename("stamps", { summary: "Halfway" }).summaryAt).not.toBe(first)
+  })
+})

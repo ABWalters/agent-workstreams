@@ -1,6 +1,6 @@
 // One thread. What it says comes from the core's rowModel; this only draws it.
 import type { HomeEntry } from "@threadwrangler/contract"
-import { backLine, backUnseen, clock, rowModel, unsentLine } from "@threadwrangler/core"
+import { backLine, backUnseen, rowModel, unsentLine } from "@threadwrangler/core"
 import { useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
@@ -38,11 +38,14 @@ export function Card({ entry, selected, onOpen, from }: Props) {
           <T style={styles.title} numberOfLines={1}>
             {w.title}
           </T>
-          <T style={styles.time}>{clock(card.at)}</T>
+          <T style={styles.time}>{card.age}</T>
         </View>
         {!!unsent && <T style={[styles.line, styles.unsent]}>{unsent}</T>}
         {!unsent && !!card.line && (
-          <T style={[styles.line, card.sending && styles.sending]} numberOfLines={2}>
+          <T
+            style={[styles.line, !card.old && styles.fresh, card.sending && styles.sending]}
+            numberOfLines={2}
+          >
             {card.line}
           </T>
         )}
@@ -92,6 +95,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: font.bold, fontSize: 16 },
   time: { fontSize: 13, color: color.mutedForeground },
   line: { color: color.mutedForeground, lineHeight: 20 },
+  fresh: { color: color.foreground },
   sending: { color: color.agentInk },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
   back: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },

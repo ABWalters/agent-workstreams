@@ -548,6 +548,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       title,
       state: "active",
       summary,
+      ...(summary ? { summaryAt: stamp } : {}),
       owner: input.owner,
       createdBy: input.createdBy ?? input.owner,
       createdAt: stamp,
@@ -566,6 +567,14 @@ export class Hub<D extends DeskPort = DeskPort> {
     return toThread(this.page(id))
   }
 
+  // A new summary is new words, with their own time; the same one again is not.
+  private summarise(page: Page, summary: string): void {
+    const next = summary.trim()
+    if (next === page.summary) return
+    page.summary = next
+    page.summaryAt = this.stamp().toISOString()
+  }
+
   setState(id: string, state: (typeof ACTIVE_STATES)[number], summary?: string): Thread {
     if (!ACTIVE_STATES.includes(state)) throw new HubError("use finish_thread to finish a thread")
     if (summary !== undefined) summaryLimit(summary)
@@ -576,7 +585,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       )
     }
     page.state = state
-    if (summary !== undefined) page.summary = summary.trim()
+    if (summary !== undefined) this.summarise(page, summary)
     const woke = state !== "active" && this.answersSend(page)
     this.touch(page)
     this.store.appendEvent(id, {
@@ -602,7 +611,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       )
     }
     page.state = "finished"
-    if (summary !== undefined) page.summary = summary.trim()
+    if (summary !== undefined) this.summarise(page, summary)
     const leaving = this.leaving(page)
     this.place(page, this.prepareBlock(id, "finished", "<Finished />", { internal: true }))
     if (this.sweep(page, leaving, ["finished"], this.stamp())) {
@@ -1044,7 +1053,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
     if (change.summary !== undefined) {
       summaryLimit(change.summary)
-      page.summary = change.summary.trim()
+      this.summarise(page, change.summary)
     }
     this.shelf.agentWrote(page)
     this.store.writePage(page)

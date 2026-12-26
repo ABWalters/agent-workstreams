@@ -92,6 +92,7 @@ import { storage, tabStorage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
+import { StatusSay } from "./StatusSay.tsx"
 import { REVEAL } from "./sent.ts"
 import "./components/message.css"
 import "./components/work.css"
@@ -483,6 +484,9 @@ export function Page(props: { id: string }) {
                     <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
                       {v().thread.title}
                     </h1>
+                    <Show when={!finished() && !pendingPhase()}>
+                      <StatusSay thread={v().thread} note={v().notes[0]} stale={v().stale} />
+                    </Show>
                     <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
                       <div class="mt-3 flex flex-wrap items-center gap-2.5">
                         <Show when={!v().stopped && v().stale}>

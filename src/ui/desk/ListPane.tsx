@@ -3,7 +3,6 @@ import type { HomeEntry, Stale } from "@threadwrangler/contract"
 import {
   backLine,
   backUnseen,
-  clock,
   deskRow,
   type HomeSnapshot,
   type HomeTab,
@@ -80,12 +79,26 @@ export function ListPane(props: {
           )}
         </For>
         <For each={props.state.fresh.concat(props.state.shown)}>
-          {(entry) => <Row entry={entry} current={props.current} reread={props.reread} />}
+          {(entry) => (
+            <Row
+              entry={entry}
+              now={props.state.now}
+              current={props.current}
+              reread={props.reread}
+            />
+          )}
         </For>
         <Show when={props.state.finished.length > 0}>
           <h2 class="px-3 pt-3 pb-1 text-small font-medium text-muted-foreground">Finished</h2>
           <For each={props.state.finished}>
-            {(entry) => <Row entry={entry} current={props.current} reread={props.reread} />}
+            {(entry) => (
+              <Row
+                entry={entry}
+                now={props.state.now}
+                current={props.current}
+                reread={props.reread}
+              />
+            )}
           </For>
         </Show>
         <div class="px-3 pt-1">
@@ -113,17 +126,23 @@ export function ListPane(props: {
   )
 }
 
-function Row(props: { entry: HomeEntry; current?: string | null; reread: () => void }) {
-  const row = () => deskRow(props.entry)
+function Row(props: {
+  entry: HomeEntry
+  now: number
+  current?: string | null
+  reread: () => void
+}) {
+  const row = () => deskRow(props.entry, props.now)
   const back = () => backUnseen(props.entry.thread, storage)
   // Something the hub has not had says so before anything else.
   const unsent = () => notSent(row().id)
+  const returnedLine = () => !props.entry.sent && !!back()
   const line = () => {
     const kept = unsent()
     if (kept) return kept
     const sent = props.entry.sent
     const returned = back()
-    if (sent) return sentLine(sent, Date.now())
+    if (sent) return sentLine(sent, props.now)
     return returned ? backLine(returned).join(" · ") : row().line
   }
   return (
@@ -141,11 +160,9 @@ function Row(props: { entry: HomeEntry; current?: string | null; reread: () => v
         <span class={`truncate text-ui ${row().unread ? "font-bold" : "font-medium"}`}>
           {row().title}
         </span>
-        <time class="text-right text-small text-muted-foreground tabular-nums">
-          {clock(row().at)}
-        </time>
+        <time class="text-right text-small text-muted-foreground tabular-nums">{row().age}</time>
         <span
-          class={`truncate text-small ${unsent() ? "text-destructive" : row().sending ? "text-agent-ink" : "text-muted-foreground"}`}
+          class={`truncate text-small ${unsent() ? "text-destructive" : row().sending ? "text-agent-ink" : row().old || returnedLine() ? "text-muted-foreground" : "text-foreground"}`}
           title={line()}
         >
           {line()}
