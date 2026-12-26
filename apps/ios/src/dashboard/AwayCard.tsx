@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native"
 import { Pill, T } from "../ui/kit.tsx"
 import { Orb } from "../ui/Orb.tsx"
 import { useOrbId } from "../ui/servers.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import { type From, FromLabel } from "./From.tsx"
 
 type Props = {
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   },
   selected: { borderColor: color.primary, borderWidth: 1.5 },
   body: { flex: 1, gap: 3 },
-  title: { fontFamily: font.bold, fontSize: 16 },
+  title: { fontFamily: font.bold, fontSize: pt(16) },
   line: { color: color.mutedForeground },
   chips: { flexDirection: "row", marginTop: 6 },
 })

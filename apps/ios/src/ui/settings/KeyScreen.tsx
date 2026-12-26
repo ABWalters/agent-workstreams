@@ -5,7 +5,7 @@ import type { SettingsController } from "@threadwrangler/core"
 import { useState } from "react"
 import { Alert, StyleSheet, TextInput, View } from "react-native"
 import { Button, T } from "../kit.tsx"
-import { color, font } from "../theme.ts"
+import { color, font, pt } from "../theme.ts"
 import { Row, Section, styles } from "./pieces.tsx"
 
 const HEAD = {
@@ -133,14 +133,14 @@ export function KeyScreen({
 
 const local = StyleSheet.create({
   screen: { gap: 12 },
-  title: { fontFamily: font.serif, fontSize: 28 },
+  title: { fontFamily: font.serif, fontSize: pt(28) },
   field: {
     borderWidth: 1,
     borderColor: color.borderStrong,
     borderRadius: 12,
     padding: 14,
-    fontSize: 16,
+    fontSize: pt(16),
   },
-  error: { fontSize: 13, color: color.destructive },
+  error: { fontSize: pt(13), color: color.destructive },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
 })

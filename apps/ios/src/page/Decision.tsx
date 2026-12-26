@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import { card } from "./card.ts"
 import { usePage } from "./context.ts"
 import { type } from "./text.ts"
@@ -162,8 +162,8 @@ const styles = StyleSheet.create({
   rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
   rowAnswer: {
     fontFamily: font.serifMedium,
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: pt(14),
+    lineHeight: pt(19),
     color: color.foreground,
   },
   struck: { textDecorationLine: "line-through", color: color.mutedForeground },

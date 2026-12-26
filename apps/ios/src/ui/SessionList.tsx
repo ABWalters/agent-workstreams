@@ -5,7 +5,7 @@ import { agoText, arrange, selectable } from "@threadwrangler/core"
 import { useState } from "react"
 import { Pressable, StyleSheet, TextInput, View } from "react-native"
 import { T } from "./kit.tsx"
-import { color, font } from "./theme.ts"
+import { color, font, pt } from "./theme.ts"
 
 type Server = { origin: string; name: string; sessions: KnownSession[] }
 
@@ -106,10 +106,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 12,
     backgroundColor: color.muted,
-    fontSize: 16,
+    fontSize: pt(16),
   },
-  group: { fontFamily: font.bold, fontSize: 13, color: color.mutedForeground, marginTop: 6 },
+  group: { fontFamily: font.bold, fontSize: pt(13), color: color.mutedForeground, marginTop: 6 },
   row: { minHeight: 48, justifyContent: "center" },
   gone: { opacity: 0.4 },
-  meta: { fontSize: 13, color: color.mutedForeground },
+  meta: { fontSize: pt(13), color: color.mutedForeground },
 })

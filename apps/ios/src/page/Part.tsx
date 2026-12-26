@@ -6,7 +6,7 @@ import { Pressable, type PressableProps, StyleSheet, View, type ViewInstance } f
 import { dragged, type Point } from "../logic/press.ts"
 import { T } from "../ui/kit.tsx"
 import { selection } from "../ui/selection.ts"
-import { color } from "../ui/theme.ts"
+import { color, pt } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 import { Notes } from "./Notes.tsx"
 import { PieceAnchor, PiecePress, useNotes } from "./notes-context.ts"
@@ -93,6 +93,6 @@ export function Target(props: { anchor?: string; lead?: string; children: ReactN
 
 const styles = StyleSheet.create({
   spoken: { minHeight: 32, justifyContent: "center", alignSelf: "flex-start" },
-  spokenText: { fontSize: 13, color: color.mutedForeground },
+  spokenText: { fontSize: pt(13), color: color.mutedForeground },
   chosen: { backgroundColor: "rgba(74,83,196,0.08)", borderRadius: 8 },
 })

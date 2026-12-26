@@ -9,7 +9,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 import { copyText } from "../ui/copy.ts"
 import { useHub } from "../ui/hub.tsx"
 import { Button, Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import { card } from "./card.ts"
 import { usePage } from "./context.ts"
 import { type } from "./text.ts"
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.borderStrong,
     borderRadius: 10,
-    fontSize: 16,
+    fontSize: pt(16),
     fontFamily: font.sans,
     color: color.foreground,
   },

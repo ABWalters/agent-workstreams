@@ -1,5 +1,6 @@
 // DESIGN.md's tokens, in the hex React Native takes.
 import { Platform } from "react-native"
+import { scaledPoints } from "../logic/type-scale.ts"
 
 export const color = {
   background: "#ffffff",
@@ -29,6 +30,11 @@ export const font = {
   bold: "HankenGrotesk_600SemiBold",
   italic: "HankenGrotesk_400Regular_Italic",
 }
+
+// The one place that asks the device for text sizes. An iPad, whatever its window width, gets the
+// larger scale (see logic/type-scale.ts). Every font size and line height goes through `pt`.
+export const IS_PAD = Platform.OS === "ios" && Platform.isPad
+export const pt = (points: number): number => scaledPoints(points, IS_PAD)
 
 export const shadow = Platform.select({
   ios: {

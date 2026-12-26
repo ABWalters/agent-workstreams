@@ -35,7 +35,7 @@ import { scheduleOnRN } from "react-native-worklets"
 import { T } from "./kit.tsx"
 import { Orb, TINT_HEX } from "./Orb.tsx"
 import { useOrbId } from "./servers.tsx"
-import { color, font } from "./theme.ts"
+import { color, font, pt } from "./theme.ts"
 import { useLapClock } from "./useLapClock.ts"
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
@@ -231,15 +231,15 @@ const styles = StyleSheet.create({
   title: {
     marginTop: TITLE_TOP,
     fontFamily: font.serifMedium,
-    fontSize: 32,
-    lineHeight: 36,
+    fontSize: pt(32),
+    lineHeight: pt(36),
     letterSpacing: -0.6,
   },
   stage: { marginTop: 14 },
   art: { overflow: "visible" },
   orb: { position: "absolute", top: 0, left: 0 },
   say: { marginTop: 22, maxWidth: 440, gap: 6 },
-  heading: { fontFamily: font.serifMedium, fontSize: 24, lineHeight: 29 },
+  heading: { fontFamily: font.serifMedium, fontSize: pt(24), lineHeight: pt(29) },
   muted: { color: color.mutedForeground },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 10 },
   button: {

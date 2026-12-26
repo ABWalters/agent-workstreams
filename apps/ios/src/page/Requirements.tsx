@@ -11,7 +11,7 @@ import {
 import { useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 import { Inline } from "./Inline.tsx"
 import { useNotes } from "./notes-context.ts"
@@ -213,19 +213,19 @@ const styles = StyleSheet.create({
   list: { marginTop: 8 },
   article: { marginTop: 20 },
   title: { marginBottom: 6 },
-  scenario: { fontFamily: font.bold, fontSize: 15, lineHeight: 20 },
+  scenario: { fontFamily: font.bold, fontSize: pt(15), lineHeight: pt(20) },
   medium: { fontFamily: font.medium },
   step: { flexDirection: "row", gap: 12, paddingVertical: 2 },
   group: { marginTop: 7 },
   kw: {
     width: 46,
     textAlign: "right",
-    fontSize: 12,
-    lineHeight: 23,
+    fontSize: pt(12),
+    lineHeight: pt(23),
     color: color.mutedForeground,
   },
   added: { textDecorationLine: "underline", color: color.agentInk },
-  text: { fontSize: 15, lineHeight: 23 },
+  text: { fontSize: pt(15), lineHeight: pt(23) },
   tools: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -240,6 +240,6 @@ const styles = StyleSheet.create({
   noRule: { borderTopWidth: 0 },
   summary: { flexDirection: "row", gap: 10, minHeight: 44, paddingVertical: 9 },
   chevron: { width: 14, paddingTop: 3 },
-  outcome: { fontSize: 13, lineHeight: 18, color: color.mutedForeground },
+  outcome: { fontSize: pt(13), lineHeight: pt(18), color: color.mutedForeground },
   opened: { paddingBottom: 14 },
 })

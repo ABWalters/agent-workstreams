@@ -1,6 +1,6 @@
 // The frame and small pieces the page's cards share.
 import { StyleSheet } from "react-native"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 export const card = StyleSheet.create({
   box: {
@@ -12,7 +12,7 @@ export const card = StyleSheet.create({
     borderColor: color.border,
   },
   head: { flexDirection: "row", alignItems: "center", gap: 7 },
-  headText: { fontSize: 13, fontFamily: font.medium, color: color.mutedForeground },
+  headText: { fontSize: pt(13), fontFamily: font.medium, color: color.mutedForeground },
   foot: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 },
   actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 },
   grow: { flex: 1 },

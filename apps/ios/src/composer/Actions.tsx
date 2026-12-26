@@ -2,7 +2,7 @@
 import type { ComposerModel } from "@threadwrangler/core"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 type Props = {
   model: ComposerModel
@@ -94,5 +94,5 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   label: { fontFamily: font.bold, flexShrink: 1 },
   badge: { paddingHorizontal: 7, borderRadius: 999, backgroundColor: color.onPrimary },
-  count: { fontFamily: font.bold, fontSize: 12, color: color.agentInk },
+  count: { fontFamily: font.bold, fontSize: pt(12), color: color.agentInk },
 })

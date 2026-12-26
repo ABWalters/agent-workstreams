@@ -4,7 +4,7 @@ import type { SFSymbol } from "expo-symbols"
 import { Pressable, StyleSheet, View } from "react-native"
 import { useReducedMotion } from "react-native-reanimated"
 import { Icon, T } from "../ui/kit.tsx"
-import { color } from "../ui/theme.ts"
+import { color, pt } from "../ui/theme.ts"
 import type { Dictating } from "./useDictation.ts"
 
 // `keep` drops "Stop and send", where there is nothing to send by itself.
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   bar: { width: 2, borderRadius: 1, backgroundColor: color.foreground },
-  meta: { fontSize: 13, color: color.mutedForeground, fontVariant: ["tabular-nums"] },
+  meta: { fontSize: pt(13), color: color.mutedForeground, fontVariant: ["tabular-nums"] },
   round: {
     width: 44,
     height: 44,

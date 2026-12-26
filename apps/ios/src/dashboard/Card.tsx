@@ -8,7 +8,7 @@ import { Icon, Pill, T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { Orb } from "../ui/Orb.tsx"
 import { useOrbId } from "../ui/servers.tsx"
-import { color, font, shadow } from "../ui/theme.ts"
+import { color, font, pt, shadow } from "../ui/theme.ts"
 import { type From, FromLabel } from "./From.tsx"
 
 type Props = {
@@ -92,12 +92,12 @@ const styles = StyleSheet.create({
   selected: { borderColor: color.primary, borderWidth: 1.5 },
   body: { flex: 1, gap: 3 },
   row: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  title: { flex: 1, fontFamily: font.bold, fontSize: 16 },
-  time: { fontSize: 13, color: color.mutedForeground },
-  line: { color: color.mutedForeground, lineHeight: 20 },
+  title: { flex: 1, fontFamily: font.bold, fontSize: pt(16) },
+  time: { fontSize: pt(13), color: color.mutedForeground },
+  line: { color: color.mutedForeground, lineHeight: pt(20) },
   fresh: { color: color.foreground },
   sending: { color: color.agentInk },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
   back: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
-  small: { fontSize: 13 },
+  small: { fontSize: pt(13) },
 })

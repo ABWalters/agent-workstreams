@@ -124,7 +124,7 @@ appeared after 15 minutes, so you can try again.
 ## Pages in the iOS app
 
 The app draws a thread itself: text, code, diffs, diagrams, pictures, previews, cards and attached
-files, with Send and Undo. Tap a paragraph, list item, card or a code line's number to comment on
+files, with Send and Undo. On an iPad the text is larger (body 17pt, against 15pt on an iPhone). Tap a paragraph, list item, card or a code line's number to comment on
 it. A wide table, code or diff scrolls sideways; a drag is not a tap. With VoiceOver, each piece has
 its own comment button. Sections close, changes are marked and can be read back, and earlier
 versions of the page open in the app. Your own answer to a question takes pictures and dictation. A

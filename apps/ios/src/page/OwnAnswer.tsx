@@ -11,7 +11,7 @@ import { useDictation } from "../composer/useDictation.ts"
 import { choosePicture } from "../native/pictures.ts"
 import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
-import { color } from "../ui/theme.ts"
+import { color, pt } from "../ui/theme.ts"
 import { styles as ask } from "./ask-styles.ts"
 import { usePage } from "./context.ts"
 
@@ -126,5 +126,5 @@ const styles = StyleSheet.create({
   all: { flex: 1 },
   tools: { flexDirection: "row" },
   tool: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  error: { fontSize: 13, color: color.destructive },
+  error: { fontSize: pt(13), color: color.destructive },
 })

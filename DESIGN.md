@@ -444,3 +444,12 @@ in reply** and **Copy** are in the selection menu.
   diagram has a frame. Flow, sequence and state diagrams use soft shapes: grey without outlines,
   muted lines, small open arrowheads, a decision as a flat hexagon, and no cobalt. An author's own
   colours win.
+
+## Text size in the iOS app
+
+- **iPad sets text larger; iPhone keeps the scale below.** Body text is 17pt on an iPad and 15pt on
+  an iPhone. Every other font size and line height in the app scales by the same factor (17/15), so
+  13pt becomes 15pt, 22pt 25pt and the 32pt title 36pt. The device decides, not the window width, so
+  an iPad in a narrow split view is still an iPad.
+- **One place sets it.** Every size is written as `pt(…)` in `apps/ios/src/ui/theme.ts`, which asks
+  the device once. The factor and its rule live in `apps/ios/src/logic/type-scale.ts`.

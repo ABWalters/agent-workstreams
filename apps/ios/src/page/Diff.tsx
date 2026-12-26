@@ -10,7 +10,7 @@ import { type DiffRun, diffMarks, diffStartsOpen, lineText } from "@threadwrangl
 import { useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
-import { color } from "../ui/theme.ts"
+import { color, pt } from "../ui/theme.ts"
 import { styles as code, Frame, LineNumber, Toks } from "./Code.tsx"
 import { useNotes } from "./notes-context.ts"
 import { Sideways } from "./Sideways.tsx"
@@ -131,8 +131,14 @@ function Row(props: { row: DiffRowView; parts: DiffRun[] | undefined; anchor: st
 const styles = StyleSheet.create({
   file: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
   head: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, padding: 10 },
-  hunk: { fontFamily: mono, fontSize: 12, lineHeight: 20, padding: 4, color: color.agentInk },
-  sign: { width: 14, fontFamily: mono, fontSize: 13, lineHeight: 20 },
+  hunk: {
+    fontFamily: mono,
+    fontSize: pt(12),
+    lineHeight: pt(20),
+    padding: 4,
+    color: color.agentInk,
+  },
+  sign: { width: 14, fontFamily: mono, fontSize: pt(13), lineHeight: pt(20) },
   add: { backgroundColor: "#e9f5ee" },
   del: { backgroundColor: "#fdeceb" },
   addMark: { backgroundColor: "#bfe0cb" },
