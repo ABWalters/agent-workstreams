@@ -17,6 +17,7 @@ covers: [Image, Html]
 - Remote pictures are refused: an `src=` to a web address fails. Download the file and use `file=` or `put_asset`.
 - `Html` shows a live preview: raw HTML, CSS and JavaScript, up to 1 MB, inline or with `file=`. It runs in a sandbox with no network and no server access, and sizes to its content. `height=` sets the starting height (40 to 2000).
 - Give each image an `alt`.
+- Show pictures on the page with `Image`; do not link to them. A link is only for a whole board or page.
 
 ## Examples
 
