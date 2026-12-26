@@ -88,11 +88,14 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
   // Rises with each take and each discard, so a late answer from an old one is ignored.
   let turn = 0
 
-  const run = async () => {
-    if (!clip) return
+  let running = false
+  // `quiet`: a try nobody asked for, which leaves "offline" showing until it gets through.
+  const run = async (quiet = false) => {
+    if (!clip || running) return
     set({ message: null })
     if (!ports.online()) return set({ phase: "offline", sendNext: false })
-    set({ phase: "transcribing" })
+    if (!quiet) set({ phase: "transcribing" })
+    running = true
     abort = new AbortController()
     const signal = abort.signal
     try {
@@ -118,11 +121,17 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
       } else {
         set({ phase: "failed", message: `${(error as Error).message} The recording is kept.` })
       }
+    } finally {
+      // A newer try owns the flag once this one was discarded.
+      if (signal === abort?.signal) running = false
     }
   }
 
+  let starting = false
   // Stops the take; the clip is turned into text once the recorder has flushed it.
   const stop = async (reason: string | null = null, send = false) => {
+    // Asked to stop before the microphone was ready: it never starts.
+    if (starting) turn++
     const current = take
     if (!current) return
     take = null
@@ -140,7 +149,6 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
     await run()
   }
 
-  let starting = false
   const start = async () => {
     if (starting || phase() === "recording" || phase() === "transcribing") return
     set({ message: null, notice: null, sendNext: false })
@@ -172,6 +180,8 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
   const drop = () => {
     turn++
     abort?.abort()
+    abort = null
+    running = false
     stopTicks()
     // A take still being recorded is dropped: no mic, no timer, no audio.
     take?.discard()
@@ -191,7 +201,7 @@ export function createDictationCore<Audio>(ports: DictationPorts<Audio>) {
     retry: () => void run(),
     // The network came back.
     reconnected() {
-      if (phase() === "offline") void run()
+      if (phase() === "offline") void run(true)
     },
     discard() {
       drop()

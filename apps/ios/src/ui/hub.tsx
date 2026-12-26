@@ -30,6 +30,7 @@ import { AppState } from "react-native"
 import type { Session } from "../logic/session.ts"
 import { createPorts } from "../native/ports.ts"
 import { register } from "../native/push.ts"
+import { createPhoneVoice } from "../native/voice.ts"
 
 export function createHub(
   origin: string,
@@ -44,6 +45,7 @@ export function createHub(
   const home = createHome(ports, { search: "", hash: "" }, undefined, null, { keep: true })
   // Every send, for the snackbar on whatever screen is up.
   const tray = createTray(ports.storage)
+  const voice = createPhoneVoice(ports.transport)
   const start = createStart(ports, { tray, retryMs: 5000 })
   // One composer for each thread opened, so a send goes on when its page is left.
   const replies = new Map<string, Reply>()
@@ -53,6 +55,7 @@ export function createHub(
       found = createReply({
         thread,
         storage: ports.storage,
+        ...(hosted ? {} : { voice }),
         transport: ports.transport,
         tray,
         title: () =>
@@ -78,6 +81,7 @@ export function createHub(
     reply,
     replies,
     origin,
+    voice,
     // No more sends or writes: the server is gone from the list.
     close: ports.close,
     session,
@@ -156,7 +160,10 @@ export function Live(props: { hub: Hub; server: SavedServer; quiet: SharedQuiet 
   useEffect(() => {
     const listening = AppState.addEventListener("change", (state) => {
       // Back: finish what could not be. Put away: write what was typed.
+      // A take stops when the app is left; what waited for the network or the mic is tried again.
+      if (state === "background") hub.voice.interrupted("Recording stopped when you left.")
       if (state === "active") {
+        hub.voice.returned()
         for (const reply of hub.replies.values()) void reply.sender.flush()
         hub.resume()
       } else for (const reply of hub.replies.values()) reply.save()

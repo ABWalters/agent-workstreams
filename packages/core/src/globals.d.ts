@@ -16,6 +16,7 @@ declare class URLSearchParams {
 }
 declare interface AbortSignal {
   readonly aborted: boolean
+  addEventListener(type: "abort", listener: () => void, options?: { once: boolean }): void
 }
 declare class AbortController {
   readonly signal: AbortSignal

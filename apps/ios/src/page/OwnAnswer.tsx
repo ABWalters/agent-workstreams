@@ -1,16 +1,16 @@
 // Your own answer to a question: the field, up to 4 pictures and dictation. The composer's Send
 // takes them with the other drafts.
 import { answerKey, type BlockView } from "@threadwrangler/contract"
-import { assetsUrl, insertAt } from "@threadwrangler/core"
+import { assetsUrl, insertAt, voiceKeys } from "@threadwrangler/core"
 import { useMemo, useRef, useState } from "react"
-import { Pressable, StyleSheet, TextInput, View } from "react-native"
-import { DictationStrip } from "../composer/DictationStrip.tsx"
-import { RecordingBar } from "../composer/RecordingBar.tsx"
+import { StyleSheet, TextInput, View } from "react-native"
+import { AddPicture, Mic } from "../composer/bar.tsx"
+import { styles as bar } from "../composer/bar-styles.ts"
 import { Thumbs } from "../composer/Thumbs.tsx"
 import { useDictation } from "../composer/useDictation.ts"
-import { choosePicture } from "../native/pictures.ts"
+import { VoiceLineRow, VoiceRow } from "../composer/voice-row.tsx"
 import { useHub } from "../ui/hub.tsx"
-import { Icon, T } from "../ui/kit.tsx"
+import { T } from "../ui/kit.tsx"
 import { color, pt } from "../ui/theme.ts"
 import { styles as ask } from "./ask-styles.ts"
 import { usePage } from "./context.ts"
@@ -28,7 +28,8 @@ export function OwnAnswer({ block, question, text, autoFocus }: Props) {
   const [undo, setUndo] = useState<string | null>(null)
   const now = useRef(text)
   now.current = text
-  const into = useDictation((words) => {
+  const { hosted } = useHub()
+  const into = useDictation(voiceKeys.answer(page.thread, key), (words) => {
     const before = now.current
     const at = caret.current ?? { start: before.length, end: before.length }
     const result = insertAt(before, at.start, at.end, words)
@@ -36,20 +37,26 @@ export function OwnAnswer({ block, question, text, autoFocus }: Props) {
     setUndo(before)
     page.setText(block, result.value, question)
   })
-  const recording = into.state.phase === "recording"
+  const voice = into.view(undo !== null)
+  const undoWords = () => {
+    if (undo === null) return
+    page.setText(block, undo, question)
+    setUndo(null)
+  }
   return (
     <View style={styles.all}>
-      <DictationStrip
-        into={into}
-        onUndo={
-          undo === null
-            ? null
-            : () => {
-                page.setText(block, undo, question)
-                setUndo(null)
-              }
-        }
+      {voice.line && <VoiceLineRow line={voice.line} onUndo={undoWords} />}
+      <Thumbs
+        reply={pictures}
+        images={images}
+        uploads={state?.uploads ?? []}
+        base={assetsUrl(origin, page.thread)}
       />
+      {!!state?.problem && (
+        <T accessibilityLiveRegion="polite" style={styles.error}>
+          {state.problem}
+        </T>
+      )}
       <TextInput
         accessibilityLabel="Your own answer"
         placeholder="Type your own answer…"
@@ -68,63 +75,25 @@ export function OwnAnswer({ block, question, text, autoFocus }: Props) {
         onBlur={() => page.setTyping(false)}
         style={ask.field}
       />
-      <Thumbs
-        reply={pictures}
-        images={images}
-        uploads={state?.uploads ?? []}
-        base={assetsUrl(origin, page.thread)}
-      />
-      {!!state?.problem && (
-        <T accessibilityLiveRegion="polite" style={styles.error}>
-          {state.problem}
-        </T>
-      )}
-      {recording ? (
+      {voice.mode !== "idle" ? (
         // The composer's Send sends answers, so a recording here only becomes text.
-        <RecordingBar into={into} keep />
+        <VoiceRow into={into} mode={voice.mode} />
       ) : (
-        <View style={styles.tools}>
-          <Tool
-            icon="photo"
-            label="Attach an image"
-            onPress={() => choosePicture(pictures.addPicture)}
-          />
-          <Tool
-            icon="mic"
-            label="Dictate"
-            disabled={into.state.phase === "transcribing"}
-            onPress={into.toggle}
-          />
-        </View>
+        !hosted && (
+          <View style={bar.row}>
+            <AddPicture
+              count={images.length + (state?.uploads.length ?? 0)}
+              add={pictures.addPicture}
+            />
+            <Mic into={into} mic={voice.mic} />
+          </View>
+        )
       )}
     </View>
   )
 }
 
-function Tool(props: {
-  icon: "photo" | "mic"
-  label: string
-  disabled?: boolean
-  onPress: () => void
-}) {
-  // A hosted hub takes neither pictures nor recordings yet.
-  if (useHub().hosted) return null
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={props.label}
-      disabled={props.disabled}
-      onPress={props.onPress}
-      style={styles.tool}
-    >
-      <Icon name={props.icon} size={20} />
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
-  all: { flex: 1 },
-  tools: { flexDirection: "row" },
-  tool: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  all: { gap: 6 },
   error: { fontSize: pt(13), color: color.destructive },
 })

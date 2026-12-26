@@ -13,6 +13,7 @@ import {
 } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
+import { useHub, useStore } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { color } from "../ui/theme.ts"
@@ -22,6 +23,7 @@ import { MarkedBlock } from "./Marked.tsx"
 import { Goal, PlanList, PlanStrip } from "./Plan.tsx"
 import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
+import { SpokenNote } from "./SpokenNote.tsx"
 import { StatusSay } from "./StatusSay.tsx"
 import { type } from "./text.ts"
 import { WorkHead } from "./Work.tsx"
@@ -36,6 +38,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
   const { view, blocks, sends, problems, jump } = snapshot
   const [open, setOpen] = useState(false)
   const { page } = usePage()
+  const spoken = useStore(useHub().reply(page.thread).notes).notes
   const newest = sends.at(-1)?.id
   // A new send folds the page again; a jump opens it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new send
@@ -50,6 +53,10 @@ export function PageBody({ snapshot, onPlace }: Props) {
   const phase = sentPhase(sends)
   const waiting = phase === "hold" || phase === "waiting"
   const noListener = onlyNoListener(sends)
+  // A spoken comment whose block has gone still shows, so its recording can be dealt with.
+  const stray = spoken.filter(
+    (n) => ![...blocks, ...(view.files ?? [])].some((b) => b.id === n.place.block),
+  )
   const receipt = sends.find((s) => s.ackedAt)
   const segments = foldSegments(
     blocks.filter((b) => b.id !== "finished"),
@@ -178,6 +185,9 @@ export function PageBody({ snapshot, onPlace }: Props) {
           draw(run.blocks)
         ),
       )}
+      {stray.map((note) => (
+        <SpokenNote key={note.id} note={note} />
+      ))}
       {otherFiles.length > 0 && (
         <View style={styles.block}>
           <T accessibilityRole="header" style={type.strong}>

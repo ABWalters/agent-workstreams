@@ -18,6 +18,7 @@ const noCard = createStore<CommentCardState>({
   uploads: [],
   problem: null,
   undo: null,
+  place: null,
 })
 
 export const useCommentBox = (reply: Reply | null) => useStore(reply?.card ?? noCard).box
@@ -53,7 +54,7 @@ export function ComposerDock(props: {
         {snack}
         <View onLayout={(e) => props.onHeight(e.nativeEvent.layout.height)}>
           {box ? (
-            <CommentCard key={box.key} card={reply.card} assets={assets} />
+            <CommentCard key={box.key} reply={reply} assets={assets} />
           ) : (
             <NativeComposer
               key={reply.thread}
