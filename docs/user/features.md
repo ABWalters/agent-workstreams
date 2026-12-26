@@ -74,6 +74,10 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
   sends them together. You have a few seconds (5 by default) to **Undo**.
 - Comment with the **+** beside a block, on selected text, or on a code line. On a phone, tap a
   block and choose **Comment**.
+- When you type in a field on the page, such as an answer or a question's text box, the page
+  scrolls so that field stays above the keyboard. On a touch screen in a web browser, the reply bar
+  at the bottom is hidden while that field has the keyboard, so it cannot cover the field. The bar
+  comes back when you leave the field.
 - A reply, comment or answer can carry up to 4 pictures. You can also dictate, if an OpenAI key
   is set up.
 - If no agent is listening, the page says so and your answers wait. There is nothing to retry:

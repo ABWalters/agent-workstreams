@@ -32,3 +32,8 @@ export function composerExpanded(c: {
   if (c.error) return true
   return c.reply && (c.focused || c.text || c.pictures || c.dictation !== "idle")
 }
+
+// Whether the keyboard belongs to the composer or the comment box, not to a field of the page. A
+// field that left without saying it lost the focus is overruled by the page's own `typing`.
+export const dockHasKeyboard = (s: { focused: boolean; typing: boolean; keyboard: number }) =>
+  s.focused && !s.typing && s.keyboard > 0
