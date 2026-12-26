@@ -20,6 +20,7 @@ import { FileRows } from "./FileRows.tsx"
 import { MarkedBlock } from "./Marked.tsx"
 import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
+import { StatusSay } from "./StatusSay.tsx"
 import { type } from "./text.ts"
 import { WorkHead } from "./Work.tsx"
 
@@ -113,6 +114,9 @@ export function PageBody({ snapshot, onPlace }: Props) {
       <T accessibilityRole="header" style={type.title}>
         {thread.title}
       </T>
+      {!finished && (!phase || phase === "receipt") && (
+        <StatusSay thread={thread} note={view.notes[0]} stale={view.stale} />
+      )}
       {!finished && !view.stopped && view.stale && (
         <NudgeButton
           thread={thread.id}

@@ -3,7 +3,6 @@ import type { HomeEntry, Stale } from "@threadwrangler/contract"
 import {
   backLine,
   backUnseen,
-  clock,
   deskRow,
   type HomeSnapshot,
   type HomeTab,
@@ -118,6 +117,7 @@ function Row(props: { entry: HomeEntry; current?: string | null; reread: () => v
   const back = () => backUnseen(props.entry.thread, storage)
   // Something the hub has not had says so before anything else.
   const unsent = () => notSent(row().id)
+  const returnedLine = () => !props.entry.sent && !!back()
   const line = () => {
     const kept = unsent()
     if (kept) return kept
@@ -141,11 +141,9 @@ function Row(props: { entry: HomeEntry; current?: string | null; reread: () => v
         <span class={`truncate text-ui ${row().unread ? "font-bold" : "font-medium"}`}>
           {row().title}
         </span>
-        <time class="text-right text-small text-muted-foreground tabular-nums">
-          {clock(row().at)}
-        </time>
+        <time class="text-right text-small text-muted-foreground tabular-nums">{row().age}</time>
         <span
-          class={`truncate text-small ${unsent() ? "text-destructive" : row().sending ? "text-agent-ink" : "text-muted-foreground"}`}
+          class={`truncate text-small ${unsent() ? "text-destructive" : row().sending ? "text-agent-ink" : row().old || returnedLine() ? "text-muted-foreground" : "text-foreground"}`}
           title={line()}
         >
           {line()}

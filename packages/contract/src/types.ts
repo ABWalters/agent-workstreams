@@ -15,6 +15,8 @@ export type Thread = {
   title: string
   state: ThreadState
   summary: string
+  // When the summary last changed. Absent on a thread from before it was recorded.
+  summaryAt?: string
   // The root session (the main chat) that answers go to; `createdBy` is the session that made it.
   owner: string | null
   createdBy: string | null
