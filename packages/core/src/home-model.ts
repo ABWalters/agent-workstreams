@@ -5,11 +5,12 @@ import {
   type HomeEntry,
   type HomeResponse,
   needsYou,
+  type SessionSummary,
   type ThreadState,
 } from "@threadwrangler/contract"
 import { planView } from "./plan.ts"
 import { sentLine } from "./sent-line.ts"
-import { filterEntries } from "./session-filter.ts"
+import { inSessions } from "./session-filter.ts"
 import { statusLine } from "./status-line.ts"
 
 export type Tone = "neutral" | "attention" | "done" | "you"
@@ -123,6 +124,24 @@ function briefOf(need: number, here: boolean): string {
   return need === 1 ? "1 thing needs you." : `${need} need you.`
 }
 
+// What a filter leaves in, and how to say it. `where` is null without a filter.
+export type Narrow = {
+  shows: (entry: HomeEntry) => boolean
+  where: string | null
+  // Ends "3 more need you …".
+  outside: string
+}
+
+function bySessions(picked: string[], sessions: SessionSummary[]): Narrow {
+  const one = sessions.find((s) => s.id === picked[0])?.title ?? "that session"
+  const where = picked.length === 1 ? one : `these ${picked.length} sessions`
+  return {
+    shows: (entry) => inSessions(entry, picked),
+    where: picked.length > 0 ? where : null,
+    outside: "in other sessions",
+  }
+}
+
 const WAITING_WORD: Record<HomeTab, string> = {
   needs: "needs you",
   moving: "is with the agent",
@@ -135,13 +154,16 @@ export function deriveHome(
   link: Link = { offline: false, readAt: null },
   // A view of one session (the side panel): the filter is fixed, and nothing says it is on.
   only: string | null = null,
+  // Several servers narrow by more than sessions.
+  narrow?: Narrow,
 ) {
   // A hub from before Snooze, Archive and read marks sends no away list: nothing of it is shown.
   const outdated = !!read && read.away === undefined
   const data = outdated ? undefined : read
   const all = data?.home ?? []
   const sessions = data?.sessions ?? []
-  const every = filterEntries(all, picked)
+  const by = narrow ?? bySessions(picked, sessions)
+  const every = all.filter(by.shows)
   // A thread the user asked for and has not opened yet sits at the top, where its waiting card
   // was, until it is opened. After that it is a plain card in its tab.
   const fresh = every.filter(startedForYou)
@@ -157,16 +179,12 @@ export function deriveHome(
     needs: groups.needs.length,
     moving: groups.moving.length,
   }
-  const away = filterEntries(data?.away ?? [], picked)
+  const away = (data?.away ?? []).filter(by.shows)
   const shown = groups[route.tab]
   // Shown under the You tab's cards, under a "Finished" heading. Nothing on the Agent tab, and
   // nothing in the Snoozed or Archived lists.
   const finishedShown = route.tab === "needs" && !route.awayView ? groups.finished : []
-  const where =
-    picked.length === 1
-      ? (sessions.find((s) => s.id === picked[0])?.title ?? "that session")
-      : `these ${picked.length} sessions`
-  // What waits on you in sessions the filter hides.
+  // What waits on you where the filter hides it.
   const hidden = all.filter(needsYou).length - every.filter(needsYou).length
   return {
     ...route,
@@ -187,13 +205,13 @@ export function deriveHome(
     moving: groups.moving,
     counts,
     count: entries.length + fresh.length,
-    brief: briefOf(counts.needs, !only && picked.length > 0),
+    brief: briefOf(counts.needs, !only && by.where !== null),
     // Said when the open tab has no cards and a filter is on.
     nothingHere:
-      !only && picked.length > 0 ? `Nothing ${WAITING_WORD[route.tab]} in ${where}.` : null,
+      !only && by.where !== null ? `Nothing ${WAITING_WORD[route.tab]} in ${by.where}.` : null,
     elsewhere:
-      !only && picked.length > 0 && hidden > 0
-        ? `${hidden} more ${hidden === 1 ? "needs" : "need"} you in other sessions`
+      !only && by.where !== null && hidden > 0
+        ? `${hidden} more ${hidden === 1 ? "needs" : "need"} you ${by.outside}`
         : null,
     feed: feedOf(entries),
     away,

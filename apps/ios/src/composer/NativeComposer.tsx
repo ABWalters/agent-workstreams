@@ -3,9 +3,11 @@
 import {
   type BarButton,
   composerExpanded,
+  nextInQueue,
   type Reply,
   replyBar,
   replyView,
+  threadKey,
   voiceKeys,
 } from "@threadwrangler/core"
 import type { SFSymbol } from "expo-symbols"
@@ -13,6 +15,7 @@ import { useRef, useState, useSyncExternalStore } from "react"
 import { Keyboard, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, T } from "../ui/kit.tsx"
+import { useServersHome } from "../ui/servers.tsx"
 import { AddPicture, Arrow, Lead, Mic, Pill, Slot } from "./bar.tsx"
 import { styles } from "./bar-styles.ts"
 import { Held } from "./Held.tsx"
@@ -38,8 +41,11 @@ const ICON: Record<BarButton["action"], SFSymbol> = {
 
 export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
   // A hosted hub takes neither pictures nor recordings yet.
-  const { hosted } = useHub()
-  const state = useStore(reply)
+  const { hosted, origin } = useHub()
+  const said = useStore(reply)
+  // "Next" is the app's: its queue spans every server and keeps the filter.
+  const next = nextInQueue(useServersHome(), threadKey(origin, reply.thread))
+  const state = said.page ? { ...said, page: { ...said.page, next } } : said
   const sender = useStore(reply.sender)
   // Only what changes the bar: not each key.
   const typed = useSyncExternalStore(
@@ -67,7 +73,6 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
   const press = (action: BarButton["action"]) => {
     if (action === "send") return post()
     Keyboard.dismiss()
-    const next = state.page?.next
     if (action === "answer") reply.answer()
     else if (action === "next" && next) onPage(next.id, next.server)
     else onHome()

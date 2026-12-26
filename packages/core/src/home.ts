@@ -9,7 +9,7 @@ import { coalesce, connectLive } from "./live.ts"
 import { STALE_RECHECK_MS } from "./nudge.ts"
 import type { Ports } from "./ports.ts"
 import { keepRows } from "./rows.ts"
-import { FILTER_KEY, initialSessions } from "./session-filter.ts"
+import { FILTER_KEY, initialSessions, sessionsFromUrl } from "./session-filter.ts"
 import { createStore } from "./store.ts"
 
 const REQUEST_CLOCK_MS = 30_000
@@ -44,6 +44,10 @@ export function createHome(
   const before = keep ? kept(ports.storage) : null
   let data: HomeResponse | undefined = before?.data
   let picked = only ? [only] : initialSessions(at.search, ports.storage)
+  // A filter named in the address is remembered, so the queue on thread pages keeps it.
+  if (!only && sessionsFromUrl(at.search) !== null) {
+    ports.storage.set(FILTER_KEY, JSON.stringify(picked))
+  }
   let route = parseRoute(at.hash)
   let link: Link = { offline: false, readAt: before?.readAt ?? null }
   // `read` is what the server sent, for a client that puts several together.

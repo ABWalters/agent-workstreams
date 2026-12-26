@@ -22,7 +22,7 @@ export function homeMenu(servers: Servers, settings: () => void = () => router.p
   const items: [string, () => void][] = [
     ["Snoozed", () => servers.home.navigate("#snoozed")],
     ["Archived", () => servers.home.navigate("#archived")],
-    ["Mark all seen", () => markSeen(servers, activityRows(state.all))],
+    ["Mark all seen", () => markSeen(servers, activityRows(state.all.filter(state.shows)))],
     ["Settings", settings],
   ]
   ActionSheetIOS.showActionSheetWithOptions(

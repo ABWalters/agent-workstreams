@@ -39,7 +39,6 @@ function server(origin: string, home: HomeEntry[]) {
         return () => {}
       },
       refresh: () => {},
-      chooseSessions: () => {},
     },
   }
   return {

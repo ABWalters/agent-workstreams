@@ -5,6 +5,7 @@ import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { Head } from "../page/NativeThread.tsx"
+import { alone, FilterStrip } from "../ui/FilterStrip.tsx"
 import { useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
 import { PageHeading, serverName } from "../ui/PageHeading.tsx"
@@ -53,7 +54,7 @@ export function Wide() {
   const hub = open ? servers.entry(open.server)?.hub : undefined
   const listed = [...state.all, ...state.away].find((e) => entryKey(e) === key)?.thread
   const thread = head?.thread ?? listed
-  const filters = servers.entries.length > 1 || servers.entries.some((e) => !e.hub.hosted)
+  const filters = servers.entries.length > 1 || state.sessionChoices.length > 0
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -77,7 +78,11 @@ export function Wide() {
             <View style={styles.grow} />
             {filters && (
               <IconButton
-                icon="line.3.horizontal.decrease"
+                icon={
+                  state.filtered
+                    ? "line.3.horizontal.decrease.circle.fill"
+                    : "line.3.horizontal.decrease"
+                }
                 label="Filter"
                 onPress={() => router.push("/filter")}
               />
@@ -156,6 +161,7 @@ export function Wide() {
                 />
               )}
             </View>
+            {!side && <FilterStrip inset note={alone(around)} />}
             <ThreadPage
               key={`${key} ${loads}`}
               id={open.id}

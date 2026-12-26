@@ -5,10 +5,8 @@ import {
   assetsUrl,
   createPage,
   dropNoticeText,
-  nextInQueue,
   type PageHead,
   pageHead,
-  threadKey,
 } from "@threadwrangler/core"
 import * as Linking from "expo-linking"
 import { useFocusEffect } from "expo-router"
@@ -29,7 +27,6 @@ import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { type KeyboardScroll, KeyboardScrollView } from "../ui/KeyboardScrollView.tsx"
 import { PageLoader } from "../ui/PageLoader.tsx"
-import { useServersHome } from "../ui/servers.tsx"
 import { ArchiveBody } from "./ArchiveBody.tsx"
 import { ChangesPill } from "./ChangesPill.tsx"
 import { Page } from "./context.ts"
@@ -69,9 +66,6 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   useEffect(() => page.start(), [page])
   const snapshot = useStore(page)
   const opening = useStore(page.opening)
-  const queue = useServersHome()
-  const key = threadKey(hub.origin, id)
-  useEffect(() => page.setNext(nextInQueue(queue, key)), [page, queue, key])
   const shown = useStore(reply).page
   const box = useCommentBox(reply)
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0))

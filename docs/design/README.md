@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-26 | [Filter by server or session](2026-12-26-filter-queue/README.md) | A union of both, kept by the queue. |
 | 2026-12-26 | [One-row reply bar, and voice](2026-12-26-reply-bar-voice/README.md) | One row; a spoken comment waits on the page (A). |
 | 2026-12-26 | [Reply bar: one row, tools on use](2026-12-26-reply-bar-idle/README.md) | One row on web and native; plus and mic slide in on use. |
 | 2026-12-26 | [A goal, milestones and a status line](2026-12-26-goals-status-line/README.md) | A, on the thread; the status line is built first. |
