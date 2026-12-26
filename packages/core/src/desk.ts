@@ -15,6 +15,7 @@ export function deskRow(entry: HomeEntry, now = Date.now()) {
     id: entry.thread.id,
     title: entry.thread.title,
     line: card.line,
+    plan: card.plan,
     sending: card.sending,
     old: card.old,
     age: card.age,

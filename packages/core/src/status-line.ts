@@ -18,7 +18,7 @@ export type StatusLine = {
 }
 
 // The time today, the weekday within a week, else the date.
-function when(at: Date, now: number): { words: string; today: boolean } {
+export function dayWords(at: Date, now: number): { words: string; today: boolean } {
   const days = Math.floor(
     (new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000,
   )
@@ -39,7 +39,7 @@ export function statusLine(
   const text = summarised ? thread.summary : (note?.text ?? "")
   const at = summarised ? (thread.summaryAt ?? thread.updatedAt) : (note?.at ?? thread.updatedAt)
   const old = !!stale && thread.state !== "finished"
-  const day = when(new Date(at), now)
+  const day = dayWords(new Date(at), now)
   const minutes = Math.floor((now - Date.parse(at)) / 60_000)
   const recent = minutes < 60
   const age = old || !recent ? day.words : minutes < 1 ? "now" : `${minutes} min`

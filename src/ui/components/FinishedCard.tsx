@@ -2,8 +2,9 @@
 // are drawn in once (see `.finished-mark` in theme.css), then the serif "Finished.", the one-line
 // summary, and when it finished and how long it took. Reduced motion shows the mark whole.
 
-import { finishedLine } from "@threadwrangler/core"
+import { finishedLine, type PlanView } from "@threadwrangler/core"
 import { Show } from "solid-js"
+import { PlanStrip } from "../Plan.tsx"
 
 // The mark plays once per browser tab session for each finish, so a reload or a return is still.
 function playsOnce(key: string): boolean {
@@ -19,6 +20,7 @@ function playsOnce(key: string): boolean {
 export function FinishedCard(props: {
   id: string
   summary?: string
+  plan?: PlanView | null
   createdAt: string
   at: string
 }) {
@@ -46,6 +48,16 @@ export function FinishedCard(props: {
       </h2>
       <Show when={props.summary}>
         <p class="mt-1.5 font-serif text-lede text-muted-foreground">{props.summary}</p>
+      </Show>
+      <Show when={props.plan}>
+        {(plan) => (
+          <>
+            <PlanStrip plan={plan()} class="mt-4" />
+            <Show when={plan().leftOpen}>
+              <p class="mt-3 text-small text-muted-foreground">{plan().leftOpen}</p>
+            </Show>
+          </>
+        )}
       </Show>
       <p class="mt-4 text-caption text-muted-foreground tabular-nums">
         {finishedLine(props.createdAt, props.at, new Date())}

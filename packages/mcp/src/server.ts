@@ -5,10 +5,10 @@
 import { McpServer } from "@modelcontextprotocol/server"
 import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
-import { STATES } from "@threadwrangler/contract"
+import { STATES, type Thread } from "@threadwrangler/contract"
 import type { ToolName } from "@threadwrangler/guidance"
 import type { Hub } from "@threadwrangler/rules"
-import { agentResponse, HubError } from "@threadwrangler/rules"
+import { agentResponse, HubError, numbered } from "@threadwrangler/rules"
 import { z } from "zod"
 import { registerAssetTool } from "./asset-tool.ts"
 import {
@@ -63,6 +63,14 @@ export type Lease = (ctx: { mcpReq: { _meta?: Record<string, unknown> } }, threa
 // Parameter schemas. The descriptions come from each tool's file (see guidance.ts).
 const param = (tool: ToolName, name: string) => toolText(tool).param(name)
 const Id = (tool: ToolName) => z.string().describe(param(tool, "thread"))
+const Goal = (tool: ToolName) => z.string().optional().describe(param(tool, "goal"))
+const Milestones = (tool: ToolName) =>
+  z.array(z.string()).optional().describe(param(tool, "milestones"))
+const Numbers = (name: string) =>
+  z.array(z.number().int()).optional().describe(param("notify", name))
+// The list an agent counts from, after a write that shows or moves it.
+const planText = (milestones: Thread["milestones"]) =>
+  milestones ? `\nMilestones:\n${numbered(milestones)}` : ""
 const Block = (tool: ToolName) => z.string().describe(param(tool, "id"))
 const After = z.string().nullable().optional()
 const Peek = (tool: ToolName) => z.boolean().optional().describe(param(tool, "peek"))
@@ -156,6 +164,8 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
         id: z.string().optional().describe(param("create_thread", "id")),
         summary: z.string().optional().describe(param("create_thread", "summary")),
         request: z.string().optional().describe(param("create_thread", "request")),
+        goal: Goal("create_thread"),
+        milestones: Milestones("create_thread"),
       }),
     },
     async (args, ctx) => {
@@ -318,12 +328,15 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       inputSchema: z.object({
         thread: Id("notify"),
         text: z.string().describe(param("notify", "text")),
+        done: Numbers("done"),
+        now: Numbers("now"),
       }),
     },
-    async ({ thread, text }, ctx) => {
+    async ({ thread, text, done, now }, ctx) => {
       lease(ctx, thread)
-      const notification = checked(() => hub.notify(thread, text))
-      return textResult(`Note on ${thread}: ${notification.text}${hint(thread)}`)
+      const notification = checked(() => hub.notify(thread, text, { done, now }))
+      const moved = done?.length || now ? planText(hub.get(thread).milestones) : ""
+      return textResult(`Note on ${thread}: ${notification.text}${moved}${hint(thread)}`)
     },
   )
 
@@ -335,14 +348,20 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
         thread: Id("set_state"),
         state: State,
         summary: z.string().optional().describe(param("set_state", "summary")),
+        goal: Goal("set_state"),
+        milestones: Milestones("set_state"),
       }),
     },
-    async ({ thread, state, summary }, ctx) => {
+    async ({ thread, state, summary, goal, milestones }, ctx) => {
       lease(ctx, thread)
       const updated = checked(() =>
-        hub.setState(thread, state as "active" | "waiting" | "blocked", summary),
+        hub.setState(thread, state as "active" | "waiting" | "blocked", summary, {
+          goal,
+          milestones,
+        }),
       )
-      return textResult(`${updated.id} is now ${updated.state}.${hint(thread)}`)
+      const plan = milestones ? planText(updated.milestones) : ""
+      return textResult(`${updated.id} is now ${updated.state}.${plan}${hint(thread)}`)
     },
   )
 

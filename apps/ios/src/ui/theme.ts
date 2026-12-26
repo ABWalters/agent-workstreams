@@ -13,6 +13,8 @@ export const color = {
   primary: "#1a1816",
   onPrimary: "#fcfbf9",
   agent: "#4a53c4",
+  // A milestone reached.
+  reached: "#6f9a80",
   agentInk: "#363f9e",
   destructive: "#b8332c",
   done: "#6f9a80",

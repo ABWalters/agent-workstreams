@@ -17,6 +17,7 @@ import { RequestCard } from "../components/RequestCard.tsx"
 import { ShelfCard } from "../components/ShelfCard.tsx"
 import { Icon } from "../components/ui.tsx"
 import { Tabs } from "../Home.tsx"
+import { PlanStrip } from "../Plan.tsx"
 import { storage } from "../platform.ts"
 import { SessionFilter } from "../SessionFilter.tsx"
 import { StartPill } from "../StartPill.tsx"
@@ -172,6 +173,9 @@ function Row(props: {
         >
           {row().alert}
         </span>
+        <Show when={row().plan}>
+          {(plan) => <PlanStrip plan={plan()} class="col-start-2 col-span-2" />}
+        </Show>
       </a>
       <Show when={props.entry.stale && props.entry.thread.state !== "finished"}>
         <div class="px-11 pb-1">

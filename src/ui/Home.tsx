@@ -32,6 +32,7 @@ import { notSent } from "./sends.ts"
 import { state as start } from "./startDraft.ts"
 import { useHome } from "./useHome.ts"
 import "./shelf.css"
+import { PlanStrip } from "./Plan.tsx"
 
 // `session` is the side panel's: the same Home, filtered to that one session, with its pills and
 // composer. The panel draws its own bar, and has no rail, filter or settings.
@@ -364,6 +365,7 @@ function Row(props: { entry: HomeEntry; now: number; reread: () => void }) {
               {card().line}
             </p>
           </Show>
+          <Show when={card().plan}>{(plan) => <PlanStrip plan={plan()} class="mt-2" />}</Show>
           <Show when={back()}>
             {(b) => (
               <p class="mt-1.5 flex items-center gap-1.5 text-small text-foreground">

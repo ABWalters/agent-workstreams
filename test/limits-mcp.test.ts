@@ -103,3 +103,18 @@ describe("page upkeep over MCP", () => {
     expect(text(result)).toContain('See help for topic "asking".')
   })
 })
+
+describe("goal and milestones over MCP", () => {
+  test("a list set once is ticked by notify, which repeats it numbered", async () => {
+    await call("create_thread", { title: "Hall", goal: "Book online.", milestones: ["Form", "Go"] })
+    const set = await call("set_state", {
+      thread: "hall",
+      state: "active",
+      milestones: ["Form", "Go"],
+    })
+    expect(text(set)).toContain("1. Form\n2. Go")
+
+    const note = await call("notify", { thread: "hall", text: "Form saves.", done: [1], now: [2] })
+    expect(text(note)).toContain("1. x Form\n2. > Go")
+  })
+})

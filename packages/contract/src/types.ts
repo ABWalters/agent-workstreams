@@ -17,6 +17,9 @@ export type Thread = {
   summary: string
   // When the summary last changed. Absent on a thread from before it was recorded.
   summaryAt?: string
+  // The outcome the thread is for, and the outcomes on the way to it. Only the agent writes them.
+  goal?: string
+  milestones?: Milestone[]
   // The root session (the main chat) that answers go to; `createdBy` is the session that made it.
   owner: string | null
   createdBy: string | null
@@ -34,6 +37,10 @@ export type Thread = {
   // The id of the request that started it ("Start a thread" on Home), when there was one.
   request?: string
 }
+
+// Reached when `reached` is set, under way when `started` is, else ahead. The server sets both
+// times. `added` marks one that joined the list after it was first written.
+export type Milestone = { text: string; started?: string; reached?: string; added?: true }
 
 // The session currently working on a thread. Every hub call that names the thread renews
 // it; while `until` is in the future, responses route to this session, not to the owner.

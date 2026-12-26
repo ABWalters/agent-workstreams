@@ -93,6 +93,7 @@ import { type Leaving, leavingDecisions } from "./decisions.ts"
 import { inlineHtml } from "./html.ts"
 import { eventId, isBlockId, isThreadId, slugify } from "./ids.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
+import { goalOf, relist, type Ticks, tick } from "./milestones.ts"
 import { nudgesOf, nudgeViewOf } from "./nudge.ts"
 import { outdatedHint } from "./outdated.ts"
 import { pictureSizes } from "./picture-sizes.ts"
@@ -527,6 +528,8 @@ export class Hub<D extends DeskPort = DeskPort> {
     title: string
     id?: string
     summary?: string
+    goal?: string | undefined
+    milestones?: string[] | undefined
     owner: string | null
     createdBy?: string | null
     // The id of the "start a thread" request this answers.
@@ -543,7 +546,11 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (this.store.has(id)) throw new HubError(`thread "${id}" already exists`)
     if (input.request) this.desk.check(input.request)
     const stamp = this.stamp().toISOString()
+    const goal = input.goal === undefined ? undefined : goalOf(input.goal)
+    const milestones = input.milestones && relist([], input.milestones, stamp)
     const page: Page = {
+      ...(goal ? { goal } : {}),
+      ...(milestones?.length ? { milestones } : {}),
       id,
       title,
       state: "active",
@@ -575,7 +582,12 @@ export class Hub<D extends DeskPort = DeskPort> {
     page.summaryAt = this.stamp().toISOString()
   }
 
-  setState(id: string, state: (typeof ACTIVE_STATES)[number], summary?: string): Thread {
+  setState(
+    id: string,
+    state: (typeof ACTIVE_STATES)[number],
+    summary?: string,
+    plan: { goal?: string | undefined; milestones?: string[] | undefined } = {},
+  ): Thread {
     if (!ACTIVE_STATES.includes(state)) throw new HubError("use finish_thread to finish a thread")
     if (summary !== undefined) summaryLimit(summary)
     const page = this.page(id)
@@ -584,6 +596,14 @@ export class Hub<D extends DeskPort = DeskPort> {
         `${id} has no open question or action, so the user has nothing to do. Add an Ask, Asks, ActionRequired or Message block (put_block), then set waiting. An open one already shows "Waiting on you".`,
       )
     }
+    // Both are checked before the page changes.
+    const goal = plan.goal === undefined ? page.goal : goalOf(plan.goal)
+    const milestones =
+      plan.milestones && relist(page.milestones ?? [], plan.milestones, this.stamp().toISOString())
+    if (goal) page.goal = goal
+    else delete page.goal
+    if (milestones?.length) page.milestones = milestones
+    else if (milestones) delete page.milestones
     page.state = state
     if (summary !== undefined) this.summarise(page, summary)
     const woke = state !== "active" && this.answersSend(page)
@@ -630,11 +650,16 @@ export class Hub<D extends DeskPort = DeskPort> {
     return toThread(page)
   }
 
-  notify(id: string, text: string): Notification {
+  // The note, and the milestones it moves, in one write. A bad number saves neither.
+  notify(id: string, text: string, ticks: Ticks = {}): Notification {
     const body = text.trim()
     if (!body) throw new HubError("notification is empty; send a short note")
     limited(lengthProblem("notification", body, LIMITS.notification, ADVICE.notification))
-    this.page(id)
+    const page = this.page(id)
+    if (ticks.done?.length || ticks.now) {
+      page.milestones = tick(page.milestones ?? [], ticks, this.stamp().toISOString())
+      this.store.writePage(page)
+    }
     const note: Notification = {
       type: "notification",
       id: eventId(this.stamp()),
