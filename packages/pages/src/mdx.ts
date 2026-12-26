@@ -292,7 +292,7 @@ export function describeBlock(
         fail(block, node, "<Finished> is set by finish_thread")
       if (spec.inside && parent !== spec.inside)
         fail(block, node, `<${name}> must sit inside <${spec.inside}>`)
-      checkAttributes(block, node, spec)
+      checkAttributes(block, node, spec, opts.limits !== true)
       if (opts.limits) {
         const problem = componentLimit(writtenOf(node, name))
         if (problem) fail(block, node, problem)
@@ -461,7 +461,8 @@ function fail(block: string, node: Mdx, message: string): never {
   throw new BlockError(block, node.position?.start.line ?? null, message)
 }
 
-function checkAttributes(block: string, node: Mdx, spec: Spec) {
+// `reading` is a stored block: an old <Step owner=> loads and its owner is ignored. A write is refused.
+function checkAttributes(block: string, node: Mdx, spec: Spec, reading: boolean) {
   const name = node.name ?? ""
   const seen = new Set<string>()
   for (const attr of node.attributes ?? []) {
@@ -472,6 +473,10 @@ function checkAttributes(block: string, node: Mdx, spec: Spec) {
     const value = attr.value
     if (value !== null && value !== undefined && typeof value !== "string") {
       fail(block, node, `${key}= on <${name}> must be a plain string`)
+    }
+    if (name === "Step" && key === "owner") {
+      if (reading) continue
+      fail(block, node, `<Step> has no attribute "owner": write who= instead`)
     }
     const rule = spec.attrs[key]
     if (!rule) fail(block, node, `<${name}> has no attribute "${key}"`)
