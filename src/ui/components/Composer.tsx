@@ -193,7 +193,7 @@ export function Composer(props: {
         disabled={full()}
         onClick={attach}
       >
-        <Icon name="image" class="size-5" />
+        <Icon name={props.row ? "plus" : "image"} class="size-5" />
       </button>
       <Show when={menu()}>
         <div
