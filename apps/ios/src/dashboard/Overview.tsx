@@ -2,7 +2,7 @@
 import { clock, entryKey, type ServersSnapshot, sayTime } from "@threadwrangler/core"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { Dot, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import { Headline } from "./Headline.tsx"
 
 const TONE = {
@@ -64,9 +64,9 @@ export function Overview({
 
 const styles = StyleSheet.create({
   content: { maxWidth: 620, width: "100%", alignSelf: "center", padding: 32, paddingTop: 80 },
-  heading: { fontFamily: font.serifMedium, fontSize: 22, marginTop: 34, marginBottom: 8 },
+  heading: { fontFamily: font.serifMedium, fontSize: pt(22), marginTop: 34, marginBottom: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 8 },
-  time: { width: 46, fontSize: 13, color: color.mutedForeground },
-  meta: { fontSize: 13, color: color.mutedForeground },
+  time: { width: 46, fontSize: pt(13), color: color.mutedForeground },
+  meta: { fontSize: pt(13), color: color.mutedForeground },
   grow: { flex: 1 },
 })

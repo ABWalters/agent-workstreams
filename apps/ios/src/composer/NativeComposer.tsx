@@ -7,7 +7,7 @@ import { composerExpanded } from "../logic/composer-layout.ts"
 import { choosePicture } from "../native/pictures.ts"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import { Actions } from "./Actions.tsx"
 import { DictationStrip } from "./DictationStrip.tsx"
 import { RecordingBar } from "./RecordingBar.tsx"
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   hidden: { display: "none" },
   tool: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
   sent: { flexDirection: "row", gap: 14, paddingHorizontal: 8, paddingBottom: 6 },
-  meta: { fontSize: 13, color: color.mutedForeground },
-  bold: { fontSize: 14, fontFamily: font.bold },
-  error: { fontSize: 13, color: color.destructive, paddingBottom: 6 },
+  meta: { fontSize: pt(13), color: color.mutedForeground },
+  bold: { fontSize: pt(14), fontFamily: font.bold },
+  error: { fontSize: pt(13), color: color.destructive, paddingBottom: 6 },
 })

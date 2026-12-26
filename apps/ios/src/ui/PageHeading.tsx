@@ -4,7 +4,7 @@ import type { PageHead } from "@threadwrangler/core"
 import { StyleSheet, View } from "react-native"
 import { Dot, Icon, T } from "./kit.tsx"
 import type { useServers } from "./servers.tsx"
-import { color, font } from "./theme.ts"
+import { color, font, pt } from "./theme.ts"
 
 // Two lines must still fit the bar's 44 points at large text sizes.
 const SCALE = 1.2
@@ -74,8 +74,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   line: { flexDirection: "row", alignItems: "center", gap: 6 },
-  status: { fontFamily: font.bold, fontSize: 13, lineHeight: 17, flexShrink: 1 },
+  status: { fontFamily: font.bold, fontSize: pt(13), lineHeight: pt(17), flexShrink: 1 },
   needs: { color: color.agentInk },
-  session: { fontSize: 12, lineHeight: 16, color: color.mutedForeground },
+  session: { fontSize: pt(12), lineHeight: pt(16), color: color.mutedForeground },
   grow: { flex: 1 },
 })

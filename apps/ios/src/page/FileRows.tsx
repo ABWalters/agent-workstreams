@@ -4,7 +4,7 @@ import { fileSubline } from "@threadwrangler/core"
 import type { SFSymbol } from "expo-symbols"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 import { type } from "./text.ts"
 
@@ -74,5 +74,10 @@ const styles = StyleSheet.create({
   next: { borderTopWidth: 1, borderTopColor: color.border },
   grow: { flex: 1 },
   badge: { borderRadius: 999, paddingHorizontal: 8, backgroundColor: color.agent },
-  badgeText: { fontSize: 12, lineHeight: 22, fontFamily: font.bold, color: color.onPrimary },
+  badgeText: {
+    fontSize: pt(12),
+    lineHeight: pt(22),
+    fontFamily: font.bold,
+    color: color.onPrimary,
+  },
 })

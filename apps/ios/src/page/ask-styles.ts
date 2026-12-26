@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 export const styles = StyleSheet.create({
   card: {
@@ -10,7 +10,7 @@ export const styles = StyleSheet.create({
     borderColor: color.border,
   },
   header: { flexDirection: "row", alignItems: "center", gap: 7 },
-  headerText: { fontSize: 14, fontFamily: font.medium, color: color.mutedForeground, flex: 1 },
+  headerText: { fontSize: pt(14), fontFamily: font.medium, color: color.mutedForeground, flex: 1 },
   question: { marginTop: 10, marginBottom: 12 },
   option: {
     flexDirection: "row",
@@ -34,8 +34,14 @@ export const styles = StyleSheet.create({
   square: { borderRadius: 5 },
   on: { borderColor: color.primary, backgroundColor: color.primary },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.onPrimary },
-  recommended: { fontSize: 12, fontFamily: font.medium, color: color.agentInk },
-  field: { flex: 1, padding: 0, fontSize: 16, fontFamily: font.medium, color: color.foreground },
+  recommended: { fontSize: pt(12), fontFamily: font.medium, color: color.agentInk },
+  field: {
+    flex: 1,
+    padding: 0,
+    fontSize: pt(16),
+    fontFamily: font.medium,
+    color: color.foreground,
+  },
   foot: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12, marginTop: 12 },
   draft: {
     height: 24,

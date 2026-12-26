@@ -8,7 +8,7 @@ import ReanimatedSwipeable, {
 } from "react-native-gesture-handler/ReanimatedSwipeable"
 import { useHub } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import { chooseSnooze, shelve } from "./actions.ts"
 
 export function Swipe({ entry, children }: { entry: HomeEntry; children: ReactNode }) {
@@ -77,5 +77,5 @@ const styles = StyleSheet.create({
     backgroundColor: "#ececee",
   },
   dark: { backgroundColor: color.primary },
-  label: { fontSize: 13, fontFamily: font.medium },
+  label: { fontSize: pt(13), fontFamily: font.medium },
 })

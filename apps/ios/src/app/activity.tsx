@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { markSeen } from "../dashboard/menu.ts"
 import { Button, Dot, T } from "../ui/kit.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 const TONE = { attention: color.agent, done: color.done, neutral: color.neutral }
 
@@ -57,5 +57,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   grow: { flex: 1, gap: 2 },
   unread: { fontFamily: font.bold },
-  meta: { fontSize: 13, color: color.mutedForeground },
+  meta: { fontSize: pt(13), color: color.mutedForeground },
 })

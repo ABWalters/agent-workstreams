@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native"
 import { choosePicture } from "../native/pictures.ts"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 import { DictationStrip } from "./DictationStrip.tsx"
 import { RecordingBar } from "./RecordingBar.tsx"
 import { Thumbs } from "./Thumbs.tsx"
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     paddingLeft: 8,
     borderLeftWidth: 2,
     borderColor: color.agent,
-    fontSize: 14,
+    fontSize: pt(14),
     color: color.mutedForeground,
   },
   field: {
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingTop: 4,
     paddingBottom: 8,
-    fontSize: 16,
+    fontSize: pt(16),
     fontFamily: font.sans,
     color: color.foreground,
   },
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   gap: { flex: 1 },
   tool: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
   cancel: { height: 44, paddingHorizontal: 12, justifyContent: "center" },
-  cancelWords: { fontSize: 15, color: color.mutedForeground },
+  cancelWords: { fontSize: pt(15), color: color.mutedForeground },
   add: {
     height: 44,
     paddingHorizontal: 16,
@@ -160,6 +160,6 @@ const styles = StyleSheet.create({
     backgroundColor: color.primary,
   },
   off: { opacity: 0.45 },
-  addWords: { fontSize: 15, fontFamily: font.bold, color: color.onPrimary },
-  error: { fontSize: 13, color: color.destructive, paddingBottom: 6 },
+  addWords: { fontSize: pt(15), fontFamily: font.bold, color: color.onPrimary },
+  error: { fontSize: pt(13), color: color.destructive, paddingBottom: 6 },
 })

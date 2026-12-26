@@ -7,7 +7,7 @@ import {
 } from "@threadwrangler/core"
 import { Linking, StyleSheet, View } from "react-native"
 import { Button, T } from "../kit.tsx"
-import { color, font } from "../theme.ts"
+import { color, font, pt } from "../theme.ts"
 import type { Device } from "./useDevice.ts"
 
 type Action = { label: string; primary?: boolean; run: () => void }
@@ -103,8 +103,8 @@ export function Headline(props: HeadlineProps) {
 
 const styles = StyleSheet.create({
   head: { gap: 10 },
-  title: { fontFamily: font.serif, fontSize: 28, lineHeight: 33 },
+  title: { fontFamily: font.serif, fontSize: pt(28), lineHeight: pt(33) },
   muted: { color: color.mutedForeground },
-  note: { fontSize: 14, color: color.mutedForeground },
+  note: { fontSize: pt(14), color: color.mutedForeground },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
 })

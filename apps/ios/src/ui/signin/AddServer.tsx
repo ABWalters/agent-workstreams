@@ -7,7 +7,7 @@ import { OFFICIAL } from "../../native/official.ts"
 import { serverId } from "../../native/push.ts"
 import { T } from "../kit.tsx"
 import { useServers } from "../servers.tsx"
-import { color, font } from "../theme.ts"
+import { color, font, pt } from "../theme.ts"
 import { Action, Found, Link, Screen, styles, Title } from "./kit.tsx"
 import { OwnServer } from "./OwnServer.tsx"
 import { useSignIn } from "./useSignIn.ts"
@@ -169,7 +169,7 @@ const local = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 16,
     fontFamily: font.sans,
-    fontSize: 17,
+    fontSize: pt(17),
   },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
 })

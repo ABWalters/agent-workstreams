@@ -3,7 +3,7 @@ import type { Settings, SettingsPatch } from "@threadwrangler/contract"
 import { sayDays, sayWindow, weekLine, zoneName } from "@threadwrangler/core"
 import { StyleSheet, View } from "react-native"
 import { T } from "../kit.tsx"
-import { color } from "../theme.ts"
+import { color, pt } from "../theme.ts"
 import { choose } from "./choose.ts"
 import { Days, Row, Section, styles, WeekLine } from "./pieces.tsx"
 
@@ -95,5 +95,5 @@ const local = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: color.border,
   },
-  bold: { fontSize: 13 },
+  bold: { fontSize: pt(13) },
 })

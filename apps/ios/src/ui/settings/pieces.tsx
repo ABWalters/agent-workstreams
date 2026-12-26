@@ -3,7 +3,7 @@ import { DAY_NAMES } from "@threadwrangler/core"
 import type { ReactNode } from "react"
 import { Pressable, StyleSheet, Switch, View } from "react-native"
 import { Icon, T } from "../kit.tsx"
-import { color, font } from "../theme.ts"
+import { color, font, pt } from "../theme.ts"
 
 export function Section(props: {
   title: string
@@ -151,8 +151,8 @@ export function WeekLine({ quiet, now }: { quiet: [number, number][]; now: numbe
 
 export const styles = StyleSheet.create({
   section: { marginTop: 30 },
-  heading: { fontFamily: font.serifMedium, fontSize: 21, marginBottom: 4 },
-  headingNote: { fontFamily: font.serifMedium, fontSize: 21, color: color.mutedForeground },
+  heading: { fontFamily: font.serifMedium, fontSize: pt(21), marginBottom: 4 },
+  headingNote: { fontFamily: font.serifMedium, fontSize: pt(21), color: color.mutedForeground },
   off: { opacity: 0.45 },
   row: {
     flexDirection: "row",
@@ -165,7 +165,7 @@ export const styles = StyleSheet.create({
   },
   grow: { flex: 1 },
   label: { fontFamily: font.medium },
-  meta: { fontSize: 13, color: color.mutedForeground },
+  meta: { fontSize: pt(13), color: color.mutedForeground },
   value: { color: color.mutedForeground, maxWidth: 190 },
   days: { flexDirection: "row", justifyContent: "space-between", marginVertical: 10 },
   day: {
@@ -181,5 +181,5 @@ export const styles = StyleSheet.create({
   week: { height: 16, borderRadius: 5, overflow: "hidden", backgroundColor: color.muted },
   dark: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.primary },
   tick: { position: "absolute", top: 0, bottom: 0, width: 1, backgroundColor: color.background },
-  now: { fontSize: 10, marginLeft: -5, width: 12 },
+  now: { fontSize: pt(10), marginLeft: -5, width: 12 },
 })

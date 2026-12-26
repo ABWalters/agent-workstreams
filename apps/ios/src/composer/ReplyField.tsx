@@ -3,7 +3,7 @@
 import type { Reply } from "@threadwrangler/core"
 import { useSyncExternalStore } from "react"
 import { StyleSheet, TextInput } from "react-native"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 type Props = {
   reply: Reply
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingTop: 4,
     paddingBottom: 8,
-    fontSize: 16,
+    fontSize: pt(16),
     fontFamily: font.sans,
     color: color.foreground,
   },

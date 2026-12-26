@@ -3,11 +3,11 @@
 import { pauseTimes, type Headline as Words } from "@threadwrangler/core"
 import Constants from "expo-constants"
 import { useEffect, useState } from "react"
-import { Platform, ScrollView, StyleSheet, View } from "react-native"
+import { ScrollView, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../hub.tsx"
 import { IconButton, T } from "../kit.tsx"
 import { HubScope, useServers } from "../servers.tsx"
-import { color, font } from "../theme.ts"
+import { color, font, IS_PAD, pt } from "../theme.ts"
 import { choose } from "./choose.ts"
 import { DeviceSection } from "./DeviceSection.tsx"
 import { Headline } from "./Headline.tsx"
@@ -32,7 +32,7 @@ const TITLES = { key: "OpenAI key", languages: "Languages", pause: "Pause" }
 // How often the headline is worked out again while the screen is open.
 const TICK_MS = 15_000
 
-const DEVICE = Platform.OS === "ios" && Platform.isPad ? "iPad" : "iPhone"
+const DEVICE = IS_PAD ? "iPad" : "iPhone"
 
 export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const servers = useServers()
@@ -198,8 +198,8 @@ function OfServer(props: { sub: Sub | undefined; go: (sub: Sub) => void; removed
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.background },
   bar: { flexDirection: "row", alignItems: "center", padding: 10 },
-  title: { flex: 1, textAlign: "center", fontFamily: font.bold, fontSize: 16 },
+  title: { flex: 1, textAlign: "center", fontFamily: font.bold, fontSize: pt(16) },
   spacer: { width: 44 },
   content: { padding: 18, paddingBottom: 48, width: "100%", maxWidth: 620, alignSelf: "center" },
-  version: { marginTop: 26, fontSize: 13, color: color.mutedForeground },
+  version: { marginTop: 26, fontSize: pt(13), color: color.mutedForeground },
 })
