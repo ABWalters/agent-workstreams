@@ -1,7 +1,10 @@
 // The comment box a shell draws for its page. The page says what is being commented on; the text,
 // pictures and dictation are held here and copied back to the page, which keeps them.
+
 import type { CommentBox, PageCommand } from "@threadwrangler/contract"
+import { commentKey } from "./comments.ts"
 import { insertAt } from "./dictation.ts"
+import type { Compose } from "./draft-shapes.ts"
 import { createStore } from "./store.ts"
 import type { TransportPort } from "./transport.ts"
 import { createUploads, type UploadState } from "./uploads.ts"
@@ -12,6 +15,9 @@ export type CommentCardState = UploadState & {
   images: string[]
   // The text before the last dictation, while it can still be taken out.
   undo: string | null
+  // What the box is on, where the app draws the page itself. A spoken comment can then wait there
+  // for its words, so the box need not stay open.
+  place: Compose | null
 }
 
 const CLOSED: CommentCardState = {
@@ -21,12 +27,17 @@ const CLOSED: CommentCardState = {
   uploads: [],
   problem: null,
   undo: null,
+  place: null,
 }
 
 export function createCommentCard(options: {
   thread: string
   transport: Pick<TransportPort, "uploadAsset">
   tell: (command: PageCommand) => void
+  // The page's box as the app's own drafts hold it.
+  composing: () => Compose | null
+  // The box is about to close or be replaced, with what it held.
+  leaving?: (was: CommentCardState) => void
 }) {
   const store = createStore<CommentCardState>(CLOSED)
   const state = () => store.getSnapshot()
@@ -59,9 +70,13 @@ export function createCommentCard(options: {
     ready,
     // What the page says: the same box again changes only its words and where it points.
     open(box: CommentBox | null) {
+      if (box && state().box?.key === box.key) return set({ box })
+      if (state().box) options.leaving?.(state())
       if (!box) return store.set(CLOSED)
-      if (state().box?.key === box.key) return set({ box })
-      store.set({ ...CLOSED, box, text: box.text, images: box.images })
+      // A web page's box is not in these drafts, or an old one of another box is.
+      const compose = options.composing()
+      const place = compose && commentKey(compose) === box.key ? compose : null
+      store.set({ ...CLOSED, box, text: box.text, images: box.images, place })
     },
     type(text: string) {
       set({ undo: null })

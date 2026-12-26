@@ -11,11 +11,24 @@ import {
   withRestored,
   written,
 } from "./draft-batch.ts"
-import type { AnswerDraft, CommentDraft, MessageDraft, Stored } from "./draft-shapes.ts"
+import type { AnswerDraft, CommentDraft, Compose, MessageDraft, Stored } from "./draft-shapes.ts"
 import type { StoragePort } from "./ports.ts"
 import { createStore } from "./store.ts"
 
 export const draftsKey = (thread: string) => `threadwrangler:drafts:${thread}`
+
+function pendingComment(from: Compose, text: string): CommentDraft {
+  return {
+    id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    block: from.block,
+    quote: from.quote,
+    anchor: from.anchor,
+    ...(from.replyTo ? { replyTo: from.replyTo } : {}),
+    text,
+    ...(from.images?.length ? { images: from.images } : {}),
+    at: new Date().toISOString(),
+  }
+}
 
 export function createDraftStore(thread: string, storage: StoragePort) {
   const key = draftsKey(thread)
@@ -170,17 +183,17 @@ export function createDraftStore(thread: string, storage: StoragePort) {
         commit({ ...state(), compose: null, comments })
         return
       }
-      const comment: CommentDraft = {
-        id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-        block: compose.block,
-        quote: compose.quote,
-        anchor: compose.anchor,
-        ...(compose.replyTo ? { replyTo: compose.replyTo } : {}),
-        text: compose.text.trim(),
-        ...(compose.images?.length ? { images: compose.images } : {}),
-        at: new Date().toISOString(),
-      }
+      const comment = pendingComment(compose, compose.text.trim())
       commit({ ...state(), compose: null, comments: [...state().comments, comment] })
+    },
+    // A comment whose words came after its box closed: a new one, or the one it rewrites.
+    addSpoken(from: Compose, text: string) {
+      const comments = state().comments
+      const images = from.images?.length ? { images: from.images } : {}
+      if (from.editing && comments.some((c) => c.id === from.editing)) {
+        const next = comments.map((c) => (c.id === from.editing ? { ...c, text, ...images } : c))
+        commit({ ...state(), comments: next })
+      } else commit({ ...state(), comments: [...comments, pendingComment(from, text)] })
     },
     editComment(id: string, text: string) {
       const comments = state().comments.map((c) => (c.id === id ? { ...c, text } : c))

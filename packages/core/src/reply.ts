@@ -1,7 +1,8 @@
 // The reply composer of a shell that shows the hub's page: it owns the text, its pictures and the
 // sender, and asks the page for the rest. The view only draws it.
 import type { BridgeRequest, PageCommand, PageState } from "@threadwrangler/contract"
-import { createCommentCard } from "./comment-card.ts"
+import { type CommentCardState, createCommentCard } from "./comment-card.ts"
+import { commentKey } from "./comments.ts"
 import { debounced } from "./debounced.ts"
 import { insertAt } from "./dictation.ts"
 import { replyPart } from "./draft-batch.ts"
@@ -13,6 +14,9 @@ import { createStore } from "./store.ts"
 import type { TransportPort } from "./transport.ts"
 import type { Tray } from "./tray.ts"
 import { createUploads, type Upload } from "./uploads.ts"
+import { type Voice, voiceKeys } from "./voice.ts"
+import { createHeldWords } from "./voice-held.ts"
+import { createVoiceNotes } from "./voice-notes.ts"
 
 export type ReplyState = {
   // Null until the page speaks: an older hub's page keeps its own composer.
@@ -22,6 +26,8 @@ export type ReplyState = {
   problem: string | null
   // The text before the last dictation, while it can still be taken out.
   undo: string | null
+  // Send was asked for and waits for spoken comments to be written.
+  waiting: boolean
 }
 
 type Transport = Pick<TransportPort, "postBatch" | "undoBatch" | "retryBatch" | "uploadAsset">
@@ -35,11 +41,19 @@ export function createReply(options: {
   now?: () => number
   onSent?: () => void
   retryMs?: number
+  // The server's recordings, where the client can record.
+  voice?: Voice
 }) {
   const { thread, transport } = options
   const saved = debounced(options.storage)
   const drafts = createDraftStore(thread, saved)
-  const store = createStore<ReplyState>({ page: null, uploads: [], problem: null, undo: null })
+  const store = createStore<ReplyState>({
+    page: null,
+    uploads: [],
+    problem: null,
+    undo: null,
+    waiting: false,
+  })
   const state = () => store.getSnapshot()
   const set = (patch: Partial<ReplyState>) => store.set({ ...state(), ...patch })
   let reload: () => void = () => {}
@@ -106,7 +120,44 @@ export function createReply(options: {
     images: () => drafts.getSnapshot().replyImages,
     setImages: (names) => drafts.setReplyImages(names),
   })
-  const card = createCommentCard({ thread, transport, tell: (command) => remote.tell(command) })
+  const card = createCommentCard({
+    thread,
+    transport,
+    tell: (command) => remote.tell(command),
+    composing: () => drafts.getSnapshot().compose,
+    // A recording is never dropped with its box.
+    leaving: (was) => keepSpoken(was),
+  })
+  const notes = createVoiceNotes(drafts)
+  const held = createHeldWords()
+  // A box is closing with a recording. Where the app draws the page it waits under what it is
+  // about; a web page's box cannot be written to once closed, so its words are held for it.
+  function keepSpoken({ box, place, text, images }: CommentCardState) {
+    if (!box) return false
+    const key = voiceKeys.comment(thread, box.key)
+    const recording = options.voice?.detach(key)
+    if (!recording) return false
+    if (!place) {
+      held.hold(key, box.quote ? `Comment on “${box.quote}”` : "Comment", recording)
+      return false
+    }
+    const compose = drafts.getSnapshot().compose
+    if (compose && commentKey(compose) === box.key) drafts.cancelCompose()
+    notes.add({ ...place, text, images }, recording)
+    return true
+  }
+  // The open box is a place for what was held for it.
+  let boxed: string | null = null
+  let shut = () => {}
+  card.subscribe(() => {
+    const key = card.getSnapshot().box?.key ?? null
+    if (key === boxed) return
+    boxed = key
+    shut()
+    shut = key
+      ? held.open(voiceKeys.comment(thread, key), (words) => void card.insert(words, null))
+      : () => {}
+  })
 
   const undo = async (send: string) => {
     await sender.undo(send)
@@ -126,6 +177,27 @@ export function createReply(options: {
     type,
     ...uploads,
     card,
+    notes,
+    held,
+    // Your own answer's field is on screen. The close keeps its recording for it, so words that
+    // arrive after something else was chosen change nothing.
+    openAnswer(answer: string, into: (words: string) => void) {
+      const key = voiceKeys.answer(thread, answer)
+      const close = held.open(key, into)
+      return () => {
+        close()
+        const recording = options.voice?.detach(key)
+        if (recording) held.hold(key, "Your own answer", recording)
+      }
+    },
+    // Add, tapped while the comment is still being spoken: the box closes at once. False where the
+    // box has to stay open for the words, as a web page's does.
+    addSpoken() {
+      const was = card.getSnapshot()
+      if (!was.place || !keepSpoken(was)) return false
+      card.cancel()
+      return true
+    },
     // Puts dictated text at the caret; returns where the caret goes.
     insert(words: string, at: { start: number; end: number } | null) {
       const before = drafts.getSnapshot().reply
@@ -139,9 +211,17 @@ export function createReply(options: {
       const before = state().undo
       if (before !== null) type(before)
     },
-    send() {
+    async send() {
+      if (state().waiting) return
       saved.flush()
       set({ undo: null })
+      if (notes.getSnapshot().writing > 0) {
+        set({ waiting: true })
+        const written = await notes.settled()
+        set({ waiting: false })
+        // What could not be written is not left behind without saying so.
+        if (!written) return
+      }
       return sender.send()
     },
     undo,

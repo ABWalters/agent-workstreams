@@ -1241,15 +1241,17 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  // Undo of the reply that reopened a thread finishes it again, unless the agent has set a state
-  // since or another reply since the finish is still there.
-  private refinish(thread: string): void {
+  // Undo of the reply that reopened a thread finishes it again, unless the agent has written to the
+  // page since the reply (a block counts, not only a state) or another reply since the finish is
+  // still there.
+  private refinish(thread: string, reopenedAt: string): void {
     const page = this.page(thread)
     const last = this.store
       .readEvents(thread)
       .filter((e) => e.type === "state")
       .at(-1)
     if (page.state !== "active" || last?.state !== "finished") return
+    if (Date.parse(page.updatedAt) > Date.parse(reopenedAt)) return
     const others = this.store.readBatches(thread)
     if (others.some((b) => !b.nudge && b.state !== "undone" && b.at >= last.at)) return
     page.state = "finished"
@@ -1296,7 +1298,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     // start removes them (repairBatches), so an undone batch never comes back.
     this.saveBatch({ ...batch, state: "undone" })
     this.store.removeEvents(batch.thread, (e) => e.type === "response" && e.batch === batchId)
-    if (reopens(batch)) this.refinish(batch.thread)
+    if (reopens(batch)) this.refinish(batch.thread, batch.at)
     this.changed(batch.thread, { id: batchId, state: "undone" })
   }
 

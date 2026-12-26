@@ -15,7 +15,7 @@ import { type ChangesSnapshot, createChanges } from "./changes.ts"
 import { commentKey, type Place } from "./comments.ts"
 import { createDeadline } from "./deadline.ts"
 import { countsOf } from "./draft-batch.ts"
-import type { Compose, MessageDraft, Stored } from "./draft-shapes.ts"
+import type { Compose, Counts, MessageDraft, Stored } from "./draft-shapes.ts"
 import { type Closed, createFolds, foldId } from "./folds.ts"
 import { type Change, coalesce, connectLive } from "./live.ts"
 import type { NextThread } from "./next.ts"
@@ -77,6 +77,8 @@ export type PageComposer = Pick<
   Reply,
   "drafts" | "attachPage" | "detachPage" | "receive" | "send" | "undo" | "redeliver"
 > & {
+  // Spoken comments still being written.
+  notes?: Reply["notes"]
   sender: {
     subscribe: Reply["sender"]["subscribe"]
     // What a shell refused names only each item's kind and block.
@@ -188,6 +190,11 @@ export function createPage(options: {
   }
   const store = createStore<PageSnapshot>(derive())
 
+  // A comment still being written goes with Send too, once it is.
+  const withSpoken = (counts: Counts) => ({
+    ...counts,
+    comments: counts.comments + (reply.notes?.getSnapshot().writing ?? 0),
+  })
   const uploading = () => pictures.uploading() || !!reply.uploading?.()
   const asked = () =>
     attention().filter((i) => i.kind === "question" || i.kind === "action" || i.kind === "message")
@@ -197,7 +204,7 @@ export function createPage(options: {
     if (!started || !view) return
     const { sends } = store.getSnapshot()
     const payload = pageState({
-      counts: countsOf(drafts.getSnapshot()),
+      counts: withSpoken(countsOf(drafts.getSnapshot())),
       sends,
       finished: view.thread.state === "finished",
       open: asked().length,
@@ -358,6 +365,18 @@ export function createPage(options: {
         if (changed) render()
       })
       const offSender = reply.sender.subscribe(render)
+      let spoken = reply.notes?.getSnapshot().notes ?? []
+      const offNotes = reply.notes?.subscribe(() => {
+        const now = reply.notes?.getSnapshot().notes ?? []
+        // Words that have just arrived are shown, to be checked.
+        const landed = spoken.find((n) => !now.includes(n))
+        spoken = now
+        if (landed && !own.open() && !drafts.getSnapshot().compose) {
+          const { block, anchor } = landed.place
+          own.show({ block, ...(anchor ? { anchor } : {}) })
+        }
+        render()
+      })
       const reread = coalesce(() => void read(), options.frame)
       const disconnect = connectLive(
         {
@@ -384,6 +403,7 @@ export function createPage(options: {
         offFolds()
         changes.dispose()
         offSender()
+        offNotes?.()
         disconnect()
         opening.dispose()
         reply.detachPage()

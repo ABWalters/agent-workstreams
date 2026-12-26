@@ -154,8 +154,14 @@ function sinceOf({ page, batches, lastAgentWrite }: TidyPage): number {
     .filter((b) => !b.nudge && b.state === "sent" && !b.ackedAt)
     .map((b) => b.sentAt ?? b.at)
     .sort()[0]
+  // A reply held to reopen a finished thread is new activity, though the agent has not written.
+  const reopening = batches
+    .filter((b) => !b.nudge && b.state === "held" && b.responses.some((r) => r.reopened))
+    .map((b) => b.at)
+    .sort()
+    .at(-1)
   return Math.max(
-    ...[lastAgentWrite, unanswered, page.back?.at, page.snoozeEnded].map((t) =>
+    ...[lastAgentWrite, unanswered, reopening, page.back?.at, page.snoozeEnded].map((t) =>
       t ? Date.parse(t) : 0,
     ),
   )

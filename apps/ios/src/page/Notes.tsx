@@ -3,11 +3,13 @@
 import { partKey } from "@threadwrangler/contract"
 import { useEffect, useRef } from "react"
 import { Pressable, StyleSheet, View, type ViewInstance } from "react-native"
+import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { CommentEntry, PendingComment } from "./CommentEntry.tsx"
 import { usePage } from "./context.ts"
 import { useNotes } from "./notes-context.ts"
+import { SpokenNote } from "./SpokenNote.tsx"
 import { type } from "./text.ts"
 
 // `at` is the piece's key, or null for the block itself; `anchor` is what a new comment there gets.
@@ -22,18 +24,24 @@ export function Notes({ at, anchor }: { at: string | null; anchor?: string }) {
   useEffect(() => {
     if (jump !== null && open) bring?.(ref.current)
   }, [jump, open, bring])
+  const { notes: speaking } = useHub().reply(page.thread)
+  const { notes: spoken } = useStore(speaking)
   if (!notes) return null
   const { block, layout, readOnly } = notes
+  const pendingSpoken = spoken
+    .filter((n) => n.place.block === block.id && layout.placeOf(n.place) === at)
+    .map((n) => <SpokenNote key={n.id} note={n} block={block} />)
   const comments = layout.commentsAt(at)
   const fresh = layout.freshAt(at)
   const total = comments.length + fresh.length
-  if (total === 0) return null
+  if (total === 0) return <>{pendingSpoken}</>
   const waiting = fresh.length + comments.flatMap(layout.repliesTo).length
   const quiet = waiting === 0 && comments.every((t) => t.status === "resolved")
   const lead = [...notes.parts.values()].find((p) => partKey(p.anchor) === at && at)?.lead
   const editing = snapshot.drafts.compose?.editing
   return (
     <View ref={ref} collapsable={false}>
+      {pendingSpoken}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}

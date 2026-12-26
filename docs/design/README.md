@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-26 | [One-row reply bar, and voice](2026-12-26-reply-bar-voice/README.md) | One row; a spoken comment waits on the page (A). |
 | 2026-12-26 | [A goal, milestones and a status line](2026-12-26-goals-status-line/README.md) | A, on the thread; the status line is built first. |
 | 2026-12-25 | [Several servers in one app](2026-12-25-several-servers/README.md) | 1, one merged Home; the server named only when several show. |
 | 2026-12-25 | [Diagrams that belong to the page](2026-12-25-diagram-style/README.md) | B, soft shapes; a decision may lose its diamond. |

@@ -63,6 +63,14 @@ describe("replying to a finished thread", () => {
     expect(state(hub)).toMatchObject({ state: "finished", blocks: ["intro", "finished"] })
   })
 
+  test("Undo leaves it open when the agent has written a block since the reply", () => {
+    const { hub } = finished()
+    const batch = submitSeen(hub, "t", reply("go on"))
+    hub.putBlock("t", "more", "More words")
+    hub.undoBatch(batch.id)
+    expect(state(hub).state).toBe("active")
+  })
+
   test("Undo leaves it open when the agent has set a state since", () => {
     const { hub } = finished()
     const batch = submitSeen(hub, "t", reply("go on"))
