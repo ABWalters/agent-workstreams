@@ -301,7 +301,7 @@ export type Interactive =
   | ({ type: "message" } & MessageSpec)
 
 // One line of a <Steps> plan. `id` comes from the line's content, so it survives reordering.
-export type StepSpec = { id: string; text: string; owner?: string; when?: string }
+export type StepSpec = { id: string; text: string; who?: string; when?: string }
 
 // The answered state of one question in an Asks group.
 // `fingerprint` is the Ask's current fingerprint: the version a card or draft answers.

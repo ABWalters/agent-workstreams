@@ -7,7 +7,7 @@ description: "The put_block tool: its description and parameters, as an agent se
 
 ## Description
 
-Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Message (an email or chat message to approve: help topic "messages"), Steps, Decision, Decisions, WorkInProgress, Status, Image, Html, and gherkin (requirements: help topic "requirements"), svg and mermaid fences; no import, export or {expressions}. Call help once with the topics for your task: "start" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.
+Create or replace one block by id. MDX: GitHub-flavoured Markdown (help topic "markdown") plus Notification, Ask, Asks, ActionRequired, Message (an email or chat message to approve: help topic "messages"), Steps, Decision, Decisions, WorkInProgress, Image, Html, and gherkin (requirements: help topic "requirements"), svg and mermaid fences; no import, export or {expressions}. Call help once with the topics for your task: "start" for the rules, "asking" for questions, "images", "svg" and "diagrams" for pictures and diagrams. Questions are answered on the page, never in chat.
 
 ## Parameters
 

@@ -2,7 +2,7 @@
 
 name: panel
 title: Side panel hint
-description: "The side-panel hint, appended to the server instructions when the hub has a side panel. Load it when you change the panel."
+description: "The side-panel hint, appended to the server instructions when the server has a side panel. Load it when you change the panel."
 ---
 
 ## Text

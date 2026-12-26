@@ -10,7 +10,7 @@ const ask = (question: string, labelA = "Ship it") => `<Ask question="${question
 </Ask>`
 
 const plan = (...lines: string[]) =>
-  `<Steps>\n${lines.map((l) => `<Step owner="Agent" when="today">${l}</Step>`).join("\n")}\n</Steps>`
+  `<Steps>\n${lines.map((l) => `<Step who="Agent" when="today">${l}</Step>`).join("\n")}\n</Steps>`
 
 function answer(
   hub: ReturnType<typeof tempHub>["hub"],

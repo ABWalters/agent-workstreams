@@ -32,11 +32,9 @@ export function Steps({ block }: { block: BlockView }) {
             {!step.left && <Icon name="checkmark" size={11} tint={color.onPrimary} />}
           </Pressable>
           <T style={[type.body, card.grow, step.left && type.struck]}>{step.text}</T>
-          {(step.owner || step.when) && (
-            <T
-              style={[type.caption, type.muted, step.owner?.toLowerCase() === "you" && styles.you]}
-            >
-              {[step.owner, step.when].filter(Boolean).join(" · ")}
+          {(step.who || step.when) && (
+            <T style={[type.caption, type.muted, step.who?.toLowerCase() === "you" && styles.you]}>
+              {[step.who, step.when].filter(Boolean).join(" · ")}
             </T>
           )}
         </View>
