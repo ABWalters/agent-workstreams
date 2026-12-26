@@ -39,18 +39,26 @@ export function MicButton(props: { into: Dictated }) {
 
 const ROUND = "inline-flex size-11 shrink-0 items-center justify-center rounded-full cursor-pointer"
 
-export function RecordingBar(props: { into: Dictated; canSend: boolean }) {
+export function RecordingBar(props: {
+  into: Dictated
+  canSend: boolean
+  // In the one-row bar, which is already the pill: no border or margin of its own.
+  flat?: boolean | undefined
+}) {
   const d = () => props.into.dictation
   const left = () => Math.max(0, Math.ceil(MAX_SECONDS - d().seconds()))
   const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)")
   return (
-    <div class="mt-2">
+    <div classList={{ "mt-2": !props.flat }}>
       <Show when={d().seconds() >= MAX_SECONDS - 60}>
         <p class="mb-2 text-caption text-muted-foreground">
           {left()} s left. It stops at {clockText(MAX_SECONDS)} and turns into text.
         </p>
       </Show>
-      <div class="flex items-center gap-2 rounded-pill border border-border bg-card p-1">
+      <div
+        class="flex items-center gap-2"
+        classList={{ "rounded-pill border border-border bg-card p-1": !props.flat }}
+      >
         <button
           type="button"
           class={`${ROUND} bg-muted text-foreground`}

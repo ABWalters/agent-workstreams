@@ -214,9 +214,9 @@ function sendFixture(
 const settle = () => new Promise((r) => setTimeout(r, 20))
 
 const button = (label: string) =>
-  [...win.document.querySelectorAll("button")].find((b) => b.textContent?.includes(label)) as
-    | HTMLButtonElement
-    | undefined
+  [...win.document.querySelectorAll("button")].find((b) =>
+    (b.getAttribute("aria-label") ?? b.textContent)?.includes(label),
+  ) as HTMLButtonElement | undefined
 
 describe("viewer drafts", () => {
   test("a draft survives a re-render and a reload", () => {
@@ -263,7 +263,7 @@ describe("viewer drafts", () => {
     drafts.setReply("thanks")
     await tick()
 
-    button("Send 1 answer")?.click()
+    button("Send your reply")?.click()
     await tick()
 
     const posts = calls.filter((c) => c.init?.method === "POST")

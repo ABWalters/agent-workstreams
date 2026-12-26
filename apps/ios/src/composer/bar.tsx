@@ -1,6 +1,8 @@
 // The buttons of a one-row bar.
 import type { SFSymbol } from "expo-symbols"
+import type { ReactNode } from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated"
 import { choosePicture, type Picture } from "../native/pictures.ts"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
@@ -33,6 +35,69 @@ export function Tool(props: {
         {...(props.dim || props.disabled ? { tint: DIM } : {})}
       />
     </Pressable>
+  )
+}
+
+// A tool's place in the row: closed it takes no width, open it slides in and the field makes room.
+// Reduced motion (withTiming's default follows the system) places it at once.
+export function Slot(props: { open: boolean; children: ReactNode }) {
+  const { open } = props
+  const style = useAnimatedStyle(() => ({
+    width: withTiming(open ? 44 : 0, { duration: 180 }),
+    // The row's gap goes with a closed place.
+    marginHorizontal: withTiming(open ? 0 : -1, { duration: 180 }),
+    opacity: withTiming(open ? 1 : 0, { duration: 180 }),
+  }))
+  return (
+    <Animated.View
+      style={[styles.slot, style]}
+      pointerEvents={open ? "auto" : "none"}
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+    >
+      {props.children}
+    </Animated.View>
+  )
+}
+
+// The row's left place: the questions left while the bar is at rest, cross-fading to the plus.
+export function Lead(props: {
+  tools: boolean
+  asks: { count: number; label: string } | null
+  // The plus; a hosted hub takes no pictures.
+  children: ReactNode
+}) {
+  const { tools, asks } = props
+  return (
+    <Slot open={tools ? !!props.children : !!asks}>
+      <View style={styles.round}>
+        <Fade shown={tools}>{props.children}</Fade>
+        {asks && (
+          <Fade shown={!tools}>
+            <View accessible accessibilityLabel={asks.label} style={styles.round}>
+              <View style={styles.asks}>
+                <T style={styles.asksCount}>{asks.count}</T>
+              </View>
+            </View>
+          </Fade>
+        )}
+      </View>
+    </Slot>
+  )
+}
+
+// One of two things that share a place: the shown one fades in over the other.
+function Fade({ shown, children }: { shown: boolean; children: ReactNode }) {
+  const style = useAnimatedStyle(() => ({ opacity: withTiming(shown ? 1 : 0, { duration: 180 }) }))
+  return (
+    <Animated.View
+      style={[styles.over, style]}
+      pointerEvents={shown ? "auto" : "none"}
+      accessibilityElementsHidden={!shown}
+      importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
+    >
+      {children}
+    </Animated.View>
   )
 }
 

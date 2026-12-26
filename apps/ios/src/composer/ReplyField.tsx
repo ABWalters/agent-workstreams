@@ -10,9 +10,10 @@ type Props = {
   reply: Reply
   placeholder: string
   onSelection: (selection: { start: number; end: number }) => void
+  onFocusChange: (focused: boolean) => void
 }
 
-export function ReplyField({ reply, placeholder, onSelection }: Props) {
+export function ReplyField({ reply, placeholder, onSelection, onFocusChange }: Props) {
   const text = useSyncExternalStore(reply.drafts.subscribe, () => reply.drafts.getSnapshot().reply)
   return (
     <TextInput
@@ -20,7 +21,11 @@ export function ReplyField({ reply, placeholder, onSelection }: Props) {
       value={text}
       onChangeText={reply.type}
       onSelectionChange={(e) => onSelection(e.nativeEvent.selection)}
-      onBlur={reply.save}
+      onFocus={() => onFocusChange(true)}
+      onBlur={() => {
+        onFocusChange(false)
+        reply.save()
+      }}
       placeholder={placeholder}
       placeholderTextColor={color.mutedForeground}
       accessibilityLabel="Reply to the agent"

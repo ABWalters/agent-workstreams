@@ -1,6 +1,6 @@
 // The app's one-row bar: short buttons, and the whole of it for a screen reader.
 import { expect, test } from "bun:test"
-import { composerModel, replyBar } from "@threadwrangler/core"
+import { composerExpanded, composerModel, replyBar } from "@threadwrangler/core"
 
 const NONE = {
   answers: 0,
@@ -51,4 +51,13 @@ test("with a question left, the ready answers sit beside Next", () => {
   const { primary, also } = bar({ answers: 2 }, 1)
   expect(primary).toMatchObject({ word: "Next", label: "Next question" })
   expect(also).toMatchObject({ action: "send", count: 2, label: "Send 2 answers" })
+})
+
+test("the tools show only with focus, a draft, a recording or a problem", () => {
+  const rest = { focused: false, drafted: false, voice: false, problem: false }
+  expect(composerExpanded(rest)).toBe(false)
+  expect(composerExpanded({ ...rest, focused: true })).toBe(true)
+  expect(composerExpanded({ ...rest, drafted: true })).toBe(true)
+  expect(composerExpanded({ ...rest, voice: true })).toBe(true)
+  expect(composerExpanded({ ...rest, problem: true })).toBe(true)
 })

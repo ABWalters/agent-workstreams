@@ -283,7 +283,7 @@ in reply** and **Copy** are in the selection menu.
   and a typed answer in an Ask. It is a card: an optional header row (Home's **To** row, the
   "N pending" chip), the message box (grows to about six lines, 16 px), thumbnails of attached
   images, then a toolbar: **attach image** and **mic** at the left (44 px each), the primary action
-  at the right. The caller sets the header, placeholder and action; nothing else differs, so the
+  at the right. The reply bar draws the same parts as one row (below). The caller sets the header, placeholder and action; nothing else differs, so the
   two never drift into lookalikes. Where the surface is already a card (a sheet, an Ask row) it
   draws `bare`. Where the pointer is coarse, attach opens a two-item menu (Photo library, Take a
   photo); otherwise it opens the file picker. A pasted image attaches too.
@@ -316,14 +316,20 @@ in reply** and **Copy** are in the selection menu.
   (`--kb`). A change of CTA blurs the new one in over 200 ms and a press springs (92%, 103%, rest);
   reduced motion fades over 120 ms and does not spring. Send's tooltip says what goes ("Sends: 2
   answers, 1 comment and your reply"). Counts change in place without a move.
-- The reply bar is the Composer (see above): attach, mic, send. The "N pending" chip is its header.
+- The reply bar is the Composer as **one row**, in the web viewer as in the app: at rest "Reply…"
+  and the action. When the field has focus, or something is in progress (a draft, a picture, a
+  recording, an error), attach slides in at the left and mic beside the action over about 200 ms,
+  and the field makes room; reduced motion places them at once. The row grows only when the text
+  needs more lines. Its buttons use the app's short words (below). The "N pending" chip and pictures
+  sit above the row. While questions are left, their count holds the plus's place at rest and
+  cross-fades to the plus, and "Answer" carries no badge.
 
 ### The app's reply bar
 
-One row: **plus** (pictures), the message (to six lines), **mic**, the one action. Buttons stay at
-the bottom as it grows. A line shows above only when there is something to say.
+One row: **plus** (pictures), the message (to six lines), **mic**, the one action. Plus and mic show
+only once the bar is in use, as in the web viewer. Buttons stay at the bottom as it grows. A line shows above only when there is something to say.
 
-- Its buttons are short: **Send** and a count of all that goes, **Answer 2**, **Next**, or a bare
+- Its buttons are short: **Send** and a count of all that goes, **Answer**, **Next**, or a bare
   arrow once there is a message. A screen reader hears all of it ("Send 3 answers and 2 comments").
   A second action is a small outlined count ("2 ↑").
 - While recording, each place keeps its meaning: plus becomes discard, mic becomes stop, Send stays

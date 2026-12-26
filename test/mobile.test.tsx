@@ -175,6 +175,8 @@ const tap = (el: Element) => {
 const fire = (el: Element, event: unknown) => el.dispatchEvent(event as Event)
 const pointer = (type: string, x: number, y: number) =>
   new dom.win.PointerEvent(type, { clientX: x, clientY: y, bubbles: true })
+const labelled = (sel: string, t: string) =>
+  [...doc().querySelectorAll<HTMLElement>(sel)].find((e) => e.getAttribute("aria-label") === t)
 const byText = (sel: string, t: string) =>
   [...doc().querySelectorAll<HTMLElement>(sel)].find((e) => e.textContent?.includes(t))
 
@@ -184,7 +186,9 @@ describe("one bottom bar, one next action", () => {
     const dispose = await mountPage()
     expect(nextActions()).toHaveLength(0)
     expect(kindOf()).toBe("answer")
-    expect(byText("[data-slot=go]", "Answer")?.textContent).toContain("1")
+    // The count is in the plus's place, not on the button, which still says it.
+    expect(labelled("[data-slot=go]", "Answer 1 question")?.textContent).toBe("Answer")
+    expect(doc().querySelector('[aria-label="1 question to answer"]')?.textContent).toBe("1")
     dispose()
   })
 
@@ -195,7 +199,7 @@ describe("one bottom bar, one next action", () => {
     await tick()
     expect(kindOf()).toBe("step")
     expect(byText("[data-slot=go]", "Next")).toBeDefined()
-    expect(byText("[data-bar] button", "Send 1 answer")?.getAttribute("title")).toBe(
+    expect(labelled("[data-bar] button", "Send 1 answer")?.getAttribute("title")).toBe(
       "Sends: 1 answer",
     )
     expect(nextActions()).toHaveLength(0)
@@ -208,7 +212,7 @@ describe("one bottom bar, one next action", () => {
     draftsFor("ws").pick("decide", "a", false)
     await tick()
     expect(kindOf()).toBe("send")
-    expect(byText("[data-slot=go]", "Send 1 answer")).toBeDefined()
+    expect(labelled("[data-slot=go]", "Send 1 answer")).toBeDefined()
     dispose()
   })
 
@@ -307,7 +311,7 @@ describe("one bottom bar, one next action", () => {
     await tick()
     expect(nextActions()).toHaveLength(0)
     expect(kindOf()).toBe("send")
-    expect(byText("[data-slot=go]", "Send reply")).toBeDefined()
+    expect(labelled("[data-slot=go]", "Send your reply")).toBeDefined()
     dispose()
   })
 })
