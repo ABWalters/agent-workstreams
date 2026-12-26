@@ -14,3 +14,8 @@ export function pageBottom({
   // With no composer of the app's, the page has the screen and deals with its own keyboard.
   return composer === null ? 0 : composer + Math.max(keyboard, safe)
 }
+
+// Whether the keyboard belongs to the composer or the comment box, not to a field of the page. A
+// field that left without saying it lost the focus is overruled by the page's own `typing`.
+export const dockHasKeyboard = (s: { focused: boolean; typing: boolean; keyboard: number }) =>
+  s.focused && !s.typing && s.keyboard > 0

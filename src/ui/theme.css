@@ -1165,4 +1165,11 @@ html {
   .start-dock:has(textarea:focus) > div {
     padding-bottom: 0.5rem;
   }
+  /* A field of the page has the keyboard: the reply bar, stuck above it, would cover the field. */
+  .page-column:has(:is(textarea, input:not([type="checkbox"], [type="radio"])):focus):not(
+      :has(.dock :focus)
+    )
+    .dock {
+    visibility: hidden;
+  }
 }
