@@ -1,7 +1,7 @@
 # Agent-facing text
 
 Every word an agent reads from Threadwrangler is one of these Markdown files. The loader is in
-`packages/guidance/src`; the decision is in [docs/decisions](../../../docs/decisions/2026-12-25-agent-text-in-markdown.md).
+`packages/guidance/src`; the decision record is in [docs/decisions](../../../docs/decisions/2026-12-25-agent-text-in-markdown.md).
 
 ## Format
 
@@ -17,12 +17,12 @@ The tests fail if a file is missing from that list, or if one is listed but not 
 
 What the MCP server tells every agent when it connects.
 
-- [`panel`](instructions/panel.md): The side-panel hint, appended to the server instructions when the hub has a side panel. Load it when you change the panel.
+- [`panel`](instructions/panel.md): The side-panel hint, appended to the server instructions when the server has a side panel. Load it when you change the panel.
 - [`server`](instructions/server.md): The server instructions every agent gets on connect: the thread rules and where to find help. Load it before you change what agents are told first.
 
 ## hints/
 
-Text the hub writes for an agent: routing, nudges, reminders, prompts.
+Text the server writes for an agent: routing, nudges, reminders, prompts.
 
 - [`answers-event`](hints/answers-event.md): The answers event: the fields that say a batch of answers is ready. Load it when you handle that event.
 - [`archived`](hints/archived.md): The prompt a session gets when the user archives a thread that session worked on. Load it when that prompt is changed.
@@ -55,7 +55,7 @@ and fences it explains; validation errors point at it).
 - [`responses`](help/responses.md): The get_responses tool: response kinds, comment anchors, pictures, and when a send arrives. Load it before you read the user's answers, comments or messages.
 - [`start`](help/start.md): How to run a thread and write a page: when to open one, keeping it current, block rules and every component. Load it before your first write on a thread.
 - [`svg`](help/svg.md): The fenced svg block: what is allowed, what is refused, and how the server makes it canonical. Load it before you draw an SVG.
-- [`work`](help/work.md): WorkInProgress, Steps, Status and Notification: showing what you are doing, a plan and a state. Load it before you start a long task or report progress.
+- [`work`](help/work.md): WorkInProgress, Steps and Notification: showing what you are doing and a plan. Load it before you start a long task or report progress.
 
 ## tools/
 

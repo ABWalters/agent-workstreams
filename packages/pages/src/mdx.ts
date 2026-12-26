@@ -109,11 +109,11 @@ export const COMPONENTS: Record<string, Spec> = {
   },
   // A compact list of Decisions; its children are Decision elements only.
   Decisions: { attrs: {}, children: "decisions", agent: true },
-  // A proposed plan (C7 lines): one Step per line, each with an owner and a time. The user can
+  // A proposed plan (C7 lines): one Step per line, each with who and when. The user can
   // leave a step out; a Steps block asks nothing, so it never counts as needing you.
   Steps: { attrs: {}, children: "steps", agent: true },
   Step: {
-    attrs: { owner: { kind: "text" }, when: { kind: "text" } },
+    attrs: { who: { kind: "text" }, when: { kind: "text" } },
     children: "markdown",
     inside: "Steps",
     agent: true,
@@ -139,7 +139,6 @@ export const COMPONENTS: Record<string, Spec> = {
     children: "markdown",
     agent: true,
   },
-  Status: { attrs: { state: { kind: "text", required: true } }, children: "none", agent: true },
   Finished: { attrs: {}, children: "none", agent: false },
 }
 
@@ -160,7 +159,6 @@ const NOT_IN_DETAILS = new Set([
   "ActionRequired",
   "Steps",
   "Finished",
-  "Status",
   "WorkInProgress",
   "Message",
 ])
@@ -282,6 +280,13 @@ export function describeBlock(
         return
       }
       const spec = COMPONENTS[name]
+      // A stored <Status> from before the block was removed still loads: its element stays in the
+      // tree, which the renderers draw as nothing, and its children still show. Writes are checked
+      // with limits, so the agent cannot write one.
+      if (name === "Status" && !opts.limits) {
+        for (const child of node.children ?? []) check(child, parent)
+        return
+      }
       if (!spec) fail(block, node, `<${name || "fragment"}> is not an allowed component`)
       if (name === "Finished" && !opts.internal)
         fail(block, node, "<Finished> is set by finish_thread")
@@ -373,7 +378,7 @@ function checkSteps(block: string, node: Mdx) {
   if (!kids.some(isStep)) fail(block, node, "<Steps> needs at least one <Step>")
 }
 
-// A step's id comes from its content (owner, time and text), not its position, so a step the user
+// A step's id comes from its content (who, time and text), not its position, so a step the user
 // left out stays out when the plan is reordered. Identical lines get a counter: step-<hash>-2.
 function stepsOf(top: Mdx[]): StepSpec[] {
   const steps = top.find((n) => n.type === "mdxJsxFlowElement" && n.name === "Steps")
@@ -382,16 +387,16 @@ function stepsOf(top: Mdx[]): StepSpec[] {
   return stepNodes(steps)
     .filter(isStep)
     .map((step) => {
-      const owner = attrValue(step, "owner")
+      const who = attrValue(step, "who")
       const when = attrValue(step, "when")
       const text = plainText(step).trim()
-      const content = `${owner ?? ""}|${when ?? ""}|${text}`
+      const content = `${who ?? ""}|${when ?? ""}|${text}`
       const n = (seen.get(content) ?? 0) + 1
       seen.set(content, n)
       return {
         id: `step-${contentHash(content)}${n > 1 ? `-${n}` : ""}`,
         text,
-        ...(owner ? { owner } : {}),
+        ...(who ? { who } : {}),
         ...(when ? { when } : {}),
       }
     })
@@ -483,12 +488,6 @@ function checkAttributes(block: string, node: Mdx, spec: Spec) {
   }
   for (const [key, rule] of Object.entries(spec.attrs)) {
     if (rule.required && !seen.has(key)) fail(block, node, `<${name}> needs ${key}=`)
-  }
-  if (name === "Status") {
-    const state = (node.attributes ?? []).find((a) => a.name === "state")?.value
-    if (!["active", "waiting", "blocked", "finished"].includes(String(state))) {
-      fail(block, node, "Status state must be active, waiting, blocked or finished")
-    }
   }
   if (name === "Html") {
     const height = attrValue(node, "height")

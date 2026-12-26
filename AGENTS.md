@@ -18,7 +18,7 @@ This repo is public (or will be).
 ## Two modes, one core
 
 The local server (`src/`, Bun) and the hosted one (`apps/cloudflare/`, Workers) are both first class
-([decision](docs/decisions/2026-12-22-two-deployment-modes.md)). A rule both need goes in
+([decision record](docs/decisions/2026-12-22-two-deployment-modes.md)). A rule both need goes in
 `packages/`; each mode keeps a thin adapter.
 
 | Folder                                               | Holds                                 | May import                                                 |
@@ -83,9 +83,9 @@ The hosted mode has its own notes in [`apps/cloudflare/README.md`](apps/cloudfla
 - A copied third-party file needs its licence text in `THIRD_PARTY_NOTICES.md`.
 - When you change product terms in UI, code, guidance or docs, use the names in the
   [glossary](GLOSSARY.md) and update it when a meaning intentionally changes.
-- Agent-facing text (MCP instructions, help topics, tool descriptions, hub prompts and reminders) is
+- Agent-facing text (MCP instructions, help topics, tool descriptions, server prompts and reminders) is
   Markdown in `packages/guidance/text/`, with an index there. Edit the file, not the TypeScript
-  ([decision](docs/decisions/2026-12-25-agent-text-in-markdown.md)).
+  ([decision record](docs/decisions/2026-12-25-agent-text-in-markdown.md)).
 - Never commit secrets, runtime data (`THREADWRANGLER_ROOT` contents) or `dist/`.
 
 ## Check

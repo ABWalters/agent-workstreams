@@ -29,7 +29,7 @@ import { Alert, Details, FootnoteRef, Footnotes, Link } from "../components/Pros
 import { Requirements } from "../components/Requirements.tsx"
 import { type FoldSlots, SectionShell } from "../components/Section.tsx"
 import { Steps } from "../components/Steps.tsx"
-import { authoredDisplay, Icon, Status } from "../components/ui.tsx"
+import { Icon } from "../components/ui.tsx"
 import { WorkRow } from "../components/WorkInProgress.tsx"
 import { FileLink, FileRows, FileText, useFiles } from "../files/FileRows.tsx"
 
@@ -368,9 +368,6 @@ function Plain(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.
             >
               <Children node={props.node} ctx={props.ctx} />
             </WorkRow>
-          </Match>
-          <Match when={props.node.name === "Status"}>
-            <Status display={authoredDisplay(String(attr("state") ?? "active"))} />
           </Match>
           <Match when={props.node.name === "Image"}>
             <Image

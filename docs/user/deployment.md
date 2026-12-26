@@ -1,7 +1,7 @@
 # Deployment modes
 
 There are two ways to run Threadwrangler. Both are maintained and share their core rules
-([decision](../decisions/2026-12-22-two-deployment-modes.md)).
+([decision record](../decisions/2026-12-22-two-deployment-modes.md)).
 
 - **Local:** a server on your own machine, for private use. It has all the
   [features](features.md).

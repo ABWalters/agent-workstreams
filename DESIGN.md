@@ -346,7 +346,7 @@ in reply** and **Copy** are in the selection menu.
   the keyboard, and keeps clear of the safe area. It stays 6 s; hover or focus holds it and Escape
   dismisses it. It is a polite live region. One shows at a time; the rest queue in order.
 - **Not notices, so they stay put.** Inline errors and their hints (a field, an upload, a nudge),
-  persistent states (the Sent card, a Finished card, the Nudge label, the dictation strip) and the
+  persistent states (the Sent card, a finish summary card, the Nudge label, the dictation strip) and the
   bottom bar's own text. They never move to the snackbar.
 
 ## Snooze and Archive
@@ -381,14 +381,14 @@ in reply** and **Copy** are in the selection menu.
   approving starts the agent steps and turns "You" steps into ActionRequired items.
 - **ActionRequired:** the same row anatomy on a white card; the state shows on the check circle;
   "Mark done" ink pill.
-- **Finished:** on a page, a hero card at the top and the page's only status. A faint done-tone
+- **Finish summary:** on a page, a hero card at the top and the page's only status. A faint done-tone
   wash, a ring and a check drawn in once (ring, then check, then one faint halo; once per tab
   session for each finish, reduced motion shows it whole), serif "Finished.", the one-line summary
   (shown here, not under the title), and "22:59 · took 2 h 14 min" in muted caption. A finished
   page is read only and has no other status text: no status pill, Needs-you sliver, Activity change marks, "Mark all seen",
   Earlier-version link, Sent receipt, reply composer or gutter "+". The bottom bar holds only the
   next-thread prompt (or "All clear").
-- **Sent:** the Finished card's sibling, at the top of a page. Serif "Sent." with the wait in muted
+- **Sent:** the finish summary card's sibling, at the top of a page. Serif "Sent." with the wait in muted
   words ("With the agent for 12 min."), then what was sent, one line each, and "Delivered to the
   session". While held it reads the same, with "Sent at 10:45" below (Undo is in the snackbar). A send that could not
   be delivered shows an alert, "Not delivered", the items kept and "Try again". The card stays

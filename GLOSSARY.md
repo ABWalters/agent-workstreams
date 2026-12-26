@@ -32,16 +32,25 @@ The agent run (an OpenCode session) that reads and writes a thread.
 
 The Threadwrangler service that stores threads, serves the apps and passes replies to agents. It runs in local mode (`src/`, Bun) or hosted mode (`apps/cloudflare/`, Workers).
 
+- **Replaces:** "hub" (in text that users and agents read; code keeps its names).
 - **Related:** [Session](#session).
 
 ## Lifecycle
 
 ### State
 
-The thread's state: `active`, `waiting`, `blocked` or `finished`. An agent sets it with `set_state` or `finish_thread`.
+The thread's state: `active`, `waiting`, `blocked` or `finished`. An agent sets it with `set_state` or `finish_thread`. The state sets the thread's place in the bar.
 
-- **Is not:** [Status block](#status-block), a label on the page. The state sets the thread's place in the bar.
-- **Related:** [Status block](#status-block), [Turn](#turn).
+- **Is not:** [Turn](#turn), whose move it is. A thread can be `waiting` and still be the user's turn.
+- **Related:** [Turn](#turn), [Finish summary](#finish-summary).
+
+### Finish summary
+
+The card at the top of a finished thread's page: the one-line summary from `finish_thread` and how long the work took. Code name: the `Finished` block, which only `finish_thread` sets.
+
+- **Is not:** [State](#state). "Finished" is the state; the finish summary is the card that shows it.
+- **Replaces:** "Finished card" (docs).
+- **Related:** [State](#state).
 
 ### Turn
 
@@ -70,25 +79,18 @@ The `WorkInProgress` block: one line saying what the agent is doing now, with a 
 A short line from the agent, in a `Notification` block or the `notify` tool. Up to the limit in `help/limits`.
 
 - **Replaces:** "Notification" (the code name of the block, kept in code), "Note and status" (docs table).
-- **Related:** [Status line](#status-line), [Status block](#status-block).
-
-### Status block
-
-The `Status` block: a state label on a page with one of the four state values.
-
-- **Is not:** [State](#state), the thread's state. A status block shows a label; it does not move the thread in the bar.
-- **Related:** [State](#state), [Status line](#status-line).
+- **Related:** [Status line](#status-line), [State](#state).
 
 ### Status line
 
 (Being built.) The latest note, shown under a thread's title.
 
-- **Is not:** [Status block](#status-block) or [State](#state). The status line shows text from a note.
-- **Related:** [Note](#note), [Status block](#status-block).
+- **Is not:** [State](#state). The status line shows text from a note.
+- **Related:** [Note](#note), [State](#state).
 
 ### Steps
 
-A `Steps` block: a plan of tasks, one `Step` line each, with an optional owner and time. The user can leave a step out. A plan never counts as needing the user.
+A `Steps` block: a plan of tasks, one `Step` line each, with an optional `who` and `when`. The user can leave a step out. A plan never counts as needing the user.
 
 - **Is not:** [Milestone](#milestone), an outcome. A step is a task.
 - **Related:** [Milestone](#milestone), [Work in progress](#work-in-progress).
@@ -143,8 +145,24 @@ The `Message` block: an email or chat message the agent wants to send in the use
 
 - **Related:** [Ask](#ask).
 
+## Responses
+
+### Response
+
+Anything the user sends back to an agent: an answer to an Ask, a step left out, a comment, a message decision or a reply. The server keeps each one until the agent reads it with `get_responses`.
+
+- **Is not:** [Reply](#reply), which is one kind of response.
+- **Related:** [Reply](#reply), [Comment](#comment), [Ask](#ask).
+
+### Reply
+
+A typed message the user sends to the agent from the composer, with any pictures they add.
+
+- **Is a:** [Response](#response).
+- **Related:** [Response](#response), [Turn](#turn).
+
 ### Comment
 
 A note the user attaches to a block, selected text or a code line. It is current, outdated or resolved.
 
-- **Related:** [Block](#block).
+- **Related:** [Block](#block), [Response](#response).
