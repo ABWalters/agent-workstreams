@@ -24,6 +24,7 @@ A block is one piece of the page. Its id is lowercase letters, digits and dashes
 - `WorkInProgress`, `Steps` (with `Step`), `Notification`: topic "work".
 - `Message` (a `text` fence inside): topic "messages".
 - `Image`, `Html`: topic "images". `mermaid` fence: topic "diagrams". `svg` fence: topic "svg".
+- Show pictures on the page with `Image`; do not link to them. A link is only for a whole board or page.
 - `code` fences, `diff` fence, `<Diff file=>`: topic "code". `gherkin` fence: topic "requirements". Prose: topic "markdown".
 
 Not allowed: `import`, `export`, `{expressions}`, raw HTML beyond the tags in "markdown", and any component not listed here. A bare `<` or `{` in text is read as code: write `&lt;` or wrap it in backticks. A rejected block names its line and the rule it broke, and one bad block rejects the whole `put_blocks` call.
