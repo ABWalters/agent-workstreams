@@ -3,7 +3,7 @@
 // place, and a quiet second action grows beside it while questions remain: Send what is staged, or
 // Answer once you have replied and the way on leads. The
 // state is `barState` (bar.ts): Answer N → Next (+ Send) → Send → Next: <thread> → Back to
-// Home. The keyboard lifts it. A finished page has no reply field: only the way on, as a capsule.
+// Home. The keyboard lifts it. A finished page keeps the field: sending reopens the thread.
 
 import {
   type BarKind,

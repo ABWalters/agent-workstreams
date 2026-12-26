@@ -20,7 +20,7 @@ export function pageBottom({
 // Whether the reply composer takes its two rows (field above; image, mic and primary action below)
 // or rests as one (field beside the primary action). Anything in progress keeps it open.
 export function composerExpanded(c: {
-  // The page takes a reply at all; a finished one has no field.
+  // The page takes a reply at all.
   reply: boolean
   focused: boolean
   text: boolean

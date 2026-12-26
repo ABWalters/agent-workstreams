@@ -31,7 +31,7 @@ export type ComposerAction = "answer" | "send" | "next" | "home"
 export type ComposerModel = {
   kind: BarKind
   tone: BarTone
-  // The message field is shown (a finished page has none).
+  // The message field is shown.
   reply: boolean
   placeholder: string
   primary: {

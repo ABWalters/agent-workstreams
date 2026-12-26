@@ -31,4 +31,4 @@ How many items the batch holds.
 
 ### text
 
-On a nudge: what to do. Follow it; read no answers.
+On a nudge: what to do. Follow it; read no answers. On answers: the reply reopened a finished thread.

@@ -4,11 +4,13 @@
 // with get_responses. An undone batch is never visible. The payload carries ids and a count, never
 // the answers: the agent reads those with get_responses.
 import type { Batch } from "@threadwrangler/contract"
+import { guide } from "@threadwrangler/guidance"
 
 export type AnswersEvent = {
   eventId: string
   timestamp: string
-  // A nudge has count 0, kind "nudge" and the text to act on. An answers event has neither.
+  // A nudge has count 0, kind "nudge" and the text to act on. An answers event has neither,
+  // except text to say the reply reopened the thread.
   data: { thread: string; batch: number; count: number; kind?: "nudge"; text?: string }
 }
 
@@ -101,6 +103,13 @@ function eventOf(b: Batch): AnswersEvent {
   return {
     eventId: `${b.thread}:${b.seq}`,
     timestamp: b.holdUntil,
-    data: { thread: b.thread, batch: b.seq, count: b.items },
+    data: {
+      thread: b.thread,
+      batch: b.seq,
+      count: b.items,
+      ...(b.responses.some((r) => r.reopened)
+        ? { text: guide("hints/wake").section("Reopened") }
+        : {}),
+    },
   }
 }

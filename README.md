@@ -255,7 +255,10 @@ An agent subscribes with `{ thread, session? }` by poll (`events/poll`) or push
 - **Cursors.** A new subscription starts at now, but still hears of batches waiting for it. A
   cursor resumes after that batch number. When the client asks for no events older than
   `maxAgeMs`, stale batches become one fresh event naming the newest.
-- **Ends.** Finishing a thread ends its subscriptions. After a restart subscriptions are gone;
+- **Reopening.** Finishing a thread keeps its subscriptions. A reply to a finished thread sets it
+  `active` (the agent's turn) and is routed like any other; the event carries `text` and each
+  response `reopened: true`. Undo finishes it again.
+- **Ends.** After a restart subscriptions are gone;
   batches routed to one and not yet read wait again for the next subscriber.
 - `create_thread` returns the arguments and how to subscribe in OpenCode (an automation with
   an event trigger) and in Claude Code (`McpEvents`); the server instructions and `help` topic

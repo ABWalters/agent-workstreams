@@ -53,3 +53,4 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 Every design board produced for a feature goes in `docs/design/<date>-<slug>/` in the PR that
 builds it. Copy `board.html` (fix the font path to `../fonts/`), `plan.md`, key images
 (WebP or optimised PNG, same width) and a short README. Use invented sample data only.
+| 2026-12-26 | [Reply to a finished thread](2026-12-26-reply-finished/README.md) | The bar stays; sending reopens the thread. |

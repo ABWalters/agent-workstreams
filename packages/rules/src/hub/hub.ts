@@ -1189,8 +1189,15 @@ export class Hub<D extends DeskPort = DeskPort> {
     const at = this.stamp()
     const batchId = clientId ?? eventId(at)
     const seq = Math.max(0, ...this.store.readBatches(id).map((b) => b.seq)) + 1
-    const prompt = batchPrompt(page, batchId, checked)
-    const responses = checked.map((item) => responseOf(id, batchId, at, item))
+    // A reply to a finished thread reopens it, and every reply held with it says so.
+    const reopened =
+      page.state === "finished" ||
+      this.store.readBatches(id).some((b) => b.state === "held" && reopens(b))
+    const prompt = batchPrompt(page, batchId, checked, reopened)
+    const responses = checked.map((item) => ({
+      ...responseOf(id, batchId, at, item),
+      ...(reopened ? { reopened } : {}),
+    }))
     const batch: Batch = {
       id: batchId,
       thread: id,
@@ -1207,12 +1214,47 @@ export class Hub<D extends DeskPort = DeskPort> {
     // The batch record goes first: a crash before its events are written is repaired on start.
     this.saveBatch(batch)
     for (const response of responses) this.store.appendEvent(id, response)
+    if (page.state === "finished") this.reopen(id)
     this.changed(id, { id: batchId, state: "landed" })
     this.holds.set(
       batchId,
       setTimeout(() => void this.send(id, batchId), Math.max(0, this.holdMs + this.graceMs)),
     )
     return batch
+  }
+
+  // The user replied to a finished thread: it is in progress again, with the agent. No state event
+  // is added, so this does not count as the agent writing, and Undo only has to put it back.
+  private reopen(thread: string): void {
+    const page = this.page(thread)
+    page.state = "active"
+    page.archived = undefined
+    page.blocks = page.blocks.filter((b) => b.id !== "finished")
+    this.store.removeBlock(thread, "finished")
+    this.store.writePage(page)
+    // The finish summary is status, not content: no "Removed" line, and the next finish is news.
+    const reads = this.store.loadReads(thread)
+    if (reads) {
+      delete reads.blocks.finished
+      delete reads.marks.finished
+      this.store.saveReads(thread, reads)
+    }
+  }
+
+  // Undo of the reply that reopened a thread finishes it again, unless the agent has set a state
+  // since or another reply since the finish is still there.
+  private refinish(thread: string): void {
+    const page = this.page(thread)
+    const last = this.store
+      .readEvents(thread)
+      .filter((e) => e.type === "state")
+      .at(-1)
+    if (page.state !== "active" || last?.state !== "finished") return
+    const others = this.store.readBatches(thread)
+    if (others.some((b) => !b.nudge && b.state !== "undone" && b.at >= last.at)) return
+    page.state = "finished"
+    this.place(page, this.prepareBlock(thread, "finished", "<Finished />", { internal: true }))
+    this.store.writePage(page)
   }
 
   // Every picture an item names must already be stored in the thread.
@@ -1254,6 +1296,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     // start removes them (repairBatches), so an undone batch never comes back.
     this.saveBatch({ ...batch, state: "undone" })
     this.store.removeEvents(batch.thread, (e) => e.type === "response" && e.batch === batchId)
+    if (reopens(batch)) this.refinish(batch.thread)
     this.changed(batch.thread, { id: batchId, state: "undone" })
   }
 
@@ -1486,8 +1529,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     cursor: string | null,
     opts: { maxEvents?: number; maxAgeMs?: number } = {},
   ): Promise<AnswersRead> {
-    const page = this.page(thread)
-    if (page.state === "finished") throw new HubError(`thread "${thread}" is finished`, 409)
+    this.page(thread)
     const due = this.holdCutoff()
     for (const batch of this.store.readBatches(thread)) {
       if (batch.nudge) continue
@@ -1504,7 +1546,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     })
   }
 
-  // Ends every answers subscription of a finished thread: the events layer is told to stop them.
+  // The ids of the live answers subscriptions of a thread.
   listenerIds(thread: string): string[] {
     return [...this.listening.entries()].filter(([, l]) => l.thread === thread).map(([id]) => id)
   }
@@ -2439,7 +2481,9 @@ function withRoute(prompt: string, line: string): string {
 const unreadFields = (left: number | null) =>
   left === null ? {} : left <= 0 ? { unread: true } : { unreadIn: left }
 
-function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string {
+const reopens = (batch: Batch) => batch.responses.some((r) => r.reopened)
+
+function batchPrompt(page: Page, batchId: string, items: CheckedItem[], reopened: boolean): string {
   const wake = guide("hints/wake")
   const pictures = items.some((i) => "images" in i && i.images?.length)
     ? [wake.section("Pictures", { thread: page.id })]
@@ -2452,6 +2496,7 @@ function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string 
       thread: page.id,
       batch: batchId,
     }),
+    ...(reopened ? [wake.section("Reopened")] : []),
     ...items.map((item, i) => `${i + 1}. ${item.line}`),
     ...pictures,
     wake.section("Read", { thread: page.id, batch: batchId }),

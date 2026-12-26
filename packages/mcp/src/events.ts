@@ -10,7 +10,7 @@ import { z } from "zod"
 
 // What the event layer needs from a hub. The local hub and the hosted service both fit it.
 export type AnswersSource = {
-  get(thread: string): { state: string }
+  get(thread: string): unknown
   answersAfter(
     thread: string,
     session: string,
@@ -20,7 +20,6 @@ export type AnswersSource = {
   listen(id: string, thread: string, session: string): Promise<void>
   unlisten(id: string): Promise<void>
   listenerIds(thread: string): string[]
-  subscribe(listener: (change: { thread: string }) => void): () => void
   note(fact: LogFact, cause?: unknown): void
 }
 
@@ -81,32 +80,12 @@ export function createEvents(
       return { ...read, nextPollMs: timing.pollMs }
     },
     onSubscribe: async (ctx, args) => {
-      const state = await asEventsError(hub, args.thread, async () => hub.get(args.thread).state)
-      if (state === "finished") throw new EventsError("forbidden", "this thread is finished")
+      await asEventsError(hub, args.thread, async () => hub.get(args.thread))
       await hub.listen(ctx.subscriptionId, args.thread, args.session ?? "")
     },
     onUnsubscribe: (ctx) => hub.unlisten(ctx.subscriptionId),
   })
-
-  // Finishing a thread ends its subscriptions.
-  hub.subscribe(({ thread }) => {
-    const ids = hub.listenerIds(thread)
-    if (ids.length === 0 || !isFinished(hub, thread)) return
-    for (const subscriptionId of ids) {
-      void answers.terminate(new EventsError("forbidden", "this thread is finished"), {
-        subscriptionId,
-      })
-    }
-  })
   return events
-}
-
-function isFinished(hub: AnswersSource, thread: string): boolean {
-  try {
-    return hub.get(thread).state === "finished"
-  } catch {
-    return false
-  }
 }
 
 // A hub error becomes the events error a subscriber can act on.
