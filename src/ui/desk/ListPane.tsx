@@ -79,12 +79,26 @@ export function ListPane(props: {
           )}
         </For>
         <For each={props.state.fresh.concat(props.state.shown)}>
-          {(entry) => <Row entry={entry} current={props.current} reread={props.reread} />}
+          {(entry) => (
+            <Row
+              entry={entry}
+              now={props.state.now}
+              current={props.current}
+              reread={props.reread}
+            />
+          )}
         </For>
         <Show when={props.state.finished.length > 0}>
           <h2 class="px-3 pt-3 pb-1 text-small font-medium text-muted-foreground">Finished</h2>
           <For each={props.state.finished}>
-            {(entry) => <Row entry={entry} current={props.current} reread={props.reread} />}
+            {(entry) => (
+              <Row
+                entry={entry}
+                now={props.state.now}
+                current={props.current}
+                reread={props.reread}
+              />
+            )}
           </For>
         </Show>
         <div class="px-3 pt-1">
@@ -112,8 +126,13 @@ export function ListPane(props: {
   )
 }
 
-function Row(props: { entry: HomeEntry; current?: string | null; reread: () => void }) {
-  const row = () => deskRow(props.entry)
+function Row(props: {
+  entry: HomeEntry
+  now: number
+  current?: string | null
+  reread: () => void
+}) {
+  const row = () => deskRow(props.entry, props.now)
   const back = () => backUnseen(props.entry.thread, storage)
   // Something the hub has not had says so before anything else.
   const unsent = () => notSent(row().id)
@@ -123,7 +142,7 @@ function Row(props: { entry: HomeEntry; current?: string | null; reread: () => v
     if (kept) return kept
     const sent = props.entry.sent
     const returned = back()
-    if (sent) return sentLine(sent, Date.now())
+    if (sent) return sentLine(sent, props.now)
     return returned ? backLine(returned).join(" · ") : row().line
   }
   return (
